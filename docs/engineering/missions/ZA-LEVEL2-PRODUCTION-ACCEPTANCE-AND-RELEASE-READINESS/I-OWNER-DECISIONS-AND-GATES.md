@@ -42,4 +42,4 @@ Recommended: confirm operating/target countries, client processing activities, a
 
 ## ODR-009: applicant storage/scanner contract
 
-Recommended: reuse the existing private S3/GuardDuty design if its account/region/data-location/custody/cost fit is confirmed by the owner and evidence. An alternative owner-selected managed provider must meet the same contract in reportD. This selects implementation direction only; it does not authorize provider activation, fees, credentials, IAM/bucket changes or real uploads. Keep unreleased objects quarantined on failure or rollback.
+Recommended: reuse the existing private S3/GuardDuty design if its account/region/data-location/custody/cost fit is confirmed by the owner and evidence. An alternative owner-selected managed provider must meet the same contract in report D. This selects implementation direction only; it does not authorize provider activation, fees, credentials, IAM/bucket changes or real uploads. Keep unreleased objects quarantined on failure or rollback.

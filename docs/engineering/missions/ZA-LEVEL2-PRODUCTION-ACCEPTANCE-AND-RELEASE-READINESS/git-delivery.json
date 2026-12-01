@@ -1,22 +1,32 @@
 {
-  "at": "2026-12-01T20:37:36.894Z",
+  "at": "2026-12-01T21:05:18.319Z",
   "repository": "Zentric-Analytics/Zentricanalytics.com",
   "branch": "feature/hrms-email-queue-safety",
   "baseline": "89375fc834001dcf7cc0205961ba9bff6561a69a",
-  "localHead": "5bc4d25baea9e609bda6768f77481de2d10230e4",
   "runtimeHead": "9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
-  "localCommits": [
+  "remoteFeature": "89375fc834001dcf7cc0205961ba9bff6561a69a verified via final branch collection2026-12-01T21:00:59Z",
+  "remoteDev": "89375fc834001dcf7cc0205961ba9bff6561a69a verified via same final branch collection",
+  "remoteMain": "b984207bd656d03f38b88f91b9026d76da82d450 verified via same final branch collection",
+  "publication": "Blocked pending fresh CI/hooks/ref/side-effect evidence; repeated CLI github.com:443 timeout; connector endpoint coverage insufficient",
+  "mainChanged": false,
+  "sharedDeploymentPerformed": false,
+  "additionalBranchesOrWorktreesCreated": false,
+  "forcePushPerformed": false,
+  "sourceTestHead": "5bc4d25baea9e609bda6768f77481de2d10230e4",
+  "reviewedDocumentationHead": "482b04ca9d1c96712bd403e67b04ad56e1c17df4",
+  "evidenceParent": "fc7d041bb7a1b19b8198c05527330e34ce0b28a8",
+  "commitsThroughEvidenceParent": [
+    "fc7d041bb7a1b19b8198c05527330e34ce0b28a8 Record final remote identities and concrete owner decision recommendations",
+    "6842198d9e317d085e761c128f76d5a655f86c57 Record fresh independent verification and preserve controlled reproduction harness",
+    "482b04ca9d1c96712bd403e67b04ad56e1c17df4 Freeze Level 2 acceptance evidence and owner-directed requirement register",
     "5bc4d25baea9e609bda6768f77481de2d10230e4 Verify owner-approved Nigerian years and direct owner policy evidence",
     "9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9 Fail closed on backup and scanner configuration and patch minimatch",
     "2bfc6fe5ae723736f1ece1da39b344a4361bdc32 Correct effective HRMS placements and transactional workflow acceptance",
     "5175c0b343d02c965565b3f140bdc52d7911f5df Improve department creation validation and recoverable form feedback"
   ],
-  "remoteFeature": "No new push; last observed baseline89375fc",
-  "remoteDev": "89375fc834001dcf7cc0205961ba9bff6561a69a (connector observation; fresh CLI fetch failed)",
-  "remoteMain": "b984207bd656d03f38b88f91b9026d76da82d450 (connector observation)",
-  "publication": "Blocked pending fresh CI/hooks/ref/side-effect evidence; repeated CLI github.com:443 timeout; connector endpoint coverage insufficient",
-  "mainChanged": false,
-  "sharedDeploymentPerformed": false,
-  "additionalBranchesOrWorktreesCreated": false,
-  "forcePushPerformed": false
+  "finalIdentity": "Final PDF source snapshot and external delivery receipt record the containing final documentation commit without self-referential SHA claims",
+  "preservation": {
+    "plan": "Full Git bundle of finalHEAD in Downloads, verified locally; final SHA in external delivery receipt",
+    "offMachineCustody": "Not claimed; owner/operator must copy verified bundle/evidence to approved independent storage"
+  }
 }

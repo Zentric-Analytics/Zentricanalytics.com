@@ -1,6 +1,6 @@
 # H. Controlled deployment, recovery and monitoring plan
 
-This is an execution plan, not execution authorization. No live step below has been performed. Source/test candidate: 5bc4d25baea9e609bda6768f77481de2d10230e4; runtime source: 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9. Fresh technical review of482b04c passed without a new confirmed defect. Safe publication and any later source correction must still be reconciled before choosing the deploy revision.
+This is an execution plan, not execution authorization. No live step below has been performed. Source/test candidate: 5bc4d25baea9e609bda6768f77481de2d10230e4; runtime source: 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9. Fresh technical review of 482b04c passed without a new confirmed defect. Safe publication and any later source correction must still be reconciled before choosing the deploy revision.
 
 ## 1. Establish the release identity and stop conditions
 

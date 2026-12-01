@@ -1343,5 +1343,78 @@
     "report": "J-FINAL-INDEPENDENT-VERIFICATION.md",
     "result": "No new confirmed defect; bounded independent technical acceptance",
     "limitations": "Reviewer did not independently execute browser, build, actual restore or cloud/provider/live actions"
+  },
+  "harnessArchive": [
+    {
+      "file": "reproduction-harness/assemble_level2_report.py",
+      "sha256": "04e579704775ff935efed609fc84a3db9d8009cc2a2386f71e81715254327bbb",
+      "scope": "Non-secret archived controlled helper; restore to documented original layout before use"
+    },
+    {
+      "file": "reproduction-harness/backup-preflight-repro.cjs",
+      "sha256": "ce5c74144fe08b6a0ba1861a74e281dc925b5231dc03b6d823176cddbd272021",
+      "scope": "Non-secret archived controlled helper; restore to documented original layout before use"
+    },
+    {
+      "file": "reproduction-harness/build.cjs",
+      "sha256": "e70a42b79b08a46453ae4b7f0519599b9c599bfc9930d0713fa0532fefd18f2f",
+      "scope": "Non-secret archived controlled helper; restore to documented original layout before use"
+    },
+    {
+      "file": "reproduction-harness/database.cjs",
+      "sha256": "7f44aec35fb71e291c3cc3a2472dfb065a63a1e05415ea6a0bdf282bc420e42d",
+      "scope": "Non-secret archived controlled helper; restore to documented original layout before use"
+    },
+    {
+      "file": "reproduction-harness/deny-network.cjs",
+      "sha256": "36009c5da9ea710842a5971e7d88edcf9a544c96df7b94efb44aa0e056dd5e8f",
+      "scope": "Non-secret archived controlled helper; restore to documented original layout before use"
+    },
+    {
+      "file": "reproduction-harness/extend-browser-fixtures.cjs",
+      "sha256": "b20c450bcccccc14e83bf1423811fe17689bd76c2876b1a8563f2b4df29caefb",
+      "scope": "Non-secret archived controlled helper; restore to documented original layout before use"
+    },
+    {
+      "file": "reproduction-harness/recover-fixture.cjs",
+      "sha256": "cd5a774b15b7aa28de6d5b25e72af81700034b76c3e4ac63b379b59a55fa01cd",
+      "scope": "Non-secret archived controlled helper; restore to documented original layout before use"
+    },
+    {
+      "file": "reproduction-harness/run.cjs",
+      "sha256": "a796fff6d707ade8d671c58f0e77795c5fe9d221d9251212a7b56bd8764826ba",
+      "scope": "Non-secret archived controlled helper; restore to documented original layout before use"
+    },
+    {
+      "file": "reproduction-harness/seed-browser.cjs",
+      "sha256": "a41bc8d168c51afee6dc05a673463ea93ace51cf49e4981fcb992413d7dadf35",
+      "scope": "Non-secret archived controlled helper; restore to documented original layout before use"
+    },
+    {
+      "file": "reproduction-harness/server-candidate.cjs",
+      "sha256": "85a2844c4eca01b97f1e546469d6bde861577950d499f71f1481f0e75cff3c06",
+      "scope": "Non-secret archived controlled helper; restore to documented original layout before use"
+    },
+    {
+      "file": "reproduction-harness/verify-browser-evidence.cjs",
+      "sha256": "aa2dbed38252e7a878cf3968da1abdd43ad1ebb10031870ac902630f9187f328",
+      "scope": "Non-secret archived controlled helper; restore to documented original layout before use"
+    },
+    {
+      "file": "reproduction-harness/verify-final-integrity.cjs",
+      "sha256": "ac4da4d326f2bab6d2c1eed6983ef302619c1e2d9c4ca0ff7b6105af315516c7",
+      "scope": "Non-secret archived controlled helper; restore to documented original layout before use"
+    },
+    {
+      "file": "reproduction-harness/verify_level2_report.py",
+      "sha256": "d728b38f1dc71f96617ee50f05d1eefd84c8f35085f190bc53ffc7859fcee38d",
+      "scope": "Non-secret archived controlled helper; restore to documented original layout before use"
+    }
+  ],
+  "finalRecordCoverage": {
+    "paths": 249,
+    "fieldsPerRecord": 20,
+    "originalFrozenReviewPaths": 227,
+    "laterChanges": "Documentation/reproduction copies only; runtime and tests unchanged since reviewed source"
   }
 }
