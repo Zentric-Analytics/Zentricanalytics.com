@@ -1,10 +1,46 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { departmentInput } from "@/lib/hr/core/invariants";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
+import { unexpiredAssignmentAt } from '@/lib/hr/supervisors/scope';
+
+export type DepartmentCreateState = {
+  status: 'idle' | 'error' | 'success';
+  message?: string;
+  errors?: Partial<Record<'code' | 'name' | 'description', string>>;
+};
+
+export async function createDepartmentWithStateAction(_previous: DepartmentCreateState, formData: FormData): Promise<DepartmentCreateState> {
+  // Authentication/authorization errors must retain their normal denial path.
+  await requirePermission('department.manage');
+  const parsed = departmentInput.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    const messages = { code: 'Use 2-32 letters, numbers, hyphens or underscores.', name: 'Enter a department name between 2 and 120 characters.', description: 'Keep the description within 500 characters.' };
+    const errors: DepartmentCreateState['errors'] = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0];
+      if (key === 'code' || key === 'name' || key === 'description') errors[key] = messages[key];
+    }
+    return { status: 'error', message: 'Review the highlighted fields. Your draft has been preserved.', errors };
+  }
+  try {
+    await createDepartmentAction(formData);
+    return { status: 'success', message: 'Department created.' };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      const target = error.meta?.target;
+      if (Array.isArray(target) && target.includes('organizationId') && target.includes('code')) {
+        return { status: 'error', message: 'That department code is already in use in your organization. Choose another code.', errors: { code: 'Choose a unique department code.' } };
+      }
+    }
+    // Unexpected persistence or audit failures remain genuine failures, not successes.
+    throw error;
+  }
+}
 
 export async function createDepartmentAction(formData: FormData) {
   const auth = await requirePermission("department.manage");
@@ -20,14 +56,14 @@ export async function archiveDepartmentAction(formData: FormData) {
   const auth = await requirePermission("department.manage");
   const id = z.string().cuid().parse(formData.get("id"));
   const reason = z.string().trim().min(3).max(500).parse(formData.get("reason"));
-  const department = await prisma.hrDepartment.findFirstOrThrow({ where: { id, organizationId: auth.user.organizationId } });
-  if (department.status === "ARCHIVED") return;
-  const activeAssignments = await prisma.hrEmployeeAssignment.count({ where: { departmentId: id, status: "ACTIVE", OR: [{ effectiveTo: null }, { effectiveTo: { gt: new Date() } }] } });
-  if (activeAssignments) throw new Error("Move or end active employee assignments before archiving this department.");
   await prisma.$transaction(async (tx) => {
+    const department = await tx.hrDepartment.findFirstOrThrow({ where: { id, organizationId: auth.user.organizationId } });
+    if (department.status === "ARCHIVED") return;
+    const activeAssignments = await tx.hrEmployeeAssignment.count({ where: { organizationId: auth.user.organizationId, departmentId: id, ...unexpiredAssignmentAt(new Date()) } });
+    if (activeAssignments) throw new Error("Move or end active employee assignments before archiving this department.");
     await tx.hrDepartment.update({ where: { id }, data: { status: "ARCHIVED", archivedAt: new Date() } });
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrDepartment", entityId: id, action: "hr.department.archived", previousValues: { status: department.status }, newValues: { status: "ARCHIVED" }, reason });
-  });
+  }, { isolationLevel: 'Serializable' });
   revalidatePath("/hr/admin/departments");
 }
 
@@ -47,12 +83,13 @@ export async function archiveTeamAction(formData: FormData) {
   const auth = await requirePermission("department.manage");
   const id = z.string().cuid().parse(formData.get("id"));
   const reason = z.string().trim().min(3).max(500).parse(formData.get("reason"));
-  const team = await prisma.hrTeam.findFirstOrThrow({ where: { id, organizationId: auth.user.organizationId } });
-  if (await prisma.hrEmployeeAssignment.count({ where: { teamId: id, status: "ACTIVE", OR: [{ effectiveTo: null }, { effectiveTo: { gt: new Date() } }] } })) throw new Error("Move active employee assignments before archiving this team.");
   await prisma.$transaction(async (tx) => {
+    const team = await tx.hrTeam.findFirstOrThrow({ where: { id, organizationId: auth.user.organizationId } });
+    if (team.status === 'ARCHIVED') return;
+    if (await tx.hrEmployeeAssignment.count({ where: { organizationId: auth.user.organizationId, teamId: id, ...unexpiredAssignmentAt(new Date()) } })) throw new Error("Move active employee assignments before archiving this team.");
     await tx.hrTeam.update({ where: { id }, data: { status: "ARCHIVED", archivedAt: new Date() } });
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrTeam", entityId: id, action: "hr.team.archived", previousValues: { status: team.status }, newValues: { status: "ARCHIVED" }, reason });
-  });
+  }, { isolationLevel: 'Serializable' });
   revalidatePath("/hr/admin/departments");
 }
 

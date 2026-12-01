@@ -6,7 +6,9 @@ const read = (path: string) => readFileSync(path, "utf8");
 describe("HRMS page-level redesign", () => {
   it("keeps every governed department action in the redesigned register", () => {
     const page = read("src/app/hr/admin/departments/page.tsx");
-    for (const action of ["createDepartmentAction", "createTeamAction", "updateDepartmentAction", "archiveTeamAction", "archiveDepartmentAction"]) expect(page).toContain(`action={${action}}`);
+    for (const action of ["createTeamAction", "updateDepartmentAction", "archiveTeamAction", "archiveDepartmentAction"]) expect(page).toContain(`action={${action}}`);
+    expect(page).toContain('<CreateDepartmentForm />');
+    expect(read('src/app/hr/admin/departments/CreateDepartmentForm.tsx')).toContain('useActionState(createDepartmentWithStateAction');
     expect(page).toContain("Department register");
     expect(page).toContain("headEmployeeId");
   });
