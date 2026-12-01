@@ -39,6 +39,22 @@ async function fixture() {
   return { org, people, row, create, policy };
 }
 
+it('accepts an evidence-backed owner policy decision through authorized internal preparation and distinct final approval without claiming an external credential', async () => {
+  const f = await fixture(); await as(f.people.reviewer);
+  // Compatibility column names are retained; a reference is evidence of the
+  // owner decision, not a fabricated professional licence or statutory waiver.
+  const review = await reviewContactRetentionPolicy({ jurisdictionCode: 'NG', timezone: 'Africa/Lagos', version: 1, months: 6, anchor: 'PURPOSE_COMPLETION', legalBasisRef: 'NDPC:GAID2025:49.3:APPLICABLE-FIXTURE', professionalVerificationRef: 'OWNER:ODR007:SYNTHETIC-POLICY-DECISION', effectiveFrom: new Date('2026-01-01Z') });
+  await expect(approveContactRetentionPolicy(review.id)).rejects.toThrow('CONTACT_GOVERNANCE_DENIED');
+  await as(f.people.approver); const result = await approveContactRetentionPolicy(review.id);
+  const policy = await prisma.contactRetentionPolicy.findUniqueOrThrow({ where: { id: result.id } });
+  expect(policy.independentApprovedById).toBe(f.people.approver);
+  expect(policy.professionalVerificationRef).toBe('OWNER:ODR007:SYNTHETIC-POLICY-DECISION');
+  expect(policy.months).toBe(6);
+  expect(await prisma.hrAuditEvent.count({ where: { organizationId: f.org.id, action: 'contact.policy.approved' } })).toBe(1);
+  expect(process.env.CONTACT_RETENTION_DELETE_ENABLED).toBe('false');
+  await expect(eraseContactPayload({ id: f.row.id, expectedVersion: 0, policyId: result.id })).rejects.toThrow('CONTACT_ERASURE_ACTIVATION_REQUIRED');
+});
+
 it('denies missing capability, foreign tenants and missing MFA even for an existing administrator', async () => {
   const f = await fixture();
   const close = () => handleContactEnquiry({ id: f.row.id, expectedVersion: 0, action: 'CLOSE', reasonRef: 'synthetic:close' });
