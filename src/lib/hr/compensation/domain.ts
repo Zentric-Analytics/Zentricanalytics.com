@@ -10,6 +10,11 @@ export function compensationHash(value: unknown) {
   return createHash("sha256").update(JSON.stringify(normalize(value))).digest("hex");
 }
 
+/** New records bind their effective instant; historical v1 hashes remain untouched. */
+export function compensationRecordHash(value: Record<string, unknown> & { effectiveFrom: Date }) {
+  return compensationHash({ ...value, hashVersion: 2, effectiveFrom: value.effectiveFrom.toISOString() });
+}
+
 export function parseMoney(value: MoneyInput, label = "amount") {
   const text = String(value).trim();
   if (!/^(0|[1-9]\d*)(\.\d{1,4})?$/.test(text)) throw new Error(`${label} must be a non-negative fixed-precision amount with at most four decimal places.`);

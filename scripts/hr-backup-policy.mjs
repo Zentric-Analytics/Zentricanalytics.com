@@ -14,7 +14,8 @@ export const productionBackupPolicy = Object.freeze({
 
 function wholeNumber(value) {
   const parsed = Number(value);
-  return Number.isInteger(parsed) ? parsed : Number.NaN;
+  // Invalid declarations must compare below every supported minimum.
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : Number.NEGATIVE_INFINITY;
 }
 
 function evidenceAgeIsValid(value, maximumDays, now) {

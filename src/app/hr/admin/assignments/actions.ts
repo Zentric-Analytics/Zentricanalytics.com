@@ -6,6 +6,7 @@ import { appendHrAudit } from "@/lib/hr/audit";
 import { assignmentInput, wouldCreateSupervisorCycle } from "@/lib/hr/core/invariants";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { reconcilePositionOccupancy } from "@/lib/hr/organization/position-commands";
+import { unexpiredAssignmentAt } from "@/lib/hr/supervisors/scope";
 
 export async function createEmployeeAssignmentAction(formData: FormData) {
   const auth = await requirePermission("assignment.create");
@@ -60,17 +61,19 @@ const supervisorInput = z.object({
 export async function createSupervisorAssignmentAction(formData: FormData) {
   const auth = await requirePermission("supervisor.assign");
   const input = supervisorInput.parse(Object.fromEntries(formData));
-  const employees = await prisma.hrEmployee.findMany({ where: { organizationId: auth.user.organizationId, id: { in: [input.supervisorEmployeeId, input.assignedEmployeeId] }, employmentStatus: { notIn: ["TERMINATED", "ARCHIVED"] } }, select: { id: true } });
-  if (employees.length !== 2) throw new Error("Both supervisor and employee must be active records in this organization.");
-  const active = await prisma.hrSupervisorAssignment.findMany({ where: { organizationId: auth.user.organizationId, assignmentType: "DIRECT_REPORT", status: "ACTIVE", OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.effectiveFrom } }] }, select: { id: true, supervisorEmployeeId: true, assignedEmployeeId: true, effectiveFrom: true } });
-  if (wouldCreateSupervisorCycle(active, input.supervisorEmployeeId, input.assignedEmployeeId)) throw new Error("This supervisor assignment would create a reporting cycle.");
-  const current = active.find((assignment) => assignment.assignedEmployeeId === input.assignedEmployeeId);
-  if (current && current.effectiveFrom >= input.effectiveFrom) throw new Error("The new supervisor assignment must begin after the current one.");
   await prisma.$transaction(async (tx) => {
+    const employees = await tx.hrEmployee.findMany({ where: { organizationId: auth.user.organizationId, id: { in: [input.supervisorEmployeeId, input.assignedEmployeeId] }, employmentStatus: { notIn: ["TERMINATED", "ARCHIVED"] } }, select: { id: true } });
+    if (employees.length !== 2) throw new Error("Both supervisor and employee must be active records in this organization.");
+    const active = await tx.hrSupervisorAssignment.findMany({ where: { organizationId: auth.user.organizationId, assignmentType: "DIRECT_REPORT", ...unexpiredAssignmentAt(input.effectiveFrom) }, select: { id: true, supervisorEmployeeId: true, assignedEmployeeId: true, effectiveFrom: true } });
+    if (wouldCreateSupervisorCycle(active, input.supervisorEmployeeId, input.assignedEmployeeId)) throw new Error("This supervisor assignment would create a reporting cycle.");
+    const currentAssignments = active.filter((assignment) => assignment.assignedEmployeeId === input.assignedEmployeeId);
+    if (currentAssignments.some(assignment => assignment.effectiveFrom >= input.effectiveFrom)) throw new Error("The new supervisor assignment must begin after the current one.");
+    const current = currentAssignments[0];
+
     if (current) await tx.hrSupervisorAssignment.update({ where: { id: current.id }, data: { status: "ENDED", effectiveTo: input.effectiveFrom, endedAt: new Date(), endedByUserId: auth.user.id, endReason: `Reassigned: ${input.reason}` } });
     const assignment = await tx.hrSupervisorAssignment.create({ data: { organizationId: auth.user.organizationId, supervisorEmployeeId: input.supervisorEmployeeId, assignedEmployeeId: input.assignedEmployeeId, assignmentType: "DIRECT_REPORT", effectiveFrom: input.effectiveFrom, capabilities: ["supervisor.read_team", "supervisor.review_assigned"], assignedByUserId: auth.user.id, reason: input.reason } });
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrSupervisorAssignment", entityId: assignment.id, action: current ? "hr.supervisor.reassigned" : "hr.supervisor.assigned", previousValues: current ? { assignmentId: current.id, supervisorEmployeeId: current.supervisorEmployeeId } : undefined, newValues: input, reason: input.reason });
-  });
+  }, { isolationLevel: "Serializable" });
   revalidatePath("/hr/admin/assignments");
 }
 

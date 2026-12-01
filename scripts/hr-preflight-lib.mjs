@@ -40,7 +40,7 @@ export function hrEnvironmentChecks(env, options) {
     const forcePathStyle = String(env.OBJECT_STORAGE_FORCE_PATH_STYLE ?? "false").toLowerCase();
     if (!["true", "false"].includes(forcePathStyle)) issues.push("OBJECT_STORAGE_FORCE_PATH_STYLE must be true or false.");
   }
-  for (const key of ["EMAIL_WORKER_SECRET", "DOCUMENT_SCANNER_SECRET", "MONITORING_SECRET"]) {
+  for (const key of ["EMAIL_WORKER_SECRET", "ORGANIZATION_WORKER_SECRET", "DOCUMENT_SCANNER_SECRET", "MONITORING_SECRET"]) {
     const value = String(env[key] ?? "");
     if (protectedEnvironment && !value) issues.push(`${key} is not configured.`);
     if (value && value.length < 64) issues.push(`${key} must contain at least 64 characters (for example, 32 random bytes encoded as hexadecimal).`);
@@ -84,7 +84,7 @@ export async function runHrPreflight(prisma, env, report = () => undefined, opti
       prisma.hrRole.count({ where: { organizationId: organization.id, key: { in: HR_ROLE_KEYS } } }),
       prisma.hrPermission.count({ where: { organizationId: organization.id, key: { in: HR_PERMISSION_KEYS } } }),
       prisma.hrUserRole.findFirst({ where: { revokedAt: null, role: { organizationId: organization.id, key: "ADMIN" }, user: { status: "ACTIVE" } }, select: { id: true } }),
-      prisma.hrUser.count({ where: { organizationId: organization.id, status: "ACTIVE", mfaEnabled: false, roles: { some: { revokedAt: null, role: { key: { in: ["ADMIN", "HR_ADMIN", "PAYROLL_ADMIN"] } } } } } }),
+      prisma.hrUser.count({ where: { organizationId: organization.id, status: "ACTIVE", mfaEnabled: false, roles: { some: { revokedAt: null, role: { key: { in: HR_ROLE_KEYS.filter((role) => role !== "EMPLOYEE") } } } } } }),
       configuration.appEnv === "production"
         ? prisma.hrWorkflowDefinition.findFirst({ where: { organizationId: organization.id, subjectType: "HrWorkforceEvent", active: true }, select: { id: true } })
         : Promise.resolve({ id: "not-required-outside-production" }),

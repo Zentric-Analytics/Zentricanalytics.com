@@ -3,6 +3,7 @@ import type { HrVacancyStatus, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
+import { nextRecruitmentPublicNumber } from "./public-number";
 import { assertVacancyTransition, canPublishVacancy } from "./states";
 import { canApproveReviewedVacancy } from "./vacancy-authority";
 import { lockPublicationEligibility } from "./publication-lock";
@@ -67,13 +68,7 @@ export async function createVacancy(
   if (input.hiringManagerId) {
     await tx.hrUser.findFirstOrThrow({ where: { id: input.hiringManagerId, organizationId: input.organizationId, status: "ACTIVE" } });
   }
-  const year = new Date().getUTCFullYear();
-  const sequence = await tx.hrVacancyNumberSequence.upsert({
-    where: { organizationId_year: { organizationId: input.organizationId, year } },
-    create: { organizationId: input.organizationId, year, lastValue: 1 },
-    update: { lastValue: { increment: 1 } },
-  });
-  const vacancyNumber = `VAC-${year}-${String(sequence.lastValue).padStart(6, "0")}`;
+  const vacancyNumber = await nextRecruitmentPublicNumber(tx, "VACANCY");
   const publicSlug = `${input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${vacancyNumber.toLowerCase()}`;
   const vacancy = await tx.hrVacancy.create({ data: {
     organizationId: input.organizationId, vacancyNumber, publicSlug, title: input.title,

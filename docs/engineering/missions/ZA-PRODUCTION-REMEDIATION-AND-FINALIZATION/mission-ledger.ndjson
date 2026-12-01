@@ -1,0 +1,2 @@
+{"at":"2026-12-01T16:43:07.318Z","event":"baseline-reconciled","implementationFingerprint":"ad65612affb2baf6d0510c32f5d4164a5c322cce348fd97d2c148d37f9d46d64","branch":"feature/hrms-email-queue-safety","head":"7f52675a54302768fc45b737a58f39651a3ae03e","remoteDev":"a2c1b1a0cac5c4cb12d008381e6c97a8e2260e57","remoteMain":"b984207bd656d03f38b88f91b9026d76da82d450","sourcePaths":87,"originalEvidenceUnchanged":136}
+{"at":"2026-12-01T16:44:53.445Z","event":"baseline-preservation-ready","head":"7f52675a54302768fc45b737a58f39651a3ae03e","paths":97}

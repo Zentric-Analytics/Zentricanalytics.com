@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   emailTemplateSenderRegistry,
   resolveEmailSender,
@@ -6,6 +6,7 @@ import {
 } from "../src/lib/email-senders";
 
 const expected = {
+  contact: ["contact-enquiry"],
   recruitment: [
     "application-received", "access-code", "application-rejected", "correction-requested",
     "stage-2-unlocked", "stage-2-rejected", "stage-2-correction-requested", "stage-2-submitted-admin",
@@ -53,6 +54,7 @@ const expected = {
 } as const;
 
 const senderByCategory = {
+  contact: { from: "Zentric Analytics <test-owned@zentricanalytics.com>", replyTo: "test-owned@zentricanalytics.com" },
   recruitment: { from: "Zentric Careers <careers@zentricanalytics.com>", replyTo: "careers@zentricanalytics.com" },
   offers: { from: "Zentric Offers <offers@zentricanalytics.com>", replyTo: "offers@zentricanalytics.com" },
   hr: { from: "Zentric HR <hr@zentricanalytics.com>", replyTo: "hr@zentricanalytics.com" },
@@ -63,7 +65,13 @@ const registeredTemplateEntries = Object.entries(expected).flatMap(([category, t
 );
 
 describe("intent-based email sender registry", () => {
+  const originalContactSender = process.env.CONTACT_ENQUIRY_FROM;
+  beforeEach(() => {
+    process.env.CONTACT_ENQUIRY_FROM = "test-owned@zentricanalytics.com";
+  });
   afterEach(() => {
+    if (originalContactSender === undefined) delete process.env.CONTACT_ENQUIRY_FROM;
+    else process.env.CONTACT_ENQUIRY_FROM = originalContactSender;
     delete process.env.EMAIL_FROM_CAREERS;
     delete process.env.EMAIL_FROM_OFFERS;
     delete process.env.EMAIL_FROM_HR;
@@ -130,11 +138,13 @@ describe("intent-based email sender registry", () => {
   });
 
   it("enforces approved sender domain and configured reply-to domain for all templates", () => {
+    process.env.CONTACT_ENQUIRY_FROM = 'test-owned@zentricanalytics.com';
     const senderTemplates = {
       recruitment: new Set(expected.recruitment),
       offers: new Set(expected.offers),
       hr: new Set(expected.hr),
       "account-security": new Set(expected["account-security"]),
+      contact: new Set(['contact-enquiry']),
     };
 
     for (const [template] of Object.entries(emailTemplateSenderRegistry)) {

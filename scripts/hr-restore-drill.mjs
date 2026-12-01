@@ -1,11 +1,9 @@
 import { PrismaClient } from "@prisma/client";
+import { restoreTargetIssues } from "./hr-restore-target.mjs";
 
-if (process.env.APP_ENV !== "staging" || process.env.DR_RESTORE_CONFIRM !== "isolated-restore") {
-  console.error("BLOCKED Restore verification runs only against an isolated staging-class restore with DR_RESTORE_CONFIRM=isolated-restore.");
-  process.exit(1);
-}
-if (!String(process.env.APPLICATION_BASE_URL ?? "").includes("restore")) {
-  console.error("BLOCKED APPLICATION_BASE_URL must identify an isolated restore environment.");
+const targetIssues = restoreTargetIssues(process.env);
+if (targetIssues.length) {
+  for (const issue of targetIssues) console.error(`BLOCKED ${issue}`);
   process.exit(1);
 }
 

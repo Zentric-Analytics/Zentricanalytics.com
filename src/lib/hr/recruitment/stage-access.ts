@@ -66,7 +66,7 @@ export async function assertRecruitmentStageAccess(tx: Prisma.TransactionClient,
   const vacancy = await tx.hrVacancy.findFirstOrThrow({ where: { id: application.vacancyId, organizationId: input.organizationId } });
   if (input.stage >= 6) {
     if (vacancy.responsibleHrUserId !== input.actorUserId) throw new StageAuthorityError('Only the assigned HR person may review this stage.');
-    const currentHrRole = await tx.hrUserRole.findFirst({ where: { userId: input.actorUserId, revokedAt: null, role: { key: { in: ['ADMIN', 'HR_ADMIN'] } } } });
+    const currentHrRole = await tx.hrUserRole.findFirst({ where: { userId: input.actorUserId, revokedAt: null, role: { organizationId: input.organizationId, key: { in: ['ADMIN', 'HR_ADMIN'] } } } });
     if (!currentHrRole) throw new StageAuthorityError('The assigned HR person must retain an active HR Admin or Admin role.');
   } else if (input.stage === 4) {
     await assertVacancyCreatorOrDelegate(tx, { ...input, vacancyId: vacancy.id });

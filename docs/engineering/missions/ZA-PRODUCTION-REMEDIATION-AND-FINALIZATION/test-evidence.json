@@ -1,0 +1,36 @@
+[
+  {
+    "at": "2026-12-01T16:44:16.086Z",
+    "label": "baseline-offline",
+    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/vitest/vitest.mjs",
+      "run"
+    ],
+    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+    "result": "PASS exit0",
+    "scope": "3177tests/197files; synthetic/no-network",
+    "logSha256": "14a05059d36800405698fb7c3df67276dd2c30ec662dfcfa5716d39ad29ddac5",
+    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/baseline-offline.log",
+    "sourceFingerprint": "ad65612affb2baf6d0510c32f5d4164a5c322cce348fd97d2c148d37f9d46d64"
+  },
+  {
+    "at": "2026-12-01T16:44:16.108Z",
+    "label": "baseline-types",
+    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/typescript/bin/tsc",
+      "--noEmit",
+      "--incremental",
+      "false"
+    ],
+    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+    "result": "PASS exit0",
+    "scope": "tsc --noEmit --incremental false",
+    "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/baseline-types.log",
+    "sourceFingerprint": "ad65612affb2baf6d0510c32f5d4164a5c322cce348fd97d2c148d37f9d46d64"
+  }
+]

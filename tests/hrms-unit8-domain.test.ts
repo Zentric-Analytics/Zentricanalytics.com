@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { assertBudgetAvailable, assertCurrency, assertIndependentCompensationApproval, assertNoConflictingEvent, compensationAccess, compensationHash, parseMoney, payrollHandoffKey, promotionRecommendationFloor, rangePosition, reconcileBudget, transitionCompCycle, transitionCompDecision, transitionRecommendation } from "../src/lib/hr/compensation/domain";
+import { assertBudgetAvailable, assertCurrency, assertIndependentCompensationApproval, assertNoConflictingEvent, compensationAccess, compensationHash, compensationRecordHash, parseMoney, payrollHandoffKey, promotionRecommendationFloor, rangePosition, reconcileBudget, transitionCompCycle, transitionCompDecision, transitionRecommendation } from "../src/lib/hr/compensation/domain";
 
 describe("Unit 8 compensation domain", () => {
+  it("binds new compensation fingerprints to the effective instant without changing historical hashes", () => {
+    const first = { amount: "120000.0000", effectiveFrom: new Date("2026-11-01T00:00:00Z") };
+    const second = { ...first, effectiveFrom: new Date("2026-12-01T00:00:00Z") };
+    expect(compensationHash(first)).toBe(compensationHash(second)); // Historical v1 behavior is retained.
+    expect(compensationRecordHash(first)).not.toBe(compensationRecordHash(second));
+    expect(compensationRecordHash(first)).toBe(compensationRecordHash({ effectiveFrom: new Date(first.effectiveFrom), amount: first.amount }));
+    expect(() => compensationRecordHash({ ...first, effectiveFrom: new Date("invalid") })).toThrow();
+  });
   it("uses deterministic content hashes", () => {
     expect(compensationHash({ b: 2, a: { d: 4, c: 3 } })).toBe(compensationHash({ a: { c: 3, d: 4 }, b: 2 }));
   });

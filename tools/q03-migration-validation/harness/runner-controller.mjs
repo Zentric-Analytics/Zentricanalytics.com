@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import {RUN,ROOT,DOCKER,verifyInputs} from './config.mjs';
 import {ENDPOINT,readPinnedManifest,validateEndpoint,dockerEnvironment,engineArguments} from './target-boundary.mjs';
 import {executeProcess} from './runtime.mjs';
-import {A8_IMAGE,A8_CONTAINER,A8_MODES,issueA8Capability,useA8Capability,assertA8Capability,expireA8Capability,rejectA8Overrides,validateA8Authorization,encodeDisposableCredential,a8SafeOutput} from './connectivity-proof.mjs';
+import {A8_IMAGE,A8_CONTAINER,issueA8Capability,useA8Capability,assertA8Capability,expireA8Capability,rejectA8Overrides,validateA8Authorization,encodeDisposableCredential,a8SafeOutput} from './connectivity-proof.mjs';
 const ID=/^[a-f0-9]{64}$/;
 const issuedSpecs=new WeakSet();
 export function runnerSpec(mode,imageId){
@@ -42,15 +42,7 @@ export async function superviseRunner(driver,spec,{timeoutMs=45000,cleanupMs=150
  const timers=new Set();
  const call=(fn,ms=cleanupMs)=>new Promise((resolve,reject)=>{const t=setTimeout(()=>{timers.delete(t);reject(Error('RUNNER_OPERATION_TIMEOUT'));},ms);timers.add(t);Promise.resolve().then(fn).then(v=>{clearTimeout(t);timers.delete(t);resolve(v);},e=>{clearTimeout(t);timers.delete(t);reject(e);});});
  let abort;const interrupted=new Promise((_,reject)=>{abort=()=>reject(Error('RUNNER_INTERRUPTED'));signal?.addEventListener('abort',abort,{once:true});});interrupted.catch(()=>{});
- async function inspect(){const r=await call(()=>driver.inspect(id));assertRunnerIdentity(r,id,spec);return r;}
- try{
-  if(signal?.aborted)throw Error('RUNNER_INTERRUPTED');
-  id=await call(()=>driver.create(spec));if(!ID.test(id))throw Error('RUNNER_ID_MISSING');
-  if(signal?.aborted)throw Error('RUNNER_INTERRUPTED');
-  await inspect();await Promise.race([call(()=>driver.start(id),timeoutMs),interrupted]);exit=await Promise.race([call(()=>driver.wait(id),timeoutMs),interrupted]);
-  if(exit!==0)throw Error('RUNNER_NONZERO_EXIT');
- }catch(e){primary=e;}
- finally{
+ async function cleanupOwnedRunner(){
   signal?.removeEventListener('abort',abort);
   if(id&&ID.test(id)){
    try{
@@ -68,6 +60,17 @@ export async function superviseRunner(driver,spec,{timeoutMs=45000,cleanupMs=150
    if(cleaned&&evidenceSaved){try{await inspect();await call(()=>driver.remove(id));}catch{secondary.push('RUNNER_REMOVAL_FAILED');}}
   }
   for(const timer of timers)clearTimeout(timer);
+ }
+ async function inspect(){const r=await call(()=>driver.inspect(id));assertRunnerIdentity(r,id,spec);return r;}
+ try{
+  if(signal?.aborted)throw Error('RUNNER_INTERRUPTED');
+  id=await call(()=>driver.create(spec));if(!ID.test(id))throw Error('RUNNER_ID_MISSING');
+  if(signal?.aborted)throw Error('RUNNER_INTERRUPTED');
+  await inspect();await Promise.race([call(()=>driver.start(id),timeoutMs),interrupted]);exit=await Promise.race([call(()=>driver.wait(id),timeoutMs),interrupted]);
+  if(exit!==0)throw Error('RUNNER_NONZERO_EXIT');
+ }catch(e){primary=e;}
+ finally{
+  await cleanupOwnedRunner();
  }
  if(primary||secondary.length){const e=new Error(primary?'RUNNER_EXECUTION_FAILED':secondary[0],{cause:primary});e.secondary=Object.freeze(secondary);throw e;}
  return Object.freeze({id,exit,terminationVerified:cleaned});
@@ -129,7 +132,7 @@ export function localA8Driver(spec){
  const auth=validateA8Authorization(JSON.parse(fs.readFileSync(path.join(ROOT,'a8-authorization.json'),'utf8')));
  let ownedId,output='',password,startupError='';
  const m=readPinnedManifest();
- async function docker(args,{context=false,input='',secret=false,allowFailure=false}={}){
+ async function docker(args,{context=false,input='',allowFailure=false}={}){
   return executeProcess(DOCKER,context?args:engineArguments(args),{env:dockerEnvironment(),input,secrets:password?[password]:[],allowFailure});
  }
  function verifySources(){

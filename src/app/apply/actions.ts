@@ -1,4 +1,6 @@
 'use server';
+import { nextRecruitmentPublicNumber } from "@/lib/hr/recruitment/public-number";
+import { PrivateUploadContentError } from "@/lib/private-upload-validation";
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { initialApplicationSchema, toStage1SubmissionPayload } from '@/lib/hiring';
@@ -61,25 +63,13 @@ export async function submitStage1Application(_previousState: Stage1FormState, f
         if (!applicant) {
           let applicantNumber: string | undefined;
           if (vacancy && hrOrganization) {
-            const year = new Date().getUTCFullYear();
-            const sequence = await tx.hrRecruitmentNumberSequence.upsert({
-              where: { organizationId_kind_year: { organizationId: hrOrganization.id, kind: "APPLICANT", year } },
-              create: { organizationId: hrOrganization.id, kind: "APPLICANT", year, lastValue: 1 },
-              update: { lastValue: { increment: 1 } },
-            });
-            applicantNumber = `APP-${year}-${String(sequence.lastValue).padStart(6, "0")}`;
+            applicantNumber = await nextRecruitmentPublicNumber(tx, "APPLICANT");
           }
           applicant = await tx.applicant.create({ data: { organizationId: vacancy ? hrOrganization?.id : null, applicantNumber, normalizedEmail, normalizedPhone: data.phoneE164, fullName: data.fullName, firstName: data.firstName, middleInitial: data.middleInitial || null, lastName: data.lastName, email: normalizedEmail, phone: data.phoneE164, phoneCountryIso: data.phoneCountryIso, phoneCountryName: data.phoneCountryName, phoneDialCode: data.phoneDialCode, phoneNationalNumber: data.phoneNational, phoneE164: data.phoneE164, location: data.location } });
         }
         let applicationReference: string | undefined;
         if (vacancy && hrOrganization) {
-          const year = new Date().getUTCFullYear();
-          const sequence = await tx.hrRecruitmentNumberSequence.upsert({
-            where: { organizationId_kind_year: { organizationId: hrOrganization.id, kind: "APPLICATION", year } },
-            create: { organizationId: hrOrganization.id, kind: "APPLICATION", year, lastValue: 1 },
-            update: { lastValue: { increment: 1 } },
-          });
-          applicationReference = `APL-${year}-${String(sequence.lastValue).padStart(6, "0")}`;
+          applicationReference = await nextRecruitmentPublicNumber(tx, "APPLICATION");
         }
         const owner = vacancy?.hiringTeam.members.find((member) => member.user.status === "ACTIVE")?.user ?? vacancy?.responsibleHrTeam.members.find((member) => member.user.status === "ACTIVE")?.user;
         const application = await tx.jobApplication.create({ data: { organizationId: hrOrganization?.id, vacancyId: vacancy?.id, applicationId: applicationPublicId, applicationReference, submissionKey: vacancy ? submissionKey : null, applicantId: applicant.id, roleAppliedFor: vacancy?.title ?? data.roleAppliedFor, workModePreference: data.workMode, experienceLevel: data.experienceLevel, skills: data.skills, portfolioUrl: data.portfolioUrl || null, message: data.message, privacyConsent: true, status: vacancy ? 'Pending Review' : 'Application Submitted', recruitmentStatus: vacancy ? "PENDING_REVIEW" : null, assignedHiringTeamId: vacancy?.hiringTeamId, applicationOwnerId: owner?.id, currentStageOrder: 1 } });
@@ -105,11 +95,20 @@ export async function submitStage1Application(_previousState: Stage1FormState, f
     metadataCommitted = true;
     const publicReference = app.applicationReference ?? app.applicationId;
     const email = applicationReceivedEmail({ applicationId: publicReference, candidateName: data.fullName });
-    await sendAndRecordEmail({ applicationId: app.id, to: data.email, template: 'application-received', ...email });
+    try {
+      await sendAndRecordEmail({ applicationId: app.id, to: data.email, template: 'application-received', ...email });
+    } catch {
+      // The application and documents are already committed. Never report
+      // failed intake or delete its evidence because email persistence failed.
+      console.error('Application receipt notification requires reconciliation', { applicationId: app.id });
+    }
     submittedApplicationId = publicReference;
   } catch (error) {
     if (!metadataCommitted) {
       await Promise.all(savedUploads.map((upload) => deletePrivateUpload(upload.storageKey, upload.provider)));
+    }
+    if (error instanceof PrivateUploadContentError) {
+      return { ok: false, message: 'Please select a valid document and submit again.', values: preserveValues(formData), fieldErrors: { cv: error.message } };
     }
     if (error instanceof PrivateUploadStorageConfigurationError) {
       const provider = selectedStorageProvider();

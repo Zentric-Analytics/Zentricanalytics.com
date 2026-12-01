@@ -35,7 +35,7 @@ export function detectDocumentContentType(bytes: Uint8Array) {
   return null;
 }
 
-export function validateHrDocumentFile(file: File, bytes: Uint8Array, maxBytes = Number(process.env.UPLOAD_MAX_BYTES) || 10 * 1024 * 1024) {
+export function validateHrDocumentFile(file: Pick<File, 'name' | 'type' | 'size'>, bytes: Uint8Array, maxBytes = Number(process.env.UPLOAD_MAX_BYTES) || 10 * 1024 * 1024) {
   if (!file.size || file.size !== bytes.byteLength) throw new Error("The uploaded document is empty or incomplete.");
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1024 || file.size > maxBytes) throw new Error("The uploaded document exceeds the configured size limit.");
   const detected = detectDocumentContentType(bytes);

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {spawn} from 'node:child_process';
-import {ROOT,WORKSPACE,DOCKER,NODE,DATABASES,NEW_MIGRATIONS,assertIdentity,assertDatabase,requireGate,cleanEnvironment,sanitize,verifyInputs} from './config.mjs';
+import {ROOT,WORKSPACE,DOCKER,NODE,NEW_MIGRATIONS,assertIdentity,assertDatabase,requireGate,cleanEnvironment,sanitize,verifyInputs} from './config.mjs';
 import {startLoopbackRelay,requireTransportReadiness,prepareTransportTarget} from './transport.mjs';
 import {readPinnedManifest,dockerEnvironment,engineArguments} from './target-boundary.mjs';
 import {installInterruptionHandlers} from './lifecycle.mjs';

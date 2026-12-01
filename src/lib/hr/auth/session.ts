@@ -58,5 +58,9 @@ export async function getAuthenticatedHrUser() {
     include: { user: { include: { employee: true, roles: { where: { revokedAt: null }, include: { role: { include: { permissions: { include: { permission: true } } } } } } } } },
   });
   if (!session || session.revokedAt || session.expiresAt <= new Date() || session.user.status !== "ACTIVE") return null;
-  return { sessionId: session.id, user: session.user, roles: session.user.roles.map(({ role }) => role.key), permissions: new Set(session.user.roles.flatMap(({ role }) => role.permissions.map(({ permission }) => permission.key))) };
+  const grants = session.user.roles.filter(({ role }) => role.organizationId === session.user.organizationId).map(grant => ({
+    ...grant, role: { ...grant.role, permissions: grant.role.permissions.filter(({ permission }) => permission.organizationId === session.user.organizationId) },
+  }));
+  const user = { ...session.user, roles: grants, employee: session.user.employee?.organizationId === session.user.organizationId ? session.user.employee : null };
+  return { sessionId: session.id, user, roles: grants.map(({ role }) => role.key), permissions: new Set(grants.flatMap(({ role }) => role.permissions.map(({ permission }) => permission.key))) };
 }

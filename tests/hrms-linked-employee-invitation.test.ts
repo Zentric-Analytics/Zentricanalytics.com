@@ -17,7 +17,7 @@ describe("linked employee invitations", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     m.transaction.mockReset().mockImplementation(async fn => fn({ hrUser: { findFirstOrThrow: m.actor, findUnique: m.existing, create: m.create }, hrEmployee: { findFirstOrThrow: m.employee, update: m.update }, hrVacancy: { findFirst: m.vacancy }, hrRole: { findUniqueOrThrow: m.role }, hrUserRole: { upsert: m.assign } }));
-    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: false, roles: [{ role: { key: "HR_ADMIN" } }] });
+    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: false, roles: [{ role: { key: "HR_ADMIN", organizationId: "org" } }] });
     m.employee.mockResolvedValue(employee);
     m.vacancy.mockResolvedValue({ responsibleHrUserId: "hr" });
     m.existing.mockResolvedValue(null);
@@ -70,7 +70,7 @@ describe("linked employee invitations", () => {
   });
   it("locks primary-admin eligibility even without a vacancy", async () => {
     m.employee.mockResolvedValue({ ...employee, recruitmentApplication: { ...application, vacancyId: null } });
-    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: true, roles: [{ role: { key: "ADMIN" } }] });
+    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: true, roles: [{ role: { key: "ADMIN", organizationId: "org" } }] });
     await createLinkedEmployeeInvitation(input);
     expect(m.lockAccount).toHaveBeenCalledWith(expect.anything(), "org", "hr");
     expect(m.lockAccount.mock.invocationCallOrder[0]).toBeLessThan(m.actor.mock.invocationCallOrder[0]);
@@ -94,7 +94,7 @@ describe("linked employee invitations", () => {
     m.vacancy.mockResolvedValue({ responsibleHrUserId: "other" });
     await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("assigned HR");
   });
-  it.each([{ roles: [] }, { roles: [{ role: { key: "EMPLOYEE" } }] }])("blocks a named reviewer without a qualifying HR role", async ({ roles }) => {
+  it.each([{ roles: [] }, { roles: [{ role: { key: "EMPLOYEE", organizationId: "org" } }] }, { roles: [{ role: { key: "HR_ADMIN", organizationId: "other" } }] }, { roles: [{ role: { key: "ADMIN", organizationId: "other" } }] }])("blocks a named reviewer without a qualifying HR role", async ({ roles }) => {
     m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: false, roles });
     await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("assigned HR");
     expect(m.create).not.toHaveBeenCalled();
@@ -102,13 +102,13 @@ describe("linked employee invitations", () => {
     expect(m.invite).not.toHaveBeenCalled();
   });
   it("does not treat the primary flag alone as administrator authority", async () => {
-    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: true, roles: [{ role: { key: "EMPLOYEE" } }] });
+    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: true, roles: [{ role: { key: "EMPLOYEE", organizationId: "org" } }] });
     m.vacancy.mockResolvedValue(null);
     await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("assigned HR");
     expect(m.invite).not.toHaveBeenCalled();
   });
   it("permits primary administrator", async () => {
-    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: true, roles: [{ role: { key: "ADMIN" } }] });
+    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: true, roles: [{ role: { key: "ADMIN", organizationId: "org" } }] });
     m.vacancy.mockResolvedValue(null);
     await createLinkedEmployeeInvitation(input);
     expect(m.invite).toHaveBeenCalledOnce();

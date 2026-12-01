@@ -35,8 +35,8 @@ export async function reviewLeaveRequestAction(formData: FormData) {
   if (input.decision === "RETURNED") throw new Error("Return for changes requires a configured Unit 5 approval workflow.");
   const legacyDecision: "APPROVED" | "REJECTED" = input.decision;
   if (unit5Version && input.decision === "APPROVED") {
-    await reserveUnit5Request({ organizationId: auth.user.organizationId, requestVersionId: unit5Version.id, reviewerUserId: auth.user.id, reason: input.notes, idempotencyKey: `unit5-final-approval:${unit5Version.id}:${unit5Version.version}` });
     await prisma.$transaction(async (tx) => {
+      await reserveUnit5Request({ organizationId: auth.user.organizationId, requestVersionId: unit5Version.id, reviewerUserId: auth.user.id, reason: input.notes, idempotencyKey: `unit5-final-approval:${unit5Version.id}:${unit5Version.version}` }, tx);
       const fresh = await tx.hrLeaveRequest.findFirstOrThrow({ where: { id: request.id, status: "PENDING" } });
       await tx.hrLeaveRequest.update({ where: { id: fresh.id }, data: { status: "APPROVED", decidedAt: new Date(), currentReviewerId: null } });
       await tx.hrLeaveApproval.create({ data: { requestId: fresh.id, reviewerId: auth.user.id, fromStatus: "PENDING", toStatus: "APPROVED", notes: input.notes } });
@@ -47,8 +47,8 @@ export async function reviewLeaveRequestAction(formData: FormData) {
     return;
   }
   if (unit5Version && input.decision === "REJECTED") {
-    await transitionUnit5Request({ organizationId: auth.user.organizationId, requestVersionId: unit5Version.id, from: "UNDER_REVIEW", to: "REJECTED", actorUserId: auth.user.id, reason: input.notes, idempotencyKey: `unit5-final-rejection:${unit5Version.id}:${unit5Version.version}` });
     await prisma.$transaction(async (tx) => {
+      await transitionUnit5Request({ organizationId: auth.user.organizationId, requestVersionId: unit5Version.id, from: "UNDER_REVIEW", to: "REJECTED", actorUserId: auth.user.id, reason: input.notes, idempotencyKey: `unit5-final-rejection:${unit5Version.id}:${unit5Version.version}` }, tx);
       const fresh = await tx.hrLeaveRequest.findFirstOrThrow({ where: { id: request.id, status: "PENDING" } });
       await tx.hrLeaveRequest.update({ where: { id: fresh.id }, data: { status: "REJECTED", decidedAt: new Date(), currentReviewerId: null } });
       await tx.hrLeaveApproval.create({ data: { requestId: fresh.id, reviewerId: auth.user.id, fromStatus: "PENDING", toStatus: "REJECTED", notes: input.notes } });
@@ -81,8 +81,8 @@ export async function cancelApprovedLeaveAction(formData: FormData) {
   const reason = z.string().trim().min(3).max(1000).parse(formData.get("reason"));
   const unit5Version = await prisma.hrLeaveRequestVersion.findFirst({ where: { requestId, organizationId: auth.user.organizationId }, orderBy: { version: "desc" } });
   if (unit5Version) {
-    await cancelUnit5Leave({ organizationId: auth.user.organizationId, requestVersionId: unit5Version.id, actorUserId: auth.user.id, reason, effectiveAt: new Date() });
     await prisma.$transaction(async (tx) => {
+      await cancelUnit5Leave({ organizationId: auth.user.organizationId, requestVersionId: unit5Version.id, actorUserId: auth.user.id, reason, effectiveAt: new Date() }, tx);
       const request = await tx.hrLeaveRequest.findFirstOrThrow({ where: { id: requestId, organizationId: auth.user.organizationId, status: "APPROVED" }, include: { requestedBy: true } });
       await tx.hrLeaveRequest.update({ where: { id: request.id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
       await enqueueHrEmail(tx, { organizationId: auth.user.organizationId, recipient: request.requestedBy.email, template: "hr-leave-cancelled", subject: "Approved leave cancelled", payload: { leaveRequestId: request.id, requestVersionId: unit5Version.id }, idempotencyKey: `hr-leave-cancelled:${request.id}` });

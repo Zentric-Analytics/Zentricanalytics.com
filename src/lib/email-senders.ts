@@ -1,4 +1,4 @@
-export type EmailSenderCategory = "recruitment" | "offers" | "hr" | "account-security";
+export type EmailSenderCategory = "recruitment" | "offers" | "hr" | "account-security" | "contact";
 
 type SenderDefinition = {
   displayName: string;
@@ -9,6 +9,7 @@ type SenderDefinition = {
 };
 
 const senderDefinitions: Record<EmailSenderCategory, SenderDefinition> = {
+  contact: { displayName: "Zentric Analytics", addressEnv: "CONTACT_ENQUIRY_FROM", defaultAddress: "", replyToEnv: "CONTACT_ENQUIRY_FROM", defaultReplyTo: "" },
   recruitment: { displayName: "Zentric Careers", addressEnv: "EMAIL_FROM_CAREERS", defaultAddress: "careers@zentricanalytics.com", replyToEnv: "EMAIL_REPLY_TO_CAREERS", defaultReplyTo: "careers@zentricanalytics.com" },
   offers: { displayName: "Zentric Offers", addressEnv: "EMAIL_FROM_OFFERS", defaultAddress: "offers@zentricanalytics.com", replyToEnv: "EMAIL_REPLY_TO_OFFERS", defaultReplyTo: "offers@zentricanalytics.com" },
   hr: { displayName: "Zentric HR", addressEnv: "EMAIL_FROM_HR", defaultAddress: "hr@zentricanalytics.com", replyToEnv: "EMAIL_REPLY_TO_HR", defaultReplyTo: "hr@zentricanalytics.com" },
@@ -65,6 +66,7 @@ const hrTemplates = [
 const accountSecurityTemplates = ["hr-account-invitation", "hr-password-reset", "hr-password-reset-complete", "hr-mfa-enrollment", "hr-employee-activated"] as const;
 
 export const emailTemplateSenderRegistry: Readonly<Record<string, EmailSenderCategory>> = Object.freeze({
+  'contact-enquiry': 'contact',
   ...Object.fromEntries(recruitmentTemplates.map((template) => [template, "recruitment"])),
   ...Object.fromEntries(offerTemplates.map((template) => [template, "offers"])),
   ...Object.fromEntries(hrTemplates.map((template) => [template, "hr"])),

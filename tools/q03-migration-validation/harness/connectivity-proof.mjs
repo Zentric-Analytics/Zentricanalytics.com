@@ -3,7 +3,6 @@ import {readPinnedManifest,ENDPOINT} from './target-boundary.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 export function connectivityPlan(imageId){
  if(!/^sha256:[a-f0-9]{64}$/.test(imageId))throw Error('RUNNER_IMAGE_NOT_PINNED');
@@ -15,7 +14,7 @@ export function encodeDisposableCredential(snapshot){
  if(!snapshot||Object.getPrototypeOf(snapshot)!==Object.prototype||Reflect.ownKeys(snapshot).length!==4
   ||keys.some(k=>!Object.hasOwn(Object.getOwnPropertyDescriptor(snapshot,k)??{},'value'))
   ||snapshot.run!==RUN||snapshot.username!=='q03_owner'||snapshot.database!=='q03_disposable'
-  ||typeof snapshot.password!=='string'||snapshot.password.length<24||snapshot.password.length>256||/[\x00-\x20\x7f]/.test(snapshot.password))throw Error('DISPOSABLE_CREDENTIAL_ENVELOPE_INVALID');
+  ||typeof snapshot.password!=='string'||snapshot.password.length<24||snapshot.password.length>256||Array.from(snapshot.password).some(char=>char.charCodeAt(0)<=32||char.charCodeAt(0)===127))throw Error('DISPOSABLE_CREDENTIAL_ENVELOPE_INVALID');
  // Future private stdin bytes only. Never pass this result to logs, files or Docker env.
  return Buffer.from(JSON.stringify(snapshot)+'\n','utf8');
 }

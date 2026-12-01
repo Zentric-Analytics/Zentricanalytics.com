@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   emailNotificationCreate: vi.fn(async ({ data }) => data),
+  emailNotificationUpdate: vi.fn(async ({ data }) => data),
   auditLogCreate: vi.fn(async ({ data }) => data),
 }));
 
 vi.mock('../src/lib/prisma', () => ({
   prisma: {
-    emailNotification: { create: mocks.emailNotificationCreate },
+    $transaction: async (operation: (tx: unknown) => Promise<unknown>) => operation({ emailNotification: { create: mocks.emailNotificationCreate, update: mocks.emailNotificationUpdate }, auditLog: { create: mocks.auditLogCreate } }),
+    emailNotification: { create: mocks.emailNotificationCreate, update: mocks.emailNotificationUpdate },
     auditLog: { create: mocks.auditLogCreate },
   },
 }));
@@ -22,6 +24,7 @@ describe('email provider abstraction', () => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
     mocks.emailNotificationCreate.mockClear();
+    mocks.emailNotificationUpdate.mockReset().mockImplementation(async ({ data }) => data);
     mocks.auditLogCreate.mockClear();
     vi.stubEnv('RENDER', 'true');
     vi.stubEnv('IS_PULL_REQUEST', 'false');
@@ -54,7 +57,8 @@ describe('email provider abstraction', () => {
       reply_to: 'careers@zentricanalytics.com',
     });
     expect(record).toMatchObject({ status: 'sent', providerMessageId: 'email_123' });
-    expect(mocks.emailNotificationCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ status: 'sent', providerMessageId: 'email_123' }) });
+    expect(mocks.emailNotificationCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ status: 'dispatching' }) });
+    expect(mocks.emailNotificationUpdate).toHaveBeenCalledWith({ where: expect.anything(), data: expect.objectContaining({ status: 'sent', providerMessageId: 'email_123' }) });
   });
 
   it('records failed status when Resend API key is missing', async () => {
@@ -82,6 +86,25 @@ describe('email provider abstraction', () => {
     const { sendAndRecordEmail } = await loadEmailModule();
     await sendAndRecordEmail({ applicationId: 'app_1', to: 'ada@example.com', template: 'access-code', subject: 'Code', body: 'Your one-time access code is 123456.' });
     expect(JSON.stringify(info.mock.calls)).not.toContain('123456');
+  });
+
+  it('does not invoke the provider if durable intent fails', async () => {
+    mocks.emailNotificationCreate.mockRejectedValueOnce(new Error('database unavailable'));
+    const fetchMock = vi.fn(); vi.stubGlobal('fetch', fetchMock);
+    const { sendAndRecordEmail } = await loadEmailModule();
+    await expect(sendAndRecordEmail({ applicationId: 'app', to: 'test@example.invalid', template: 'access-code', subject: 'Test' })).rejects.toThrow('database unavailable');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('retains uncertainty without resending when outcome persistence fails after acceptance', async () => {
+    vi.stubEnv('EMAIL_PROVIDER', 'resend'); vi.stubEnv('RESEND_API_KEY', 'synthetic');
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: 'accepted' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.emailNotificationUpdate.mockRejectedValueOnce(new Error('commit failed'));
+    const { sendAndRecordEmail } = await loadEmailModule();
+    expect(await sendAndRecordEmail({ applicationId: 'app', to: 'test@example.invalid', template: 'access-code', subject: 'Test' })).toMatchObject({ status: 'uncertain' });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(mocks.emailNotificationCreate.mock.invocationCallOrder[0]).toBeLessThan(fetchMock.mock.invocationCallOrder[0]);
   });
 
   it('blocks a direct staging send before fetch when recipient is not approved', async () => {

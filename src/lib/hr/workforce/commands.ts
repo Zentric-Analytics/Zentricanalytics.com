@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import type { HrWorkforceEventType, Prisma } from "@prisma/client";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
+import { wouldCreateSupervisorCycle } from "@/lib/hr/core/invariants";
+import { activeAssignmentAt, unexpiredAssignmentAt } from "@/lib/hr/supervisors/scope";
 import {
   assertEffectiveDateNotEarly,
   assertEventVersion,
@@ -35,14 +37,14 @@ function json(value: WorkforceImpactSnapshot): Prisma.InputJsonValue {
   return value as Prisma.InputJsonValue;
 }
 
-async function currentAssignmentSnapshot(tx: Prisma.TransactionClient, organizationId: string, employeeId: string) {
+async function currentAssignmentSnapshot(tx: Prisma.TransactionClient, organizationId: string, employeeId: string, now = new Date()) {
   const assignment = await tx.hrEmployeeAssignment.findFirst({
-    where: { organizationId, employeeId, isPrimary: true, status: "ACTIVE" },
+    where: { organizationId, employeeId, isPrimary: true, ...activeAssignmentAt(now) },
     include: { position: true },
     orderBy: { effectiveFrom: "desc" },
   });
   if (!assignment) throw new Error("The employee does not have an active primary assignment.");
-  const supervisor = await tx.hrSupervisorAssignment.findFirst({ where: { organizationId, assignedEmployeeId: employeeId, status: "ACTIVE", effectiveFrom: { lte: new Date() }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: new Date() } }] }, orderBy: { effectiveFrom: "desc" } });
+  const supervisor = await tx.hrSupervisorAssignment.findFirst({ where: { organizationId, assignedEmployeeId: employeeId, ...activeAssignmentAt(now) }, orderBy: { effectiveFrom: "desc" } });
   return {
     assignment,
     snapshot: {
@@ -152,7 +154,7 @@ export async function applyWorkforceEvent(tx: Prisma.TransactionClient, context:
   const attemptNumber = await tx.hrWorkforceEventExecutionAttempt.count({ where: { eventId: event.id, eventVersion: event.version } }) + 1;
   const attempt = await tx.hrWorkforceEventExecutionAttempt.create({ data: { eventId: event.id, eventVersion: event.version, attemptNumber, claimTokenHash: crypto.createHash("sha256").update(crypto.randomUUID()).digest("hex"), status: "PROCESSING" } });
   const proposed = event.proposedSnapshot as WorkforceImpactSnapshot;
-  const { assignment } = await currentAssignmentSnapshot(tx, context.organizationId, event.employeeId);
+  const { assignment } = await currentAssignmentSnapshot(tx, context.organizationId, event.employeeId, now);
   const appliedEffectiveAt = event.requestedEffectiveAt < now ? now : event.requestedEffectiveAt;
 
   let targetPosition = null;
@@ -179,6 +181,8 @@ export async function applyWorkforceEvent(tx: Prisma.TransactionClient, context:
   if (proposed.managerEmployeeId) {
     if (proposed.managerEmployeeId === event.employeeId) throw new Error("An employee cannot be their own manager.");
     await tx.hrEmployee.findFirstOrThrow({ where: { id: proposed.managerEmployeeId, organizationId: context.organizationId, employmentStatus: { in: ["ACTIVE", "ON_LEAVE", "NOTICE_PERIOD"] } } });
+    const reportingGraph = await tx.hrSupervisorAssignment.findMany({ where: { organizationId: context.organizationId, assignmentType: "DIRECT_REPORT", ...unexpiredAssignmentAt(appliedEffectiveAt) }, select: { supervisorEmployeeId: true, assignedEmployeeId: true } });
+    if (wouldCreateSupervisorCycle(reportingGraph, proposed.managerEmployeeId, event.employeeId)) throw new Error("This supervisor assignment would create a reporting cycle.");
   }
 
   const assignmentFields = ["positionId", "departmentId", "teamId", "locationId", "legalEntityId", "employmentType"] as const;
@@ -209,9 +213,10 @@ export async function applyWorkforceEvent(tx: Prisma.TransactionClient, context:
   }
 
   if (Object.prototype.hasOwnProperty.call(proposed, "managerEmployeeId")) {
-    const activeManagers = await tx.hrSupervisorAssignment.findMany({ where: { organizationId: context.organizationId, assignedEmployeeId: event.employeeId, status: "ACTIVE" } });
+    const activeManagers = await tx.hrSupervisorAssignment.findMany({ where: { organizationId: context.organizationId, assignedEmployeeId: event.employeeId, ...unexpiredAssignmentAt(appliedEffectiveAt) } });
+    if (activeManagers.some(manager => manager.effectiveFrom >= appliedEffectiveAt)) throw new Error("The new supervisor assignment must begin after the current one.");
     for (const manager of activeManagers) await tx.hrSupervisorAssignment.update({ where: { id: manager.id }, data: { status: "ENDED", effectiveTo: appliedEffectiveAt, endedAt: now, endedByUserId: context.actorUserId, endReason: `${event.type}: ${event.reason}` } });
-    if (proposed.managerEmployeeId) await tx.hrSupervisorAssignment.create({ data: { organizationId: context.organizationId, supervisorEmployeeId: proposed.managerEmployeeId, assignedEmployeeId: event.employeeId, assignmentType: "DIRECT_REPORT", status: "ACTIVE", effectiveFrom: appliedEffectiveAt, capabilities: { source: "workforce-event", eventId: event.id }, assignedByUserId: context.actorUserId, reason: `${event.type}: ${event.reason}` } });
+    if (proposed.managerEmployeeId) await tx.hrSupervisorAssignment.create({ data: { organizationId: context.organizationId, supervisorEmployeeId: proposed.managerEmployeeId, assignedEmployeeId: event.employeeId, assignmentType: "DIRECT_REPORT", status: "ACTIVE", effectiveFrom: appliedEffectiveAt, capabilities: ["supervisor.read_team", "supervisor.review_assigned"], assignedByUserId: context.actorUserId, reason: `${event.type}: ${event.reason}` } });
   }
 
   if (Object.prototype.hasOwnProperty.call(proposed, "workMode")) {

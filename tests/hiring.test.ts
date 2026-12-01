@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PDFDocument } from "pdf-lib";
 import {
   adminActionAuditName,
   canDownloadDocument,
@@ -86,6 +87,11 @@ const payload = {
 };
 const file = (name: string, type: string, size = 12) =>
   new File([new Uint8Array(size)], name, { type });
+async function privatePdfFile(name: string) {
+  const pdf = await PDFDocument.create();
+  pdf.addPage();
+  return new File([new Uint8Array(await pdf.save())], name, { type: 'application/pdf' });
+}
 const utf16PdfHex = (value: string) =>
   `<FEFF${[...value]
     .map((char) => char.charCodeAt(0).toString(16).padStart(4, "0"))
@@ -683,8 +689,9 @@ describe("production hardening helpers", () => {
     process.env.PRIVATE_UPLOAD_ROOT = root;
     process.env.PRIVATE_OBJECT_STORAGE_PROVIDER = "local-private";
     try {
+      const document = await privatePdfFile("../Ada CV.pdf");
       const upload = await savePrivateUpload(
-        file("../Ada CV.pdf", "application/pdf", 5),
+        document,
         "ZA-APP-2026-00001",
       );
       expect(upload.provider).toBe("local-private");
@@ -693,7 +700,7 @@ describe("production hardening helpers", () => {
       expect(upload.storageKey).not.toContain("..");
       expect(await privateUploadExists(upload.storageKey, upload.provider)).toBe(true);
       const stored = await readPrivateUpload(upload.storageKey, upload.provider);
-      expect(stored.sizeBytes).toBe(5);
+      expect(stored.sizeBytes).toBe(document.size);
       await deletePrivateUpload(upload.storageKey, upload.provider);
       expect(await privateUploadExists(upload.storageKey, upload.provider)).toBe(false);
     } finally {
@@ -728,7 +735,8 @@ describe("production hardening helpers", () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "zentric-private-"));
     process.env.PRIVATE_UPLOAD_ROOT = root;
     try {
-      const upload = await savePrivateUpload(file("cv.pdf", "application/pdf", 3), "app-1");
+      const document = await privatePdfFile("cv.pdf");
+      const upload = await savePrivateUpload(document, "app-1");
       await expect(privateUploadDiagnostic(upload.storageKey, upload.provider)).resolves.toMatchObject({
         provider: "local-private",
         storageKeyPresent: true,
@@ -739,7 +747,7 @@ describe("production hardening helpers", () => {
         rootExists: true,
         rootWritable: true,
         expectedResolvedFilePath: resolvePrivateUploadPath(upload.storageKey),
-        fileSizeOnDisk: 3,
+        fileSizeOnDisk: document.size,
       });
       await unlink(resolvePrivateUploadPath(upload.storageKey));
       await expect(privateUploadDiagnostic(upload.storageKey, upload.provider)).resolves.toMatchObject({ fileExists: false });
@@ -755,7 +763,7 @@ describe("production hardening helpers", () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "zentric-private-"));
     process.env.PRIVATE_UPLOAD_ROOT = root;
     try {
-      const upload = await savePrivateUpload(file("cv.pdf", "application/pdf", 3), "app-1");
+      const upload = await savePrivateUpload(await privatePdfFile("cv.pdf"), "app-1");
       await unlink(resolvePrivateUploadPath(upload.storageKey));
       expect(await privateUploadExists(upload.storageKey, upload.provider)).toBe(false);
       await expect(readPrivateUpload(upload.storageKey, upload.provider)).rejects.toMatchObject({ code: "ENOENT" });

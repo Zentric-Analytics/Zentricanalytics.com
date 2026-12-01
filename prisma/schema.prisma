@@ -7,6 +7,22 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Public enquiries are separate from applicant and HR identities. Payloads
+// contain personal data and are encrypted before persistence.
+model ContactEnquiry {
+  id                String   @id
+  contentHash       String
+  payloadEncrypted  String
+  recipient         String
+  status            String
+  providerMessageId String?
+  failureReason     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
 model Applicant {
   id                  String           @id @default(cuid())
   organizationId      String?
@@ -2263,6 +2279,7 @@ model HrLeaveRequestSegment {
 
 model HrLeaveTransition {
   id               String                         @id @default(cuid())
+  appendOrder      BigInt?                        @unique @default(autoincrement())
   requestVersionId String
   fromStatus       HrLeaveRequestLifecycleStatus?
   toStatus         HrLeaveRequestLifecycleStatus
@@ -4153,6 +4170,17 @@ model HrRecruitmentNumberSequence {
   updatedAt      DateTime @updatedAt
 
   @@id([organizationId, kind, year])
+}
+
+// Public recruitment references have global unique constraints. The historical
+// organization-scoped counters are retained as evidence and no longer allocated.
+model HrRecruitmentGlobalNumberSequence {
+  kind      String
+  year      Int
+  lastValue BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@id([kind, year])
 }
 
 model HrApplicationAnswer {

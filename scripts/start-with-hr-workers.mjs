@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { runWorkerSweep } from "./hr-worker-sweep.mjs";
 
 const port = process.env.PORT || "3000";
 const intervalMs = Math.max(5_000, Number(process.env.HR_WORKER_INTERVAL_MS) || 30_000);
@@ -30,14 +31,18 @@ async function tick() {
   if (running || stopped) return;
   running = true;
   try {
-    await invoke("/api/internal/hr/outbox", process.env.EMAIL_WORKER_SECRET);
-    await invoke("/api/internal/hr/recruitment-activation", process.env.ORGANIZATION_WORKER_SECRET);
-    await invoke("/api/internal/hr/vacancy-publication", process.env.ORGANIZATION_WORKER_SECRET);
-    await invoke("/api/internal/hr/workforce-events", process.env.ORGANIZATION_WORKER_SECRET);
-    await invoke("/api/internal/hr/leave", process.env.ORGANIZATION_WORKER_SECRET);
-    await invoke("/api/internal/hr/time", process.env.ORGANIZATION_WORKER_SECRET);
-    await invoke("/api/internal/hr/performance", process.env.ORGANIZATION_WORKER_SECRET);
-    await invoke("/api/internal/hr/compensation", process.env.ORGANIZATION_WORKER_SECRET);
+    const results = await runWorkerSweep([
+      ["/api/internal/hr/outbox", process.env.EMAIL_WORKER_SECRET],
+      ["/api/internal/hr/recruitment-activation", process.env.ORGANIZATION_WORKER_SECRET],
+      ["/api/internal/hr/vacancy-publication", process.env.ORGANIZATION_WORKER_SECRET],
+      ["/api/internal/hr/workforce-events", process.env.ORGANIZATION_WORKER_SECRET],
+      ["/api/internal/hr/organization-changes", process.env.ORGANIZATION_WORKER_SECRET],
+      ["/api/internal/hr/leave", process.env.ORGANIZATION_WORKER_SECRET],
+      ["/api/internal/hr/time", process.env.ORGANIZATION_WORKER_SECRET],
+      ["/api/internal/hr/performance", process.env.ORGANIZATION_WORKER_SECRET],
+      ["/api/internal/hr/compensation", process.env.ORGANIZATION_WORKER_SECRET],
+    ], invoke, () => stopped);
+    for (const result of results) if (!result.ok) console.error(`[hr-worker] ${result.path} failed; independent jobs continued.`);
   } catch (error) {
     console.error(`[hr-worker] ${error instanceof Error ? error.message : "worker invocation failed"}`);
   } finally {

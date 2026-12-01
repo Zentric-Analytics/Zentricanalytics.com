@@ -3,6 +3,7 @@ import { sha256 } from "@/lib/security";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { normalizeHrEmail, unsealHrCredential, verifyHrPassword } from "./crypto";
 import { matchingTotpStep } from "./totp";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_LIMIT = 8;
@@ -34,6 +35,11 @@ export async function beginHrLogin(organizationId: string, emailInput: string, p
 }
 
 export async function completeHrMfaLogin(organizationId: string, userId: string, emailHash: string, code: string, ip: string) {
+  const limits = await Promise.all([
+    checkRateLimit({ scope: 'hr-mfa-account', key: `${organizationId}:${userId}`, limit: LOGIN_LIMIT, windowMs: LOGIN_WINDOW_MS }),
+    checkRateLimit({ scope: 'hr-mfa-ip', key: ip, limit: LOGIN_LIMIT, windowMs: LOGIN_WINDOW_MS }),
+  ]);
+  if (limits.some(limit => !limit.allowed)) return null;
   const ipHash = sha256(ip);
   const user = await prisma.hrUser.findFirst({ where: { id: userId, organizationId, status: "ACTIVE", mfaEnabled: true } });
   const step = user?.mfaSecretEncrypted ? mfaStep(code, user.mfaSecretEncrypted) : null;

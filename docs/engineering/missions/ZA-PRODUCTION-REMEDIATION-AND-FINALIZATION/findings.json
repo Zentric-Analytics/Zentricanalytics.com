@@ -1,0 +1,308 @@
+[
+  {
+    "id": "IV-001",
+    "workstream": 1,
+    "classification": "VERIFIED DEFECT",
+    "severity": "medium",
+    "confidence": "high",
+    "paths": [
+      [
+        "scripts/hr-restore-target.mjs",
+        1,
+        6
+      ]
+    ],
+    "actual": "Guard accepts [] for different nominal source/restore hosts that both supply the same Prisma socket host and database in ?host=. databaseIdentity ignores that query override.",
+    "expected": "Validate the actual driver connection target, reject unsupported host overrides, and fail when source/target resolve to the same admitted endpoint.",
+    "rootCause": "WHATWG hostname/port/path comparison is used as the entire driver identity; Prisma socket host query semantics are omitted.",
+    "impact": "The restore-only isolation assertion can admit the source/shared database. Current drill itself is read-only, so no destructive live mutation is demonstrated.",
+    "required": "Separately implement driver-aware connection parsing/default-deny of overrides and alias/identity verification; retain secret-redacted errors. Do not make a shared connection to prove this.",
+    "tests": [],
+    "deployment": "Blocks relying on this guard as proof of an isolated restore. URL declaration is not infrastructure attestation.",
+    "acceptance": "Socket-host override, repeated host fields, aliases, malformed URLs and valid separate fixtures produce explicit safe results before client creation.",
+    "provenance": "Introduced in the new guard.",
+    "source": "https://docs.prisma.io/docs/orm/v6/overview/databases/postgresql",
+    "evidence": [
+      {
+        "path": "scripts/hr-restore-target.mjs",
+        "start": 1,
+        "end": 6
+      }
+    ],
+    "status": "OPEN — independently reproduced in previous verification; source unchanged",
+    "correction": null,
+    "commit": null
+  },
+  {
+    "id": "IV-002",
+    "workstream": 4,
+    "classification": "VERIFIED DEFECT",
+    "severity": "medium",
+    "confidence": "high",
+    "paths": [
+      [
+        "src/lib/contact-enquiry.ts",
+        29,
+        35
+      ],
+      [
+        "src/app/contact/ContactForm.tsx",
+        30,
+        48
+      ]
+    ],
+    "actual": "A synthetic definitive429 sets FAILED. Retrying after the provider is healthy still returns FAILED without a call. Editing content reusing the mounted form UUID throws CONTACT_REQUEST_CONFLICT. The client never rotates or provides explicit new-request recovery.",
+    "expected": "Provide a safe recovery path for definitively not-delivered failures while retaining at-most-one invocation for uncertain attempts and preserving entered content.",
+    "rootCause": "Every persisted state is terminal for one UUID, but the UI creates only one UUID per mount and has no state-aware new-intent action.",
+    "impact": "A user can be stuck after a real failed attempt until manually reloading the page and re-entering retained data. Safe uncertainty handling is correct, but genuine failure recovery is incomplete.",
+    "required": "Design an explicit reconciled retry/new-intent UX for definitive nonacceptance; do not blindly rotate IDs after uncertain outcomes.",
+    "tests": [],
+    "deployment": "Contact should not be described as full production acceptance until recovery and approved routing are resolved.",
+    "acceptance": "Definitive failure followed by recovery succeeds through a documented user action without losing drafts; uncertain outcome cannot cause duplicate provider invocation.",
+    "provenance": "Introduced contact service/form behavior.",
+    "evidence": [
+      {
+        "path": "src/lib/contact-enquiry.ts",
+        "start": 29,
+        "end": 35
+      },
+      {
+        "path": "src/app/contact/ContactForm.tsx",
+        "start": 30,
+        "end": 48
+      }
+    ],
+    "status": "OPEN — independently reproduced in previous verification; source unchanged",
+    "correction": null,
+    "commit": null
+  },
+  {
+    "id": "IV-003",
+    "workstream": 6,
+    "classification": "REGRESSION",
+    "severity": "high",
+    "confidence": "high",
+    "paths": [
+      [
+        "src/lib/hr/supervisors/scope.ts",
+        5,
+        15
+      ],
+      [
+        "src/app/hr/admin/assignments/actions.ts",
+        110,
+        118
+      ]
+    ],
+    "actual": "Scheduling a replacement marks the existing assignment ENDED with a future effectiveTo. New authority queries correctly keep it effective, but endSupervisorAssignmentAction requires status ACTIVE and rejects an immediate revoke of that effective assignment. Real PostgreSQL/action/session test proves authority remains afterward.",
+    "expected": "An authorized supervisor.revoke action must be able to revoke every currently effective supervisor assignment, including a preclosed future-cutover row.",
+    "rootCause": "The new effective-interval model was applied to readers without updating the revocation writer status predicate.",
+    "impact": "Targeted supervisor access/review authority can persist until cutover despite an authorized attempted revocation. Disabling the entire account is a different, broader operation and is not a correction to this workflow.",
+    "required": "Separately update current-authority revocation/read-write transaction checks and future schedule interactions. Preserve the original scheduled/history rows and append audit evidence.",
+    "tests": [],
+    "deployment": "Release blocker for effective-dated supervisor changes and sensitive downstream team/report access.",
+    "acceptance": "Schedule future replacement, revoke currently effective prior assignment now, prove immediate access denial and preserved future/history behavior; test concurrent revoke/reassignment.",
+    "provenance": "New ENDED-with-future-end authority exposes an unchanged ACTIVE-only revocation writer.",
+    "evidence": [
+      {
+        "path": "src/lib/hr/supervisors/scope.ts",
+        "start": 5,
+        "end": 15
+      },
+      {
+        "path": "src/app/hr/admin/assignments/actions.ts",
+        "start": 110,
+        "end": 118
+      }
+    ],
+    "status": "OPEN — independently reproduced in previous verification; source unchanged",
+    "correction": null,
+    "commit": null
+  },
+  {
+    "id": "IV-004",
+    "workstream": 6,
+    "classification": "VERIFIED DEFECT",
+    "severity": "low",
+    "confidence": "high",
+    "paths": [
+      [
+        "src/lib/hr/permissions/authorize.ts",
+        43,
+        50
+      ],
+      [
+        "src/lib/hr/auth/session.ts",
+        61,
+        65
+      ]
+    ],
+    "actual": "With two deliberately malformed persisted links, session correctly strips a foreign employee, but canAccessEmployee follows that same user.employee foreign ID as supervisorEmployeeId in an own-tenant assignment and returns true for an own-tenant target.",
+    "expected": "Related authorization helpers consistently discard foreign employee identity before deriving supervisor authority.",
+    "rootCause": "canAccessEmployee adds target-org/role filters but does not validate user.employee.organizationId as session does.",
+    "impact": "Incomplete malformed-link hardening in a helper. Source search found no current production caller of canAccessEmployee/canManageEmployee beyond their definitions; no externally reachable exploit is established.",
+    "required": "Separately validate the employee organization and tenant consistency of supervisor relations; retain valid same-tenant controls.",
+    "tests": [],
+    "deployment": "Defensive authorization consistency gap; lower severity because malformed records and an actual calling path are prerequisites.",
+    "acceptance": "Foreign employee plus malformed supervisor assignment is denied while legitimate own-tenant supervisor access remains allowed.",
+    "provenance": "Residual/preexisting helper behavior, not a newly demonstrated cross-tenant target-read bypass.",
+    "evidence": [
+      {
+        "path": "src/lib/hr/permissions/authorize.ts",
+        "start": 43,
+        "end": 50
+      },
+      {
+        "path": "src/lib/hr/auth/session.ts",
+        "start": 61,
+        "end": 65
+      }
+    ],
+    "status": "OPEN — independently reproduced in previous verification; source unchanged",
+    "correction": null,
+    "commit": null
+  },
+  {
+    "id": "IV-005",
+    "workstream": 6,
+    "classification": "VERIFIED DEFECT",
+    "severity": "medium",
+    "confidence": "high",
+    "paths": [
+      [
+        "src/app/hr/employee/leave/actions.ts",
+        168,
+        175
+      ],
+      [
+        "src/lib/hr/leave/unit5-accounting.ts",
+        19,
+        29
+      ]
+    ],
+    "actual": "Injected failure in the downstream withdrawal audit rolls back the legacy request update, but the earlier independent canonical transition/audit remains committed. Actual action/session/PostgreSQL test ends with canonical WITHDRAWN and legacy PENDING.",
+    "expected": "Withdraw canonical transition, legacy request and audit should share one atomic decision transaction, as the corrected supervisor operations do.",
+    "rootCause": "withdrawLeaveRequestAction still calls transitionUnit5Request before opening its own transaction, despite the helper now accepting a caller transaction.",
+    "impact": "Split leave state after a DB/audit failure; subsequent reads/workflows can disagree. The withdrawal UI is intentionally hidden for governed versions, but the exported server action still contains this path.",
+    "required": "Separately correct or explicitly disable this server-action path under approved policy; preserve existing evidence and add rollback/race coverage.",
+    "tests": [],
+    "deployment": "Preexisting adjacent consistency gap, not regression from the new append-order migration. Must be reflected in finalization rather than claiming blanket leave atomicity.",
+    "acceptance": "Downstream failure leaves both representations unchanged; successful/repeated withdrawal and competing approval are coherent and audited.",
+    "provenance": "Present in original baseline; uncovered while tracing changed callers and new transaction API.",
+    "evidence": [
+      {
+        "path": "src/app/hr/employee/leave/actions.ts",
+        "start": 168,
+        "end": 175
+      },
+      {
+        "path": "src/lib/hr/leave/unit5-accounting.ts",
+        "start": 19,
+        "end": 29
+      }
+    ],
+    "status": "OPEN — independently reproduced in previous verification; source unchanged",
+    "correction": null,
+    "commit": null
+  },
+  {
+    "id": "IV-006",
+    "workstream": 5,
+    "classification": "PRODUCTION SAFETY RISK",
+    "severity": "medium",
+    "confidence": "high",
+    "paths": [
+      [
+        "src/lib/private-upload-validation.ts",
+        40,
+        42
+      ],
+      [
+        "src/lib/storage.ts",
+        171,
+        181
+      ]
+    ],
+    "actual": "A23-byte file containing only ZIP magic plus [Content_Types].xml is admitted as DOCX although it has no ZIP records, directory, XML or Word document.",
+    "expected": "Bound the claim to signature/container admission and verify real quarantine/scanning/download safety; if genuine document validity is required, use a bounded structural validator.",
+    "rootCause": "DOCX branch checks only two marker conditions; this was explicitly described as admission rather than full parsing.",
+    "impact": "Malformed/arbitrary content can enter private recruitment storage under a DOCX label. No malware execution or scanner bypass is established by this probe; stronger checks improve the old metadata-only behavior.",
+    "required": "Decide approved structural-validation requirements and independently verify quarantine/scanner/authorized-download behavior; do not label this proof of genuine or malware-free content.",
+    "tests": [],
+    "deployment": "Known bounded-validation limitation plus external storage/scanner acceptance gap, not evidence that the entire storage system is compromised.",
+    "acceptance": "Document the approved admission contract; malicious/truncated fixtures and operational scan/download tests meet it without claiming signature checks prove malware safety.",
+    "provenance": "New validator limitation, with preexisting metadata-only baseline less strict.",
+    "evidence": [
+      {
+        "path": "src/lib/private-upload-validation.ts",
+        "start": 40,
+        "end": 42
+      },
+      {
+        "path": "src/lib/storage.ts",
+        "start": 171,
+        "end": 181
+      }
+    ],
+    "status": "OPEN — independently reproduced in previous verification; source unchanged",
+    "correction": null,
+    "commit": null
+  },
+  {
+    "id": "IV-007",
+    "workstream": 5,
+    "classification": "PRODUCTION SAFETY RISK",
+    "severity": "high",
+    "confidence": "high",
+    "paths": [
+      [
+        "prisma/migrations/20261130000300_recruitment_global_references/migration.sql",
+        11,
+        32
+      ],
+      [
+        "src/lib/hr/recruitment/public-number.ts",
+        1,
+        16
+      ]
+    ],
+    "actual": "After seed100, new global writer issuesAPP-2097-000101; legacy orgA100 increments and issues the same reference. Unique constraint rejects the legacy insert. Independently reproduced with actual PostgreSQL and the unchanged seed SQL.",
+    "expected": "Every writer in the deployment window uses a coherent allocation authority; cutover/rollback preserves namespace uniqueness and availability.",
+    "rootCause": "Seed is a point-in-time MAX; old organization counters and new global counter advance independently.",
+    "impact": "Mixed-version application requests fail; concurrent seed/writes can make the new counter stale. No overwrite or lost identifier demonstrated.",
+    "required": "Quiesce all reference writers during seed/cutover; rehearse rollback with old-counter reconciliation or retain new allocator. Do not rewrite identifiers.",
+    "tests": [],
+    "deployment": "Known and acknowledged prior release risk; not newly discovered code regression. Blocks unquiesced rolling rollout.",
+    "acceptance": "All writers inventoried, fenced and switched; no simultaneous legacy/global allocation and preserved existing references under rollback rehearsal.",
+    "provenance": "New allocator architecture; previous report already warned about quiesced writers.",
+    "status": "OPEN — independently reproduced in previous verification; source unchanged",
+    "correction": null,
+    "commit": null
+  },
+  {
+    "id": "IV-008",
+    "workstream": 5,
+    "classification": "PRODUCTION SAFETY RISK",
+    "severity": "low",
+    "confidence": "high",
+    "paths": [
+      [
+        "prisma/migrations/20261130000300_recruitment_global_references/migration.sql",
+        18,
+        31
+      ]
+    ],
+    "actual": "Existing stringAPP-2097-9223372036854775808 matches the numeric regex but BIGINT cast fails. Actual Prisma6.10.1 on PostgreSQL17.12 marks third migration unfinished; global-counter table is absent after its failed file, while first two new migrations remain applied.",
+    "expected": "Pre-deploy inventory rejects out-of-range suffixes and migration failure has a reviewed evidence-preserving recovery plan.",
+    "rootCause": "Unbounded numeric string suffix is cast to signedBIGINT without preflight range admission.",
+    "impact": "Deployment can stop between files. No partially created third-file table persisted in observed driver/server; no general claim about every PostgreSQL/Prisma version.",
+    "required": "Inventory formatted suffix ranges before release, resolve anomalies through authorized policy, rehearse failed-ledger recovery; never blindly retry or edit historical migration checksums.",
+    "tests": [],
+    "deployment": "Conditional malformed-history hazard; not evidence current live data contains this suffix.",
+    "acceptance": "Approved historical inventory has no overflow; failure leaves known ledger/catalog state and runtime rollout remains blocked until safe recovery.",
+    "provenance": "New seed SQL; pathological valid-format history is synthetic, not observed production data.",
+    "status": "OPEN — independently reproduced in previous verification; source unchanged",
+    "correction": null,
+    "commit": null
+  }
+]

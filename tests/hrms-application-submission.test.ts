@@ -18,7 +18,7 @@ function fixture() {
     jobApplication: { findUnique: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({ id: 'application', applicationId: 'APL1' }) },
     hrVacancy: { findFirstOrThrow: vi.fn().mockResolvedValue(vacancy) },
     applicant: { findFirst: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({ id: 'candidate', fullName: 'Test Candidate' }) },
-    hrRecruitmentNumberSequence: { upsert: vi.fn().mockResolvedValue({ lastValue: 1 }) },
+    hrRecruitmentGlobalNumberSequence: { upsert: vi.fn().mockResolvedValue({ lastValue: 1 }) },
     hiringStage: { createMany: vi.fn() }, hrApplicationStageHistory: { create: vi.fn() }, hrApplicationReviewTask: { create: vi.fn() },
   };
 }

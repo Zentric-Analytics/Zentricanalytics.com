@@ -41,14 +41,17 @@ async function target(){
 export async function superviseB1(driver,{timeout=360000,signal}={}){
  let id,primary,cleanupError,output;let timer,abort;
  const interruption=new Promise((_,reject)=>{abort=()=>reject(Error('B1_INTERRUPTED'));signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();});interruption.catch(()=>{});
- try{if(signal?.aborted)throw Error('B1_INTERRUPTED');id=await driver.create();if(!/^[a-f0-9]{64}$/.test(id))throw Error('B1_CREATED_ID_INVALID');await driver.guard(id);
-  if(signal?.aborted)throw Error('B1_INTERRUPTED');output=await Promise.race([driver.start(id),interruption,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('B1_RUNNER_DEADLINE')),timeout);})]);
- }catch(e){primary=e;if(!id&&/^[a-f0-9]{64}$/.test(e.createdId??''))id=e.createdId;}finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);
+ async function cleanupOwnedRunner(){
   if(id&&/^[a-f0-9]{64}$/.test(id))try{
    let r=await driver.guard(id);if(r.State.Running){try{await driver.stop(id);}catch{/* Reinspect exact ownership before bounded forced termination. */}r=await driver.guard(id);if(r.State.Running){await driver.kill(id);r=await driver.guard(id);}}
    if(r.State.Running||r.State.Pid!==0)throw Error('B1_TERMINATION_UNPROVEN');
    await driver.evidence(id,{primary:primary?.message??null,terminationVerified:true,exit:r.State.ExitCode});await driver.remove(id);if(await driver.exists(id))throw Error('B1_REMOVAL_UNPROVEN');
   }catch(e){cleanupError=e;}
+ }
+ try{if(signal?.aborted)throw Error('B1_INTERRUPTED');id=await driver.create();if(!/^[a-f0-9]{64}$/.test(id))throw Error('B1_CREATED_ID_INVALID');await driver.guard(id);
+  if(signal?.aborted)throw Error('B1_INTERRUPTED');output=await Promise.race([driver.start(id),interruption,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('B1_RUNNER_DEADLINE')),timeout);})]);
+ }catch(e){primary=e;if(!id&&/^[a-f0-9]{64}$/.test(e.createdId??''))id=e.createdId;}finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);
+  await cleanupOwnedRunner();
  }
  if(cleanupError)throw Error('B1_CLEANUP_FAILED');if(primary)throw primary;return output;
 }

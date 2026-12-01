@@ -78,10 +78,9 @@ export function SiteFooter() {
               {resourceLinks.map(([href, label]) => (
                 <FooterLink key={href} href={href} label={label} />
               ))}
-              {/* TODO: Update this placeholder email when the official company email is available. */}
-              <a className={footerLinkClasses} href="mailto:hello@example.com">
-                Email Us
-              </a>
+              <Link className={footerLinkClasses} href="/contact#contact-form">
+                Send an enquiry
+              </Link>
             </div>
           </nav>
         </div>

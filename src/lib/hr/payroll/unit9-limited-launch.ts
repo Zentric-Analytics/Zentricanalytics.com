@@ -25,10 +25,18 @@ export type FrozenBusinessCalendar = { versionId: string; weekendDays: number[];
 const dateKey = (date: Date) => date.toISOString().slice(0, 10);
 export function resolveMonthlyPaymentDate(year: number, month: number, calendar: FrozenBusinessCalendar) {
   if (!calendar.versionId.trim()) throw new Error("A frozen calendar version is required.");
+  if (!Number.isInteger(year) || year < 2000 || year > 2200 || !Number.isInteger(month) || month < 1 || month > 12) throw new Error("INVALID_PAYROLL_CALENDAR_PERIOD");
+  if (!Array.isArray(calendar.weekendDays) || calendar.weekendDays.some(day => !Number.isInteger(day) || day < 0 || day > 6) || new Set(calendar.weekendDays).size === 7) throw new Error("INVALID_PAYROLL_BUSINESS_CALENDAR");
   const nominal = new Date(Date.UTC(year, month - 1, 29));
+  // Do not silently move February payroll into March or invent a substitute
+  // pay date where the approved nominal day does not exist.
+  if (nominal.getUTCMonth() !== month - 1) throw new Error("PAYROLL_NOMINAL_DATE_RULE_REQUIRED");
   const resolved = new Date(nominal);
   const holidays = new Set(calendar.holidays);
-  while (calendar.weekendDays.includes(resolved.getUTCDay()) || holidays.has(dateKey(resolved))) resolved.setUTCDate(resolved.getUTCDate() - 1);
+  while (calendar.weekendDays.includes(resolved.getUTCDay()) || holidays.has(dateKey(resolved))) {
+    resolved.setUTCDate(resolved.getUTCDate() - 1);
+    if (resolved.getUTCMonth() !== month - 1) throw new Error("PAYROLL_BUSINESS_DATE_RULE_REQUIRED");
+  }
   return { nominalPaymentDate: nominal, resolvedPaymentDate: resolved, calendarVersionId: calendar.versionId, rule: "IMMEDIATELY_PRECEDING_BUSINESS_DAY" as const };
 }
 

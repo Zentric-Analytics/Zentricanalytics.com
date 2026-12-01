@@ -103,6 +103,7 @@ export function assertNoScheduleOverlap(intervals: Array<z.input<typeof schedule
   const parsed = intervals.map((item) => scheduleIntervalInput.parse(item));
   const expanded = parsed.map((item) => ({ ...item, start: item.weekday * 1440 + item.startLocalMinute, end: item.weekday * 1440 + item.endLocalMinute + item.endDayOffset * 1440 })).sort((a, b) => a.start - b.start);
   for (let index = 1; index < expanded.length; index += 1) if (expanded[index].start < expanded[index - 1].end) throw new Error("Published schedule intervals overlap.");
+  if (expanded.length > 1 && expanded[expanded.length - 1].end > expanded[0].start + 7 * 1440) throw new Error("Published schedule intervals overlap across the week boundary.");
   return parsed;
 }
 

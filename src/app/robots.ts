@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin/', '/track/portal/', '/track/verify/'],
+      disallow: ['/admin', '/hr', '/track/portal', '/track/verify'],
     },
     sitemap: 'https://zentricanalytics.com/sitemap.xml',
   };

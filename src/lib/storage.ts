@@ -7,6 +7,7 @@ import {
   validateStorageKey,
 } from "./hr/storage";
 import { randomToken } from "./security";
+import { assertPrivateUploadContent } from "./private-upload-validation";
 
 export const DEFAULT_UPLOAD_MAX_BYTES = 20_971_520;
 const configuredUploadMaxBytes = Number(process.env.UPLOAD_MAX_BYTES);
@@ -167,12 +168,15 @@ export function resolvePrivateUploadPath(storageKey: string) {
 }
 
 export async function savePrivateUpload(file: File, applicationId: string) {
+  const invalid = validateCvFile(file);
+  if (invalid) throw new Error(invalid);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  assertPrivateUploadContent({ name: file.name, type: file.type, size: file.size }, bytes, MAX_CV_BYTES);
   const provider = selectedStorageProvider();
   await ensurePrivateUploadStorageWritable();
   const safeApplicationId = sanitizeStorageSegment(applicationId);
   const safeName = sanitizeStorageSegment(file.name);
   const key = path.posix.join(safeApplicationId, `${randomToken(12)}-${safeName}`);
-  const bytes = new Uint8Array(await file.arrayBuffer());
   if (provider === S3_COMPATIBLE_PROVIDER) {
     validateStorageKey(key);
     const storage = hrObjectStorage();

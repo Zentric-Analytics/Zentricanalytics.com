@@ -1,4 +1,5 @@
 "use server";
+import { currentLeaveStatus, leaveTransitionOrder } from "@/lib/hr/leave/transition-order";
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -119,9 +120,9 @@ export async function resubmitReturnedLeaveRequestAction(formData: FormData) {
   const previous = await prisma.hrLeaveRequestVersion.findFirstOrThrow({ where: { requestId: input.requestId, organizationId: auth.user.organizationId, employeeId: auth.user.employee.id, version: input.expectedVersion }, include: { evidence: true } });
   const [latest, latestTransition] = await Promise.all([
     prisma.hrLeaveRequestVersion.aggregate({ where: { requestId: input.requestId }, _max: { version: true } }),
-    prisma.hrLeaveTransition.findFirst({ where: { requestVersionId: previous.id }, orderBy: { createdAt: "desc" } }),
+    prisma.hrLeaveTransition.findMany({ where: { requestVersionId: previous.id }, orderBy: leaveTransitionOrder, take: 2 }),
   ]);
-  if (latest._max.version !== input.expectedVersion || latestTransition?.toStatus !== "RETURNED") throw new Error("Only the latest returned request version can be edited and resubmitted.");
+  if (latest._max.version !== input.expectedVersion || currentLeaveStatus(latestTransition, previous.lifecycleStatus) !== "RETURNED") throw new Error("Only the latest returned request version can be edited and resubmitted.");
   const assignment = await prisma.hrEmployeeLeavePolicy.findFirst({ where: { employeeId: auth.user.employee.id, status: "ACTIVE", effectiveFrom: { lte: input.startDate }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.startDate } }], leavePolicy: { leaveTypeId: input.leaveTypeId, status: "ACTIVE", effectiveFrom: { lte: input.startDate }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.startDate } }] } }, include: { leavePolicy: { include: { leaveType: true } } }, orderBy: { effectiveFrom: "desc" } });
   if (!assignment) throw new Error("No active leave policy covers the revised request.");
   const policy = assignment.leavePolicy;

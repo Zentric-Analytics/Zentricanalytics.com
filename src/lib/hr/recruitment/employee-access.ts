@@ -26,7 +26,7 @@ async function authorizeLinkedSetup(tx: Prisma.TransactionClient, input: LinkedI
     if (!application || application.organizationId !== input.organizationId || application.deletedAt || application.status !== "Hired" || !application.stages.some((stage) => stage.stageOrder === 8 && stage.status === "Approved")) {
       throw new Error("Completed final HR approval and a linked hired application are required.");
     }
-    const roles = actor.roles.map((assignment) => assignment.role.key);
+    const roles = actor.roles.filter(({ role }) => role.organizationId === input.organizationId).map((assignment) => assignment.role.key);
     const primary = actor.isPrimaryAdmin && roles.includes("ADMIN");
     const vacancy = application.vacancyId ? await tx.hrVacancy.findFirst({ where: { id: application.vacancyId, organizationId: input.organizationId } }) : null;
     if (!primary && !(vacancy?.responsibleHrUserId === actor.id && (roles.includes("HR_ADMIN") || roles.includes("ADMIN")))) {

@@ -42,7 +42,9 @@ export async function requireAnyPermission(permissions: HrPermissionKey[]) {
 export async function canAccessEmployee(userId: string, employeeId: string, now = new Date()) {
   const user = await prisma.hrUser.findUnique({ where: { id: userId }, include: { employee: true, roles: { where: { revokedAt: null }, include: { role: { include: { permissions: { include: { permission: true } } } } } } } });
   if (!user || user.status !== "ACTIVE") return false;
-  const permissions = new Set(user.roles.flatMap(({ role }) => role.permissions.map(({ permission }) => permission.key)));
+  const target = await prisma.hrEmployee.findFirst({ where: { id: employeeId, organizationId: user.organizationId }, select: { id: true } });
+  if (!target) return false;
+  const permissions = new Set(user.roles.filter(({ role }) => role.organizationId === user.organizationId).flatMap(({ role }) => role.permissions.filter(({ permission }) => permission.organizationId === user.organizationId).map(({ permission }) => permission.key)));
   if (permissions.has("employee.read_all") || user.employee?.id === employeeId) return true;
   if (!user.employee || !permissions.has("supervisor.read_team")) return false;
   const employeeIds = await supervisedEmployeeIds(prisma, { organizationId: user.organizationId, supervisorEmployeeId: user.employee.id, now });

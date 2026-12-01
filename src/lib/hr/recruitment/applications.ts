@@ -4,6 +4,7 @@ import { z } from "zod";
 import { appendHrAudit } from "../audit";
 import { createStageRows } from "@/lib/workflow";
 import { enqueueHrEmail } from "../notifications/outbox";
+import { nextRecruitmentPublicNumber } from "./public-number";
 import { applicantIdentityFilter } from "./applicant-identity";
 import { assertApplicationTransition, isVacancyAcceptingApplications, type RecruitmentApplicationStatus } from "./states";
 
@@ -31,22 +32,6 @@ type RecruitmentClient = Prisma.TransactionClient;
 
 function normalizePhone(value?: string) {
   return value?.replace(/[^\d+]/g, "") || null;
-}
-
-async function nextPublicNumber(
-  tx: RecruitmentClient,
-  organizationId: string,
-  kind: "APPLICANT" | "APPLICATION",
-  prefix: "APP" | "APL",
-  now: Date,
-) {
-  const year = now.getUTCFullYear();
-  const sequence = await tx.hrRecruitmentNumberSequence.upsert({
-    where: { organizationId_kind_year: { organizationId, kind, year } },
-    create: { organizationId, kind, year, lastValue: 1 },
-    update: { lastValue: { increment: 1 } },
-  });
-  return `${prefix}-${year}-${String(sequence.lastValue).padStart(6, "0")}`;
 }
 
 export async function submitApplication(
@@ -81,7 +66,7 @@ export async function submitApplication(
     orderBy: { createdAt: "asc" },
   });
   if (!applicant) {
-    const applicantNumber = await nextPublicNumber(tx, input.organizationId, "APPLICANT", "APP", now);
+    const applicantNumber = await nextRecruitmentPublicNumber(tx, "APPLICANT", now);
     applicant = await tx.applicant.create({
       data: {
         applicantNumber,
@@ -99,7 +84,7 @@ export async function submitApplication(
     });
   }
 
-  const applicationReference = await nextPublicNumber(tx, input.organizationId, "APPLICATION", "APL", now);
+  const applicationReference = await nextRecruitmentPublicNumber(tx, "APPLICATION", now);
   const activeMembers = vacancy.hiringTeam.members.filter((member) => member.user.status === "ACTIVE" && member.effectiveFrom <= now && (!member.effectiveTo || member.effectiveTo > now));
   const owner = activeMembers[0]?.user;
   if (!owner) throw new Error("The vacancy needs an active hiring team member before accepting applications.");

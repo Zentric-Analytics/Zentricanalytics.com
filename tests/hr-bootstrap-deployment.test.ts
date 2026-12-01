@@ -14,6 +14,7 @@ const validEnv = {
   AUTH_SECRET: "test-auth-secret-that-is-longer-than-thirty-two-characters",
   APPLICATION_BASE_URL: "https://staging.example.test",
   EMAIL_WORKER_SECRET: "a".repeat(64),
+  ORGANIZATION_WORKER_SECRET: "o".repeat(64),
   DOCUMENT_SCANNER_SECRET: "b".repeat(64),
   MONITORING_SECRET: "c".repeat(64),
   EMAIL_PROVIDER: "console",
@@ -51,7 +52,7 @@ function makeDatabase(initial?: Partial<State>, failAudit = false) {
     hrOrganization: { findUnique: vi.fn(async () => state.organization) },
     hrUser: {
       findUnique: vi.fn(async ({ where }: { where: { organizationId_email: { email: string } } }) => state.users.find((user) => user.email === where.organizationId_email.email) ?? null),
-      count: vi.fn(async () => 0),
+      count: vi.fn<(input: unknown) => Promise<number>>(async () => 0),
     },
     hrRole: { count: vi.fn(async () => state.roles.size) },
     hrPermission: { count: vi.fn(async () => state.permissions.size) },
@@ -137,6 +138,16 @@ describe("guarded HRMS bootstrap", () => {
 });
 
 describe("read-only HRMS preflight", () => {
+  it("checks MFA enrollment for every privileged runtime role in the organization", async () => {
+    const db = makeDatabase();
+    await runHrBootstrap(db, validEnv);
+    db.hrUser.count.mockResolvedValueOnce(1);
+    const result = await runHrPreflight(db, validEnv);
+    const query = db.hrUser.count.mock.calls[0]?.[0];
+    expect(query).toMatchObject({ where: { organizationId: "org-1", status: "ACTIVE", mfaEnabled: false } });
+    expect(query).toMatchObject({ where: { roles: { some: { revokedAt: null, role: { key: { in: HR_ROLE_KEYS.filter(role => role !== "EMPLOYEE") } } } } } });
+    expect(result.issues).toContain("1 active privileged account(s) do not have MFA enabled.");
+  });
   it("detects a missing active ADMIN without writing", async () => {
     const db = makeDatabase({ organization: { id: "org-1", slug: "zentric-analytics" }, roles: new Map(HR_ROLE_KEYS.map((key) => [key, { id: `role-${key}`, key, organizationId: "org-1" }])), permissions: new Map(HR_PERMISSION_KEYS.map((key) => [key, { id: `permission-${key}`, key, organizationId: "org-1" }])) });
     const writes = db.state.writes;

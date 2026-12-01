@@ -1,5 +1,30 @@
 # Q03 migration-validation source preservation (WIP)
 
+## Current working-source quality revision
+
+The original `source-checksums.json` describes earlier preservation snapshots,
+not every later working-source revision. Six preexisting differences are
+traceable to published Git history (including the native Track B adaptation and
+unused-binding cleanup). Preserve that manifest and the historical input and
+execution evidence; do not replace their hashes to impersonate an old run.
+
+The stabilization mission refactors cleanup into named functions in the two
+current controllers, preserves primary/cleanup failure and evidence-before-removal
+behavior, removes unused bindings, preserves credential control-character
+rejection without a control-character regex, and uses the synchronous
+`module.require` API in CommonJS preloads. No lint rules or execution guards are
+disabled. Current preloads still deny network, listeners, subprocesses and fetch.
+The six original affected source files are retained byte-for-byte in the local
+mission evidence, with hashes and their immutable Git baseline
+`7f52675a54302768fc45b737a58f39651a3ae03e`. The mission's current-source manifest
+is separate from historical manifests. All historical SQL, input snapshots,
+resource bindings, authorization files and execution receipts remain untouched.
+
+Only pure controller functions with synthetic drivers were exercised for this
+quality revision. This does not rerun or authorize historical Docker/SQL work.
+Any actual execution needs a newly reviewed source fingerprint, offline gate,
+isolated resource binding and explicit authorization under the existing rules.
+
 ## Track B offline coordinator
 
 The Docker Desktop / WSL 2 replacement has a separate offline gate in

@@ -8,6 +8,7 @@ import { S3CompatibleHrStorage, validateStorageKey } from "../src/lib/hr/storage
 import { authorizeInternalRequest, timingSafeSecret } from "../src/lib/hr/internal-auth";
 
 const strongSecrets = {
+  ORGANIZATION_WORKER_SECRET: "o".repeat(64),
   EMAIL_WORKER_SECRET: "a".repeat(64),
   DOCUMENT_SCANNER_SECRET: "b".repeat(64),
   MONITORING_SECRET: "c".repeat(64),
@@ -46,6 +47,10 @@ describe("Render HRMS environment validation", () => {
 
   it("accepts a complete S3-compatible configuration", () => {
     expect(hrEnvironmentChecks(baseEnvironment).issues).toEqual([]);
+  });
+
+  it.each([undefined, "", "o".repeat(63)])("blocks a missing or short organization worker secret", (secret) => {
+    expect(hrEnvironmentChecks({ ...baseEnvironment, ORGANIZATION_WORKER_SECRET: secret }).issues.join(" ")).toContain("ORGANIZATION_WORKER_SECRET");
   });
 
   it.each([

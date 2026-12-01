@@ -84,7 +84,7 @@ describe('preserved recruitment stage authority', () => {
     await expect(assertRecruitmentStageAccess(tx as never, { ...input, stage })).rejects.toThrow('assigned HR');
     await expect(assertRecruitmentStageAccess(tx as never, { ...input, stage, actorUserId: 'replacement' })).resolves.toBeTruthy();
     expect(tx.hrUserRole.findFirst).toHaveBeenLastCalledWith({ where: {
-      userId: 'replacement', revokedAt: null, role: { key: { in: ['ADMIN', 'HR_ADMIN'] } },
+      userId: 'replacement', revokedAt: null, role: { organizationId: 'org', key: { in: ['ADMIN', 'HR_ADMIN'] } },
     } });
   });
 });

@@ -4,18 +4,20 @@ import { appendHrAudit } from "@/lib/hr/audit";
 import { assertIndependentLeaveApproval, assertUnit5RequestTransition, expirableCarryover, projectedPeriodBalance, withUnit5SerializableRetry } from "./unit5";
 import { createWorkforceEventDraft, submitWorkforceEvent } from "@/lib/hr/workforce/commands";
 import { capAccrual, scheduledAccrualAmount } from "./engine";
+import { currentLeaveStatus, leaveTransitionOrder } from "./transition-order";
 
 type Tx = Prisma.TransactionClient;
 type ProjectionField = "granted" | "accrued" | "carriedOver" | "carriedOut" | "adjusted" | "reserved" | "consumed" | "expired";
 const projectionField: Partial<Record<HrLeaveEntryKind, ProjectionField>> = { GRANT: "granted", ACCRUAL: "accrued", CARRYOVER_IN: "carriedOver", CARRYOVER_OUT: "carriedOut", RESERVATION: "reserved", CONSUMPTION: "consumed", EXPIRY: "expired", ADJUSTMENT: "adjusted", CORRECTION: "adjusted" };
 
 async function latestStatus(tx: Tx, requestVersionId: string): Promise<HrLeaveRequestLifecycleStatus> {
-  const latest = await tx.hrLeaveTransition.findFirst({ where: { requestVersionId }, orderBy: { createdAt: "desc" } });
-  return latest?.toStatus ?? (await tx.hrLeaveRequestVersion.findUniqueOrThrow({ where: { id: requestVersionId }, select: { lifecycleStatus: true } })).lifecycleStatus;
+  const rows = await tx.hrLeaveTransition.findMany({ where: { requestVersionId }, orderBy: leaveTransitionOrder, take: 2 });
+  const fallback = rows[0]?.toStatus ?? (await tx.hrLeaveRequestVersion.findUniqueOrThrow({ where: { id: requestVersionId }, select: { lifecycleStatus: true } })).lifecycleStatus;
+  return currentLeaveStatus(rows, fallback);
 }
 
-export async function transitionUnit5Request(input: { organizationId: string; requestVersionId: string; from: HrLeaveRequestLifecycleStatus; to: HrLeaveRequestLifecycleStatus; actorUserId: string; reason?: string; idempotencyKey: string }) {
-  return prisma.$transaction(async (tx) => {
+export async function transitionUnit5Request(input: { organizationId: string; requestVersionId: string; from: HrLeaveRequestLifecycleStatus; to: HrLeaveRequestLifecycleStatus; actorUserId: string; reason?: string; idempotencyKey: string }, transaction?: Tx) {
+  const operation = async (tx: Tx) => {
     const version = await tx.hrLeaveRequestVersion.findFirstOrThrow({ where: { id: input.requestVersionId, organizationId: input.organizationId } });
     const status = await latestStatus(tx, version.id);
     if (status === input.to) return { applied: false, status };
@@ -23,7 +25,8 @@ export async function transitionUnit5Request(input: { organizationId: string; re
     await transition(tx, { requestVersionId: version.id, from: status, to: input.to, actorUserId: input.actorUserId, reason: input.reason, idempotencyKey: input.idempotencyKey, correlationId: version.correlationId });
     await appendHrAudit(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, entityType: "HrLeaveRequestVersion", entityId: version.id, action: `hr.leave.unit5.${input.to.toLowerCase()}`, previousValues: { status }, newValues: { status: input.to }, reason: input.reason, correlationId: version.correlationId });
     return { applied: true, status: input.to };
-  }, { isolationLevel: "Serializable" });
+  };
+  return transaction ? operation(transaction) : prisma.$transaction(operation, { isolationLevel: "Serializable" });
 }
 
 async function transition(tx: Tx, input: { requestVersionId: string; from: HrLeaveRequestLifecycleStatus; to: HrLeaveRequestLifecycleStatus; actorUserId?: string; reason?: string; idempotencyKey: string; correlationId: string }) {
@@ -204,7 +207,8 @@ export async function reserveUnit5RequestInTransaction(tx: Tx, input: ReserveUni
     return { applied: true, status: "APPROVED" as const };
 }
 
-export async function reserveUnit5Request(input: ReserveUnit5RequestInput) {
+export async function reserveUnit5Request(input: ReserveUnit5RequestInput, transaction?: Tx) {
+  if (transaction) return reserveUnit5RequestInTransaction(transaction, input);
   return withUnit5SerializableRetry(() => prisma.$transaction((tx) => reserveUnit5RequestInTransaction(tx, input), { isolationLevel: "Serializable" }));
 }
 
@@ -242,16 +246,17 @@ export async function completeUnit5Leave(input: { organizationId: string; reques
 export async function processDueUnit5Leave(now = new Date(), limit = 50, organizationId?: string) {
   const candidates = await prisma.hrLeaveRequestVersion.findMany({
     where: { organizationId, AND: [{ transitions: { some: { toStatus: { in: ["APPROVED", "SCHEDULED", "IN_PROGRESS"] } } } }, { transitions: { none: { toStatus: { in: ["COMPLETED", "REJECTED", "CANCELLED", "WITHDRAWN"] } } } }] },
-    include: { segments: { orderBy: { sequence: "asc" } }, transitions: { orderBy: { createdAt: "desc" }, take: 1 } },
+    include: { segments: { orderBy: { sequence: "asc" } }, transitions: { orderBy: leaveTransitionOrder, take: 2 } },
     orderBy: { createdAt: "asc" },
     take: limit,
   });
   const results: Array<{ id: string; action: string; applied: boolean; error?: string }> = [];
   for (const candidate of candidates) {
-    const current = candidate.transitions[0]?.toStatus ?? candidate.lifecycleStatus;
+    let current = candidate.lifecycleStatus;
     const first = candidate.segments[0];
     const last = candidate.segments[candidate.segments.length - 1];
     try {
+      current = currentLeaveStatus(candidate.transitions, candidate.lifecycleStatus);
       if (["APPROVED", "SCHEDULED"].includes(current) && first && first.startsAt <= now) {
         const outcome = await startUnit5Leave({ organizationId: candidate.organizationId, requestVersionId: candidate.id, effectiveAt: first.startsAt, workerKey: `unit5-leave:${now.toISOString().slice(0, 10)}` });
         results.push({ id: candidate.id, action: "START", applied: outcome.applied });
@@ -266,8 +271,8 @@ export async function processDueUnit5Leave(now = new Date(), limit = 50, organiz
   return results;
 }
 
-export async function cancelUnit5Leave(input: { organizationId: string; requestVersionId: string; actorUserId: string; reason: string; effectiveAt: Date }) {
-  return prisma.$transaction(async (tx) => {
+export async function cancelUnit5Leave(input: { organizationId: string; requestVersionId: string; actorUserId: string; reason: string; effectiveAt: Date }, transaction?: Tx) {
+  const operation = async (tx: Tx) => {
     const version = await tx.hrLeaveRequestVersion.findFirstOrThrow({ where: { id: input.requestVersionId, organizationId: input.organizationId }, include: { segments: true } });
     const status = await latestStatus(tx, version.id);
     if (status === "CANCELLED") return { applied: false, status };
@@ -287,7 +292,8 @@ export async function cancelUnit5Leave(input: { organizationId: string; requestV
     await transition(tx, { requestVersionId: version.id, from: "CANCELLATION_PENDING", to: "CANCELLED", actorUserId: input.actorUserId, reason: input.reason, idempotencyKey: `unit5-cancelled:${version.id}`, correlationId: version.correlationId });
     await appendHrAudit(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, entityType: "HrLeaveRequestVersion", entityId: version.id, action: "hr.leave.unit5.cancelled", previousValues: { status }, newValues: { status: "CANCELLED", ledgerAction: status === "IN_PROGRESS" ? "CONSUMPTION_REVERSAL" : "RESERVATION_RELEASE" }, reason: input.reason, correlationId: version.correlationId });
     return { applied: true, status: "CANCELLED" as const };
-  }, { isolationLevel: "Serializable" });
+  };
+  return transaction ? operation(transaction) : prisma.$transaction(operation, { isolationLevel: "Serializable" });
 }
 
 export async function reconcileUnit5Period(organizationId: string, accountPeriodId: string) {

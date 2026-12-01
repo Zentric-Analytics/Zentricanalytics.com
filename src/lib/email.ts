@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { prisma } from './prisma';
 import { maskEmail, maskGeneric } from './security';
 import { resolveEmailSender } from './email-senders';
@@ -91,7 +92,23 @@ export async function sendHiringEmail(event: EmailEvent): Promise<EmailSendResul
 }
 
 export async function sendAndRecordEmail(event: EmailEvent) {
-  const result = await sendHiringEmail(event);
+  // Commit intent before HTTP. A crash after this point is uncertain and must
+  // never be interpreted as permission to retry a possibly accepted message.
+  const id = crypto.randomUUID();
+  const pending = await prisma.$transaction(async tx => {
+    const record = await tx.emailNotification.create({ data: {
+      id, applicationId: event.applicationId, toEmail: event.to,
+      template: event.template, subject: event.subject, status: 'dispatching',
+    } });
+    await tx.auditLog.create({ data: { applicationId: event.applicationId,
+      actorType: 'system', action: 'Email dispatch intent recorded',
+      metadata: { notificationId: id, template: event.template, status: 'dispatching' },
+    } });
+    return record;
+  });
+  let result: EmailSendResult;
+  try { result = await sendHiringEmail({ ...event, dispatchKey: event.dispatchKey ?? id }); }
+  catch { result = { provider: selectedProvider(), status: 'uncertain', failureReason: 'EMAIL_DISPATCH_OUTCOME_UNCERTAIN' }; }
   console.info('Hiring email delivery status', {
     provider: result.provider,
     status: result.status,
@@ -101,24 +118,27 @@ export async function sendAndRecordEmail(event: EmailEvent) {
     providerMessageId: result.providerMessageId,
     failureReason: result.failureReason,
   });
-  const record = await prisma.emailNotification.create({
-    data: {
-      applicationId: event.applicationId,
-      toEmail: event.to,
-      template: event.template,
-      subject: event.subject,
+  try { return await prisma.$transaction(async tx => {
+    const record = await tx.emailNotification.update({
+    where: { id }, data: {
       status: result.status,
       providerMessageId: result.providerMessageId,
       failureReason: result.failureReason,
     },
   });
-  await prisma.auditLog.create({
+  await tx.auditLog.create({
     data: {
       applicationId: event.applicationId,
       actorType: 'system',
-      action: 'Email notification queued/sent',
-      metadata: { template: event.template, status: result.status, provider: result.provider, providerMessageId: result.providerMessageId, failureReason: result.failureReason },
+      action: 'Email dispatch outcome recorded',
+      metadata: { notificationId: id, template: event.template, status: result.status, provider: result.provider, providerMessageId: result.providerMessageId, failureReason: result.failureReason },
     },
   });
-  return record;
+    return record;
+  }); } catch {
+    // Intent remains durable. Do not throw a post-send persistence error back
+    // into an application submission and encourage a duplicate user retry.
+    console.error('Email outcome persistence requires reconciliation', { notificationId: id });
+    return { ...pending, status: 'uncertain', providerMessageId: undefined, failureReason: 'EMAIL_OUTCOME_PERSISTENCE_UNCERTAIN' };
+  }
 }
