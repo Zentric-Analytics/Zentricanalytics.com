@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-01T18:00:01.459Z",
+  "finding": "NR-003",
+  "initial": {
+    "critical": 2,
+    "high": 18,
+    "moderate": 24,
+    "low": 2,
+    "meaning": "affected dependency paths, not distinct exploitable flaws"
+  },
+  "after": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0
+  },
+  "install": "yarn install --ignore-scripts --non-interactive; exact versions and scoped resolutions in package.json/yarn.lock",
+  "verification": [
+    "security-compatibility-types:PASS",
+    "security-compatibility-lint:PASS",
+    "security-production-build:PASS Next15.5.29 isolated source snapshot",
+    "security-final-offline:3278tests/204files PASS",
+    "sql-security-regression:22tests/7files PASS",
+    "validation-security-contract:2tests PASS"
+  ],
+  "compatibility": "Zod4 errorMap renamed error with existing messages preserved; application/consent/final approval acceptance retained",
+  "auditSha256": "d4629a04df12e4cd7709441a296cf95a7333f9584b17673f2892c79567a1a76a",
+  "limitation": "Source snapshot included concurrent approved-policy work. Final integrated revision must be reverified. Registry zero is not a security certification. No deployed dependencies were changed."
+}

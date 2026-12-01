@@ -135,7 +135,7 @@ export const initialApplicationSchema = z
         string,
         ...string[],
       ],
-      { errorMap: () => ({ message: "Select a valid country." }) },
+      { error: () => ({ message: "Select a valid country." }) },
     ),
     phoneNational: z.string().min(4, "Enter a phone number."),
     stateOfResidence: optionalText(120),
@@ -147,15 +147,15 @@ export const initialApplicationSchema = z
       .or(z.literal("")),
     genderForHr: optionalText(40),
     role: z.enum(roleAppliedForOptions, {
-      errorMap: () => ({ message: "Select the role you are applying for." }),
+      error: () => ({ message: "Select the role you are applying for." }),
     }),
     otherRole: optionalText(100),
     experienceLevel: optionalText(80),
     employmentType: z.enum(employmentTypeOptions, {
-      errorMap: () => ({ message: "Select an employment type." }),
+      error: () => ({ message: "Select an employment type." }),
     }),
     workMode: z.enum(stage1WorkModeOptions, {
-      errorMap: () => ({ message: "Select a work mode preference." }),
+      error: () => ({ message: "Select a work mode preference." }),
     }),
     availableStartDate: optionalText(40),
     noticePeriod: optionalText(100),
@@ -200,10 +200,10 @@ export const initialApplicationSchema = z
       .or(z.literal("")),
     referee2MayContact: z.enum(yesNoOptions).optional().or(z.literal("")),
     declarationAccuracy: z.literal("on", {
-      errorMap: () => ({ message: "Confirm the declaration." }),
+      error: () => ({ message: "Confirm the declaration." }),
     }),
     privacyConsent: z.literal("on", {
-      errorMap: () => ({
+      error: () => ({
         message: "Consent is required to process your application.",
       }),
     }),
@@ -211,7 +211,7 @@ export const initialApplicationSchema = z
       .string()
       .min(2, "Type your legal name as your electronic signature."),
     signatureConsent: z.literal("on", {
-      errorMap: () => ({ message: "Confirm your electronic signature." }),
+      error: () => ({ message: "Confirm your electronic signature." }),
     }),
   })
   .superRefine((data, ctx) => {
@@ -375,7 +375,7 @@ export const stage2AcceptedExtensions = new Set([
 ]);
 export const stage2PhoneCountrySchema = z.enum(
   countryPhoneOptions.map((country) => country.iso) as [string, ...string[]],
-  { errorMap: () => ({ message: "Select a valid country." }) },
+  { error: () => ({ message: "Select a valid country." }) },
 );
 export const stage2SubmissionSchema = z
   .object({
@@ -383,7 +383,7 @@ export const stage2SubmissionSchema = z
     fullLegalName: z.string().trim().min(2, "Enter your full legal name."),
     dateOfBirth: z.string().trim().min(1, "Enter your date of birth."),
     gender: z.enum(stage2GenderOptions, {
-      errorMap: () => ({ message: "Select a gender option." }),
+      error: () => ({ message: "Select a gender option." }),
     }),
     nationality: z.string().trim().min(2, "Enter your nationality."),
     stateOfOrigin: z.string().trim().min(2, "Enter your state of origin."),
@@ -404,7 +404,7 @@ export const stage2SubmissionSchema = z
       .min(4, "Enter your phone number."),
     email: z.string().trim().email("Enter a valid email address."),
     primaryIdType: z.enum(stage2IdTypeOptions, {
-      errorMap: () => ({ message: "Select a primary ID type." }),
+      error: () => ({ message: "Select a primary ID type." }),
     }),
     primaryIdNumber: z.string().trim().min(2, "Enter your primary ID number."),
     primaryIdIssuingAuthority: z
@@ -433,17 +433,17 @@ export const stage2SubmissionSchema = z
       .min(4, "Enter emergency contact phone."),
     emergencyContactAddress: optionalText(500),
     declarationAccuracy: z.literal("on", {
-      errorMap: () => ({ message: "Confirm the declaration." }),
+      error: () => ({ message: "Confirm the declaration." }),
     }),
     identityProcessingConsent: z.literal("on", {
-      errorMap: () => ({ message: "Consent is required." }),
+      error: () => ({ message: "Consent is required." }),
     }),
     signatureName: z
       .string()
       .trim()
       .min(2, "Type your name as your electronic signature."),
     signatureConsent: z.literal("on", {
-      errorMap: () => ({ message: "Confirm your electronic signature." }),
+      error: () => ({ message: "Confirm your electronic signature." }),
     }),
   })
   .superRefine((data, ctx) => {
@@ -578,7 +578,7 @@ export const stage3SubmissionSchema = z.object({
   availability: optionalText(500),
   responseMessage: optionalText(3000),
   declarationAccuracy: z.literal("on", {
-    errorMap: () => ({ message: "Confirm the declaration." }),
+    error: () => ({ message: "Confirm the declaration." }),
   }),
 });
 export type Stage3SubmissionInput = z.infer<typeof stage3SubmissionSchema>;
@@ -616,7 +616,7 @@ export const offerDecisionSchema = z.object({
   decision: z.enum(["accept", "decline"]),
   candidateDecisionNote: optionalText(1000),
   confirmation: z.literal("on", {
-    errorMap: () => ({ message: "Confirm your decision." }),
+    error: () => ({ message: "Confirm your decision." }),
   }),
 });
 export type OfferInput = z.infer<typeof offerSchema>;
@@ -670,11 +670,11 @@ export function parseStage5Date(value: string) { return parseOfferDate(value); }
 
 export const stage5CandidateSubmissionSchema = z.object({
   session: z.string().min(16, "Open the portal with a valid session."),
-  agreementRead: z.literal("on", { errorMap: () => ({ message: "Confirm you have read the agreement." }) }),
-  understanding: z.literal("on", { errorMap: () => ({ message: "Confirm your understanding." }) }),
-  onboardingStillRequired: z.literal("on", { errorMap: () => ({ message: "Confirm onboarding remains required." }) }),
-  accuracy: z.literal("on", { errorMap: () => ({ message: "Confirm accuracy." }) }),
-  electronicSignatureConsent: z.literal("on", { errorMap: () => ({ message: "Consent to electronic signature is required." }) }),
+  agreementRead: z.literal("on", { error: () => ({ message: "Confirm you have read the agreement." }) }),
+  understanding: z.literal("on", { error: () => ({ message: "Confirm your understanding." }) }),
+  onboardingStillRequired: z.literal("on", { error: () => ({ message: "Confirm onboarding remains required." }) }),
+  accuracy: z.literal("on", { error: () => ({ message: "Confirm accuracy." }) }),
+  electronicSignatureConsent: z.literal("on", { error: () => ({ message: "Consent to electronic signature is required." }) }),
   signatureName: z.string().trim().min(2, "Type your full legal name as your electronic signature.").max(160),
 });
 export type Stage5CandidateSubmissionInput = z.infer<typeof stage5CandidateSubmissionSchema>;
@@ -691,21 +691,21 @@ export const stage6CandidateSchema = z.object({
   confirmedStartDate: limited("Confirmed start date", 40), preferredStartDateNotes: optionalLimited(500), workModeReadiness: limited("Work mode readiness", 500), equipmentNeeds: limited("Equipment needs", 500), internetPowerReadiness: limited("Internet/power readiness", 500), availabilityForOrientation: limited("Orientation availability", 500), emergencyStartConstraints: optionalLimited(500),
   nextOfKinName: limited("Next of kin name", 160), nextOfKinRelationship: limited("Next of kin relationship", 120), nextOfKinPhone: limited("Next of kin phone", 80), nextOfKinEmail: z.string().trim().email("Enter a valid next-of-kin email, or leave it blank.").max(180).optional().or(z.literal("")), nextOfKinAddress: optionalLimited(500), emergencyContactName: limited("Emergency contact name", 160), emergencyContactRelationship: limited("Emergency contact relationship", 120), emergencyContactPhone: limited("Emergency contact phone", 80), emergencyContactAddress: optionalLimited(500),
   bankName: limited("Bank name", 160), accountName: limited("Account name", 160), accountNumber: z.string().trim().regex(/^\d{6,20}$/, "Enter a valid account number using 6 to 20 digits."), taxIdentificationNumber: optionalLimited(80), pensionProvider: optionalLimited(160), pensionAccountNumber: optionalLimited(80), nationalIdentificationNumber: optionalLimited(80), statutoryContributionNotes: optionalLimited(1000),
-  declarationAccuracy: z.literal("on", { errorMap: () => ({ message: "Confirm the accuracy declaration." }) }), payrollProcessingConsent: z.literal("on", { errorMap: () => ({ message: "Confirm payroll/statutory processing consent." }) }), employmentAdministrationConsent: z.literal("on", { errorMap: () => ({ message: "Confirm employment administration processing consent." }) }), finalApprovalAcknowledgement: z.literal("on", { errorMap: () => ({ message: "Confirm final approval acknowledgement." }) }), changeNotificationAgreement: z.literal("on", { errorMap: () => ({ message: "Confirm change notification agreement." }) }), electronicSignatureConsent: z.literal("on", { errorMap: () => ({ message: "Confirm electronic signature consent." }) }), signatureName: z.string().trim().min(2, "Type your full legal name as your electronic signature.").max(160),
+  declarationAccuracy: z.literal("on", { error: () => ({ message: "Confirm the accuracy declaration." }) }), payrollProcessingConsent: z.literal("on", { error: () => ({ message: "Confirm payroll/statutory processing consent." }) }), employmentAdministrationConsent: z.literal("on", { error: () => ({ message: "Confirm employment administration processing consent." }) }), finalApprovalAcknowledgement: z.literal("on", { error: () => ({ message: "Confirm final approval acknowledgement." }) }), changeNotificationAgreement: z.literal("on", { error: () => ({ message: "Confirm change notification agreement." }) }), electronicSignatureConsent: z.literal("on", { error: () => ({ message: "Confirm electronic signature consent." }) }), signatureName: z.string().trim().min(2, "Type your full legal name as your electronic signature.").max(160),
 });
 export type Stage6CandidateInput = z.infer<typeof stage6CandidateSchema>;
 export const stage6AdminDecisionSchema = z.object({ applicationDbId: z.string().min(1), action: z.enum(["approve", "correction", "reject"]), notes: z.string().trim().max(1000).optional().or(z.literal("")) });
 
 export const stage7CandidateSchema = z.object({
   session: z.string().min(16, "Open the portal with a valid session."),
-  privacyAcknowledgement: z.literal("on", { errorMap: () => ({ message: "Confirm the data privacy acknowledgement." }) }),
-  policyAcknowledgement: z.literal("on", { errorMap: () => ({ message: "Confirm the company policy acknowledgement." }) }),
-  confidentialityAcknowledgement: z.literal("on", { errorMap: () => ({ message: "Confirm the confidentiality acknowledgement." }) }),
-  systemAccessAcknowledgement: z.literal("on", { errorMap: () => ({ message: "Confirm the system access and property acknowledgement." }) }),
-  communicationAcknowledgement: z.literal("on", { errorMap: () => ({ message: "Confirm the communication and conduct acknowledgement." }) }),
-  finalDeclaration: z.literal("on", { errorMap: () => ({ message: "Confirm the final declaration." }) }),
-  finalHrApprovalUnderstanding: z.literal("on", { errorMap: () => ({ message: "Confirm Stage 8 final HR approval is still required." }) }),
-  electronicSignatureConsent: z.literal("on", { errorMap: () => ({ message: "Confirm electronic signature consent." }) }),
+  privacyAcknowledgement: z.literal("on", { error: () => ({ message: "Confirm the data privacy acknowledgement." }) }),
+  policyAcknowledgement: z.literal("on", { error: () => ({ message: "Confirm the company policy acknowledgement." }) }),
+  confidentialityAcknowledgement: z.literal("on", { error: () => ({ message: "Confirm the confidentiality acknowledgement." }) }),
+  systemAccessAcknowledgement: z.literal("on", { error: () => ({ message: "Confirm the system access and property acknowledgement." }) }),
+  communicationAcknowledgement: z.literal("on", { error: () => ({ message: "Confirm the communication and conduct acknowledgement." }) }),
+  finalDeclaration: z.literal("on", { error: () => ({ message: "Confirm the final declaration." }) }),
+  finalHrApprovalUnderstanding: z.literal("on", { error: () => ({ message: "Confirm Stage 8 final HR approval is still required." }) }),
+  electronicSignatureConsent: z.literal("on", { error: () => ({ message: "Confirm electronic signature consent." }) }),
   signatureName: z.string().trim().min(2, "Type your full legal name as your electronic signature.").max(160),
   candidateNote: optionalLimited(1000),
 });
@@ -754,7 +754,7 @@ export const stage8ChecklistKeys = [
 ] as const;
 
 const stage8ChecklistShape = Object.fromEntries(
-  stage8ChecklistKeys.map((key) => [key, z.literal("on", { errorMap: () => ({ message: "Confirm every required final HR checklist item before final approval." }) })]),
+  stage8ChecklistKeys.map((key) => [key, z.literal("on", { error: () => ({ message: "Confirm every required final HR checklist item before final approval." }) })]),
 ) as Record<(typeof stage8ChecklistKeys)[number], z.ZodLiteral<"on">>;
 
 export const stage8AdminFinalDecisionSchema = z.object({
