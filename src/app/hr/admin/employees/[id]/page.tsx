@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { isAssignmentEffectiveAt, storedUtcDate } from "@/lib/hr/core/effective-display";
 import { unsealHrCredential } from "@/lib/hr/auth/crypto";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
@@ -56,7 +57,7 @@ export default async function EmployeeProfilePage({ params, searchParams }: { pa
     orderBy: { createdAt: "desc" }, take: 50,
   }) : [];
   const query = await searchParams;
-  const currentAssignment = employee.employmentAssignments.find(({ status, effectiveTo }) => status === "ACTIVE" && (!effectiveTo || effectiveTo > new Date()));
+  const currentAssignment = employee.employmentAssignments.find(row => isAssignmentEffectiveAt(row, new Date()));
 
   return <>
     {query.provisioned ? <p role="status" className="mb-4 rounded-xl bg-teal-50 p-4 text-teal-800">Employee provisioned and activated successfully.</p> : null}
@@ -81,11 +82,11 @@ export default async function EmployeeProfilePage({ params, searchParams }: { pa
           <Row label="Personal email">{employee.personalEmail}</Row>
           <Row label="Preferred notification email">{employee.preferredNotificationEmail}</Row>
           <Row label="Phone">{employee.phone}</Row>
-          <Row label="Hire date">{employee.hireDate?.toLocaleDateString()}</Row>
-          <Row label="Start date">{employee.startDate?.toLocaleDateString()}</Row>
+          <Row label="Hire date (UTC)">{storedUtcDate(employee.hireDate)}</Row>
+          <Row label="Start date (UTC)">{storedUtcDate(employee.startDate)}</Row>
           <Row label="Work mode">{employee.workMode}</Row>
-          <Row label="Probation ends">{employee.probationEndDate?.toLocaleDateString()}</Row>
-          <Row label="Confirmation date">{employee.confirmationDate?.toLocaleDateString()}</Row>
+          <Row label="Probation ends (UTC)">{storedUtcDate(employee.probationEndDate)}</Row>
+          <Row label="Confirmation date (UTC)">{storedUtcDate(employee.confirmationDate)}</Row>
           <Row label="Status">{employee.employmentStatus}</Row>
           <Row label="Recruitment link">{employee.recruitmentApplicationId ? <a className="underline" href={`/hr/recruitment/${employee.recruitmentApplicationId}`}>Open complete application and stage history</a> : "Direct employee record"}</Row>
         </dl>
@@ -205,7 +206,7 @@ export default async function EmployeeProfilePage({ params, searchParams }: { pa
     <section className="mt-5 overflow-x-auto rounded-2xl bg-white p-5">
       <h2 className="text-lg font-bold">Assignment history</h2>
       <table className="mt-4 w-full text-left text-sm"><thead><tr className="border-b"><th className="py-3">Effective</th><th>Department</th><th>Team</th><th>Position</th><th>Type</th><th>Status</th><th>Reason</th></tr></thead>
-        <tbody>{employee.employmentAssignments.map((assignment) => <tr className="border-b last:border-0" key={assignment.id}><td className="py-3">{assignment.effectiveFrom.toLocaleDateString()} – {assignment.effectiveTo?.toLocaleDateString() ?? "Current"}</td><td>{assignment.department.name}</td><td>{assignment.team?.name ?? "—"}</td><td>{assignment.position.title}</td><td>{assignment.employmentType}</td><td>{assignment.status}</td><td>{assignment.reason}</td></tr>)}</tbody>
+        <tbody>{employee.employmentAssignments.map((assignment) => <tr className="border-b last:border-0" key={assignment.id}><td className="py-3">{storedUtcDate(assignment.effectiveFrom)} – {assignment.effectiveTo ? storedUtcDate(assignment.effectiveTo) : "Current"} UTC</td><td>{assignment.department.name}</td><td>{assignment.team?.name ?? "—"}</td><td>{assignment.position.title}</td><td>{assignment.employmentType}</td><td>{assignment.status}</td><td>{assignment.reason}</td></tr>)}</tbody>
       </table>
       {!employee.employmentAssignments.length ? <p className="mt-3 text-slate-500">No assignment history yet.</p> : null}
     </section>

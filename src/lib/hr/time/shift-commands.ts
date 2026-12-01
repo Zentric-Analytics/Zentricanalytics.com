@@ -1,3 +1,4 @@
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 import crypto from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "@/lib/hr/audit";
@@ -19,7 +20,7 @@ export async function assignPublishedShift(tx: Tx, context: Context, input: { em
   const [employee, relationship, assignment, version] = await Promise.all([
     tx.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: context.organizationId, employmentStatus: "ACTIVE" } }),
     tx.hrWorkRelationship.findFirstOrThrow({ where: { employeeId: input.employeeId, organizationId: context.organizationId, status: "ACTIVE" }, orderBy: { startedAt: "desc" } }),
-    tx.hrEmployeeAssignment.findFirstOrThrow({ where: { employeeId: input.employeeId, organizationId: context.organizationId, status: "ACTIVE", effectiveFrom: { lte: input.startsAt }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.startsAt } }] }, orderBy: { effectiveFrom: "desc" } }),
+    tx.hrEmployeeAssignment.findFirstOrThrow({ where: { employeeId: input.employeeId, organizationId: context.organizationId, ...activeAssignmentAt(input.startsAt) }, orderBy: { effectiveFrom: "desc" } }),
     tx.hrShiftTemplateVersion.findFirstOrThrow({ where: { id: input.shiftTemplateVersionId, publishedAt: { not: null }, shiftTemplate: { organizationId: context.organizationId } }, include: { shiftTemplate: true } }),
   ]);
   const shift = await tx.hrShiftAssignment.create({ data: { organizationId: context.organizationId, employeeId: employee.id, workRelationshipId: relationship.id, assignmentId: assignment.id, shiftTemplateId: version.shiftTemplateId, shiftTemplateVersionId: version.id, businessDate: input.businessDate, startsAt: input.startsAt, endsAt: input.endsAt, publishedAt: new Date(), assignedById: context.actorUserId, reason: input.reason.trim() } });

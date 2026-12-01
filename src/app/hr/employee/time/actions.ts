@@ -1,4 +1,5 @@
 "use server";
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -10,7 +11,7 @@ export async function captureTimeEventAction(formData: FormData) {
   const employee = auth.user.employee;
   if (!employee) throw new Error("An employee profile is required.");
   const now = new Date();
-  const assignment = await prisma.hrEmployeeAssignment.findFirstOrThrow({ where: { organizationId: auth.user.organizationId, employeeId: employee.id, status: "ACTIVE", effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] }, orderBy: { effectiveFrom: "desc" } });
+  const assignment = await prisma.hrEmployeeAssignment.findFirstOrThrow({ where: { organizationId: auth.user.organizationId, employeeId: employee.id, ...activeAssignmentAt(now) }, orderBy: { effectiveFrom: "desc" } });
   const relationship = await prisma.hrWorkRelationship.findFirstOrThrow({ where: { organizationId: auth.user.organizationId, employeeId: employee.id, status: { in: ["ACTIVE", "NOTICE_PERIOD", "SUSPENDED"] }, startedAt: { lte: now }, OR: [{ endedAt: null }, { endedAt: { gt: now } }] }, orderBy: { startedAt: "desc" } });
   const policy = await prisma.hrTimePolicyAssignment.findFirstOrThrow({ where: { organizationId: auth.user.organizationId, employeeId: employee.id, workRelationshipId: relationship.id, assignmentId: assignment.id, effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] }, orderBy: { effectiveFrom: "desc" } });
   const version = await prisma.hrTimePolicyVersion.findUniqueOrThrow({ where: { id: policy.timePolicyVersionId } });
@@ -25,9 +26,10 @@ export async function createTimesheetAction(formData: FormData) {
   const auth = await requirePermission("time.timesheet.submit");
   const employee = auth.user.employee;
   if (!employee) throw new Error("An employee profile is required.");
-  const assignment = await prisma.hrEmployeeAssignment.findFirstOrThrow({ where: { organizationId: auth.user.organizationId, employeeId: employee.id, status: "ACTIVE" }, orderBy: { effectiveFrom: "desc" } });
-  const relationship = await prisma.hrWorkRelationship.findFirstOrThrow({ where: { organizationId: auth.user.organizationId, employeeId: employee.id, status: { in: ["ACTIVE", "NOTICE_PERIOD", "SUSPENDED"] } }, orderBy: { startedAt: "desc" } });
   const periodStart = new Date(String(formData.get("periodStart"))); const periodEnd = new Date(String(formData.get("periodEnd"))); const totalMinutes = Number(formData.get("totalMinutes"));
+  if (!Number.isFinite(periodStart.getTime()) || !Number.isFinite(periodEnd.getTime()) || periodEnd <= periodStart || !Number.isSafeInteger(totalMinutes) || totalMinutes < 0) throw new Error("Timesheet period and minutes must be valid.");
+  const assignment = await prisma.hrEmployeeAssignment.findFirstOrThrow({ where: { organizationId: auth.user.organizationId, employeeId: employee.id, ...activeAssignmentAt(periodStart) }, orderBy: { effectiveFrom: "desc" } });
+  const relationship = await prisma.hrWorkRelationship.findFirstOrThrow({ where: { organizationId: auth.user.organizationId, employeeId: employee.id, status: { in: ["ACTIVE", "NOTICE_PERIOD", "SUSPENDED"] }, startedAt: { lte: periodStart }, OR: [{ endedAt: null }, { endedAt: { gte: periodEnd } }] }, orderBy: { startedAt: "desc" } });
   await createDraftTimesheet({ organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: "EMPLOYEE" }, { employeeId: employee.id, workRelationshipId: relationship.id, assignmentId: assignment.id, periodStart, periodEnd, totalMinutes, comment: String(formData.get("comment") || ""), entries: [{ date: periodStart.toISOString().slice(0, 10), minutes: totalMinutes, source: "EMPLOYEE" }] });
   revalidatePath("/hr/employee/time");
 }

@@ -1,3 +1,4 @@
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 import Link from "next/link";
 import { BriefcaseBusiness, Building2, CalendarClock, FileWarning, Mail, Network, UserRoundPlus, Users, WalletCards } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -11,7 +12,7 @@ export default async function Dashboard() {
     prisma.hrEmployee.count({ where: { organizationId, employmentStatus: { in: ["ACTIVE", "ON_LEAVE"] } } }),
     prisma.hrDepartment.count({ where: { organizationId, status: "ACTIVE" } }), prisma.hrPosition.count({ where: { organizationId, status: "ACTIVE" } }),
     prisma.hrUser.count({ where: { organizationId } }), prisma.hrUser.count({ where: { organizationId, status: "INVITED" } }),
-    prisma.hrSupervisorAssignment.count({ where: { organizationId, status: "ACTIVE", effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] } }),
+    prisma.hrSupervisorAssignment.count({ where: { organizationId, ...activeAssignmentAt(now) } }),
     prisma.hrEmailOutbox.count({ where: { organizationId, status: "PENDING" } }),
     auth.permissions.has("payroll.read") ? prisma.hrPayrollRun.count({ where: { organizationId, status: { in: ["DRAFT", "CALCULATED", "REVIEWED", "APPROVED"] } } }) : Promise.resolve(null),
     auth.permissions.has("leave.read_all") ? prisma.hrLeaveRequest.count({ where: { organizationId, status: "PENDING" } }) : Promise.resolve(null),

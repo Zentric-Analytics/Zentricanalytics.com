@@ -37,7 +37,8 @@ describe("enterprise organization management", () => {
     const assignments = readFileSync("src/app/hr/admin/assignments/actions.ts", "utf8");
     const positions = readFileSync("src/app/hr/admin/positions/actions.ts", "utf8");
     const provisioning = readFileSync("src/lib/hr/employees/finalize-provisioning.ts", "utf8");
-    expect(assignments).toContain("exceed the approved position capacity");
+    expect(assignments).toContain("assertPlacementCapacity");
+    expect(readFileSync('src/lib/hr/core/placement-capacity.ts', 'utf8')).toContain("exceed the approved position capacity");
     expect(assignments).toContain("reconcilePositionOccupancy");
     expect(provisioning).toContain("reconcilePositionOccupancy");
     expect(provisioning).toContain('lifecycleStatus: { in: ["OPEN", "PARTIALLY_FILLED"] }');

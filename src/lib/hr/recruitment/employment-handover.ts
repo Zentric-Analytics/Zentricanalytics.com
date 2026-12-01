@@ -1,3 +1,4 @@
+import { assertStoredPlacementCapacity } from "@/lib/hr/core/placement-capacity";
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
 import { assertRecruitmentStageAccess } from "./stage-access";
@@ -56,13 +57,7 @@ export async function reconcileRecruitmentEmployment(tx: Prisma.TransactionClien
   }
   if (!assignment) {
     if (!["OPEN", "PARTIALLY_FILLED"].includes(position.lifecycleStatus)) throw new Error("The accepted position is not open.");
-    const occupants = await tx.hrEmployeeAssignment.findMany({ where: {
-      organizationId: input.organizationId, positionId: position.id, status: "ACTIVE",
-      OR: [{ effectiveTo: null }, { effectiveTo: { gt: terms.startDate } }],
-    } });
-    if (occupants.length >= position.headcountLimit || occupants.reduce((total, item) => total + Number(item.fte), 0) + 1 > Number(position.fullTimeEquivalent)) {
-      throw new Error("The accepted position has insufficient capacity.");
-    }
+    await assertStoredPlacementCapacity(tx, { organizationId: input.organizationId, position, startsAt: terms.startDate, fte: 1 });
     await tx.hrEmployeeAssignment.create({ data: {
       organizationId: input.organizationId, employeeId: employee.id, departmentId: terms.departmentId,
       teamId: position.teamId, positionId: position.id, legalEntityId: terms.legalEntityId,

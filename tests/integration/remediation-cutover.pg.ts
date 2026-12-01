@@ -12,12 +12,21 @@ it('rehearses a full populated69-to72 upgrade, effective writer fence, safe runt
   expect([process.env.APP_ENV, original.hostname, original.port, original.pathname]).toEqual(['test', '127.0.0.1', '55439', '/za_mission_20261130']);
   const owner = new PrismaClient();
   const [directory] = await owner.$queryRawUnsafe<Array<{ directory: string }>>('SELECT current_setting(\'data_directory\') AS directory');
-  expect(directory.directory.replaceAll('\\', '/').toLowerCase()).toBe(path.resolve('../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/pg-data').replaceAll('\\', '/').toLowerCase());
+  // Admit only the two explicitly mission-owned clusters. Both suites also
+  // require the fixed localhost URL above; never infer isolation from that URL.
+  const allowedDirectories = [
+    '../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/pg-data',
+    '../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/pg-data',
+  ].map(value => path.resolve(value).replaceAll('\\', '/').toLowerCase());
+  expect(allowedDirectories).toContain(directory.directory.replaceAll('\\', '/').toLowerCase());
   const suffix = crypto.randomBytes(6).toString('hex'), database = `za_remediation_upgrade_${suffix}`, overflowDatabase = `za_remediation_overflow_${suffix}`;
   const oldRole = `za_old_${suffix}`, runtimeRole = `za_runtime_${suffix}`, rolePassword = crypto.randomBytes(24).toString('hex');
   await owner.$executeRawUnsafe(`CREATE DATABASE ${database}`);
   const url = new URL(original); url.pathname = `/${database}`;
-  const project = path.resolve(`../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/populated-${suffix}`);
+  const fixtureRoot = directory.directory.replaceAll('\\', '/').toLowerCase().includes('/level2/')
+    ? '../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS'
+    : '../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION';
+  const project = path.resolve(`${fixtureRoot}/populated-${suffix}`);
   fs.mkdirSync(path.join(project, 'prisma/migrations'), { recursive: true });
   fs.copyFileSync('prisma/schema.prisma', path.join(project, 'prisma/schema.prisma'));
   fs.copyFileSync('prisma/migrations/migration_lock.toml', path.join(project, 'prisma/migrations/migration_lock.toml'));

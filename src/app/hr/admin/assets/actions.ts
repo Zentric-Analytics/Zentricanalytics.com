@@ -56,8 +56,13 @@ export async function acknowledgeAssetAction(formData: FormData) {
   if (!auth.user.employee) throw new Error("An employee profile is required.");
   const assignmentId = z.string().cuid().parse(formData.get("assignmentId"));
   await prisma.$transaction(async (tx) => {
-    const assignment = await tx.hrAssetAssignment.findFirstOrThrow({ where: { id: assignmentId, employeeId: auth.user.employee!.id, status: "ACTIVE", acknowledgedAt: null } });
-    await tx.hrAssetAssignment.update({ where: { id: assignment.id }, data: { acknowledgedAt: new Date() } });
+    const ownership = { id: assignmentId, organizationId: auth.user.organizationId, employeeId: auth.user.employee!.id, status: "ACTIVE" as const };
+    const assignment = await tx.hrAssetAssignment.findFirstOrThrow({ where: ownership });
+    if (assignment.acknowledgedAt) return;
+    // A competing receipt must not rewrite immutable custody history or append
+    // a second event. PostgreSQL rechecks this predicate after the row lock.
+    const result = await tx.hrAssetAssignment.updateMany({ where: { ...ownership, acknowledgedAt: null }, data: { acknowledgedAt: new Date() } });
+    if (result.count !== 1) return;
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrAssetAssignment", entityId: assignment.id, action: "hr.asset.receipt.acknowledged", newValues: { acknowledged: true } });
   });
   revalidatePath("/hr/admin/assets");

@@ -1,6 +1,7 @@
 import type { HrPositionLifecycleStatus, Prisma } from "@prisma/client";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { assertPositionTransition, positionOccupancyStatus } from "./validation";
+import { activeAssignmentAt, unexpiredAssignmentAt } from '../supervisors/scope';
 
 type CommandContext = { organizationId: string; actorUserId: string; actorRole?: string };
 
@@ -38,7 +39,7 @@ export async function decidePosition(tx: Prisma.TransactionClient, context: Comm
 export async function changePositionState(tx: Prisma.TransactionClient, context: CommandContext, input: { positionId: string; target: HrPositionLifecycleStatus; reason: string }) {
   const position = await tx.hrPosition.findFirstOrThrow({ where: { id: input.positionId, organizationId: context.organizationId } });
   assertPositionTransition(position.lifecycleStatus, input.target);
-  const active = await tx.hrEmployeeAssignment.count({ where: { organizationId: context.organizationId, positionId: position.id, status: "ACTIVE", OR: [{ effectiveTo: null }, { effectiveTo: { gt: new Date() } }] } });
+  const active = await tx.hrEmployeeAssignment.count({ where: { organizationId: context.organizationId, positionId: position.id, ...unexpiredAssignmentAt(new Date()) } });
   if (active && ["CLOSED", "CANCELLED"].includes(input.target)) throw new Error("Transfer or end active occupants before closing this position.");
   await tx.hrPosition.update({ where: { id: position.id }, data: { lifecycleStatus: input.target, version: { increment: 1 } } });
   await appendHrAudit(tx, { ...context, entityType: "HrPosition", entityId: position.id, action: "hr.position.state_changed", previousValues: { lifecycleStatus: position.lifecycleStatus }, newValues: { lifecycleStatus: input.target }, reason: input.reason });
@@ -46,7 +47,7 @@ export async function changePositionState(tx: Prisma.TransactionClient, context:
 
 export async function reconcilePositionOccupancy(tx: Prisma.TransactionClient, context: CommandContext, positionId: string) {
   const position = await tx.hrPosition.findFirstOrThrow({ where: { id: positionId, organizationId: context.organizationId } });
-  const active = await tx.hrEmployeeAssignment.findMany({ where: { organizationId: context.organizationId, positionId, status: "ACTIVE", OR: [{ effectiveTo: null }, { effectiveTo: { gt: new Date() } }] }, select: { fte: true } });
+  const active = await tx.hrEmployeeAssignment.findMany({ where: { organizationId: context.organizationId, positionId, ...activeAssignmentAt(new Date()) }, select: { fte: true } });
   const next = positionOccupancyStatus({ activeCount: active.length, occupiedFte: active.reduce((sum, item) => sum + item.fte.toNumber(), 0), headcountLimit: position.headcountLimit, fullTimeEquivalent: position.fullTimeEquivalent.toNumber() });
   if (!["OPEN", "PARTIALLY_FILLED", "FILLED"].includes(position.lifecycleStatus)) {
     if (active.length) throw new Error("Only open positions can have active occupants.");

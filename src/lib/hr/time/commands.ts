@@ -1,3 +1,4 @@
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 import crypto from "node:crypto";
 import { Prisma, type HrAttendanceOutcome, type HrTimeEventSource, type HrTimeEventType, type HrTimesheetStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -38,7 +39,7 @@ export async function captureClockEvent(context: Context, input: {
     const [employee, relationship, assignment] = await Promise.all([
       tx.hrEmployee.findFirst({ where: { id: input.employeeId, organizationId: context.organizationId } }),
       tx.hrWorkRelationship.findFirst({ where: { id: input.workRelationshipId, organizationId: context.organizationId, employeeId: input.employeeId, status: { in: ["ACTIVE", "NOTICE_PERIOD", "SUSPENDED"] } } }),
-      tx.hrEmployeeAssignment.findFirst({ where: { id: input.assignmentId, organizationId: context.organizationId, employeeId: input.employeeId, status: "ACTIVE", effectiveFrom: { lte: input.occurredAt }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.occurredAt } }] } }),
+      tx.hrEmployeeAssignment.findFirst({ where: { id: input.assignmentId, organizationId: context.organizationId, employeeId: input.employeeId, ...activeAssignmentAt(input.occurredAt) } }),
     ]);
     if (!employee || !relationship || !assignment) throw new Error("Time event does not match an active tenant-scoped employment assignment.");
     const open = await tx.hrClockSession.findFirst({ where: { organizationId: context.organizationId, assignmentId: input.assignmentId, status: { in: ["CLOCKED_IN", "ON_BREAK"] } }, orderBy: { startedAt: "desc" } });
@@ -83,9 +84,11 @@ export async function transitionTimesheet(context: Context, input: { timesheetId
 }
 
 export async function createDraftTimesheet(context: Context, input: { employeeId: string; workRelationshipId: string; assignmentId: string; periodStart: Date; periodEnd: Date; entries: Prisma.InputJsonValue; totalMinutes: number; comment?: string }) {
-  if (input.periodEnd <= input.periodStart || input.totalMinutes < 0) throw new Error("Timesheet period and minutes must be valid.");
+  if (!Number.isFinite(input.periodStart.getTime()) || !Number.isFinite(input.periodEnd.getTime()) || input.periodEnd <= input.periodStart || !Number.isSafeInteger(input.totalMinutes) || input.totalMinutes < 0) throw new Error("Timesheet period and minutes must be valid.");
   return withTimeSerializableRetry(() => prisma.$transaction(async (tx) => {
-    await tx.hrEmployeeAssignment.findFirstOrThrow({ where: { id: input.assignmentId, organizationId: context.organizationId, employeeId: input.employeeId, status: "ACTIVE" } });
+    const assignment = await tx.hrEmployeeAssignment.findFirstOrThrow({ where: { id: input.assignmentId, organizationId: context.organizationId, employeeId: input.employeeId, ...activeAssignmentAt(input.periodStart) } });
+    if (assignment.effectiveTo && assignment.effectiveTo < input.periodEnd) throw new Error("The timesheet period must remain within one employment assignment.");
+    await tx.hrWorkRelationship.findFirstOrThrow({ where: { id: input.workRelationshipId, organizationId: context.organizationId, employeeId: input.employeeId, startedAt: { lte: input.periodStart }, OR: [{ endedAt: null }, { endedAt: { gte: input.periodEnd } }] } });
     const correlationId = crypto.randomUUID();
     const sheet = await tx.hrTimesheet.create({ data: { organizationId: context.organizationId, employeeId: input.employeeId, workRelationshipId: input.workRelationshipId, assignmentId: input.assignmentId, periodStart: input.periodStart, periodEnd: input.periodEnd, correlationId } });
     await tx.hrTimesheetVersion.create({ data: { timesheetId: sheet.id, version: 1, entries: input.entries, totalMinutes: input.totalMinutes, comment: input.comment, createdById: context.actorUserId } });

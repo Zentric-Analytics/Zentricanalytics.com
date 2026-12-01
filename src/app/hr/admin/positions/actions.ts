@@ -7,6 +7,7 @@ import { positionInput } from "@/lib/hr/core/invariants";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { positionDecisionErrorMessage } from "@/lib/hr/organization/position-action-errors";
 import { changePositionState, decidePosition, submitPosition, repairPositionOccupancy } from "@/lib/hr/organization/position-commands";
+import { unexpiredAssignmentAt } from '@/lib/hr/supervisors/scope';
 
 export async function reconcilePositionAction(formData: FormData) {
   const auth = await requirePermission("organization.position.manage_state");
@@ -112,13 +113,13 @@ export async function archivePositionAction(formData: FormData) {
   const auth = await requirePermission("position.manage");
   const id = z.string().cuid().parse(formData.get("id"));
   const reason = z.string().trim().min(3).max(500).parse(formData.get("reason"));
-  const position = await prisma.hrPosition.findFirstOrThrow({ where: { id, organizationId: auth.user.organizationId } });
-  if (position.status === "ARCHIVED") return;
-  if (await prisma.hrEmployeeAssignment.count({ where: { positionId: id, status: "ACTIVE", OR: [{ effectiveTo: null }, { effectiveTo: { gt: new Date() } }] } })) throw new Error("End or transfer active assignments before archiving this position.");
   await prisma.$transaction(async (tx) => {
+    const position = await tx.hrPosition.findFirstOrThrow({ where: { id, organizationId: auth.user.organizationId } });
+    if (position.status === "ARCHIVED") return;
+    if (await tx.hrEmployeeAssignment.count({ where: { organizationId: auth.user.organizationId, positionId: id, ...unexpiredAssignmentAt(new Date()) } })) throw new Error("End or transfer active assignments before archiving this position.");
     await tx.hrPosition.update({ where: { id }, data: { status: "ARCHIVED", archivedAt: new Date() } });
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrPosition", entityId: id, action: "hr.position.archived", previousValues: { status: position.status }, newValues: { status: "ARCHIVED" }, reason });
-  });
+  }, { isolationLevel: 'Serializable' });
   revalidatePath("/hr/admin/positions");
 }
 

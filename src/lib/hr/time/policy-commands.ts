@@ -1,3 +1,4 @@
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 import { Prisma, type HrEmploymentType, type HrTimeTrackingMode, type HrWorkMode } from "@prisma/client";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { assertNoScheduleOverlap } from "./domain";
@@ -28,7 +29,7 @@ export async function assignTimePolicy(tx: Prisma.TransactionClient, context: Co
   if (input.effectiveTo && input.effectiveTo <= input.effectiveFrom) throw new Error("Time-policy assignment end must be after its start.");
   const [employee, assignment, relationship, version] = await Promise.all([
     tx.hrEmployee.findFirst({ where: { id: input.employeeId, organizationId: context.organizationId, employmentStatus: "ACTIVE" } }),
-    tx.hrEmployeeAssignment.findFirst({ where: { organizationId: context.organizationId, employeeId: input.employeeId, status: "ACTIVE", effectiveFrom: { lte: input.effectiveFrom }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.effectiveFrom } }] }, orderBy: { effectiveFrom: "desc" } }),
+    tx.hrEmployeeAssignment.findFirst({ where: { organizationId: context.organizationId, employeeId: input.employeeId, ...activeAssignmentAt(input.effectiveFrom) }, orderBy: { effectiveFrom: "desc" } }),
     tx.hrWorkRelationship.findFirst({ where: { organizationId: context.organizationId, employeeId: input.employeeId, status: { in: ["ACTIVE", "NOTICE_PERIOD", "SUSPENDED"] }, startedAt: { lte: input.effectiveFrom }, OR: [{ endedAt: null }, { endedAt: { gt: input.effectiveFrom } }] }, orderBy: { startedAt: "desc" } }),
     tx.hrTimePolicyVersion.findFirst({ where: { id: input.timePolicyVersionId, publishedAt: { not: null }, timePolicy: { organizationId: context.organizationId, status: "ACTIVE" } }, include: { timePolicy: true } }),
   ]);

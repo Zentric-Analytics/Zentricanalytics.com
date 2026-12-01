@@ -74,7 +74,7 @@ describe("Unit 5 leave domain", () => {
     expect(workforceCommands).toContain('correlationId: linkedAbsence.correlationId');
     const employeeAction = fs.readFileSync(path.join(process.cwd(), "src/app/hr/employee/leave/actions.ts"), "utf8");
     expect(employeeAction.match(/Long-term absence requires an active primary employment assignment/g)).toHaveLength(2);
-    expect(employeeAction).toContain('status: "ACTIVE", isPrimary: true');
+    expect(employeeAction.match(/isPrimary: true, \.\.\.activeAssignmentAt\(input.startDate\)/g)).toHaveLength(2);
   });
 
   it("uses the authoritative idempotent carryover ledger and protects reservations from expiry", () => {

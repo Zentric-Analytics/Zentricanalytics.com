@@ -1,3 +1,4 @@
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
 import { Activity, Download, TrendingDown, TrendingUp, Users } from "lucide-react";
@@ -19,7 +20,7 @@ export default async function ReportsPage() {
     canHr ? prisma.hrEmployee.count({ where: { organizationId, employmentStatus: { in: ["ACTIVE", "ON_LEAVE"] } } }) : Promise.resolve(0),
     canHr ? prisma.hrEmployee.count({ where: { organizationId, hireDate: { gte: period.startsAt, lt: period.endsAt } } }) : Promise.resolve(0),
     canHr ? prisma.hrEmployee.count({ where: { organizationId, terminationDate: { gte: period.startsAt, lt: period.endsAt } } }) : Promise.resolve(0),
-    canHr ? prisma.hrEmployeeAssignment.findMany({ where: { organizationId, status: "ACTIVE", effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] }, include: { department: true, employee: true } }) : Promise.resolve([]),
+    canHr ? prisma.hrEmployeeAssignment.findMany({ where: { organizationId, ...activeAssignmentAt(now) }, include: { department: true, employee: true } }) : Promise.resolve([]),
     canHr ? prisma.jobApplication.groupBy({ by: ["status"], where: { organizationId, deletedAt: null, createdAt: { gte: period.startsAt, lt: period.endsAt } }, _count: { _all: true } }) : Promise.resolve([]),
     canLeave ? prisma.hrLeaveRequest.groupBy({ by: ["status"], where: { organizationId, startDate: { gte: period.startsAt, lt: period.endsAt } }, _count: { _all: true }, _sum: { amount: true } }) : Promise.resolve([]),
     canPayroll ? prisma.hrPayrollRun.findMany({ where: { organizationId, status: { in: ["CALCULATED", "REVIEWED", "APPROVED", "LOCKED", "PAID"] }, period: { startsAt: { gte: period.startsAt, lt: period.endsAt } } }, include: { period: true, items: { select: { grossEarnings: true, totalDeductions: true, netPay: true } } }, orderBy: [{ period: { startsAt: "desc" } }, { version: "desc" }], take: 12 }) : Promise.resolve([]),

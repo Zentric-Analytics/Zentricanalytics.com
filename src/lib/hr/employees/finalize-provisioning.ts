@@ -1,3 +1,4 @@
+import { assertStoredPlacementCapacity } from "@/lib/hr/core/placement-capacity";
 import crypto from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "@/lib/hr/audit";
@@ -44,6 +45,7 @@ export async function finalizeEmployeeProvisioning(
   if (position.departmentId !== department.id) throw new Error("The selected position does not belong to the selected department.");
   if (payload.assignment?.teamId && position.teamId !== payload.assignment.teamId) throw new Error("The selected position does not belong to the selected team.");
 
+  await assertStoredPlacementCapacity(tx, { organizationId: input.organizationId, position, startsAt: new Date(payload.assignment!.effectiveFrom!), fte: 1 });
   const hireDate = new Date(payload.employment!.hireDate!);
   const startDate = new Date(payload.employment!.startDate!);
   const year = startDate.getUTCFullYear();

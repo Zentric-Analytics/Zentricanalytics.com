@@ -1,3 +1,4 @@
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -47,7 +48,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ rep
   let rows: Cell[][] = [];
   if (report === "headcount") {
     const now = new Date();
-    const records = await prisma.hrEmployeeAssignment.findMany({ where: { organizationId, status: "ACTIVE", effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] }, include: { department: true } });
+    const records = await prisma.hrEmployeeAssignment.findMany({ where: { organizationId, ...activeAssignmentAt(now) }, include: { department: true } });
     const totals = new Map<string, number>();
     for (const item of records) totals.set(item.department.name, (totals.get(item.department.name) ?? 0) + 1);
     rows = [["Department", "Active headcount"], ...[...totals.entries()].sort((left, right) => left[0].localeCompare(right[0]))];
@@ -67,7 +68,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ rep
     const records = await prisma.hrEmployee.findMany({ where: { organizationId }, orderBy: [{ lastName: "asc" }, { legalFirstName: "asc" }], take: 10_000 });
     rows = [["Employee number", "First name", "Middle name", "Last name", "Preferred name", "Company email", "Phone", "Status", "Hire date", "Termination date"], ...records.map((item) => [item.employeeNumber, item.legalFirstName, item.middleName, item.lastName, item.preferredName, item.companyEmail, item.phone, item.employmentStatus, item.hireDate, item.terminationDate])];
   } else if (report === "departments") {
-    const records = await prisma.hrEmployeeAssignment.findMany({ where: { organizationId, status: "ACTIVE" }, include: { employee: true, department: true, team: true, position: true }, orderBy: [{ department: { name: "asc" } }, { employee: { lastName: "asc" } }], take: 10_000 });
+    const records = await prisma.hrEmployeeAssignment.findMany({ where: { organizationId, ...activeAssignmentAt(new Date()) }, include: { employee: true, department: true, team: true, position: true }, orderBy: [{ department: { name: "asc" } }, { employee: { lastName: "asc" } }], take: 10_000 });
     rows = [["Department", "Team", "Employee number", "Employee", "Position", "Employment type", "Location", "Effective from"], ...records.map((item) => [item.department.name, item.team?.name, item.employee.employeeNumber, `${item.employee.legalFirstName} ${item.employee.lastName}`, item.position.title, item.employmentType, item.location, item.effectiveFrom])];
   } else if (report === "supervisors") {
     const records = await prisma.hrSupervisorAssignment.findMany({ where: { organizationId }, include: { supervisorEmployee: true, assignedEmployee: true, departmentScope: true }, orderBy: { effectiveFrom: "desc" }, take: 10_000 });

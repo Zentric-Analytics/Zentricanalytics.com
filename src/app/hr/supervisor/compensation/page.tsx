@@ -1,3 +1,4 @@
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 
@@ -5,7 +6,7 @@ export default async function TeamCompensationPage() {
   const auth = await requirePermission("compensation.recommendation.create");
   if (!auth.user.employee) throw new Error("A manager employee profile is required.");
   const organizationId = auth.user.organizationId;
-  const scopes = await prisma.hrSupervisorAssignment.findMany({ where: { organizationId, supervisorEmployeeId: auth.user.employee.id, assignedEmployeeId: { not: null }, status: "ACTIVE", effectiveFrom: { lte: new Date() }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: new Date() } }] }, include: { assignedEmployee: true } });
+  const scopes = await prisma.hrSupervisorAssignment.findMany({ where: { organizationId, supervisorEmployeeId: auth.user.employee.id, assignedEmployeeId: { not: null }, ...activeAssignmentAt(new Date()) }, include: { assignedEmployee: true } });
   const employeeIds = scopes.flatMap(({ assignedEmployeeId }) => assignedEmployeeId ? [assignedEmployeeId] : []);
   const [records, recommendations] = await Promise.all([
     prisma.hrCompensationRecord.findMany({ where: { organizationId, employeeId: { in: employeeIds }, status: "EFFECTIVE" }, select: { employeeId: true, amount: true, currency: true, payBasis: true, bandVersionId: true }, take: 200 }),

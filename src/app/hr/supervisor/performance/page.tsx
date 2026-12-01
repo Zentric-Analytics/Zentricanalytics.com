@@ -1,3 +1,4 @@
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
 import { addTeamFeedbackAction, approveTeamGoalAction, createTeamPromotionCaseAction, recordTeamCheckInAction, sealTeamEvidenceAction, submitManagerReviewAction } from "./actions";
@@ -6,7 +7,7 @@ export default async function SupervisorPerformancePage() {
   const auth = await requireAuthenticatedUser();
   if (!auth.user.employee) throw new Error("A manager employee profile is required.");
   const assignments = await prisma.hrSupervisorAssignment.findMany({
-    where: { organizationId: auth.user.organizationId, supervisorEmployeeId: auth.user.employee.id, assignedEmployeeId: { not: null }, status: "ACTIVE", effectiveFrom: { lte: new Date() }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: new Date() } }] },
+    where: { organizationId: auth.user.organizationId, supervisorEmployeeId: auth.user.employee.id, assignedEmployeeId: { not: null }, ...activeAssignmentAt(new Date()) },
     include: { assignedEmployee: true },
     orderBy: { assignedEmployee: { lastName: "asc" } },
   });

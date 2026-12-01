@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 const m = vi.hoisted(() => ({ access: vi.fn(), audit: vi.fn(), occupancy: vi.fn() }));
 vi.mock("@/lib/hr/recruitment/stage-access", () => ({ assertRecruitmentStageAccess: m.access }));
 vi.mock("@/lib/hr/audit", () => ({ appendHrAudit: m.audit }));
@@ -66,7 +66,7 @@ describe("accepted employment reconciliation", () => {
     await f.run(); expect(f.tx.hrEmployeeAssignment.create).not.toHaveBeenCalled(); expect(f.tx.hrEmployee.update).not.toHaveBeenCalled(); expect(m.audit).not.toHaveBeenCalled();
   });
   it("blocks occupied positions before creating an assignment", async () => {
-    const f = fixture(); f.tx.hrEmployeeAssignment.findMany.mockResolvedValue([{ fte: 1 }]);
+    const f = fixture(); f.tx.hrEmployeeAssignment.findMany.mockResolvedValue([{ fte: new Prisma.Decimal(1), effectiveFrom: startDate, effectiveTo: null }]);
     await expect(f.run()).rejects.toThrow("capacity");
     expect(f.tx.hrEmployeeAssignment.create).not.toHaveBeenCalled();
   });

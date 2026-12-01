@@ -1,3 +1,4 @@
+import { assertStoredPlacementCapacity } from "@/lib/hr/core/placement-capacity";
 import crypto from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
@@ -99,6 +100,7 @@ export async function convertApprovedHandoverToPreHire(
       changedById: input.actorUserId,
     },
   });
+  if (!linkedEmployee) await assertStoredPlacementCapacity(tx, { organizationId: input.organizationId, position, startsAt: startDate, fte: 1 });
   if (!linkedEmployee) await tx.hrEmployeeAssignment.create({
     data: {
       organizationId: input.organizationId,

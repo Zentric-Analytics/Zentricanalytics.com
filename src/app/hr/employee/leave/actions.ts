@@ -1,4 +1,5 @@
 "use server";
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 import { currentLeaveStatus, leaveTransitionOrder } from "@/lib/hr/leave/transition-order";
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -32,7 +33,7 @@ export async function createLeaveRequestAction(formData: FormData) {
   const policy = assignment.leavePolicy;
   if (policy.entitlementModel === "LONG_TERM") {
     const primaryAssignment = await prisma.hrEmployeeAssignment.findFirst({
-      where: { organizationId: auth.user.organizationId, employeeId: auth.user.employee.id, status: "ACTIVE", isPrimary: true, effectiveFrom: { lte: input.startDate }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.startDate } }] },
+      where: { organizationId: auth.user.organizationId, employeeId: auth.user.employee.id, isPrimary: true, ...activeAssignmentAt(input.startDate) },
       select: { id: true },
     });
     if (!primaryAssignment) throw new Error("Long-term absence requires an active primary employment assignment covering the requested start date.");
@@ -128,7 +129,7 @@ export async function resubmitReturnedLeaveRequestAction(formData: FormData) {
   const policy = assignment.leavePolicy;
   if (policy.entitlementModel === "LONG_TERM") {
     const primaryAssignment = await prisma.hrEmployeeAssignment.findFirst({
-      where: { organizationId: auth.user.organizationId, employeeId: auth.user.employee.id, status: "ACTIVE", isPrimary: true, effectiveFrom: { lte: input.startDate }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.startDate } }] },
+      where: { organizationId: auth.user.organizationId, employeeId: auth.user.employee.id, isPrimary: true, ...activeAssignmentAt(input.startDate) },
       select: { id: true },
     });
     if (!primaryAssignment) throw new Error("Long-term absence requires an active primary employment assignment covering the requested start date.");

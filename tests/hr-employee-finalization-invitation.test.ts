@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { Prisma } from "@prisma/client";
 import { finalizeEmployeeProvisioning } from "@/lib/hr/employees/finalize-provisioning";
 
 vi.mock("@/lib/hr/audit", () => ({ appendHrAudit: vi.fn() }));
@@ -26,10 +27,10 @@ function fixture(sendInvitation: boolean, email = "fictional@example.invalid") {
       update: vi.fn(async () => { finalized = true; }),
     },
     hrDepartment: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: departmentId }) },
-    hrPosition: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: positionId, departmentId }) },
+    hrPosition: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: positionId, departmentId, headcountLimit: 1, fullTimeEquivalent: new Prisma.Decimal(1) }) },
     hrEmployee: { count: vi.fn().mockResolvedValue(0), create: vi.fn().mockResolvedValue({ id: "employee" }), update: vi.fn() },
     hrEmployeeStatusHistory: { create: vi.fn() },
-    hrEmployeeAssignment: { create: vi.fn() },
+    hrEmployeeAssignment: { findMany: vi.fn().mockResolvedValue([]), create: vi.fn() },
     hrRole: { findUniqueOrThrow: vi.fn().mockResolvedValue({ id: "employee-role" }) },
     hrUser: { create: vi.fn().mockResolvedValue({ id: "account" }), findFirst: vi.fn().mockResolvedValue({ id: "account" }) },
     hrUserRole: { create: vi.fn() },

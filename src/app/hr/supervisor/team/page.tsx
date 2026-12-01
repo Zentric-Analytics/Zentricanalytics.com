@@ -1,3 +1,4 @@
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 import { forbidden } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
@@ -9,7 +10,7 @@ export default async function SupervisorTeamPage() {
   const employeeIds = await supervisedEmployeeIds(prisma, { organizationId: auth.user.organizationId, supervisorEmployeeId: auth.user.employee.id });
   const employees = await prisma.hrEmployee.findMany({
     where: { organizationId: auth.user.organizationId, id: { in: employeeIds } },
-    include: { employmentAssignments: { where: { status: "ACTIVE" }, include: { department: true, team: true, position: true }, orderBy: { effectiveFrom: "desc" }, take: 1 } },
+    include: { employmentAssignments: { where: { ...activeAssignmentAt(new Date()) }, include: { department: true, team: true, position: true }, orderBy: { effectiveFrom: "desc" }, take: 1 } },
     orderBy: [{ lastName: "asc" }, { legalFirstName: "asc" }],
   });
   return <main><h1 className="text-3xl font-bold">My team</h1><p className="mt-2 text-slate-600">Active direct-report, team, and department assignment scopes only. Salary, banking, identity, and personal-email fields are excluded.</p>

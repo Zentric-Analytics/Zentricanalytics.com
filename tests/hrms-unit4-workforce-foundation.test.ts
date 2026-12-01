@@ -99,7 +99,7 @@ describe("Unit 4 workforce foundation", () => {
   it("revalidates tenant, capacity, manager, workflow, and execution claims", () => {
     const commands = readFileSync("src/lib/hr/workforce/commands.ts", "utf8");
     const actions = readFileSync("src/app/hr/admin/workforce-events/actions.ts", "utf8");
-    expect(commands).toContain("target position no longer has available capacity");
+    expect(commands).toContain("await assertStoredPlacementCapacity(tx,");
     expect(commands).toContain("An employee cannot be their own manager");
     expect(commands).toContain("A cross-department transfer requires a compatible target position");
     expect(commands).toContain("A grade change requires a target position in that grade");
@@ -137,7 +137,7 @@ describe("Unit 4 workforce foundation", () => {
     expect(commands).toContain("hrEmployeeAssignment.create");
     expect(commands).toContain('source: "REHIRE"');
     expect(commands).toContain("assignmentId: assignment.id");
-    expect(commands).toContain("does not have enough available FTE capacity");
+    expect(commands).toContain("await assertStoredPlacementCapacity(tx,");
     expect(actions).toContain("positionId: z.string().cuid()");
     expect(actions).toContain("isolationLevel: \"Serializable\"");
     expect(page).toContain('name="positionId"');

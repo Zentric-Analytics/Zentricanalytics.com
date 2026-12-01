@@ -26,6 +26,10 @@ describe("governed position occupancy repair", () => {
   it("rejects archived positions", async () => { const f = fixture(); f.position.status = "ARCHIVED"; await expect(f.run()).rejects.toThrow("Only active, approved"); });
   it("does not hide over-capacity assignments", async () => { await expect(fixture("FILLED", [1, 1, 1]).run()).rejects.toThrow("capacity"); });
   it("scopes assignment reads to the organization", async () => {
-    const f = fixture(); await f.run(); expect(f.tx.hrEmployeeAssignment.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ organizationId: "org", positionId: "position", status: "ACTIVE" }) }));
+    const f = fixture(); await f.run();
+    expect(f.tx.hrEmployeeAssignment.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({
+      organizationId: "org", positionId: "position", effectiveFrom: { lte: expect.any(Date) },
+      OR: expect.arrayContaining([{ status: 'ACTIVE', effectiveTo: null }, { status: { in: ['ACTIVE', 'ENDED'] }, effectiveTo: { gt: expect.any(Date) } }]),
+    }) }));
   });
 });

@@ -1,4 +1,5 @@
 "use server";
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -12,7 +13,7 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim()
 async function managerContext(employeeId: string) {
   const auth = await requireAuthenticatedUser();
   if (!auth.user.employee) throw new Error("A manager employee profile is required.");
-  await prisma.hrSupervisorAssignment.findFirstOrThrow({ where: { organizationId: auth.user.organizationId, supervisorEmployeeId: auth.user.employee.id, assignedEmployeeId: employeeId, status: "ACTIVE", effectiveFrom: { lte: new Date() }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: new Date() } }] } });
+  await prisma.hrSupervisorAssignment.findFirstOrThrow({ where: { organizationId: auth.user.organizationId, supervisorEmployeeId: auth.user.employee.id, assignedEmployeeId: employeeId, ...activeAssignmentAt(new Date()) } });
   return auth;
 }
 

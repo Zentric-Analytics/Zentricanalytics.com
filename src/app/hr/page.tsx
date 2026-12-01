@@ -1,3 +1,4 @@
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 import { redirect } from "next/navigation";
 import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
 import { HR_ADMIN_WORKSPACE_ROLES } from "@/lib/hr/permissions/catalog";
@@ -21,7 +22,7 @@ export default async function HrHome() {
   if (auth.roles.some((role) => HR_ADMIN_WORKSPACE_ROLES.includes(role))) redirect("/hr/admin/dashboard");
   if (auth.roles.includes("AUDITOR")) redirect("/hr/auditor");
   if (auth.user.employee) {
-    const supervisor = await import("@/lib/prisma").then(({ prisma }) => prisma.hrSupervisorAssignment.findFirst({ where: { organizationId: auth.user.organizationId, supervisorEmployeeId: auth.user.employee!.id, status: "ACTIVE", effectiveFrom: { lte: new Date() }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: new Date() } }] } }));
+    const supervisor = await import("@/lib/prisma").then(({ prisma }) => prisma.hrSupervisorAssignment.findFirst({ where: { organizationId: auth.user.organizationId, supervisorEmployeeId: auth.user.employee!.id, ...activeAssignmentAt(new Date()) } }));
     if (supervisor) redirect("/hr/supervisor");
   }
   redirect("/hr/employee");

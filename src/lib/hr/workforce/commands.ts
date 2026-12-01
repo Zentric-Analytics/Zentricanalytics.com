@@ -1,3 +1,4 @@
+import { assertStoredPlacementCapacity } from "@/lib/hr/core/placement-capacity";
 import crypto from "node:crypto";
 import type { HrWorkforceEventType, Prisma } from "@prisma/client";
 import { appendHrAudit } from "@/lib/hr/audit";
@@ -160,8 +161,7 @@ export async function applyWorkforceEvent(tx: Prisma.TransactionClient, context:
   let targetPosition = null;
   if (proposed.positionId) {
     targetPosition = await tx.hrPosition.findFirstOrThrow({ where: { id: proposed.positionId, organizationId: context.organizationId, status: "ACTIVE", lifecycleStatus: { in: ["OPEN", "PARTIALLY_FILLED", "FILLED"] } } });
-    const occupied = await tx.hrEmployeeAssignment.count({ where: { organizationId: context.organizationId, positionId: targetPosition.id, status: "ACTIVE", employeeId: { not: event.employeeId } } });
-    if (occupied >= targetPosition.headcountLimit) throw new Error("The target position no longer has available capacity.");
+    await assertStoredPlacementCapacity(tx, { organizationId: context.organizationId, position: targetPosition, startsAt: appliedEffectiveAt, endsAt: assignment.effectiveTo, fte: Number(assignment.fte), excludeAssignmentId: assignment.id });
     if (proposed.departmentId && proposed.departmentId !== targetPosition.departmentId) throw new Error("The proposed department does not match the target position.");
     if (proposed.teamId !== undefined && proposed.teamId !== targetPosition.teamId) throw new Error("The proposed team does not match the target position.");
   }
@@ -187,7 +187,7 @@ export async function applyWorkforceEvent(tx: Prisma.TransactionClient, context:
 
   const assignmentFields = ["positionId", "departmentId", "teamId", "locationId", "legalEntityId", "employmentType"] as const;
   if (assignmentFields.some((field) => Object.prototype.hasOwnProperty.call(proposed, field))) {
-    const updated = await tx.hrEmployeeAssignment.updateMany({ where: { id: assignment.id, version: assignment.version, status: "ACTIVE" }, data: { status: "ENDED", effectiveTo: appliedEffectiveAt, endedAt: now, endedById: context.actorUserId, version: { increment: 1 } } });
+    const updated = await tx.hrEmployeeAssignment.updateMany({ where: { id: assignment.id, version: assignment.version, organizationId: context.organizationId, ...activeAssignmentAt(appliedEffectiveAt) }, data: { status: "ENDED", effectiveTo: appliedEffectiveAt, endedAt: now, endedById: context.actorUserId, version: { increment: 1 } } });
     if (updated.count !== 1) throw new Error("The employee assignment changed before this event could be applied.");
     await tx.hrEmployeeAssignment.create({ data: {
       organizationId: assignment.organizationId,
@@ -198,6 +198,7 @@ export async function applyWorkforceEvent(tx: Prisma.TransactionClient, context:
       employmentType: (proposed.employmentType as typeof assignment.employmentType | undefined) ?? assignment.employmentType,
       location: assignment.location,
       effectiveFrom: appliedEffectiveAt,
+      effectiveTo: assignment.effectiveTo,
       status: "ACTIVE",
       reason: `${event.type}: ${event.reason}`,
       createdById: context.actorUserId,

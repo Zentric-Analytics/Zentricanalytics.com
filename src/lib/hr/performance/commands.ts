@@ -1,3 +1,4 @@
+import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
 import crypto from "node:crypto";
 import type { HrPerformanceGoalStatus, HrPromotionReadinessState, Prisma } from "@prisma/client";
 import { appendHrAudit } from "@/lib/hr/audit";
@@ -81,7 +82,7 @@ export async function createPerformanceFeedback(tx: Prisma.TransactionClient, co
 
 export async function recordPerformanceCheckIn(tx: Prisma.TransactionClient, context: PerformanceContext, input: { employeeId: string; managerEmployeeId: string; occurredAt: Date; cadence?: string; topics: unknown; blockers?: unknown; agreedActions: unknown; followUpAt?: Date; correlationId?: string }) {
   if (input.employeeId === input.managerEmployeeId) throw new Error("An employee cannot conduct their own manager check-in.");
-  await tx.hrSupervisorAssignment.findFirstOrThrow({ where: { organizationId: context.organizationId, assignedEmployeeId: input.employeeId, supervisorEmployeeId: input.managerEmployeeId, status: "ACTIVE", effectiveFrom: { lte: input.occurredAt }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.occurredAt } }] } });
+  await tx.hrSupervisorAssignment.findFirstOrThrow({ where: { organizationId: context.organizationId, assignedEmployeeId: input.employeeId, supervisorEmployeeId: input.managerEmployeeId, ...activeAssignmentAt(input.occurredAt) } });
   const correlationId = input.correlationId ?? crypto.randomUUID();
   const checkIn = await tx.hrPerformanceCheckIn.create({ data: { organizationId: context.organizationId, employeeId: input.employeeId, managerEmployeeId: input.managerEmployeeId, occurredAt: input.occurredAt, cadence: input.cadence, topics: json(input.topics), blockers: input.blockers == null ? undefined : json(input.blockers), agreedActions: json(input.agreedActions), followUpAt: input.followUpAt, correlationId, createdById: context.actorUserId } });
   await appendHrAudit(tx, { ...context, entityType: "HrPerformanceCheckIn", entityId: checkIn.id, action: "hr.performance.checkin.recorded", newValues: { employeeId: input.employeeId, managerEmployeeId: input.managerEmployeeId, occurredAt: input.occurredAt, visibility: checkIn.visibility, version: checkIn.version }, correlationId });
@@ -281,9 +282,9 @@ export async function openPerformanceCycle(tx: Prisma.TransactionClient, context
   const employees = await tx.hrEmployee.findMany({ where: { organizationId: context.organizationId, employmentStatus: { in: ["ACTIVE", "ON_LEAVE", "NOTICE_PERIOD"] }, userId: { not: null } }, select: { id: true, userId: true } });
   let created = 0;
   for (const employee of employees) {
-    const assignment = await tx.hrEmployeeAssignment.findFirst({ where: { organizationId: context.organizationId, employeeId: employee.id, status: "ACTIVE", isPrimary: true }, include: { position: true }, orderBy: { effectiveFrom: "desc" } });
+    const assignment = await tx.hrEmployeeAssignment.findFirst({ where: { organizationId: context.organizationId, employeeId: employee.id, isPrimary: true, ...activeAssignmentAt(cycle.startsAt) }, include: { position: true }, orderBy: { effectiveFrom: "desc" } });
     const relationship = await tx.hrWorkRelationship.findFirst({ where: { organizationId: context.organizationId, employeeId: employee.id, status: { in: ["ACTIVE", "NOTICE_PERIOD", "SUSPENDED"] } }, orderBy: { startedAt: "desc" } });
-    const manager = await tx.hrSupervisorAssignment.findFirst({ where: { organizationId: context.organizationId, assignedEmployeeId: employee.id, status: "ACTIVE", effectiveFrom: { lte: cycle.startsAt }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: cycle.startsAt } }] }, include: { supervisorEmployee: true }, orderBy: { effectiveFrom: "desc" } });
+    const manager = await tx.hrSupervisorAssignment.findFirst({ where: { organizationId: context.organizationId, assignedEmployeeId: employee.id, ...activeAssignmentAt(cycle.startsAt) }, include: { supervisorEmployee: true }, orderBy: { effectiveFrom: "desc" } });
     if (!assignment || !relationship || !manager?.supervisorEmployee.userId || !assignment.position.jobProfileId) continue;
     const jobProfileVersion = await tx.hrJobProfileVersion.findFirst({ where: { organizationId: context.organizationId, jobProfileId: assignment.position.jobProfileId, status: "PUBLISHED", effectiveFrom: { lte: cycle.startsAt }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: cycle.startsAt } }] }, orderBy: { version: "desc" } });
     if (!jobProfileVersion) continue;

@@ -95,15 +95,17 @@ export async function deactivateHiringTeamAction(formData: FormData) {
   const teamId = cuid.parse(formData.get("teamId"));
   const expectedVersion = z.coerce.number().int().positive().parse(formData.get("expectedVersion"));
   const reason = z.string().trim().min(3).max(500).parse(formData.get("reason"));
-  const result = await prisma.hrHiringTeam.updateMany({
-    where: { id: teamId, organizationId: auth.user.organizationId, status: "ACTIVE", version: expectedVersion },
-    data: { status: "INACTIVE", deactivatedAt: new Date(), version: { increment: 1 } },
-  });
-  if (result.count !== 1) throw new Error("This Hiring Team changed or is already inactive. Reload and try again.");
-  await appendHrAudit(prisma, {
-    organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0],
-    entityType: "HrHiringTeam", entityId: teamId, action: "hr.recruitment.hiring_team.deactivated",
-    previousValues: { status: "ACTIVE" }, newValues: { status: "INACTIVE" }, reason,
+  await prisma.$transaction(async (tx) => {
+    const result = await tx.hrHiringTeam.updateMany({
+      where: { id: teamId, organizationId: auth.user.organizationId, status: "ACTIVE", version: expectedVersion },
+      data: { status: "INACTIVE", deactivatedAt: new Date(), version: { increment: 1 } },
+    });
+    if (result.count !== 1) throw new Error("This Hiring Team changed or is already inactive. Reload and try again.");
+    await appendHrAudit(tx, {
+      organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0],
+      entityType: "HrHiringTeam", entityId: teamId, action: "hr.recruitment.hiring_team.deactivated",
+      previousValues: { status: "ACTIVE" }, newValues: { status: "INACTIVE" }, reason,
+    });
   });
   revalidatePath("/hr/admin/hiring-teams");
 }
