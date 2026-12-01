@@ -1,205 +1,2013 @@
-[
-  {
-    "at": "2026-12-01T16:44:16.086Z",
-    "label": "baseline-offline",
-    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
-    "command": [
-      "C:\\Program Files\\nodejs\\node.exe",
-      "node_modules/vitest/vitest.mjs",
-      "run"
-    ],
-    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
-    "result": "PASS exit0",
-    "scope": "3177tests/197files; synthetic/no-network",
-    "logSha256": "14a05059d36800405698fb7c3df67276dd2c30ec662dfcfa5716d39ad29ddac5",
-    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/baseline-offline.log",
-    "sourceFingerprint": "ad65612affb2baf6d0510c32f5d4164a5c322cce348fd97d2c148d37f9d46d64"
-  },
-  {
-    "at": "2026-12-01T16:44:16.108Z",
-    "label": "baseline-types",
-    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
-    "command": [
-      "C:\\Program Files\\nodejs\\node.exe",
-      "node_modules/typescript/bin/tsc",
-      "--noEmit",
-      "--incremental",
-      "false"
-    ],
-    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
-    "result": "PASS exit0",
-    "scope": "tsc --noEmit --incremental false",
-    "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
-    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/baseline-types.log",
-    "sourceFingerprint": "ad65612affb2baf6d0510c32f5d4164a5c322cce348fd97d2c148d37f9d46d64"
-  },
-  {
-    "at": "2026-12-01T16:47:05.239Z",
-    "label": "restore-focused",
-    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
-    "command": [
-      "C:\\Program Files\\nodejs\\node.exe",
-      "node_modules/vitest/vitest.mjs",
-      "run",
-      "tests/mission-restore-target.test.ts"
-    ],
-    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
-    "result": "PASS",
-    "logSha256": "8132226a82f1c995535e97dbf8301206a7d9b0919ec1bf7695db6355836d2e31",
-    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/restore-focused.log",
-    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
-  },
-  {
-    "at": "2026-12-01T16:50:05.969Z",
-    "label": "first-corrections-final-types",
-    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
-    "command": [
-      "C:\\Program Files\\nodejs\\node.exe",
-      "node_modules/typescript/bin/tsc",
-      "--noEmit",
-      "--incremental",
-      "false"
-    ],
-    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
-    "result": "PASS",
-    "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
-    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/first-corrections-final-types.log",
-    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
-  },
-  {
-    "at": "2026-12-01T16:50:05.915Z",
-    "label": "first-corrections-lint",
-    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
-    "command": [
-      "C:\\Program Files\\nodejs\\node.exe",
-      "node_modules/eslint/bin/eslint.js",
-      ".",
-      "--max-warnings=0"
-    ],
-    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
-    "result": "PASS",
-    "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
-    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/first-corrections-lint.log",
-    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
-  },
-  {
-    "at": "2026-12-01T16:49:36.132Z",
-    "label": "corrections-offline-first",
-    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
-    "command": [
-      "C:\\Program Files\\nodejs\\node.exe",
-      "node_modules/vitest/vitest.mjs",
-      "run",
-      "--reporter=dot"
-    ],
-    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
-    "result": "PASS",
-    "logSha256": "93fbc8602712c4ba640820b6dcc93a7511a4e96c986cc55d706c026b5c2aa0f7",
-    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/corrections-offline-first.log",
-    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
-  },
-  {
-    "at": "2026-12-01T16:47:38.618Z",
-    "label": "sql-initial-migrations",
-    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
-    "command": [
-      "C:\\Program Files\\nodejs\\node.exe",
-      "node_modules/prisma/build/index.js",
-      "migrate",
-      "deploy"
-    ],
-    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
-    "result": "PASS",
-    "logSha256": "8ab8757c11e793a79c775e873e8ee7f1a6afd545cb07e851f1f8cdf832d3a0c6",
-    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/sql-initial-migrations.log",
-    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
-  },
-  {
-    "at": "2026-12-01T16:49:03.090Z",
-    "label": "sql-authority-leave-first",
-    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
-    "command": [
-      "C:\\Program Files\\nodejs\\node.exe",
-      "node_modules/vitest/vitest.mjs",
-      "run",
-      "--config",
-      "vitest.postgres.config.ts",
-      "tests/integration/remediation-authority-leave.pg.ts"
-    ],
-    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
-    "result": "FAIL — retained; date audit defect diagnosed and corrected",
-    "logSha256": "1d5130eabd0845401f55e42bb0afffd569d430b4c605d549965c5709f4f9dc01",
-    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/sql-authority-leave-first.log",
-    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
-  },
-  {
-    "at": "2026-12-01T16:49:36.124Z",
-    "label": "sql-authority-leave-date-fix",
-    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
-    "command": [
-      "C:\\Program Files\\nodejs\\node.exe",
-      "node_modules/vitest/vitest.mjs",
-      "run",
-      "--config",
-      "vitest.postgres.config.ts",
-      "tests/integration/remediation-authority-leave.pg.ts"
-    ],
-    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
-    "result": "PASS",
-    "logSha256": "55b84c9bd1e593e546961fc20728261b0f2d349908ef849ad2ad8557c264025b",
-    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/sql-authority-leave-date-fix.log",
-    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
-  },
-  {
-    "at": "2026-12-01T16:50:05.931Z",
-    "label": "sql-first-corrections-integration",
-    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
-    "command": [
-      "C:\\Program Files\\nodejs\\node.exe",
-      "node_modules/vitest/vitest.mjs",
-      "run",
-      "--config",
-      "vitest.postgres.config.ts"
-    ],
-    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
-    "result": "PASS",
-    "logSha256": "311f25250e27f9f75c80ddad9a7df1aae1cd8261e92d10cedece09578bb5a11d",
-    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/sql-first-corrections-integration.log",
-    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
-  },
-  {
-    "at": "2026-12-01T16:51:45.769Z",
-    "label": "contact-action-focused",
-    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
-    "command": [
-      "C:\\Program Files\\nodejs\\node.exe",
-      "node_modules/vitest/vitest.mjs",
-      "run",
-      "tests/remediation-contact-action.test.ts",
-      "tests/mission-contact.test.ts"
-    ],
-    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
-    "result": "PASS",
-    "logSha256": "1cdbb6dba9ec017c254fd68592976a363e4597d16a903c1158933728f59a6607",
-    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/contact-action-focused.log",
-    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
-  },
-  {
-    "at": "2026-12-01T16:51:45.784Z",
-    "label": "sql-contact-recovery",
-    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
-    "command": [
-      "C:\\Program Files\\nodejs\\node.exe",
-      "node_modules/vitest/vitest.mjs",
-      "run",
-      "--config",
-      "vitest.postgres.config.ts",
-      "tests/integration/remediation-contact.pg.ts"
-    ],
-    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
-    "result": "PASS",
-    "logSha256": "822a7b9889248d72a5a3295bb2d7979a6f29668e7919d41446b60f2d4fcdc538",
-    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/sql-contact-recovery.log",
-    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
-  }
-]
+{
+  "at": "2026-12-01T18:45:37.126Z",
+  "sourceCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
+  "scope": "Current final suites plus all retained failed/intermediate logs; PASS means command exited0, not independent production acceptance.",
+  "executions": [
+    {
+      "at": "2026-12-01T17:32:30.034Z",
+      "label": "approved-contact-routing",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-contact-action.test.ts",
+        "tests/remediation-contact-routing.test.ts",
+        "tests/mission-contact.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "approved-contact-routing.log",
+      "logSha256": "cf739a2cae3490a5c134cbdaeb2df29b987f7ee2aaeabb4665d770a0513f443a",
+      "bytes": 1174,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  3 passed (3)",
+        "      Tests  18 passed (18)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:31:56.792Z",
+      "label": "approved-february-policy",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/mission-payroll-calendar.test.ts",
+        "tests/hrms-unit9-limited-launch.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "approved-february-policy.log",
+      "logSha256": "f1ad53d675ff2bfde5dff50f8e926898bf13cf30a684984cd70a96639482e944",
+      "bytes": 1067,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  2 passed (2)",
+        "      Tests  19 passed (19)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:33:00.037Z",
+      "label": "approved-retention-planner",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-contact-retention.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "approved-retention-planner.log",
+      "logSha256": "f4cc6b43364f671dd6d39ef38d7e016fc29f734006015f694fd811d3463b116e",
+      "bytes": 952,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  13 passed (13)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:28:34.176Z",
+      "label": "archived-guarded-harness",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "--require",
+        "./tools/q03-migration-validation/harness/offline-validation-guard.cjs",
+        "--test",
+        "--test-isolation=none",
+        "../work/harness-quality.test.mjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "archived-guarded-harness.log",
+      "logSha256": "e0401c5a229cd6bdef3d52f8e1b7213a9ff0491ecfcb25f27a2f7768b6673de7",
+      "bytes": 955,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:53:27.191Z",
+      "label": "authenticated-review-client",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/prisma/build/index.js",
+        "generate"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "authenticated-review-client.log",
+      "logSha256": "d93ac229eca291ea9b7b0706ca30adac22c53fa6758a1bbcbe3f4473d99cc797",
+      "bytes": 380,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T16:44:16.086Z",
+      "label": "baseline-offline",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "baseline-offline.log",
+      "logSha256": "14a05059d36800405698fb7c3df67276dd2c30ec662dfcfa5716d39ad29ddac5",
+      "bytes": 49637,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  197 passed (197)",
+        "      Tests  3177 passed (3177)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T16:44:16.108Z",
+      "label": "baseline-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "--incremental",
+        "false"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "baseline-types.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:02:43.172Z",
+      "label": "calendar-jurisdiction-focused",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-calendar-jurisdiction.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "calendar-jurisdiction-focused.log",
+      "logSha256": "caa01e9fe8434cd4fa18b57dd8b15d6a35aebbb4be3a749f62a70f960d8d736d",
+      "bytes": 955,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  4 passed (4)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:43:48.163Z",
+      "label": "candidate-schema-validation",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/prisma/build/index.js",
+        "validate"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "candidate-schema-validation.log",
+      "logSha256": "45d026db46bcc9cd39552526e6e409d2a3183f04f68e5f3a86c3429b2c4e129d",
+      "bytes": 148,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:20:21.031Z",
+      "label": "combined-lint-second",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/eslint/bin/eslint.js",
+        ".",
+        "--max-warnings=0"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "combined-lint-second.log",
+      "logSha256": "3bb721cf5649ac002fa6cf9a343cc4e90d1885872b7d8ff57231b2f159dd71e5",
+      "bytes": 278,
+      "result": "FAILED_RETAINED",
+      "exitCode": "1",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:20:21.019Z",
+      "label": "combined-offline-second",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "combined-offline-second.log",
+      "logSha256": "b3aa185747aee0898ecb56d9c84d78f259af78e4efbd7536ce9d8628997073e4",
+      "bytes": 49137,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  201 passed (201)",
+        "      Tests  3259 passed (3259)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:18:56.619Z",
+      "label": "combined-remediation-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "combined-remediation-types.log",
+      "logSha256": "1dbbc7eb89b9c8eab492d235ef4f52f1f12172ac209eff13b0bccc5e378eb452",
+      "bytes": 1950,
+      "result": "FAILED_RETAINED",
+      "exitCode": "2",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:20:06.054Z",
+      "label": "combined-types-second",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "combined-types-second.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T16:51:45.769Z",
+      "label": "contact-action-focused",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-contact-action.test.ts",
+        "tests/mission-contact.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "contact-action-focused.log",
+      "logSha256": "1cdbb6dba9ec017c254fd68592976a363e4597d16a903c1158933728f59a6607",
+      "bytes": 1058,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  2 passed (2)",
+        "      Tests  16 passed (16)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:06:51.192Z",
+      "label": "contact-docx-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "--incremental",
+        "false"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "contact-docx-types.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:18:01.208Z",
+      "label": "contact-key-lifecycle",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-contact-crypto.test.ts",
+        "tests/remediation-contact-action.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "contact-key-lifecycle.log",
+      "logSha256": "a8a7c80d6124f290b99b48117f4ca57dace65d80e0e81789754d641710587135",
+      "bytes": 1068,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  2 passed (2)",
+        "      Tests  14 passed (14)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T16:49:36.132Z",
+      "label": "corrections-offline-first",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--reporter=dot"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "corrections-offline-first.log",
+      "logSha256": "93fbc8602712c4ba640820b6dcc93a7511a4e96c986cc55d706c026b5c2aa0f7",
+      "bytes": 95501,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  197 passed (197)",
+        "      Tests  3204 passed (3204)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:16:18.397Z",
+      "label": "current-governance-lint",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/eslint/bin/eslint.js",
+        ".",
+        "--max-warnings=0"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "current-governance-lint.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:16:12.004Z",
+      "label": "current-governance-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "current-governance-types.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:14:20.957Z",
+      "label": "cutover-manifest-focused",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-cutover-manifest.test.ts",
+        "tests/hr-release-migration-ledger.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "cutover-manifest-focused.log",
+      "logSha256": "d72db8c894af776a297660073abf38a034993dd7e1648099ef0b0df09b9a2d81",
+      "bytes": 1072,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  2 passed (2)",
+        "      Tests  19 passed (19)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:40:05.913Z",
+      "label": "dependency-compiler-diagnostic",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/compiler-diagnose.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "dependency-compiler-diagnostic.log",
+      "logSha256": "6037541215aa1269ceb0125a4a0480289872be7e4039ce4498bf2bfba298882b",
+      "bytes": 28,
+      "result": "FAILED_RETAINED",
+      "exitCode": "1",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:37:26.930Z",
+      "label": "dependency-upgrade-offline",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "dependency-upgrade-offline.log",
+      "logSha256": "b5df520378972fa844bee399e84f0bf7cb32bfd5474098da389843a98c273890",
+      "bytes": 49829,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  204 passed (204)",
+        "      Tests  3278 passed (3278)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:37:26.898Z",
+      "label": "dependency-upgrade-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "dependency-upgrade-types.log",
+      "logSha256": "de5f4b31847773288e94c848cc963033c91f0bee229f0b4649c44441e34a0aae",
+      "bytes": 32613,
+      "result": "FAILED_RETAINED",
+      "exitCode": "2",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:02:24.267Z",
+      "label": "docx-dotnet-fixtures",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-docx.test.ts",
+        "tests/mission-upload-content.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "docx-dotnet-fixtures.log",
+      "logSha256": "7aa413c7b4d552f294778eef52b32ff810caba48634eda07d0e35a7b917be9b4",
+      "bytes": 1057,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  2 passed (2)",
+        "      Tests  45 passed (45)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:01:32.864Z",
+      "label": "docx-first",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-docx.test.ts",
+        "tests/mission-upload-content.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "docx-first.log",
+      "logSha256": "f61d17d7134c188a44c427dfb48821bf1056eb7feaafdb3bf447f5c052077efa",
+      "bytes": 3095,
+      "result": "FAILED_RETAINED",
+      "exitCode": "1",
+      "summary": [
+        " Test Files  2 failed (2)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:30:51.063Z",
+      "label": "final-governance-build",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/build.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "final-governance-build.log",
+      "logSha256": "6d649e0d88842a40c59afb8b6f6d80cc0a818813fe5e4fa1ec374741c460de38",
+      "bytes": 20444,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:31:01.246Z",
+      "label": "final-governance-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "final-governance-types.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:34:54.707Z",
+      "label": "final-lint",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/eslint/bin/eslint.js",
+        ".",
+        "--max-warnings=0"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "final-lint.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:34:43.831Z",
+      "label": "final-offline",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "final-offline.log",
+      "logSha256": "2e5750aac8c955ee2ee15c807bc90a879c0d24d53e4e8fd83095875aef2f8377",
+      "bytes": 51197,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  207 passed (207)",
+        "      Tests  3299 passed (3299)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:24:44.708Z",
+      "label": "final-types-pre-review",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "final-types-pre-review.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:36:58.839Z",
+      "label": "final-ui-fixed-build",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/build.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "final-ui-fixed-build.log",
+      "logSha256": "942077522ed02e90388b880ef74bc93ee034916140b244b6946b6b0a8fa87208",
+      "bytes": 20444,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:38:03.804Z",
+      "label": "final-ui-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "--incremental",
+        "false"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "final-ui-types.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T16:50:05.969Z",
+      "label": "first-corrections-final-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "--incremental",
+        "false"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "first-corrections-final-types.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T16:50:05.915Z",
+      "label": "first-corrections-lint",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/eslint/bin/eslint.js",
+        ".",
+        "--max-warnings=0"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "first-corrections-lint.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T16:47:05.261Z",
+      "label": "first-corrections-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "--incremental",
+        "false"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "first-corrections-types.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:05:27.566Z",
+      "label": "governance-calendar-regression",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "governance-calendar-regression.log",
+      "logSha256": "ec64794f4b2801abdd5dded6c59965844298740bab4c8d47c9dc19333e7bf89f",
+      "bytes": 49777,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  206 passed (206)",
+        "      Tests  3286 passed (3286)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:02:44.092Z",
+      "label": "governance-calendar-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "governance-calendar-types.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:49:11.641Z",
+      "label": "governance-client-generation",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/prisma/build/index.js",
+        "generate"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "governance-client-generation.log",
+      "logSha256": "e44ee1177e1eb6a64bda6bd28a875222ffe3667438742e6324a7a3df70d64343",
+      "bytes": 385,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:50:43.602Z",
+      "label": "governance-client-v2",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/prisma/build/index.js",
+        "generate"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "governance-client-v2.log",
+      "logSha256": "f284da345ad579fb2d3bd9681f26832dd8f5997ed1c754a91857cb554d087505",
+      "bytes": 337,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:54:39.917Z",
+      "label": "governance-first-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "governance-first-types.log",
+      "logSha256": "e41e60cacf1439105b3a387011fd6d872a032837e4402ee0c7ff6aff5c6110db",
+      "bytes": 313,
+      "result": "FAILED_RETAINED",
+      "exitCode": "2",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:19:31.681Z",
+      "label": "governance-production-build",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/build.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "governance-production-build.log",
+      "logSha256": "fa1f3679aa4282ea15418f4ec6e06dd58a2ec3fd0d0c3067089e1f6e88ca5bdc",
+      "bytes": 20444,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:48:39.464Z",
+      "label": "governance-schema-ddl",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/generate-governance.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "governance-schema-ddl.log",
+      "logSha256": "9a42630ab3000e2ad8a953ed21719cfdde1cbb957235b5bf7b00b9b15d2e0007",
+      "bytes": 62,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:48:23.573Z",
+      "label": "governance-schema-validate",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/prisma/build/index.js",
+        "validate"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "governance-schema-validate.log",
+      "logSha256": "45d026db46bcc9cd39552526e6e409d2a3183f04f68e5f3a86c3429b2c4e129d",
+      "bytes": 148,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:21:30.878Z",
+      "label": "isolated-build-v2",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/build.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "isolated-build-v2.log",
+      "logSha256": "c23a01db590b595a295176f0dbd5c3f27a6cccae1ce6a5edb32bb17637bba48c",
+      "bytes": 20222,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:19:51.300Z",
+      "label": "isolated-production-build",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/build.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "isolated-production-build.log",
+      "logSha256": "fceed6ad5eb00469b24c2c05dae4f75092692d9df18f479faa64985b526b00f1",
+      "bytes": 716,
+      "result": "FAILED_RETAINED",
+      "exitCode": "1",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:59:37.975Z",
+      "label": "jurisdiction-helper-first",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/mission-payroll-calendar.test.ts",
+        "tests/hrms-unit9-limited-launch.test.ts",
+        "tests/remediation-contact-retention.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "jurisdiction-helper-first.log",
+      "logSha256": "6af6e2e1782451d1e2bddad086f6c4012a8fe5ced9787dcac58814bc82f5806b",
+      "bytes": 1187,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  3 passed (3)",
+        "      Tests  33 passed (33)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:25:42.899Z",
+      "label": "pre-checkpoint-lint",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/eslint/bin/eslint.js",
+        ".",
+        "--max-warnings=0"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "pre-checkpoint-lint.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:25:42.941Z",
+      "label": "pre-checkpoint-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "pre-checkpoint-types.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T16:47:05.239Z",
+      "label": "restore-focused",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/mission-restore-target.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "restore-focused.log",
+      "logSha256": "8132226a82f1c995535e97dbf8301206a7d9b0919ec1bf7695db6355836d2e31",
+      "bytes": 945,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  36 passed (36)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:42:18.365Z",
+      "label": "security-compatibility-lint",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/eslint/bin/eslint.js",
+        ".",
+        "--max-warnings=0"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "security-compatibility-lint.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:42:18.373Z",
+      "label": "security-compatibility-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "security-compatibility-types.log",
+      "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "bytes": 13,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:42:59.247Z",
+      "label": "security-final-offline",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "security-final-offline.log",
+      "logSha256": "1ea671eb365b3630aed725b6f28772333770b38916afbbd6db7826ae91b23753",
+      "bytes": 49935,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  204 passed (204)",
+        "      Tests  3278 passed (3278)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:42:44.282Z",
+      "label": "security-production-build",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/build.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "security-production-build.log",
+      "logSha256": "699d5e49da99030a1d2af41b56564d7cbc381091852193e0e9b12d620a2cdc51",
+      "bytes": 20220,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:53:52.054Z",
+      "label": "sql-authenticated-review-migration",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/apply-authenticated-review.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-authenticated-review-migration.log",
+      "logSha256": "ac67e942c7427c58dc1c25af3366b0ede3914a5f9cdedae1c4fb68eec6632e09",
+      "bytes": 112,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T16:49:36.124Z",
+      "label": "sql-authority-leave-date-fix",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-authority-leave.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-authority-leave-date-fix.log",
+      "logSha256": "55b84c9bd1e593e546961fc20728261b0f2d349908ef849ad2ad8557c264025b",
+      "bytes": 1121,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  8 passed (8)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T16:49:03.090Z",
+      "label": "sql-authority-leave-first",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-authority-leave.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-authority-leave-first.log",
+      "logSha256": "1d5130eabd0845401f55e42bb0afffd569d430b4c605d549965c5709f4f9dc01",
+      "bytes": 3329,
+      "result": "FAILED_RETAINED",
+      "exitCode": "1",
+      "summary": [
+        "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+        " Test Files  1 failed (1)",
+        "      Tests  1 failed | 7 passed (8)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:35:42.816Z",
+      "label": "sql-browser-fixture",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/seed-browser.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-browser-fixture.log",
+      "logSha256": "9ce80895b3fd5a0c5711708e44a2fe2c77adcc25d0144fd580c6aae2803b9b41",
+      "bytes": 261,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:39:28.782Z",
+      "label": "sql-browser-receipt",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/browser-receipt.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-browser-receipt.log",
+      "logSha256": "277cb3804195506117fd6c68b2a96efa1e0cfedc000bd4790a188df6d9cdfd3b",
+      "bytes": 1204,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:23:20.788Z",
+      "label": "sql-browser-server-v2",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/server.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-browser-server-v2.log",
+      "logSha256": "905e656b503d13d1902346caf2408e6b3957aff2ac402ac64a96bad60d6ca361",
+      "bytes": 236,
+      "result": "FAILED_RETAINED",
+      "exitCode": "4294967295",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:24:43.035Z",
+      "label": "sql-browser-server-v3",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/server.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-browser-server-v3.log",
+      "logSha256": "7ecaee001ad1c30f09510c31b327c558242f1edeb37b37d06d12da284da0b395",
+      "bytes": 236,
+      "result": "FAILED_RETAINED",
+      "exitCode": "4294967295",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:23:14.707Z",
+      "label": "sql-browser-server",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/server.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-browser-server.log",
+      "logSha256": "8696e111b5961205cabc2d80a38328a4ad98a5d98a5a427a15222d7bc78eca34",
+      "bytes": 1457,
+      "result": "FAILED_RETAINED",
+      "exitCode": "1",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:21:40.816Z",
+      "label": "sql-combined-remediation",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-combined-remediation.log",
+      "logSha256": "9a17bc8f2b6001dd9b4983410ff43c462e342c5f382a680450adc29ddfb58d20",
+      "bytes": 7942,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  6 passed (6)",
+        "      Tests  20 passed (20)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:56:54.385Z",
+      "label": "sql-contact-governance-first",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-contact-governance.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-contact-governance-first.log",
+      "logSha256": "3c3d08cb6fc907a27db38877a07a43178cc8e79cbae778d23cf8e740a974f1d9",
+      "bytes": 974,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  6 passed (6)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T16:51:45.784Z",
+      "label": "sql-contact-recovery",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-contact.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-contact-recovery.log",
+      "logSha256": "822a7b9889248d72a5a3295bb2d7979a6f29668e7919d41446b60f2d4fcdc538",
+      "bytes": 963,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  3 passed (3)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:16:18.386Z",
+      "label": "sql-current-all-integration",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-current-all-integration.log",
+      "logSha256": "9e15309a0077fbca637e573d46f850d9dfcf281590466e33025dc8f67ee428d0",
+      "bytes": 8323,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  9 passed (9)",
+        "      Tests  32 passed (32)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:27:06.338Z",
+      "label": "sql-document-release",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-documents.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-document-release.log",
+      "logSha256": "6e9e483633c3af1740cf2111616fec4c72071b5cf646804cb19945a7df36a176",
+      "bytes": 965,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  1 passed (1)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:27:38.426Z",
+      "label": "sql-document-tenant-legacy-leave",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-documents.pg.ts",
+        "tests/integration/remediation-authority-leave.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-document-tenant-legacy-leave.log",
+      "logSha256": "29bf98f87a70d4b7aa18d1fd264679a6d4d25ff86186fd89828ec8ffbca437d8",
+      "bytes": 1096,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  2 passed (2)",
+        "      Tests  10 passed (10)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:43:46.625Z",
+      "label": "sql-final-behavior-candidate",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "--import",
+        "./scripts/hr-ts-loader.mjs",
+        "tests/integration/mission-postgres.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-final-behavior-candidate.log",
+      "logSha256": "82d8828507839fd9e1f077431e6491dbc78e747635f3a5e16dbe4d1d1e7d1bbe",
+      "bytes": 2141,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        "  \"count\": 10,"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:35:44.115Z",
+      "label": "sql-final-browser-server",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/server-final.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-final-browser-server.log",
+      "logSha256": "1dda07b8d48713b13a7395b8ec86a8d647f253d77972f47158ccc6525b674f76",
+      "bytes": 1009,
+      "result": "FAILED_RETAINED",
+      "exitCode": "4294967295",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:35:04.709Z",
+      "label": "sql-final-governance",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-final-governance.log",
+      "logSha256": "12963e81ca989b98e6cfbdd91ca113006e05a107284500f34353151367222336",
+      "bytes": 8470,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  9 passed (9)",
+        "      Tests  32 passed (32)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:37:21.873Z",
+      "label": "sql-final-legacy-acceptance",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "--import",
+        "./scripts/hr-ts-loader.mjs",
+        "tests/integration/mission-postgres.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-final-legacy-acceptance.log",
+      "logSha256": "f42fb0530677e40888eb5b6cd4a48f971772444fe9be4033aed77ac04b28c20e",
+      "bytes": 2141,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        "  \"count\": 10,"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:19:19.929Z",
+      "label": "sql-finalization-inventory",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/hr-finalization-inventory.mjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-finalization-inventory.log",
+      "logSha256": "0a9965bf7240e553fc2d3620c1c69df94fff2c7fbe427d9d2a852861ca062ce4",
+      "bytes": 1409,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        "      \"count\": \"1\",",
+        "      \"count\": \"1\",",
+        "      \"count\": \"1\",",
+        "      \"count\": \"8\",",
+        "      \"count\": \"408\""
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T16:50:05.931Z",
+      "label": "sql-first-corrections-integration",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-first-corrections-integration.log",
+      "logSha256": "311f25250e27f9f75c80ddad9a7df1aae1cd8261e92d10cedece09578bb5a11d",
+      "bytes": 7558,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  3 passed (3)",
+        "      Tests  15 passed (15)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:10:02.362Z",
+      "label": "sql-fresh74-schema-preservation",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/schema74.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-fresh74-schema-preservation.log",
+      "logSha256": "db6dbb032165f61560963306b3b0216fea0e52dad3bdb518c121323c97ef2b17",
+      "bytes": 116,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:17:48.233Z",
+      "label": "sql-fresh75-schema-preservation",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/schema75.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-fresh75-schema-preservation.log",
+      "logSha256": "450088360071ebc99dcb35eb1a64006426d628f5f196a527b7ef1dfbf4b6af41",
+      "bytes": 116,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        "{\"fresh75\":\"PASS\",\"baselineForeignKeys\":408,\"candidateForeignKeys\":417,\"unchangedPreexistingDrift\":65}"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:57:31.661Z",
+      "label": "sql-governance-approval-audit",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-contact-governance.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-governance-approval-audit.log",
+      "logSha256": "ff3bbd40b8ee2979f464bbeb3ba999701258bcc39d554e5e3785e949d0faae2b",
+      "bytes": 974,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  7 passed (7)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:15:35.953Z",
+      "label": "sql-governance-final-contract",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-contact-governance.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-governance-final-contract.log",
+      "logSha256": "807135678929cedf6d65cfca8de98b705ef081330973b3ab8ae019279d4ada83",
+      "bytes": 974,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  9 passed (9)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:51:19.038Z",
+      "label": "sql-governance-migration",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/apply-governance.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-governance-migration.log",
+      "logSha256": "c8f641b5d0e810b466eb4d7f0219d2192f00a504fa45fc304b470fcce7d02f26",
+      "bytes": 112,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:05:26.620Z",
+      "label": "sql-governance-readonly-inventory",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-inventory.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-governance-readonly-inventory.log",
+      "logSha256": "54ab7b2f7a08be50c7c268c3cd15c9ac15f3f0e13e8c828582b6d295b7a9edc6",
+      "bytes": 963,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  1 passed (1)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T16:47:38.618Z",
+      "label": "sql-initial-migrations",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/prisma/build/index.js",
+        "migrate",
+        "deploy"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-initial-migrations.log",
+      "logSha256": "8ab8757c11e793a79c775e873e8ee7f1a6afd545cb07e851f1f8cdf832d3a0c6",
+      "bytes": 10957,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:19:34.221Z",
+      "label": "sql-inventory-acceptance",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-inventory.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-inventory-acceptance.log",
+      "logSha256": "577d6e2c9e284f135980d061f4e8a433dbdcd7d7199b7a5a3240eb386910eebf",
+      "bytes": 964,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  1 passed (1)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:04:33.046Z",
+      "label": "sql-payroll-calendar-first",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-payroll-calendar.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-payroll-calendar-first.log",
+      "logSha256": "1aeb03dbd97dcb7e9c12b649638a54c1d281b91de37df25404b52144cf90c6c3",
+      "bytes": 972,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  1 passed (1)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:28:03.118Z",
+      "label": "sql-policy-clock-diagnosis",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/policy-clock.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-policy-clock-diagnosis.log",
+      "logSha256": "ee643f5bff0c677742c465de060a17195839a3123090d31ad03094d6256d3aa2",
+      "bytes": 168,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:15:07.554Z",
+      "label": "sql-policy-jurisdiction-bounds",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/apply-jurisdiction-bounds.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-policy-jurisdiction-bounds.log",
+      "logSha256": "630ddb723ea5786e2c8bc2b1b132f1bed46e42b587d2c052db15a5bd626d5dc6",
+      "bytes": 112,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:13:58.962Z",
+      "label": "sql-populated-cutover-first",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-cutover.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-populated-cutover-first.log",
+      "logSha256": "10da263aa16ef97723479485e9c6207d5bf4bbb0ee1a802ba679043d3ca3e021",
+      "bytes": 1131,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  1 passed (1)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:28:01.008Z",
+      "label": "sql-schema-comparison",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/schema-compare.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-schema-comparison.log",
+      "logSha256": "e11933c6b67326af6d91dc68417eabc49e69771fab8124b32d857dd7b1d791f5",
+      "bytes": 3193,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:42:18.365Z",
+      "label": "sql-security-regression",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-security-regression.log",
+      "logSha256": "81c595d701d4ff6b49362fb39a25745173878042010d63cc50666ee9dc8ae717",
+      "bytes": 8365,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  7 passed (7)",
+        "      Tests  22 passed (22)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:38:47.452Z",
+      "label": "sql-ui-fixed-browser-server",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/server-final.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-ui-fixed-browser-server.log",
+      "logSha256": "38a6b3cc8a0ade96e299d1711e61edad76da3f7225b588d2d834c97675ffc13b",
+      "bytes": 214,
+      "result": "INCOMPLETE_OR_SERVICE",
+      "exitCode": null,
+      "summary": [],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:28:35.981Z",
+      "label": "sql-zoned-governance-clock-fix",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-contact-governance.pg.ts",
+        "tests/integration/remediation-payroll-calendar.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-zoned-governance-clock-fix.log",
+      "logSha256": "4e4317c34a170ce0270de6ea0e098d10ec5f02ec1fa358eec77a740049cb9df1",
+      "bytes": 1106,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  2 passed (2)",
+        "      Tests  10 passed (10)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:27:16.402Z",
+      "label": "sql-zoned-governance",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-contact-governance.pg.ts",
+        "tests/integration/remediation-payroll-calendar.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "sql-zoned-governance.log",
+      "logSha256": "cf892d9a3660cdf9619f0713312bd0a5d86e56a19de8bedeb50a36c44038a13c",
+      "bytes": 5089,
+      "result": "FAILED_RETAINED",
+      "exitCode": "1",
+      "summary": [
+        "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯",
+        " Test Files  1 failed | 1 passed (2)",
+        "      Tests  3 failed | 7 passed (10)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:43:23.572Z",
+      "label": "validation-security-contract",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-validation-compatibility.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "validation-security-contract.log",
+      "logSha256": "57d125468c1fdd9531a7bc18753b26f800009388f277813432ef749ce5b4e5a7",
+      "bytes": 957,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  2 passed (2)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:44:32.681Z",
+      "label": "worker-bounded-timeout-corrected",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-worker-launcher.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "worker-bounded-timeout-corrected.log",
+      "logSha256": "9af868ba1dd4c8b5a0e448307132cf1d608275b90a22b861da4c2502c99a31d0",
+      "bytes": 1196,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  3 passed (3)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:44:21.602Z",
+      "label": "worker-bounded-timeout",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-worker-launcher.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "worker-bounded-timeout.log",
+      "logSha256": "90e610fc12d08572da4ac76bf1888e3b316953f532f0d326466f3e6ebad4eaf0",
+      "bytes": 2678,
+      "result": "FAILED_RETAINED",
+      "exitCode": "1",
+      "summary": [
+        "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+        " Test Files  1 failed (1)",
+        "      Tests  1 failed | 2 passed (3)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:22:53.029Z",
+      "label": "worker-business-outcomes",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-worker-results.test.ts",
+        "tests/remediation-worker-launcher.test.ts",
+        "tests/mission-worker-isolation.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "worker-business-outcomes.log",
+      "logSha256": "d946ac8978a7a52f531af93b8e5a27de81d37fba7b4489a6db0d055b42d792d4",
+      "bytes": 1431,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  3 passed (3)",
+        "      Tests  17 passed (17)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:22:36.887Z",
+      "label": "worker-launcher-runtime",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-worker-launcher.test.ts",
+        "tests/mission-worker-isolation.test.ts",
+        "tests/hrms-worker-scheduling.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "worker-launcher-runtime.log",
+      "logSha256": "39aef28c39ef08b18b1b6c36686fb2d967d00d7e83d113522929df20bed35ea0",
+      "bytes": 1424,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  3 passed (3)",
+        "      Tests  8 passed (8)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:18:17.820Z",
+      "label": "worker-noop-focused",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/mission-worker-isolation.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "worker-noop-focused.log",
+      "logSha256": "41afabc5ef5f7359cabb262da86d630cdaf4b8006e5739026b68518e3f6ec09e",
+      "bytes": 944,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  3 passed (3)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T17:41:56.853Z",
+      "label": "zod-error-compatibility",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/hiring.test.ts",
+        "tests/stage8-final-hr-approval.test.ts",
+        "tests/hr-public-applicant-identity.test.ts",
+        "tests/remediation-contact-action.test.ts",
+        "tests/remediation-contact-retention.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "zod-error-compatibility.log",
+      "logSha256": "908e2d0dfc5e537f6bf037f128183968ab0c07a26b7ab3389d1c253d7da6d5a2",
+      "bytes": 3156,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  5 passed (5)",
+        "      Tests  82 passed (82)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    },
+    {
+      "at": "2026-12-01T18:27:15.481Z",
+      "label": "zoned-policy-focused",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/remediation-contact-retention.test.ts",
+        "tests/remediation-calendar-jurisdiction.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "log": "zoned-policy-focused.log",
+      "logSha256": "89fe747d0faedd9012a0d3a2a0ab5bc83e1cf7e2a092db211ace0b37c02ee7f8",
+      "bytes": 1079,
+      "result": "PASS",
+      "exitCode": "0",
+      "summary": [
+        " Test Files  2 passed (2)",
+        "      Tests  20 passed (20)"
+      ],
+      "limitations": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+    }
+  ]
+}

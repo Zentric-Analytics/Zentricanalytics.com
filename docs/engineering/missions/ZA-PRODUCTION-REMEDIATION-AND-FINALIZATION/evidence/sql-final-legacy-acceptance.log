@@ -1,0 +1,33 @@
+(node:7848) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS isolated database target identity
+PASS read-only release ledger accepts matching migrations and rejects checksum drift and an unsupported ledger entry
+PASS eight concurrent contact requests invoke the synthetic provider once, encrypt content, and replay safely
+PASS accepted contact outcome persistence failure retains intent and never replays
+PASS approval rollback preserves legacy status, authoritative transitions, reservation projection and ledger together
+PASS rejection transition and audit roll back with the owner transaction
+PASS cancellation rollback and repeated cancellation preserve balances and evidence
+PASS concurrent leave approvals cannot reserve more than five available days
+PASS cross-tenant leave lookup is denied
+PASS ambiguous legacy transition ties fail closed and retain original evidence
+{
+  "run": "a828b156-51a9-4cea-952e-44e8dfda4462",
+  "passed": [
+    "isolated database target identity",
+    "read-only release ledger accepts matching migrations and rejects checksum drift and an unsupported ledger entry",
+    "eight concurrent contact requests invoke the synthetic provider once, encrypt content, and replay safely",
+    "accepted contact outcome persistence failure retains intent and never replays",
+    "approval rollback preserves legacy status, authoritative transitions, reservation projection and ledger together",
+    "rejection transition and audit roll back with the owner transaction",
+    "cancellation rollback and repeated cancellation preserve balances and evidence",
+    "concurrent leave approvals cannot reserve more than five available days",
+    "cross-tenant leave lookup is denied",
+    "ambiguous legacy transition ties fail closed and retain original evidence"
+  ],
+  "count": 10,
+  "provider": "in-process synthetic acceptance only",
+  "target": "127.0.0.1:55439/za_mission_20261130",
+  "cleanup": "Fixtures retained in dedicated disposable cluster; no shared records touched."
+}
+
+EXIT_CODE=0

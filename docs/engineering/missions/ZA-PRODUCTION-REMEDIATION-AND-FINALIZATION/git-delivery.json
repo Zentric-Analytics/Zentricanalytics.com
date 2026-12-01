@@ -8,5 +8,41 @@
     "integration": "Not merged into dev; knownfindings beingremediated",
     "author": "AuthenticatedGitHubaccount noreplyidentity; per-commandgit -c; noglobalconfigchange",
     "initialCommitAttempt": "Failednoauthoridentity beforecommit; no source lost."
+  },
+  {
+    "at": "2026-12-01T18:44:59.134Z",
+    "sha": "52896610cb394efe56c4a5aee699d569a0b3bbd7",
+    "branch": "feature/hrms-email-queue-safety",
+    "action": "fix: enforce effective supervisor revocation and atomic leave withdrawal",
+    "remoteSha": "52896610cb394efe56c4a5aee699d569a0b3bbd7",
+    "verification": "Feature publication checked via git ls-remote after push; subsequent same-branch history retains checkpoint",
+    "integration": "See final integration receipt"
+  },
+  {
+    "at": "2026-12-01T18:44:59.134Z",
+    "sha": "c670ec37e64ea4f42fbca59e5b61b3402a9641aa",
+    "branch": "feature/hrms-email-queue-safety",
+    "action": "fix: guard recruitment cutover and harden contact document and worker boundaries",
+    "remoteSha": "c670ec37e64ea4f42fbca59e5b61b3402a9641aa",
+    "verification": "Feature publication checked via git ls-remote after push; subsequent same-branch history retains checkpoint",
+    "integration": "See final integration receipt"
+  },
+  {
+    "at": "2026-12-01T18:44:59.134Z",
+    "sha": "df719cc844d101f55bf3e0560b560258c049e490",
+    "branch": "feature/hrms-email-queue-safety",
+    "action": "fix: patch critical dependency advisories and preserve validation behavior",
+    "remoteSha": "df719cc844d101f55bf3e0560b560258c049e490",
+    "verification": "Feature publication checked via git ls-remote after push; subsequent same-branch history retains checkpoint",
+    "integration": "See final integration receipt"
+  },
+  {
+    "at": "2026-12-01T18:44:59.134Z",
+    "sha": "e478f78e1f8346919a7a765f8c51eb371ce80917",
+    "branch": "feature/hrms-email-queue-safety",
+    "action": "feat: govern jurisdiction payroll and contact retention approvals",
+    "remoteSha": "e478f78e1f8346919a7a765f8c51eb371ce80917",
+    "verification": "Feature publication checked via git ls-remote after push; subsequent same-branch history retains checkpoint",
+    "integration": "See final integration receipt"
   }
 ]

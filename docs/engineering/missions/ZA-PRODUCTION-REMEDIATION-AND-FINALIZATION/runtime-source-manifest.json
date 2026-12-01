@@ -1,0 +1,704 @@
+{
+  "at": "2026-12-01T18:45:37.126Z",
+  "sourceCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
+  "baseline": "7f52675a54302768fc45b737a58f39651a3ae03e",
+  "algorithm": "Sorted path + NUL + rawSHA256 joined LF; Git blob IDs distinguish LF/CRLF normalization.",
+  "fingerprint": "9ac30fbb864881f77e2f6b14e85cf3084ba0b5c9a58e56218bf3e9a7e2876a3e",
+  "files": [
+    {
+      "path": ".env.example",
+      "rawSha256": "55346d98cb181c89be7d5b8f14e13ca076f2a981bcc4dab427a829de7cdee6de",
+      "gitBlob": "e3a2cbec2131389a105394b69b21fe979f2ff335"
+    },
+    {
+      "path": ".env.production.example",
+      "rawSha256": "80bd43810f8518d90795e8218c577a273fea6327f0bb2aac8f22080631a8efcd",
+      "gitBlob": "d959d0d0379cdca75d55d53052133e6d0e619e3b"
+    },
+    {
+      "path": ".env.staging.example",
+      "rawSha256": "ee0c59faa8dfcba03cf92bc1b0efa7707fc8243da8dcb59d10588ce894808af0",
+      "gitBlob": "b4f111b65f87d0826082cb6b3ed708d5d1851fa6"
+    },
+    {
+      "path": ".gitattributes",
+      "rawSha256": "52c754a7b2e4865699ce6b6602cf7481f98f26a29be6aea9a4e5c5d2ba02965e",
+      "gitBlob": "7cecd9b9022dc4f4e00ef0062071621de1840cdf"
+    },
+    {
+      "path": "next.config.d.mts",
+      "rawSha256": "9b33339881942f7133237b33144aaf28f6f9216edf130b45ece759e16d3bb1ff",
+      "gitBlob": "be2f618282ffd3ff16650d775e26a08dd840d9ed"
+    },
+    {
+      "path": "next.config.mjs",
+      "rawSha256": "3bc47c4e84265018e7868d4706fe9277345058c669c93156e3fbd9b8399dda20",
+      "gitBlob": "2ca6699c9f6b11689daad458874cce11e11b4964"
+    },
+    {
+      "path": "package.json",
+      "rawSha256": "65fc2f48fcb2ca57293f88a8f9e3241c561b245801242c44eade043a95f9da1a",
+      "gitBlob": "a4af638011acee91aab666295df00f486a6d697f"
+    },
+    {
+      "path": "prisma/migrations/20261130000100_contact_enquiry_receipts/migration.sql",
+      "rawSha256": "cf43335b62bb9d85a4220141694e9ad4edcbc349baae1febbc3bc83d66c23ac1",
+      "gitBlob": "b00aa78aad64e9df79849a942cc56692546ed1c3"
+    },
+    {
+      "path": "prisma/migrations/20261130000200_leave_transition_append_order/migration.sql",
+      "rawSha256": "4218fa0eab7222bdf77f61d9d53c31caca06b41f1a2c4a656e0239786bb8a0c9",
+      "gitBlob": "1c798d1a9ced3b0bab3c1ac538025094d0443075"
+    },
+    {
+      "path": "prisma/migrations/20261130000300_recruitment_global_references/migration.sql",
+      "rawSha256": "1117d56c7538924764cba0f63a1808cca89062902b5346681584cdc66f1cd01b",
+      "gitBlob": "1e509ca0f96e6292a68d36f1e0b48477d7c3d2e9"
+    },
+    {
+      "path": "prisma/migrations/20261201000100_contact_governance/migration.sql",
+      "rawSha256": "6f3565fdfd2eeb3d8e5b4c87eb8e5c76a6a8b3a849c051bebc3fc4ffbb770d48",
+      "gitBlob": "a3c103124d3917dbb707ebd478ef436081580980"
+    },
+    {
+      "path": "prisma/migrations/20261201000200_contact_authenticated_policy_review/migration.sql",
+      "rawSha256": "017c6313a2afe295d6d1070d53d61c73910facc79aa12a1726a26011d91acd31",
+      "gitBlob": "4daf1b66169718215f1a2c075e6e15f91dc2e8b1"
+    },
+    {
+      "path": "prisma/migrations/20261201000300_contact_policy_jurisdiction_bounds/migration.sql",
+      "rawSha256": "e75216ba861a5c663d080a37103f43a5a7bd2b1553e952c8ef0a1765280628cf",
+      "gitBlob": "2aafad641ebdd40957fcc822be61b7f3ff2b83c6"
+    },
+    {
+      "path": "prisma/schema.prisma",
+      "rawSha256": "6259589b5f066611d67267593b82d12f5bddafbf1ddb57d4ce4f2ef86c21f303",
+      "gitBlob": "325d2b6596d78bf40807337bfc62d309e0126cf0"
+    },
+    {
+      "path": "scripts/hr-backup-policy.mjs",
+      "rawSha256": "9e3d5c8c6355c10c665e8bc99312a6e82f8006558b3eccee8993260aa933339e",
+      "gitBlob": "421afe2178ed90f5c1c7e74c790b090decac0871"
+    },
+    {
+      "path": "scripts/hr-finalization-inventory.d.mts",
+      "rawSha256": "c00bce8ff005e1efeb97c3df61dc4fbfab948193a5914d42498dee73ea11d184",
+      "gitBlob": "80a1ac5f05b1a440be122d58dfa06489a7b0598c"
+    },
+    {
+      "path": "scripts/hr-finalization-inventory.mjs",
+      "rawSha256": "e26f86769191ade2da2da3f76c1c3b83dc291b451ce8f73998272c55cc24e061",
+      "gitBlob": "ff788f0eb186469858f425f38269db5b9a344d62"
+    },
+    {
+      "path": "scripts/hr-preflight-lib.mjs",
+      "rawSha256": "5ea23515f3f7409590fdf44800e12d7598fc7e362d3104f530081808c2a41d44",
+      "gitBlob": "f3ac50c53da1dd8087e053768f143f5cdc10897e"
+    },
+    {
+      "path": "scripts/hr-recruitment-readiness.mjs",
+      "rawSha256": "2eb46e8079253791573395590d5c5d84b7e09ef156c099062f1119465a740a5d",
+      "gitBlob": "a1e474b4407305fc22993f6d9dd2017791b91b4a"
+    },
+    {
+      "path": "scripts/hr-recruitment-release.d.mts",
+      "rawSha256": "12301e8d238110a8987c2d69414bc44c6645df62667c48d3a6718f66e5d77036",
+      "gitBlob": "8e23174e827eef5c631714003b501e611ed3edba"
+    },
+    {
+      "path": "scripts/hr-recruitment-release.mjs",
+      "rawSha256": "72348b1ab8f88870b48d506db93a88edea9dfd76e634028d492370c92a82bdca",
+      "gitBlob": "4d49a69041b7bf931cfcbb0e35327deb0d6b2d6d"
+    },
+    {
+      "path": "scripts/hr-release.mjs",
+      "rawSha256": "1d0d42b145b6c3b31dd8b5e2ae3576232bf4232d6f315ca6cade629a52922528",
+      "gitBlob": "6ff6ba20c7b99f568d85739fe4ebcf28fb60a3b7"
+    },
+    {
+      "path": "scripts/hr-restore-drill.mjs",
+      "rawSha256": "2cbbd208f6dfaa76a2161dff833ce4f80b21fa52b51286adff90b04efba4dd7e",
+      "gitBlob": "7d167ee2e37954b795d57337617194096ece307e"
+    },
+    {
+      "path": "scripts/hr-restore-target.d.mts",
+      "rawSha256": "5ebc01dd45254dbf0edccdd5c3ce9bf5c0b2c009eb70b1929027ef7cde1ae005",
+      "gitBlob": "8c2a02f3afc550f546b7b299b17362cb33b4bd5e"
+    },
+    {
+      "path": "scripts/hr-restore-target.mjs",
+      "rawSha256": "5ae55d69b44b25c3c4d4c832e3da7e5570cf12bb07caa89f13c5652fdd6a56fe",
+      "gitBlob": "238c1dabea298b96640e8d3b6c5a8e7930aee731"
+    },
+    {
+      "path": "scripts/hr-worker-result.d.mts",
+      "rawSha256": "75d7b8a9bc707965ccd3bc8e50d5938914117aeade8f85db88f9c920b974cce4",
+      "gitBlob": "16a4a050b67ebab2a62f2a8e6435151c7f29966e"
+    },
+    {
+      "path": "scripts/hr-worker-result.mjs",
+      "rawSha256": "d8dae2cf62c12c833df307f710e613c981ebe34c75053c33d5abdc8996d4820a",
+      "gitBlob": "8de2ce43aafe15f6e608a7e5e6debb9109003822"
+    },
+    {
+      "path": "scripts/hr-worker-sweep.d.mts",
+      "rawSha256": "5cdc81b326c99680a92c4c42b4b0ad93e1f81a0cf93c0710328666d99bb74b24",
+      "gitBlob": "0b586ca33228b2b38cfa0e2422220dfe17f1d125"
+    },
+    {
+      "path": "scripts/hr-worker-sweep.mjs",
+      "rawSha256": "f08ffc9b71571d96eca9d6b4abc6481750047bd4edddf47527776bd1707c8ab5",
+      "gitBlob": "71ebaf833238a23c62e25a3f4138521fc5a4c550"
+    },
+    {
+      "path": "scripts/start-with-hr-workers.mjs",
+      "rawSha256": "729f378e0e6eaabd9e460b15b83b63c048a5c759840681540739d805d498e7ca",
+      "gitBlob": "348fa2b479e72c100ae8005528c8505f6363ffc6"
+    },
+    {
+      "path": "src/app/apply/actions.ts",
+      "rawSha256": "40677a899769be613d93002f969c25a42b39dbca35ac6b67246d29e3837d8725",
+      "gitBlob": "bf2ac28cbc297f972ae781dd589d15ad6c1d9d9e"
+    },
+    {
+      "path": "src/app/contact/ContactForm.tsx",
+      "rawSha256": "ce25f5cb81fec5672c425d32545e70bc9e6484454a9081b8220a048cea611bb5",
+      "gitBlob": "819d0ae2cd476efe76aaf317340be8f104b084a1"
+    },
+    {
+      "path": "src/app/contact/actions.ts",
+      "rawSha256": "81d07c415413f0852b0d3752e883584646339bf145135ed90f1b6f71b6f01ed9",
+      "gitBlob": "8cc7ae2fc9c98059c589809117f1c2b6a13ff25b"
+    },
+    {
+      "path": "src/app/contact/page.tsx",
+      "rawSha256": "0dbd8198617afcc80931ae8fd282d830c874e4daf20dba3c5625af8b0d4a20c5",
+      "gitBlob": "32fa70776b22d511d41271acbb0760166bfee701"
+    },
+    {
+      "path": "src/app/hr/admin/assignments/actions.ts",
+      "rawSha256": "a53e5a8fe2ad6e60989ba68a0e6af5b6bd0390e382f40e36aba42657d4e04a83",
+      "gitBlob": "513b03da68987af715021facc7e299d314f6169f"
+    },
+    {
+      "path": "src/app/hr/admin/leave/page.tsx",
+      "rawSha256": "15a42a01c9daefacc90bfcbcc07b1fc67a001954f5a33c1c5bb1559f9b2e50eb",
+      "gitBlob": "3f8f664a6139a1e4ded9ca4602140b25a818c914"
+    },
+    {
+      "path": "src/app/hr/admin/leave/reports/page.tsx",
+      "rawSha256": "004ba97c9055b4a69ed9f29717e0f66474cdd4f6cf2c9d085ba8887e38826719",
+      "gitBlob": "879b5b1f0960bd8d9a3b689e440aa24096b03a03"
+    },
+    {
+      "path": "src/app/hr/admin/payroll/calendar-actions.ts",
+      "rawSha256": "d14347de67fca37274cb5ef341677c2fe07fe38e0de6136971417e1e9a001641",
+      "gitBlob": "2eabbefc18959ad0504da4b9b3de2b88ceba50bf"
+    },
+    {
+      "path": "src/app/hr/admin/payroll/calendar/page.tsx",
+      "rawSha256": "c7a8cffc436241a5855da2dafab3acf6b972c5c6edace9311717bc5cf514666a",
+      "gitBlob": "e2385fb37da7c0137d66103f3caf5e389087ddeb"
+    },
+    {
+      "path": "src/app/hr/contact/actions.ts",
+      "rawSha256": "9bef21927b9de90b51f197e18ff67af9e54fbadaa37b1027a6535adf4fffca27",
+      "gitBlob": "78648f0d7cb9f8f641795e2e7b8a40d82c1ebedc"
+    },
+    {
+      "path": "src/app/hr/contact/page.tsx",
+      "rawSha256": "60bd00d6b69d6107e7d500d72bd00eabc05b00f3b43bc1d80b9ec6c286690fb7",
+      "gitBlob": "04273ac3af2e8a2bcb3f4824a841a37092f74c97"
+    },
+    {
+      "path": "src/app/hr/employee/leave/actions.ts",
+      "rawSha256": "95ed930511effbce47392db3ffba4fc0abca6c62bd4ef2c1902c67db2fa020a9",
+      "gitBlob": "9855b88e02a81a3baab8c9d8515860d5431b46ff"
+    },
+    {
+      "path": "src/app/hr/employee/leave/page.tsx",
+      "rawSha256": "8e498346902d24fbe022e96cad12c1860be7b54c3ac87f7cc2746dd90be2de7a",
+      "gitBlob": "6336dac36a40294c0d60dc506ba4f01af046917a"
+    },
+    {
+      "path": "src/app/hr/layout.tsx",
+      "rawSha256": "502f769cb5ba18c69ec1280dffee68e0dcf33b85cc580a7813041ed6a92c9468",
+      "gitBlob": "909d1a0560558cbca3d2784a25e0449051fc68cd"
+    },
+    {
+      "path": "src/app/hr/supervisor/leave/actions.ts",
+      "rawSha256": "12962f66d8e6591099e911ff30ab9420cc43af0be06c50d73a6d7b27842b9d27",
+      "gitBlob": "74fa554918f6a94fb6d668d53ec96f36b55485e5"
+    },
+    {
+      "path": "src/app/robots.ts",
+      "rawSha256": "64a573f52150ca32029b0fcb485cc813b0f2e46a6e21474286d6f2ff95fbf9aa",
+      "gitBlob": "72078b8b3602612e21b60e63450ccc6ed5639c96"
+    },
+    {
+      "path": "src/app/sitemap.ts",
+      "rawSha256": "ba2ee39ffaba57035a40a7c602253ca12d99a899adc6496159001ea9e73d3a62",
+      "gitBlob": "45ff03781291b8fec4cf37d35d1bc79efbda0645"
+    },
+    {
+      "path": "src/components/SiteFooter.tsx",
+      "rawSha256": "2894ab2068197ad324e94662b02463ca5741efdb44b152fe190413fe2e97db54",
+      "gitBlob": "a5923adda2df4613aaab38306b2002ab0c808bee"
+    },
+    {
+      "path": "src/lib/contact-crypto.ts",
+      "rawSha256": "b3db92dbd53c4cc239edd017ab0abb866d73ac1b3c68cb6c264c6ed7eaf41e90",
+      "gitBlob": "7d9389f5672fedca7da1849428a7f3c78dbd7843"
+    },
+    {
+      "path": "src/lib/contact-enquiry.ts",
+      "rawSha256": "c3240ef4a73f2f0cef5d733853a5a922c8b8d42aa911fc64d99e4d00c6bba6db",
+      "gitBlob": "167ab90358404b2abdd64a3f0bea9dfce8bad2f5"
+    },
+    {
+      "path": "src/lib/contact-governance.ts",
+      "rawSha256": "5222b55346c0f6317fa041822cb9afce53743a23b1675269113520df6a2c40ad",
+      "gitBlob": "bd24b40f2ed6abd9fc6aa34b0a0978af62d1e8b1"
+    },
+    {
+      "path": "src/lib/contact-policy.ts",
+      "rawSha256": "8fa4e6d71c804e5781179bc9ec4d02a99b9acd09bb54de2d0ef4135f647e691b",
+      "gitBlob": "f962d8f3d072dd55c66aa9e8064f94803312e94d"
+    },
+    {
+      "path": "src/lib/contact-retention.ts",
+      "rawSha256": "8befd02def9435bc337edda5c60cf1581b4f1e53799fdf55ddbbfdbaa85fe57b",
+      "gitBlob": "a2c6848c59fcd92093469816dc5a34122f63c1c2"
+    },
+    {
+      "path": "src/lib/docx-admission.ts",
+      "rawSha256": "b822d39ecf15028e07c763b7489a255150faa5a893a639fddb05fee9b8932004",
+      "gitBlob": "91b7953a9cd267063730dc3c3166173a338775fd"
+    },
+    {
+      "path": "src/lib/email-senders.ts",
+      "rawSha256": "6f60fc32323c3b5e5a1527e18d004be1507424c689503dfc49834155a73259a3",
+      "gitBlob": "50d209417ce0bf391fee465ae5f0264973e668b7"
+    },
+    {
+      "path": "src/lib/email.ts",
+      "rawSha256": "01861c7a1390c4a1f7ab5facf448ff3662d0951672d1df8042bea4f0ebb95f31",
+      "gitBlob": "1a1ba25fff56b0468ac58dac4b574ed243ebc71e"
+    },
+    {
+      "path": "src/lib/hiring.ts",
+      "rawSha256": "a6d4a5766283876e5e3b4a4d0eedae13f6fe687d57628a91ad92351866046ebb",
+      "gitBlob": "b1ff5eb2160d0c6a38e9e1953844f91525da3505"
+    },
+    {
+      "path": "src/lib/hr/audit/index.ts",
+      "rawSha256": "f9fd8de8f63f8b6a2bd4891db5e956f344a18e919ff59c8114607f5e899c59eb",
+      "gitBlob": "0c9c8b8ba4e4e3a230b3b30013a7f53300fd721e"
+    },
+    {
+      "path": "src/lib/hr/auth/login.ts",
+      "rawSha256": "f2ea3b2a026edca78d7bbcc14b5b4dd9eb90d4806b1ed592f618d586fe046e70",
+      "gitBlob": "6a10df38d13ca30d13e27f973b8c2e09e80fb937"
+    },
+    {
+      "path": "src/lib/hr/auth/session.ts",
+      "rawSha256": "553d5fea4dee1310b6aa842f6b8bd1ef1d36a281510b82acc1d522f7e947da98",
+      "gitBlob": "54934ea427a4ef2c11c4b699734df3c5ccde2ada"
+    },
+    {
+      "path": "src/lib/hr/compensation/commands.ts",
+      "rawSha256": "4fb21dbc00a6102a01e4e10fc21dfbc9f542ca316da61f9d2458dcc1d6b88c8f",
+      "gitBlob": "adf01c0cc1e6f53bc8184a537e158ed06c7b35aa"
+    },
+    {
+      "path": "src/lib/hr/compensation/domain.ts",
+      "rawSha256": "6c76ec306ba086587c2cb38a2e398566b5a89259d61ec7d348e2a74759734e1c",
+      "gitBlob": "5415fd949c376d6556bab99729e7b43448b663cf"
+    },
+    {
+      "path": "src/lib/hr/documents/validation.ts",
+      "rawSha256": "e25990f6603543df97d13e8f0f15251fe994e65a06adb5fff0b897aa87163c6a",
+      "gitBlob": "e12ea70420b1a024c0bcbe79b88349d97facb6ab"
+    },
+    {
+      "path": "src/lib/hr/leave/transition-order.ts",
+      "rawSha256": "dbb077981d03d82852ac473dc7897fca5a26f9fc5d7f7bf311f4098223fc00c3",
+      "gitBlob": "b416f96eb4b35de684bba0f778abca6fa4c940fe"
+    },
+    {
+      "path": "src/lib/hr/leave/unit5-accounting.ts",
+      "rawSha256": "f7bcf0e623a837da5f5d0b566b00c5e80ffc905b9fcf49ad6f0970d002ea9a8c",
+      "gitBlob": "09515a773d93785a7fa186cd03225b552fb47127"
+    },
+    {
+      "path": "src/lib/hr/payroll/calendar-governance.ts",
+      "rawSha256": "65b08a843cabbe09a7fbe10be739f44e433f30cc8010977f805e60261d2890f6",
+      "gitBlob": "45fd9d1d49271e97a13edaac470d580ddca5b17a"
+    },
+    {
+      "path": "src/lib/hr/payroll/calendar-policy.ts",
+      "rawSha256": "de4dfbd46b4ff46c140dce06955c71442b0c99f323f4ea646d0f7dc869e1db0a",
+      "gitBlob": "75d928a25bf9d09ed80ccab8208a9cfab4bd6446"
+    },
+    {
+      "path": "src/lib/hr/payroll/nigeria-calendar-policy.ts",
+      "rawSha256": "0ebc00f502a8d69ddb3085eb5e4002c00a3e3ec10d16303ade4e9f715a2feb5a",
+      "gitBlob": "dbf0737bc6798bdb60eb48a77a421217158ffd44"
+    },
+    {
+      "path": "src/lib/hr/payroll/unit9-limited-launch.ts",
+      "rawSha256": "cdc571b4449ff4918089f4d3eb7bce95dd0823bc30e3e2457df50bdb069f0221",
+      "gitBlob": "55b559e5b3770a556e10e3e236b41628f0df4dd4"
+    },
+    {
+      "path": "src/lib/hr/payroll/unit9-service.ts",
+      "rawSha256": "14ee39cca80ec719e5471a265324561321cace101231cca204db9fd1c5725d31",
+      "gitBlob": "e0e4f7c583abf53fbba24aa911980c37b49cd012"
+    },
+    {
+      "path": "src/lib/hr/permissions/authorize.ts",
+      "rawSha256": "60efc454ca6d5bec46a12796de5026323fb5a753475d4d72054b8d240e6bd7a0",
+      "gitBlob": "be41933fe551cb4ba19d481e7ba1a5c2193af023"
+    },
+    {
+      "path": "src/lib/hr/recruitment/applications.ts",
+      "rawSha256": "e579de083c7257ae878db805cc96f90ec428c6bb24bc27ebfc700ebb061250e6",
+      "gitBlob": "5cf450ab65bce03f5c674d762eb0d319eb829ecf"
+    },
+    {
+      "path": "src/lib/hr/recruitment/employee-access.ts",
+      "rawSha256": "ab58c1bfbfebe1cdac6bff01e1e3231460ea1e5e1852479868de9f8049cdf2a2",
+      "gitBlob": "6a2f96f8dc6e6c49070741590b91c6f4a1b1b240"
+    },
+    {
+      "path": "src/lib/hr/recruitment/public-number.ts",
+      "rawSha256": "d3e963519a1ea6f8080eb9cb8707871c558d291bf79884a5ba3dcb4c43d6710e",
+      "gitBlob": "90eac6d6a735e0c52d78eb2ea5126158c7d6c1e7"
+    },
+    {
+      "path": "src/lib/hr/recruitment/stage-access.ts",
+      "rawSha256": "7019b31e27d1bdd70477aedaf6fe87867597540b8cd1fccfc87c0360ecdb5276",
+      "gitBlob": "7dd669dec60441d25b6f210f42e495a5b6ef6079"
+    },
+    {
+      "path": "src/lib/hr/recruitment/vacancies.ts",
+      "rawSha256": "ca6820c14bcd479f6ed69aac5375c90829152f8ed695c1874978ca028f59c38c",
+      "gitBlob": "6c16e90fbfa75be03e3caa9b2f29a636f39119c5"
+    },
+    {
+      "path": "src/lib/hr/supervisors/scope.ts",
+      "rawSha256": "433f28eb9b5a3bd07f30bea29533cc77d3f81fa97902ab24a8cba1eb960ad6df",
+      "gitBlob": "8cb7e944326d837c6f6ca70128f9c6a402e50b41"
+    },
+    {
+      "path": "src/lib/hr/time/domain.ts",
+      "rawSha256": "ddc19d7832fa1513e979e517bfdc42d8247b6645e1f67ec25c45c36df26bdaff",
+      "gitBlob": "87b3b328d595a4ad53446c4c76e68cbb35028997"
+    },
+    {
+      "path": "src/lib/hr/workforce/commands.ts",
+      "rawSha256": "bdcd519acec83fdf8b5be7ec9fb388b5fac3d991c706d8df43742e1cd5c2dcd6",
+      "gitBlob": "9d5dd178c7bf692794a63c9883dce575f60077cc"
+    },
+    {
+      "path": "src/lib/private-upload-validation.ts",
+      "rawSha256": "78b7ce4c8dab0a7a5fc0e449076680ec967a5c357564e667bc97d91d30b63969",
+      "gitBlob": "201820ff4b66196b8bf0f61144fc361d733af25b"
+    },
+    {
+      "path": "src/lib/storage.ts",
+      "rawSha256": "0d34f186256edc760b4ea50a373a43d19acf8fe5315b4671572a55ab12aca4c7",
+      "gitBlob": "3801f5504e0ac55f0191b469ca037f1c53198b21"
+    },
+    {
+      "path": "src/lib/zoned-calendar.ts",
+      "rawSha256": "a864d302101dbcc46f2fb4529f1dd926b115957c852759fdacdd159a8d03f6fa",
+      "gitBlob": "e7b1a8fe0d783b1ed549d32ee65d1e1e9673fd9d"
+    },
+    {
+      "path": "tests/email-sender-registry.test.ts",
+      "rawSha256": "d8f4a81efb6ba9c6ecd971cdf1baf6fa258fd459de1016095e8d5200fd0a5458",
+      "gitBlob": "b7e5d2aa300d3d524d3d406d820207915355c2c7"
+    },
+    {
+      "path": "tests/email.test.ts",
+      "rawSha256": "53845ef3b9a0461883f83ba6ede16213bf0b12ae125db44866fb7847a33b6aff",
+      "gitBlob": "7b5ea8f0f20f4efd10a1adc3a087bfebe45695d0"
+    },
+    {
+      "path": "tests/fixtures/remediation-docx.json",
+      "rawSha256": "61e262acc1e8bfd1f35f82ad36b5604eada355e01ed2ebc4965d32c7d55685cb",
+      "gitBlob": "0520decb4d34bddc3b8a9bae79ae12140297203f"
+    },
+    {
+      "path": "tests/hiring.test.ts",
+      "rawSha256": "f1763727dcbdd282b193d5b4123e1ed7a9f74d57623f16c4629608b3a6dee212",
+      "gitBlob": "6b69a08247eb46abccc9abc6fd8b5a620961dc65"
+    },
+    {
+      "path": "tests/hr-bootstrap-deployment.test.ts",
+      "rawSha256": "9e02a7228cfda95834dec4970eae1c44419a581ba54ad0bef1f55b75eebd37ca",
+      "gitBlob": "afd6cfcebc831b1da0b0e9c77d764592cc6dd5c3"
+    },
+    {
+      "path": "tests/hr-public-applicant-identity.test.ts",
+      "rawSha256": "194350fea5bd26bba8d25a12a8b4bb78364ab148c6a54387b8b6771b0958f91e",
+      "gitBlob": "9d93931252099792f95be8568bc6dae067d6a639"
+    },
+    {
+      "path": "tests/hrms-application-submission.test.ts",
+      "rawSha256": "852a6654bbaea6b9fc86b795fe914822a834a4957e593834aa11f00b211eba19",
+      "gitBlob": "d50dc0ddbbcd86ee03146dc46ec8d6bb9f590c64"
+    },
+    {
+      "path": "tests/hrms-audit-boundary.test.ts",
+      "rawSha256": "8d73fda08357efe06371cd712be04a1b2a292597804310800ed5c66052a455c6",
+      "gitBlob": "a42f8cde60cf500b922097191ebe25a1b93a27a1"
+    },
+    {
+      "path": "tests/hrms-leave.test.ts",
+      "rawSha256": "e2d90febffc4228e106eb2e9538b56dab8e0542a34d0a7ad6edb4b29e0cd3a11",
+      "gitBlob": "ead1c4fbf6274568e48c36f55a02fb3bc872101c"
+    },
+    {
+      "path": "tests/hrms-linked-employee-invitation.test.ts",
+      "rawSha256": "304853fd308ab3642bcf9e853015ec6461a85bba3d988c351599a910cab3b236",
+      "gitBlob": "a24daf14aa41b2313df5ba2f70d6d150433a888a"
+    },
+    {
+      "path": "tests/hrms-recruitment-stage-access.test.ts",
+      "rawSha256": "1f64034d9358463f419ed9da4f42817a28862457adef8f9b3bd78d6199d7ebc7",
+      "gitBlob": "bc7e8b65dbdcedf5dbe563c10af5379582a0c92a"
+    },
+    {
+      "path": "tests/hrms-render-predeploy.test.ts",
+      "rawSha256": "3907e61de85ac0e9bf8d7c49dfa86964ee65ccb7e6c4adde984ca80502cc10ec",
+      "gitBlob": "f7d9dfd48a6361ccaa7f7ec3066829a9d2980579"
+    },
+    {
+      "path": "tests/hrms-unit8-domain.test.ts",
+      "rawSha256": "9c246dffc49a283209ed3c9a6096964168a348f4511a250f02e8b41054d0a16e",
+      "gitBlob": "b0d294b8ec5feb858ca02f2dc6c141bd0b0e8f32"
+    },
+    {
+      "path": "tests/hrms-unit9-limited-launch.test.ts",
+      "rawSha256": "ca3f3e9a136982fc4d6fa3823d68c11bb99c408fde6dba6074287196773ed8ea",
+      "gitBlob": "0c63dbce1c804d26b059a975cb7d408c49c273c3"
+    },
+    {
+      "path": "tests/hrms-worker-scheduling.test.ts",
+      "rawSha256": "15db33cdebfe42bf6772a9fea24e9044a4a613802d134fe54322825f0d1ec7cd",
+      "gitBlob": "d98e8779d28974c85d496f2382631d1256466519"
+    },
+    {
+      "path": "tests/integration/direct-mail.pg.ts",
+      "rawSha256": "0d99f3f94bcfb498f8b76d2f28fe9f4b7689126ac611cd4de7ebe3b109fc43d1",
+      "gitBlob": "468286c1b43776fa287454e97adaf2c90d5a49c0"
+    },
+    {
+      "path": "tests/integration/mission-postgres.ts",
+      "rawSha256": "80b0b83b1716ffd54b79d775a32c5a9dc8f926c13523ed3a6c280d8478a882d3",
+      "gitBlob": "309174e590f70d383f769e369b5bf6638fafd721"
+    },
+    {
+      "path": "tests/integration/recruitment-journey.pg.ts",
+      "rawSha256": "6c4af52e5ea7b7592f8c976d70504f02767e90f9fdc3e068135ac1435396a506",
+      "gitBlob": "32facbb0b8e5529e0af3c8a2c712a57bcc6e38a9"
+    },
+    {
+      "path": "tests/integration/remediation-authority-leave.pg.ts",
+      "rawSha256": "29f7ee97e982fd8bcd45d3c74b37039c0a01d085dbdfd513677c32d67498006f",
+      "gitBlob": "27017d7d2ab4819401731931b4116705328dea4e"
+    },
+    {
+      "path": "tests/integration/remediation-contact-governance.pg.ts",
+      "rawSha256": "4831f63f78ea19ae884abadf5398e5786dfae0571ba3657d3c1e0cc0682a0cb0",
+      "gitBlob": "efd785180f0092558f57e1869f4c64e8bb486f8d"
+    },
+    {
+      "path": "tests/integration/remediation-contact.pg.ts",
+      "rawSha256": "54319ec977fd9fea7343180dd465274adf429aa4608a6435e976b05390fcde0c",
+      "gitBlob": "4f1f22c65b53269623075852e9aa4dea0da5888d"
+    },
+    {
+      "path": "tests/integration/remediation-cutover.pg.ts",
+      "rawSha256": "ed413e2a0280e750103a1330b98ba021258efef49c8ab89647a4a55a097ec810",
+      "gitBlob": "13dc32f08b0cf9314a3ff4caa7a8a8f2cbdd8747"
+    },
+    {
+      "path": "tests/integration/remediation-documents.pg.ts",
+      "rawSha256": "4fab4c9a2ced7738f46799387b82464f3c4fe517f4e2b528b37ef47d87b44665",
+      "gitBlob": "2a6730d42ac586278dfa21fb265b796474afc960"
+    },
+    {
+      "path": "tests/integration/remediation-inventory.pg.ts",
+      "rawSha256": "50e9f4fbac53a3aa680765c551d8b7a3f805f9b9f909bfaa911f53e6b9b0285f",
+      "gitBlob": "7a56763336535fa3513ed31996c999647ed54614"
+    },
+    {
+      "path": "tests/integration/remediation-payroll-calendar.pg.ts",
+      "rawSha256": "3fec9aff6b7b657ff6df0bb6e8f45ff18fb939803c30ddb00ab398e5b922cfcb",
+      "gitBlob": "b3cae3cdf453b28b421cd064f6b6d1eb0a3a6795"
+    },
+    {
+      "path": "tests/layout.test.ts",
+      "rawSha256": "5d44525afc522cf587f540cfc88b5795e5838e991ea70d261c575703ae70c8da",
+      "gitBlob": "6db6c645a3b0994caac2b6e618b3afc8de9a9d34"
+    },
+    {
+      "path": "tests/mission-backup-validation.test.ts",
+      "rawSha256": "9f475554adb9578f43ddedbbb49590d2c7bcfb247f659e2924c2944859f597c6",
+      "gitBlob": "7efdc30e6594c75d2651e98d77c903cb0cb7fc75"
+    },
+    {
+      "path": "tests/mission-contact.test.ts",
+      "rawSha256": "0893ff2a1ebf75dad5f37d846250c80dd45802d2fc2dd916dfb4ab693146a2c8",
+      "gitBlob": "4796e60a351c032749c93432e96d3bfaf9eb705d"
+    },
+    {
+      "path": "tests/mission-development-csp.test.ts",
+      "rawSha256": "4e33251ba50d4a34e5a95da04793342fe72a8216954f2656f8a6da501f32600c",
+      "gitBlob": "e8b68312014d1d53aecb367c3c6d0643a698f04f"
+    },
+    {
+      "path": "tests/mission-indexing.test.ts",
+      "rawSha256": "d5ae53aa753a72b55da5779d9c60ec4ab8d0996c1bf2e1f50e8562c4990d570a",
+      "gitBlob": "01f30881cc70b3ced002867e97d81788805f3c54"
+    },
+    {
+      "path": "tests/mission-leave-order.test.ts",
+      "rawSha256": "8d34e51ebe8cbe51d192b24e3fae71b90ade4ee9bf9893a16c0e75e764521ff9",
+      "gitBlob": "a4dd38f1337af7d143cd3dd98e972c224a4dd61a"
+    },
+    {
+      "path": "tests/mission-leave-transaction.test.ts",
+      "rawSha256": "50e9e7724b6fcbed1b986e12069f02422de33723f82e320123148101637da204",
+      "gitBlob": "e974a79f31261cc5fc27ef42a6f044ef7f66ee36"
+    },
+    {
+      "path": "tests/mission-mfa-throttle.test.ts",
+      "rawSha256": "456610d6cd548413c752393791a7da3e5641927bc837a1e75eeabd47e73245fe",
+      "gitBlob": "d16f76c4dbd2d70b403e759952b3c43a7c6654f0"
+    },
+    {
+      "path": "tests/mission-payroll-calendar.test.ts",
+      "rawSha256": "5c2c214157123ac514fdc5a352f431cac0da9f294442f395a1ec080fe2b44148",
+      "gitBlob": "580178a7340854b275eff426243ca56ecc3f719b"
+    },
+    {
+      "path": "tests/mission-restore-target.test.ts",
+      "rawSha256": "b2f78313c4cd0169aff01237c41b5f87005d8ced323610c9ab7d7a577f73da75",
+      "gitBlob": "35959f2093cf37167ff77f231bc08803108f8212"
+    },
+    {
+      "path": "tests/mission-upload-content.test.ts",
+      "rawSha256": "cb4ce14d359c19b00cec0ae73896c6d877c8c319e1af3b49c41fd6b4861f8360",
+      "gitBlob": "4b6cffd93f35bfc43ff69b1addf6edea9ac6671f"
+    },
+    {
+      "path": "tests/mission-worker-isolation.test.ts",
+      "rawSha256": "6e6754550d73e2c309b9a436816410c09635c7ed93ff69d84f3060a98645d125",
+      "gitBlob": "1dc1f582d33deb053b0eb78ee8d3677564158b21"
+    },
+    {
+      "path": "tests/mission-workforce-boundaries.test.ts",
+      "rawSha256": "26c8a439a910b613449fafe7023a8d6d84dd152de72fdc95e2869bd27ff90020",
+      "gitBlob": "a9889c7b00d89541ed0f91eca2e05ba698bb7227"
+    },
+    {
+      "path": "tests/remediation-calendar-jurisdiction.test.ts",
+      "rawSha256": "d0f419996c1ad91afb6e5cb8cebd3a45385b48a4adfb05fae6a7ffcfa1f3d7dd",
+      "gitBlob": "0c0a5beb5914efcb7007a02a579d13c6cb1061c3"
+    },
+    {
+      "path": "tests/remediation-contact-action.test.ts",
+      "rawSha256": "fab51235e8ffd69ceaed2cbc1079563c137ecb7eda914c56d782f36d3d7b8026",
+      "gitBlob": "059b8b8497102d0596c3b6de6890c783d38eb8a9"
+    },
+    {
+      "path": "tests/remediation-contact-crypto.test.ts",
+      "rawSha256": "1e05bcd39b71616c08626eca4f436c72b3c2d4133750ec66f35528fe9b7c2edd",
+      "gitBlob": "5bfc2cc70cbc17c65bb9ef6bc426a3d9ca39626a"
+    },
+    {
+      "path": "tests/remediation-contact-retention.test.ts",
+      "rawSha256": "15a5ed9d616a8b6f0b5eabf66c8709a799330977241ecef7052fc297005403cb",
+      "gitBlob": "7f1a720d29421e4e029b9d21ef61dee9b900c4b9"
+    },
+    {
+      "path": "tests/remediation-contact-routing.test.ts",
+      "rawSha256": "fcd3a663d2ab4a38e8a43d15dd759ec26f28e79ca6388a7b1fc436b66cbd9903",
+      "gitBlob": "9fc12726b615d4e78677cde5bfbc86ae4c631f5a"
+    },
+    {
+      "path": "tests/remediation-cutover-manifest.test.ts",
+      "rawSha256": "3713ea42bb12958184aed27f2910eaccebecfdf5afb15efe3ad7d4df22a5b040",
+      "gitBlob": "9b5b61626d4853d13e482ec72c4763a3fd9459bd"
+    },
+    {
+      "path": "tests/remediation-docx.test.ts",
+      "rawSha256": "77091efa1e43073de176da62fef24c320ad506aeda908a0a648b11a9fd7087ac",
+      "gitBlob": "3afb30fcebec84a4da4801e357dc87d00ae7cd73"
+    },
+    {
+      "path": "tests/remediation-validation-compatibility.test.ts",
+      "rawSha256": "99609ea73eadbb1d97c092cefbe9c2acbb335633c621e4191a6d5374299628f9",
+      "gitBlob": "86716af31b5584a78a2ce932065e6bcc44ea30c8"
+    },
+    {
+      "path": "tests/remediation-worker-launcher.test.ts",
+      "rawSha256": "5300277149ccdfaeeeebcfec415fe06c1140d587bc1be9daf7cc70652c09889d",
+      "gitBlob": "132d5d14aebccdefcbfc95bd045b91c2cfb7aed1"
+    },
+    {
+      "path": "tests/remediation-worker-results.test.ts",
+      "rawSha256": "0375d35830150eed77841d9e5bdac9fb9e9d9ee3ba8cb23a38a8744c75afedb6",
+      "gitBlob": "49cdfe1ca464e1f828d652daf722c7ca3971ef64"
+    },
+    {
+      "path": "tools/q03-migration-validation/README.md",
+      "rawSha256": "76cd60c4458a39027c70ea09cef20b682195befb95c31a738580fd71ff14d840",
+      "gitBlob": "b2893b666ef38a2de60328a95ec3c01882a31e64"
+    },
+    {
+      "path": "tools/q03-migration-validation/harness/b1-controller.mjs",
+      "rawSha256": "9d5af0a077d438b31fe607e008eaaabaa9799fb8213e6019c9732d2c50a6952b",
+      "gitBlob": "9238f38405b58da604dabcac9138575116ce19bc"
+    },
+    {
+      "path": "tools/q03-migration-validation/harness/connectivity-proof.mjs",
+      "rawSha256": "a8c81814c5aee77e0e74493e698454eb0cc8c20597b93f1e9d2728481e41a27b",
+      "gitBlob": "f1fa82e76da04fb0ff61812e61a144b0ef83cb14"
+    },
+    {
+      "path": "tools/q03-migration-validation/harness/offline-validation-guard.cjs",
+      "rawSha256": "759f0fd3689490b876049c7ff1704d84ab309eab9b0a17e24498a3072f0e2fe0",
+      "gitBlob": "43a645dc07b2fdae89cdd53cceb78ba0b6363310"
+    },
+    {
+      "path": "tools/q03-migration-validation/harness/runner-controller.mjs",
+      "rawSha256": "d860641d1ab1633706913b6eb04e56e95e2bb2edfd1784acedf383cc7221270d",
+      "gitBlob": "e80ee9d864c4ee6558ae21f98c2d1c38447413e6"
+    },
+    {
+      "path": "tools/q03-migration-validation/harness/runtime.mjs",
+      "rawSha256": "5268f93e7d671dcb5d8aa851bad962d075df4f57bb76513b6e34e65710342f58",
+      "gitBlob": "834f8f88a46f1c24c6def1ac99d0fcc51911e78d"
+    },
+    {
+      "path": "tools/q03-migration-validation/harness/tool-network-guard.cjs",
+      "rawSha256": "76faabdecf4ca6c1190ab684426667ae97287bf26d057a622162620ccf974bc4",
+      "gitBlob": "69aea8721ced6db7d5ea0ffdf861bf8b82ed82d4"
+    },
+    {
+      "path": "vitest.postgres.config.ts",
+      "rawSha256": "fff1d5701dac5150cf46a858b08be48ca513893c10dcb79463600228ca181513",
+      "gitBlob": "d9509253b348d6a67cb2a8acc9b2e0df8febdb69"
+    },
+    {
+      "path": "yarn.lock",
+      "rawSha256": "21a5b26b18c259b0cad03202bf4084bb15e36874154aa5c08d3b0c58211bf655",
+      "gitBlob": "6c607ceb469e2b679be87e2e3190b1df17f4c157"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "at": "2026-12-01T18:15:08.390Z",
+  "target": "newmissionlocalhost55439only",
+  "originalContactColumnsPreserved": true,
+  "existingColumnsSha256": "3bbc37deb23403265b547ca10fa6494eb551c78b148be5906a6a7bf11535f956",
+  "metadata": {
+    "existing": "37",
+    "unclassified": "19"
+  },
+  "newMigration": "20261201000300_contact_policy_jurisdiction_bounds",
+  "noRoleGrantsOrDeletion": true
+}

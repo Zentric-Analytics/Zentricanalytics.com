@@ -1,0 +1,61 @@
+{
+  "at": "2026-12-01T18:43:25.151Z",
+  "services": [
+    {
+      "id": "crn-d9n53dp42hec73etr2jg",
+      "repo": "https://github.com/Zentric-Analytics/Zentricanalytics.com",
+      "branch": "main",
+      "autoDeploy": "yes",
+      "trigger": "commit",
+      "type": "cron_job",
+      "previews": null,
+      "prPreviews": null,
+      "schedule": "0 3 * * *"
+    },
+    {
+      "id": "srv-d8s89fbeo5us73e7ljk0",
+      "repo": "https://github.com/Zentric-Analytics/Zentricanalytics.com",
+      "branch": "main",
+      "autoDeploy": "no",
+      "trigger": "off",
+      "type": "web_service",
+      "previews": {
+        "generation": "off"
+      },
+      "prPreviews": "no",
+      "schedule": null
+    },
+    {
+      "id": "crn-d9lrvgou01pc738ooh3g",
+      "repo": "https://github.com/Zentric-Analytics/Zentricanalytics.com",
+      "branch": "dev",
+      "autoDeploy": "no",
+      "trigger": "off",
+      "type": "cron_job",
+      "previews": null,
+      "prPreviews": null,
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "id": "srv-d8s6ovvavr4c73fctksg",
+      "repo": "https://github.com/Zentric-Analytics/Zentricanalytics.com",
+      "branch": "dev",
+      "autoDeploy": "no",
+      "trigger": "off",
+      "type": "web_service",
+      "previews": {
+        "generation": "off"
+      },
+      "prPreviews": "no",
+      "schedule": null
+    }
+  ],
+  "github": {
+    "dev": "a2c1b1a0cac5c4cb12d008381e6c97a8e2260e57",
+    "protected": false,
+    "actions": 0,
+    "hooks": 0,
+    "openPRs": 0
+  },
+  "decision": "Safe feature preservation and no-force dev fast-forward are authorized; current observed dev services autoDeployoff and previews off/no feature binding; main never changed."
+}

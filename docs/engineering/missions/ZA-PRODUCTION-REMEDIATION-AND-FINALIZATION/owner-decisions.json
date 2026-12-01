@@ -9,9 +9,13 @@
     },
     "responseAt": "2026-12-01T17:31:31.904Z",
     "approvalScope": "Routing configuration only; no real sends or live delivery activation",
-    "implementationStatus": "Approved changes in progress; no effective service mutation",
-    "tests": [],
-    "commit": null,
+    "implementationStatus": "Implemented and locally/fresh-source verified at e478f78e1f8346919a7a765f8c51eb371ce80917; no live activation",
+    "tests": [
+      "remediation-contact-routing",
+      "remediation-contact-action",
+      "final-browser-receipt.json"
+    ],
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
     "id": "ODR-001",
     "workstream": "Contact",
     "requirements": [
@@ -45,7 +49,7 @@
     "responseSource": "Owner chat reply to async ODR questions"
   },
   {
-    "status": "BUSINESS POLICY APPROVED — operational activation excluded",
+    "status": "HISTORICAL OWNER DIRECTION — superseded where law conflicts by ODR005",
     "response": {
       "retention": "12 months after closure or last handling; keep active until resolved with periodic review",
       "holds": "Legal hold/investigation prevents deletion until officially lifted",
@@ -54,9 +58,13 @@
     },
     "responseAt": "2026-12-01T17:31:31.904Z",
     "approvalScope": "Implementation/tests allowed; no activation on existing live records; applicable privacy conflicts must be flagged",
-    "implementationStatus": "Approved changes in progress; no effective service mutation",
-    "tests": [],
-    "commit": null,
+    "implementationStatus": "Superseded by ODR005 where law conflicts; no universal12month default or live deletion",
+    "tests": [
+      "remediation-contact-retention",
+      "sql-final-governance:authenticated reviews/SOD/holds/audit/replay",
+      "final-browser-receipt.json:Support lifecycle"
+    ],
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
     "id": "ODR-002",
     "workstream": "Contactprivacy",
     "requirements": [
@@ -97,9 +105,13 @@
     },
     "responseAt": "2026-12-01T17:31:31.904Z",
     "approvalScope": "Implementation/tests only; no actual financial execution, live deletion, provider send or effective configuration activation",
-    "implementationStatus": "Jurisdiction calendar and contact governance implemented; final exact-revision acceptance in progress",
-    "tests": [],
-    "commit": null,
+    "implementationStatus": "Implemented and locally/fresh-source verified at e478f78e1f8346919a7a765f8c51eb371ce80917; no live activation",
+    "tests": [
+      "remediation-calendar-jurisdiction",
+      "mission-payroll-calendar",
+      "sql-final-governance:governed calendar and run binding"
+    ],
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
     "id": "ODR-003",
     "workstream": "Payrollcalendar",
     "requirements": [
@@ -149,9 +161,13 @@
     "response": null,
     "responseAt": null,
     "approvalScope": "Implementation/tests only; no actual financial execution, live deletion, provider send or effective configuration activation",
-    "implementationStatus": "Jurisdiction calendar and contact governance implemented; final exact-revision acceptance in progress",
-    "tests": [],
-    "commit": null,
+    "implementationStatus": "Implemented and locally/fresh-source verified at e478f78e1f8346919a7a765f8c51eb371ce80917; no live activation",
+    "tests": [
+      "remediation-contact-retention",
+      "sql-final-governance:authenticated reviews/SOD/holds/audit/replay",
+      "final-browser-receipt.json:Support lifecycle"
+    ],
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
     "workstream": "Contact governance",
     "requirements": [
       "B3",
@@ -189,9 +205,13 @@
     "response": null,
     "responseAt": null,
     "approvalScope": "Implementation/tests only; no actual financial execution, live deletion, provider send or effective configuration activation",
-    "implementationStatus": "Jurisdiction calendar and contact governance implemented; final exact-revision acceptance in progress",
-    "tests": [],
-    "commit": null,
+    "implementationStatus": "Implemented and locally/fresh-source verified at e478f78e1f8346919a7a765f8c51eb371ce80917; no live activation",
+    "tests": [
+      "remediation-contact-retention",
+      "sql-final-governance:authenticated reviews/SOD/holds/audit/replay",
+      "final-browser-receipt.json:Support lifecycle"
+    ],
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
     "workstream": "Contact governance",
     "requirements": [
       "B3",

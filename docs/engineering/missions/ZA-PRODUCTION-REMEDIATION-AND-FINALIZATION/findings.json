@@ -31,9 +31,9 @@
         "end": 6
       }
     ],
-    "status": "CORRECTED AND LOCAL REGRESSIONS PASS — final exact-revision review pending",
+    "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Default-deny routing/unknown/repeated query arguments, malformed URLs; normalize known aliases; guard remains before Prisma construction.",
-    "commit": null
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-002",
@@ -79,9 +79,9 @@
         "end": 48
       }
     ],
-    "status": "CORRECTED AND LOCAL ACCEPTANCE PASS — exact final revision review pending",
+    "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Explicit new-intent recovery only after definitiveFAILED/HELD; controlleddraft preserved; uncertain locked without automaticrotation.",
-    "commit": null
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-003",
@@ -125,9 +125,9 @@
         "end": 118
       }
     ],
-    "status": "CORRECTED AND LOCAL REGRESSIONS PASS — final exact-revision review pending",
+    "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Serializable transaction uses current effective-date predicate, ends authority now and audits original end boundary; future replacement retained.",
-    "commit": null
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-004",
@@ -171,9 +171,9 @@
         "end": 65
       }
     ],
-    "status": "CORRECTED AND LOCAL REGRESSIONS PASS — final exact-revision review pending",
+    "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Employee-derived self/supervisor authority requires own organization; broad own-tenant grants remain scoped.",
-    "commit": null
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-005",
@@ -217,9 +217,9 @@
         "end": 29
       }
     ],
-    "status": "CORRECTED AND LOCAL REGRESSIONS PASS — final exact-revision review pending",
+    "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Whole withdrawal inside shared Serializable transaction with bounded conflict retries, consistent repeat no-op and historical mismatch refusal.",
-    "commit": null
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-006",
@@ -263,9 +263,9 @@
         "end": 181
       }
     ],
-    "status": "CORRECTED AND LOCAL ACCEPTANCE PASS — exact final revision review pending",
+    "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Bounded ZIP/CRC/OPC/XML admission, exact pinned parser, real .NET ZIP/XML fixtures; explicitly not antivirus",
-    "commit": null
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-007",
@@ -298,9 +298,9 @@
     "deployment": "Known and acknowledged prior release risk; not newly discovered code regression. Blocks unquiesced rolling rollout.",
     "acceptance": "All writers inventoried, fenced and switched; no simultaneous legacy/global allocation and preserved existing references under rollback rehearsal.",
     "provenance": "New allocator architecture; previous report already warned about quiesced writers.",
-    "status": "CORRECTED AND LOCAL ACCEPTANCE PASS — exact final revision review pending",
+    "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Read-only pre-migration numeric text capacity check and declared legacy-writer fence; full populated69-to72 rehearsal. Historical SQL unchanged; actual live cutover and production lock acceptance remain gated.",
-    "commit": null
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-008",
@@ -328,16 +328,16 @@
     "deployment": "Conditional malformed-history hazard; not evidence current live data contains this suffix.",
     "acceptance": "Approved historical inventory has no overflow; failure leaves known ledger/catalog state and runtime rollout remains blocked until safe recovery.",
     "provenance": "New seed SQL; pathological valid-format history is synthetic, not observed production data.",
-    "status": "CORRECTED AND LOCAL ACCEPTANCE PASS — exact final revision review pending",
+    "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Read-only pre-migration numeric text capacity check and declared legacy-writer fence; full populated69-to72 rehearsal. Historical SQL unchanged; actual live cutover and production lock acceptance remain gated.",
-    "commit": null
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "NR-001",
     "workstream": 6,
     "severity": "medium",
     "classification": "VERIFIED DEFECT",
-    "status": "CORRECTED AND LOCAL REGRESSIONS PASS — final review pending",
+    "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "rootCause": "Audit sanitizer enumeratedDate objects intoemptyobjects.",
     "evidence": "sql-authority-leave-first.log expectedISO priorboundary but observed{}.",
     "correction": "Date.toISOString beforeordinaryobject traversal; existing sensitivekeyredaction retained; invaliddates reject.",
@@ -346,5 +346,53 @@
       "actualPGrevocation boundary passes"
     ],
     "historicalData": "No oldaudit rewriting."
+  },
+  {
+    "id": "NR-002",
+    "severity": "medium",
+    "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
+    "rootCause": "Windows .cmd child spawn with shell:false and absent server error handler; missing credentials previously looked successful",
+    "correction": "Start Next via Node; stop scheduling on spawn error; abort in-flight requests; report missing-secret skips; distinguish HTTP200 business failure/idle with bounded recognized results; distinguish HTTP200 business failure/idle with bounded recognized results; distinguish HTTP200 business failure/idle with bounded recognized results",
+    "tests": [
+      "worker-launcher-runtime:8pass"
+    ],
+    "limits": "Injected child/fetch adapters; not real worker activation"
+  },
+  {
+    "id": "NR-003",
+    "severity": "critical",
+    "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
+    "rootCause": "Installed lock contains newly published critical/high advisories including Next15.5.24 and cross-spawn7.x",
+    "correction": "Pinned patched Next15.5.29, cross-spawn7.1.0, Zod4.6.6 and related lock resolutions; Zod4 error API compatibility restored; final registry audit0 all severities",
+    "tests": [
+      "dependency-audit.jsonl:46affectedpaths; 2critical,18high,24moderate,2low",
+      "dependency-audit-final.jsonl:0allseverity",
+      "final-offline:3299pass",
+      "v6productionbuild:pass",
+      "dependency-audit-final.jsonl:0allseverity",
+      "final-offline:3299pass",
+      "v6productionbuild:pass",
+      "dependency-audit-final.jsonl:0allseverity",
+      "final-offline:3299pass",
+      "v6productionbuild:pass"
+    ],
+    "primarySources": [
+      "https://github.com/advisories/GHSA-2464-fhr4-w9xw",
+      "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+      "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5"
+    ],
+    "limits": "Registry path counts do not demonstrate exploitable deployment; no deployment authorized"
+  },
+  {
+    "id": "NR-004",
+    "severity": "medium",
+    "classification": "CONDITIONAL CONFIGURATION ISOLATION DEFECT",
+    "rootCause": "Run constructor accepted same-tenant jurisdiction version without matching selected pay-group jurisdictionId",
+    "correction": "Require version.jurisdictionId===payGroup.jurisdictionId for all frequencies; monthly run additionally requires governed calendar/period binding",
+    "tests": [
+      "sql-final-governance:actual mismatched jurisdiction rejection"
+    ],
+    "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
+    "limits": "No deployed cross-country financial effect demonstrated"
   }
 ]

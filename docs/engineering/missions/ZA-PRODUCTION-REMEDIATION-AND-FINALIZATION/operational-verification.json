@@ -202,5 +202,18 @@
     },
     "limitations": "EffectiveexternalIPallowlistempty. Notanetworkpenetrationtest, internalbinding orruntimegrantattestation. Stagingread-only pg_rolescatalogquerywasrefused; no datareadorpolicychange.",
     "approvalRequired": "Any runtimeSQLmutation, ingress/rolechange, sharedmigrationorrestore."
+  },
+  {
+    "at": "2026-12-01T18:44:59.134Z",
+    "event": "public-staging-binding-verified",
+    "source": "Authenticated Render browser read-only environment rows",
+    "values": {
+      "APP_ENV": "staging",
+      "EMAIL_PROVIDER": "resend",
+      "APPLICATION_BASE_URL": "https://staging.zentricanalytics.com"
+    },
+    "secrets": "No credential values read; three public config rows remasked",
+    "result": "Matches candidate explicit staging email runtime binding",
+    "limits": "Does not establish secret strength, allowlist value, private storage/scanner or production config"
   }
 ]

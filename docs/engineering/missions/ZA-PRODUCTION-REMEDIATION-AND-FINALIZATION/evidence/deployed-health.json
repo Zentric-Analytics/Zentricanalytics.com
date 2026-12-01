@@ -1,0 +1,44 @@
+{
+  "at": "2026-12-01T17:29:14.158Z",
+  "method": "Unauthenticated GET of documented liveness/readiness only; current deployed revision, not this candidate",
+  "results": [
+    {
+      "origin": "https://zentricanalytics-com-egtc.onrender.com",
+      "endpoint": "/api/health/live",
+      "status": 200,
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok"
+      }
+    },
+    {
+      "origin": "https://zentricanalytics-com-egtc.onrender.com",
+      "endpoint": "/api/health/ready",
+      "status": 200,
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ready",
+        "database": "ok"
+      }
+    },
+    {
+      "origin": "https://zentricanalytics-com.onrender.com",
+      "endpoint": "/api/health/live",
+      "status": 200,
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok"
+      }
+    },
+    {
+      "origin": "https://zentricanalytics-com.onrender.com",
+      "endpoint": "/api/health/ready",
+      "status": 200,
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ready",
+        "database": "ok"
+      }
+    }
+  ]
+}

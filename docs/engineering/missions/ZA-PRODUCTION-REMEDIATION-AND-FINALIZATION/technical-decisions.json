@@ -1,38 +1,98 @@
 [
   {
-    "id": "TD-001",
+    "decision": "TD-001 — IV-001 / B2: default-deny restore connection declarations",
     "record": "technical-decisions.md",
-    "authorization": "Owner remediationmission; technical choices, no liveactions",
-    "status": "Implemented; relevantlocalchecks pass"
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
   },
   {
-    "id": "TD-002",
+    "decision": "TD-003 — IV-003 / G1: revoke effective authority inside one transaction",
     "record": "technical-decisions.md",
-    "authorization": "Owner remediationmission; technical choices, no liveactions",
-    "status": "Implemented; browserpending"
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
   },
   {
-    "id": "TD-003",
+    "decision": "TD-004 — IV-004 / G1: bind employee-derived authority to tenant",
     "record": "technical-decisions.md",
-    "authorization": "Owner remediationmission; technical choices, no liveactions",
-    "status": "Implemented; relevantlocalchecks pass"
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
   },
   {
-    "id": "TD-004",
+    "decision": "TD-005 — IV-005 / G1: atomic, repeat-safe withdrawal",
     "record": "technical-decisions.md",
-    "authorization": "Owner remediationmission; technical choices, no liveactions",
-    "status": "Implemented; relevantlocalchecks pass"
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
   },
   {
-    "id": "TD-005",
+    "decision": "TD-009 — NR-001: retain valid audit date values",
     "record": "technical-decisions.md",
-    "authorization": "Owner remediationmission; technical choices, no liveactions",
-    "status": "Implemented; relevantlocalchecks pass"
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
   },
   {
-    "id": "TD-009",
+    "decision": "TD-002 — IV-002 / C2: explicit new contact intent after definitive nonacceptance",
     "record": "technical-decisions.md",
-    "authorization": "Owner remediationmission; technical choices, no liveactions",
-    "status": "Implemented; relevantlocalchecks pass"
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
+  },
+  {
+    "decision": "TD-006 — IV-006 / E1: bounded DOCX container admission",
+    "record": "technical-decisions.md",
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
+  },
+  {
+    "decision": "TD-007/008 — IV-007/008 / A1/A2: fence old writers and preflight range before migration",
+    "record": "technical-decisions.md",
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
+  },
+  {
+    "decision": "TD-010 — B3: independent versioned contact encryption keys",
+    "record": "technical-decisions.md",
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
+  },
+  {
+    "decision": "TD-011 — owner responses received during execution",
+    "record": "technical-decisions.md",
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
+  },
+  {
+    "decision": "TD-012 — new dependency advisory findings",
+    "record": "technical-decisions.md",
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
+  },
+  {
+    "decision": "TD-013 — subsequent ODR003/004/005 clarification",
+    "record": "technical-decisions.md",
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
+  },
+  {
+    "decision": "TD-014 — calendar provenance and constructor jurisdiction binding",
+    "record": "technical-decisions.md",
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
+  },
+  {
+    "decision": "TD-015 — worker HTTP success versus business outcome",
+    "record": "technical-decisions.md",
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
+  },
+  {
+    "decision": "TD-016 — qualified privacy timezone and shared civil-time arithmetic",
+    "record": "technical-decisions.md",
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
+  },
+  {
+    "decision": "TD-017 — final acceptance and historical decision supersession",
+    "record": "technical-decisions.md",
+    "rationaleAndTradeoffs": "",
+    "authorization": "Owner mission/ODR scope; no live activation"
   }
 ]

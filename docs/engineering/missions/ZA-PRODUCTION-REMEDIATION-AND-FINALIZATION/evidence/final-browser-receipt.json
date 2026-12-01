@@ -1,0 +1,33 @@
+{
+  "at": "2026-12-01T18:39:29.158Z",
+  "sourceCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
+  "build": "build-snapshot-v6",
+  "browser": "CUA IAB localhost:3103; actual React server actions and synthetic PostgreSQL; all external provider fetch intercepted",
+  "contact": "Validation preserves fields; synthetic429 definitive failure preserves draft and focuses recovery; edited explicit newintent accepted; synthetic lost response uncertain, Senddisabled/no newattemptbutton",
+  "support": "Actual password/MFA; SUPPORT-only fixture with0HRroles reads metadata, review/close/reopen persisted atomically; HRemployee and payroll calendar403",
+  "persistence": {
+    "lifecycleState": "ACTIVE",
+    "governanceVersion": 3,
+    "reviewedAt": "2026-12-01T18:39:09.698Z",
+    "nextReviewAt": "2026-12-31T18:39:09.698Z",
+    "events": [
+      {
+        "action": "contact.review"
+      },
+      {
+        "action": "contact.close"
+      },
+      {
+        "action": "contact.reopen"
+      }
+    ],
+    "deliveryStates": [
+      "FAILED",
+      "ACCEPTED",
+      "UNCERTAIN"
+    ],
+    "distinctIntentCount": 3
+  },
+  "limitations": "Synthetic provider only, not live inbox/provider acceptance or operational privacy certification",
+  "priorFailure": "buildv5 button submitter value omitted caused Zod rejection before any write; bound formAction correction verified in v6"
+}

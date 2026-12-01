@@ -2,353 +2,749 @@
   {
     "id": "C1",
     "category": "C Contact delivery",
-    "whyOutstanding": "CONTACT_ENQUIRY_TO/FROM remain empty examples; general-enquiries address not approved.",
+    "whyOutstanding": "Provision keyring and routing through approved secret/config process; separately authorize controlled send and delivery activation.",
     "type": "Owner decision + provider evidence",
-    "canCompleteIndependently": "Keep destination/sender default-deny; prepare redacted exact configuration proposal.",
-    "approvalBoundary": "Owner approves destination, sender,replyTo and privacy text; do not infer from preexisting careersmailto.",
+    "canCompleteIndependently": "Approved To support@zentricanalytics.com, From noreply@zentricanalytics.com, validated visitor Reply-To; exact routing match, explicit opt-in flag default false; configured server tenant; dedicated encryption prerequisite.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "MigrationA1 and verified provider domain.",
     "riskIfPremature": "Misrouted enquiries or false success.",
     "acceptanceEvidence": "Named approved inbox/sender/domain bindings and refusal when absent.",
     "recommendedOrder": 1,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Approved To support@zentricanalytics.com, From noreply@zentricanalytics.com, validated visitor Reply-To; exact routing match, explicit opt-in flag default false; configured server tenant; dedicated encryption prerequisite."
+    ],
+    "operationalEvidence": [
+      "Approved addresses and domain verification are known; effective staging APP_ENV=staging, EMAIL_PROVIDER=resend, APPLICATION_BASE_URL=https://staging.zentricanalytics.com match source binding."
+    ],
+    "ownerDecision": "ODR-001",
+    "historicalAssessment": {
+      "whyOutstanding": "CONTACT_ENQUIRY_TO/FROM remain empty examples; general-enquiries address not approved.",
+      "canCompleteIndependently": "Keep destination/sender default-deny; prepare redacted exact configuration proposal.",
+      "approvalBoundary": "Owner approves destination, sender,replyTo and privacy text; do not infer from preexisting careersmailto."
+    },
+    "remainingGates": [
+      "Provision keyring and routing through approved secret/config process; separately authorize controlled send and delivery activation."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "C2",
     "category": "C Contact delivery",
-    "whyOutstanding": "DefinitiveFAILED/HELD requests cannot recover within current form; edited retry conflicts.",
+    "whyOutstanding": "Real controlled-inbox acceptance requires separate send approval; uncertainty reconciliation never automatic.",
     "type": "Engineering",
-    "canCompleteIndependently": "Design explicit safe new-intent recovery preserving draft; test terminal failure recovery anduncertain no-replay.",
-    "approvalBoundary": "New implementation work separate from this read-only verification; controlled provider send separately approved.",
+    "canCompleteIndependently": "Explicit new UUID only after definitive FAILED/HELD nonacceptance; controlled draft preserved; uncertainty blocks retry. Actual public action, PG race tests and final browser exercise.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "IV-002; C1; receipt transition contract.",
     "riskIfPremature": "Lost enquiries, confusing errors or duplicate send if uncertainty guard weakened.",
     "acceptanceEvidence": "Browser+PG tests429recovery,changedpayload,newintent,sameintentconcurrency,uncertain no-repeat.",
     "recommendedOrder": 1,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Explicit new UUID only after definitive FAILED/HELD nonacceptance; controlled draft preserved; uncertainty blocks retry. Actual public action, PG race tests and final browser exercise."
+    ],
+    "operationalEvidence": [
+      "Synthetic429→edited explicit newintent→accepted, then independent lost-response→UNCERTAIN/no repeat; no real message sent."
+    ],
+    "ownerDecision": "ODR-001",
+    "historicalAssessment": {
+      "whyOutstanding": "DefinitiveFAILED/HELD requests cannot recover within current form; edited retry conflicts.",
+      "canCompleteIndependently": "Design explicit safe new-intent recovery preserving draft; test terminal failure recovery anduncertain no-replay.",
+      "approvalBoundary": "New implementation work separate from this read-only verification; controlled provider send separately approved."
+    },
+    "remainingGates": [
+      "Real controlled-inbox acceptance requires separate send approval; uncertainty reconciliation never automatic."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "F2",
     "category": "F Payroll",
-    "whyOutstanding": "Februarynonleap payment date,2000–2200bounds, calendar version/timezone/business-day policy need decisions; helper lacks runtime caller.",
+    "whyOutstanding": "Approved numeric year bounds, qualified calendar contents and actual authorized configuration/provisioning still required per entity; no real payroll execution.",
     "type": "Owner decision + engineering",
-    "canCompleteIndependently": "Draft explicit choices and propose governed integration with date/calendar/version tests.",
-    "approvalBoundary": "Do not invent payment-date or statutory policy, nor activate real payroll.",
+    "canCompleteIndependently": "Nigeria-only fixed February28, Africa/Lagos; explicit entity/country/holiday/year configuration, independent PAYROLL_ADMIN approval, governed period persistence and monthly run validation; other countries explicit own configuration.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "F1; frozen calendar/holidays ownership.",
     "riskIfPremature": "Invalid schedule, wrong payment day or policy silently blocked.",
     "acceptanceEvidence": "ApprovedFebruaryrule/yearscope/timezone/holidayversion and runtime persisted calendar acceptance.",
     "recommendedOrder": 1,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Nigeria-only fixed February28, Africa/Lagos; explicit entity/country/holiday/year configuration, independent PAYROLL_ADMIN approval, governed period persistence and monthly run validation; other countries explicit own configuration."
+    ],
+    "operationalEvidence": [
+      "Pure cross-country/DST/date tests and actual PostgreSQL prepare/approve/create/run binding checks pass."
+    ],
+    "ownerDecision": "ODR-003",
+    "historicalAssessment": {
+      "whyOutstanding": "Februarynonleap payment date,2000–2200bounds, calendar version/timezone/business-day policy need decisions; helper lacks runtime caller.",
+      "canCompleteIndependently": "Draft explicit choices and propose governed integration with date/calendar/version tests.",
+      "approvalBoundary": "Do not invent payment-date or statutory policy, nor activate real payroll."
+    },
+    "remainingGates": [
+      "Approved numeric year bounds, qualified calendar contents and actual authorized configuration/provisioning still required per entity; no real payroll execution."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "G1",
     "category": "G Recruitment and HRMS",
-    "whyOutstanding": "Current supervisor revocation fails after scheduled replacement; split withdrawal and malformed helper remain.",
+    "whyOutstanding": "Historical ambiguous leave remains held for case-by-case authorized reconciliation; broad operational HRMS acceptance separate.",
     "type": "Engineering",
-    "canCompleteIndependently": "Prepare corrections with full actual-action PG tests forIV-003/004/005 and effective-time boundaries.",
-    "approvalBoundary": "Read-only mission doesnotauthorize implementation; owner may subsequently authorize fix scope.",
+    "canCompleteIndependently": "Effective supervisor revocation, malformed-tenant employee-link rejection, atomic canonical/legacy withdrawal with bounded Serializable retry, Date audit serialization.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "Authority/businessintervalcontract; leave transaction API.",
     "riskIfPremature": "Retained sensitiveauthority, inconsistent canonical/legacy leave and malformed-linkpermission.",
     "acceptanceEvidence": "Currentpreclosed revoke succeeds andauthoritygone; auditfailure rollsallleavewritesback; helpersrejectforeignlinks.",
     "recommendedOrder": 1,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Effective supervisor revocation, malformed-tenant employee-link rejection, atomic canonical/legacy withdrawal with bounded Serializable retry, Date audit serialization."
+    ],
+    "operationalEvidence": [
+      "Actual PG audit fault rollback, concurrency and boundary tests; offline regression passes."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "Current supervisor revocation fails after scheduled replacement; split withdrawal and malformed helper remain.",
+      "canCompleteIndependently": "Prepare corrections with full actual-action PG tests forIV-003/004/005 and effective-time boundaries.",
+      "approvalBoundary": "Read-only mission doesnotauthorize implementation; owner may subsequently authorize fix scope."
+    },
+    "remainingGates": [
+      "Historical ambiguous leave remains held for case-by-case authorized reconciliation; broad operational HRMS acceptance separate."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "B1",
     "category": "B Infrastructure security",
-    "whyOutstanding": "No effective ingress, runtime grants or service-to-DB binding inspected.",
+    "whyOutstanding": "Effective DB role membership/grants, network path and organization-approved access review need privileged operator evidence. Read-only access already authorized; this is missing evidence, not a new permission request.",
     "type": "Operational verification + external evidence",
-    "canCompleteIndependently": "Prepare read-only ingress/grant/session/MFA checks and expected bindings.",
-    "approvalBoundary": "Access to effective cloud resources and any ACL/role/config changes needs separate authorization.",
+    "canCompleteIndependently": "Default-deny runtime identity and secret admission; documented runtime/migration least-privilege split; no ACL weakening.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "Reviewed deployed resource identity; least-privilege role design.",
     "riskIfPremature": "Shared/live DB exposure or excess privilege.",
     "acceptanceEvidence": "Dated effective firewall/security-group/role grants and application binding receipts, with secret redaction.",
     "recommendedOrder": 2,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Default-deny runtime identity and secret admission; documented runtime/migration least-privilege split; no ACL weakening."
+    ],
+    "operationalEvidence": [
+      "Authenticated Render inventories show prod/stage resources; DB ipAllowList empty in API (interpret effective provider semantics separately); attempted staging read-only SQL catalog access refused. No credential values read."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "No effective ingress, runtime grants or service-to-DB binding inspected.",
+      "canCompleteIndependently": "Prepare read-only ingress/grant/session/MFA checks and expected bindings.",
+      "approvalBoundary": "Access to effective cloud resources and any ACL/role/config changes needs separate authorization."
+    },
+    "remainingGates": [
+      "Effective DB role membership/grants, network path and organization-approved access review need privileged operator evidence. Read-only access already authorized; this is missing evidence, not a new permission request."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "B3",
     "category": "B Infrastructure security",
-    "whyOutstanding": "Example secrets are placeholders; sharedAUTH_SECRET payload encryption has no key version/rotation plan.",
+    "whyOutstanding": "Qualified privacy reviewer must confirm jurisdiction, legal basis, period/timezone and exceptions; provision authorities/keys; approve pseudonymous tombstone/audit retention and backup/mailbox disposition; separate existing-live-record deletion activation remains withheld. No all-copies erasure claimed.",
     "type": "Engineering + operations + owner decision",
-    "canCompleteIndependently": "Design contact encryption key rotation/versioning, expiry/retention and documented restore behavior.",
-    "approvalBoundary": "Do not read/publish actual secrets, rotate live secrets or discard ciphertext without approval.",
+    "canCompleteIndependently": "Dedicated authenticated versioned AES256GCM keyring; explicit legacy read adapter; tenant-scoped Support/Legal/Privacy capabilities, active MFA sessions,30day review, holds and separate approvals, authenticated professional review and jurisdiction retention, opt-in currentDB redaction.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "Contact privacy/retention decisions; providersecret manager.",
     "riskIfPremature": "Unreadable contact history after rotation or over-retention of personal data.",
     "acceptanceEvidence": "Approved retention and key lifecycle plus old/new-key decryption/recovery tests and redacted effective secret checks.",
     "recommendedOrder": 2,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Dedicated authenticated versioned AES256GCM keyring; explicit legacy read adapter; tenant-scoped Support/Legal/Privacy capabilities, active MFA sessions,30day review, holds and separate approvals, authenticated professional review and jurisdiction retention, opt-in currentDB redaction."
+    ],
+    "operationalEvidence": [
+      "Actual PG separation-of-duties, audit rollback, stale decisions, jurisdiction isolation and replay tombstones pass; local key rotation/tamper tests pass."
+    ],
+    "ownerDecision": "ODR-002 superseded where law conflicts by ODR-005; ODR-004",
+    "historicalAssessment": {
+      "whyOutstanding": "Example secrets are placeholders; sharedAUTH_SECRET payload encryption has no key version/rotation plan.",
+      "canCompleteIndependently": "Design contact encryption key rotation/versioning, expiry/retention and documented restore behavior.",
+      "approvalBoundary": "Do not read/publish actual secrets, rotate live secrets or discard ciphertext without approval."
+    },
+    "remainingGates": [
+      "Qualified privacy reviewer must confirm jurisdiction, legal basis, period/timezone and exceptions; provision authorities/keys; approve pseudonymous tombstone/audit retention and backup/mailbox disposition; separate existing-live-record deletion activation remains withheld. No all-copies erasure claimed."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "F1",
     "category": "F Payroll",
-    "whyOutstanding": "Candidate packages explicitlyNOT_CERTIFIED; arithmetic checks are not qualified statutory review.",
+    "whyOutstanding": "Qualified payroll/tax professional validates rates, employee scenarios, jurisdiction scope and release certification; code tests cannot supply professional acceptance.",
     "type": "Professional certification + external evidence",
-    "canCompleteIndependently": "Preserve frozen expectations and candidate hashes; prepare reviewer evidence/questions and independent calculation matrix.",
-    "approvalBoundary": "Qualified reviewer certifies immutable rules/version through existing approved process; no agent certification.",
+    "canCompleteIndependently": "Payroll authorization, certification, finalization and statutory/financial gates preserved; monthly construction requires governed calendar; entity-jurisdiction mismatch rejected for all frequencies.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "Approved jurisdiction/rule sources; frozeninputprovenance.",
     "riskIfPremature": "Incorrect tax/payroll outcomes despitegreen tests.",
     "acceptanceEvidence": "Signed qualifiedreview, immutable rulehash, supported/held case matrix, independently computed expectedvalues.",
     "recommendedOrder": 2,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Payroll authorization, certification, finalization and statutory/financial gates preserved; monthly construction requires governed calendar; entity-jurisdiction mismatch rejected for all frequencies."
+    ],
+    "operationalEvidence": [
+      "Regression and actual PG candidate boundary tests; no payroll certification or transaction performed."
+    ],
+    "ownerDecision": "ODR-003",
+    "historicalAssessment": {
+      "whyOutstanding": "Candidate packages explicitlyNOT_CERTIFIED; arithmetic checks are not qualified statutory review.",
+      "canCompleteIndependently": "Preserve frozen expectations and candidate hashes; prepare reviewer evidence/questions and independent calculation matrix.",
+      "approvalBoundary": "Qualified reviewer certifies immutable rules/version through existing approved process; no agent certification."
+    },
+    "remainingGates": [
+      "Qualified payroll/tax professional validates rates, employee scenarios, jurisdiction scope and release certification; code tests cannot supply professional acceptance."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "A1",
     "category": "A Database deployment",
-    "whyOutstanding": "Fresh72 migrations and focused populated tables are verified; full representative populated upgrade/lock durations remain unverified.",
+    "whyOutstanding": "Approve shared/live backup custody, windows, writer fencing and actual migration by authorized operator; synthetic rehearsal is not live upgrade evidence.",
     "type": "Engineering + operational verification",
-    "canCompleteIndependently": "Prepare immutable69-to72 rehearsal, schema/ledger/content digests, overflow inventory and restricted-role sequence tests.",
-    "approvalBoundary": "No live database connection/migration/repair under this mission.",
+    "canCompleteIndependently": "Historical69 and all75 fresh migration chains rehearsed; populated69→72 allocator migration and72→73→74→75 governance expansions; no old SQL edits.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "IV-001 corrected isolation; approved synthetic/sanitized copy; exact SQL hashes.",
     "riskIfPremature": "Blocking writes, failed seed or insufficient sequence USAGE.",
     "acceptanceEvidence": "Full populated upgrade with row/ID/counter/ledger preservation, timing, runtime grants and failure receipts.",
     "recommendedOrder": 3,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Historical69 and all75 fresh migration chains rehearsed; populated69→72 allocator migration and72→73→74→75 governance expansions; no old SQL edits."
+    ],
+    "operationalEvidence": [
+      "75 finished/checksummed migrations, original408FK preserved,9newFK=417; existing contact contents/IDs/status/timestamps preserved in expansion receipts."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "Fresh72 migrations and focused populated tables are verified; full representative populated upgrade/lock durations remain unverified.",
+      "canCompleteIndependently": "Prepare immutable69-to72 rehearsal, schema/ledger/content digests, overflow inventory and restricted-role sequence tests.",
+      "approvalBoundary": "No live database connection/migration/repair under this mission."
+    },
+    "remainingGates": [
+      "Approve shared/live backup custody, windows, writer fencing and actual migration by authorized operator; synthetic rehearsal is not live upgrade evidence."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "A4",
     "category": "A Database deployment",
-    "whyOutstanding": "65schema-diff FK-removal proposals are preexisting and identical on69/72; production drift unknown.",
+    "whyOutstanding": "Never run destructive Prisma diff/db push; separately review historical drift only if future schema change requires it.",
     "type": "Engineering + operational verification",
-    "canCompleteIndependently": "Preserve migration authority and compare catalog/trigger/constraint/grant expectations; document drift.",
-    "approvalBoundary": "Never apply generateddiff/dbpush/reset or remove hand-written protections without a separate reviewed migration.",
+    "canCompleteIndependently": "Compared baseline/candidate catalog and Prisma drift without executing generated SQL.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "A1; independent-schema-drift.json.",
     "riskIfPremature": "Removing safety foreign keys under a misleading drift cleanup.",
     "acceptanceEvidence": "Approved intentional-drift register; no destructive generatedSQL applied.",
     "recommendedOrder": 3,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Compared baseline/candidate catalog and Prisma drift without executing generated SQL."
+    ],
+    "operationalEvidence": [
+      "Same65 preexisting proposed FK drops in baseline and candidate; zero lost original FK;9 additive governance FK."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "65schema-diff FK-removal proposals are preexisting and identical on69/72; production drift unknown.",
+      "canCompleteIndependently": "Preserve migration authority and compare catalog/trigger/constraint/grant expectations; document drift.",
+      "approvalBoundary": "Never apply generateddiff/dbpush/reset or remove hand-written protections without a separate reviewed migration."
+    },
+    "remainingGates": [
+      "Never run destructive Prisma diff/db push; separately review historical drift only if future schema change requires it."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "B2",
     "category": "B Infrastructure security",
-    "whyOutstanding": "Encryption/off-machine custody/retention/RPO/RTO not proved by a second local copy.",
+    "whyOutstanding": "Operators verify actual archive decryption/key custody, immutability, recovery permissions, PITR restore, RPO/RTO and authorized retention conflicts; historical backup approvals are not effective evidence.",
     "type": "Operational verification + owner decision",
-    "canCompleteIndependently": "Prepare encrypted backup/restore runbook and compare immutable content digests.",
-    "approvalBoundary": "Approve custody, keys, retention, location and controlled restore target.",
+    "canCompleteIndependently": "Guarded restore target parser, isolated dump/restore/count/constraint validation and recovery instructions; published non-secret rehearsal receipt.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "B1; IV-001 corrected; positive targetidentity.",
     "riskIfPremature": "Backup unusable after machine loss or undetected same-source drill.",
     "acceptanceEvidence": "Independent restore from retained off-machine encrypted object, measured RPO/RTO and access/key custody evidence.",
     "recommendedOrder": 3,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Guarded restore target parser, isolated dump/restore/count/constraint validation and recovery instructions; published non-secret rehearsal receipt."
+    ],
+    "operationalEvidence": [
+      "287-table synthetic restore in2932ms with table/constraint counts matching; dump SHA retained; no provider role/PITR/object-store proof."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "Encryption/off-machine custody/retention/RPO/RTO not proved by a second local copy.",
+      "canCompleteIndependently": "Prepare encrypted backup/restore runbook and compare immutable content digests.",
+      "approvalBoundary": "Approve custody, keys, retention, location and controlled restore target."
+    },
+    "remainingGates": [
+      "Operators verify actual archive decryption/key custody, immutability, recovery permissions, PITR restore, RPO/RTO and authorized retention conflicts; historical backup approvals are not effective evidence."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "A2",
     "category": "A Database deployment",
-    "whyOutstanding": "Mixed allocators demonstrably collide; old counters become stale after new allocation.",
+    "whyOutstanding": "Complete real writer inventory including jobs/manual paths/prepared transactions/SECURITY DEFINER; owner maintenance approval and actual fencing/cutover evidence. Manifest is an attestation, not proof of inventory completeness.",
     "type": "Engineering + release procedure",
-    "canCompleteIndependently": "Draft all-writer inventory, quiescence/cutover and rollback rehearsal; preserve counters/IDs.",
-    "approvalBoundary": "Owner/operations authorize actual maintenance window and rollback execution.",
+    "canCompleteIndependently": "Text-based signedBIGINT capacity check before migrate; declared legacy roles NOLOGIN/no sessions/no old-counter DML; distinct migration/runtime role and old-writer fence; safe allocator-compatible rollback.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "A1,IV-007; identify everypublic/worker/admin writer.",
     "riskIfPremature": "Failed applications or reference collisions; unsafe rollback loses availability.",
     "acceptanceEvidence": "No mixed writers during seed; legacy rollback allocator reconciled; no rewritten public IDs.",
     "recommendedOrder": 4,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Text-based signedBIGINT capacity check before migrate; declared legacy roles NOLOGIN/no sessions/no old-counter DML; distinct migration/runtime role and old-writer fence; safe allocator-compatible rollback."
+    ],
+    "operationalEvidence": [
+      "Actual role/fence negatives, overflow failed ledger preservation,8 concurrent allocations and unchanged historic IDs/counters."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "Mixed allocators demonstrably collide; old counters become stale after new allocation.",
+      "canCompleteIndependently": "Draft all-writer inventory, quiescence/cutover and rollback rehearsal; preserve counters/IDs.",
+      "approvalBoundary": "Owner/operations authorize actual maintenance window and rollback execution."
+    },
+    "remainingGates": [
+      "Complete real writer inventory including jobs/manual paths/prepared transactions/SECURITY DEFINER; owner maintenance approval and actual fencing/cutover evidence. Manifest is an attestation, not proof of inventory completeness."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "E1",
     "category": "E Documents and scanning",
-    "whyOutstanding": "Marker checks admit invalidDOCX; applicant upload path writes privately without proving malware quarantine.",
+    "whyOutstanding": "Applicant upload path has no complete managed malware quarantine/release contract; qualified scanner/storage architecture and effective provider evidence remain a release gate. Structural DOCX validation is not antivirus.",
     "type": "Engineering + operational verification",
-    "canCompleteIndependently": "Approve clear signature-admission contract and map recruitment/HR storage paths, scanner eligibility and safe preview/download handling.",
-    "approvalBoundary": "No real file upload, scanner callback activation or live object ACL mutation without scopeapproval.",
+    "canCompleteIndependently": "Bounded DOCX ZIP/CRC/OPC/XML admission and existing private employee document release/access contracts tested; preserve approved format list.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "IV-006; B1; scanner/storage architecture.",
     "riskIfPremature": "Malicious/unscanned bytes exposed to authorized staff or public object storage.",
     "acceptanceEvidence": "Private bucket/access receipts, scanner-auth callbacks,rejectfailtimeoutquarantine, downloadauthorization tests on each path.",
     "recommendedOrder": 4,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Bounded DOCX ZIP/CRC/OPC/XML admission and existing private employee document release/access contracts tested; preserve approved format list."
+    ],
+    "operationalEvidence": [
+      "Actual .NET-produced ZIP/XML fixtures, malformed/unsafe/expansion negatives; PG CLEAN/quarantine employee version access tests."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "Marker checks admit invalidDOCX; applicant upload path writes privately without proving malware quarantine.",
+      "canCompleteIndependently": "Approve clear signature-admission contract and map recruitment/HR storage paths, scanner eligibility and safe preview/download handling.",
+      "approvalBoundary": "No real file upload, scanner callback activation or live object ACL mutation without scopeapproval."
+    },
+    "remainingGates": [
+      "Applicant upload path has no complete managed malware quarantine/release contract; qualified scanner/storage architecture and effective provider evidence remain a release gate. Structural DOCX validation is not antivirus."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "A3",
     "category": "A Database deployment",
-    "whyOutstanding": "HistoricalNULL leave ordering remains ambiguous for same-time ties; timestamp readers differ.",
+    "whyOutstanding": "Named HR approver reconciles actual ambiguous cases using approved evidence, preserving old values and audit; no blanket repair script activation.",
     "type": "Engineering + owner data decision",
-    "canCompleteIndependently": "Produce read-only ambiguity inventory and review-only reconciliation proposals.",
-    "approvalBoundary": "No historical backfill/rewrite or corrective transitions without approved business evidence.",
+    "canCompleteIndependently": "Leave mismatch/tie/missing canonical provenance fails closed with reconciliation guidance; read-only inventory and repair prerequisites documented.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "Leave appendOrder migration; IV-005 correction.",
     "riskIfPremature": "Incorrect leave balances/status or erased history.",
     "acceptanceEvidence": "Approved per-record reconciliation, immutable lineage and old/new-reader acceptance.",
     "recommendedOrder": 5,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Leave mismatch/tie/missing canonical provenance fails closed with reconciliation guidance; read-only inventory and repair prerequisites documented."
+    ],
+    "operationalEvidence": [
+      "Historical null/tie conditions and rollback paths exercised on synthetic PG; no history rewritten."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "HistoricalNULL leave ordering remains ambiguous for same-time ties; timestamp readers differ.",
+      "canCompleteIndependently": "Produce read-only ambiguity inventory and review-only reconciliation proposals.",
+      "approvalBoundary": "No historical backfill/rewrite or corrective transitions without approved business evidence."
+    },
+    "remainingGates": [
+      "Named HR approver reconciles actual ambiguous cases using approved evidence, preserving old values and audit; no blanket repair script activation."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "D2",
     "category": "D Email operations",
-    "whyOutstanding": "Per-call durable intent is not global exactly-once; DISPATCHING/UNCERTAIN need reconciliation, held/legacy records retained.",
+    "whyOutstanding": "Authorized operator correlates immutable intent/provider ID/event evidence; any manual reconciliation or resend needs case-specific approval. Existing UNCERTAIN/HELD records untouched.",
     "type": "Engineering + operational policy",
-    "canCompleteIndependently": "Define dashboards/reconciliation and explicit business idempotency/recovery policy; test crashbefore/afterHTTP boundaries.",
-    "approvalBoundary": "No release/replay/delete of held/uncertain/legacy messages without per-scope approved decision.",
+    "canCompleteIndependently": "At-most-once receipts, uncertainty holds, no-replay recovery; worker logs recognize business failures rather than HTTP status alone.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "D1; provider accepted-ID lookup; auditretention.",
     "riskIfPremature": "Duplicate or permanently lost messages.",
     "acceptanceEvidence": "Reconciliation identifies accepted/unknown outcomes; no automaticuncertain retry; legacy quarantine preserved.",
     "recommendedOrder": 5,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "At-most-once receipts, uncertainty holds, no-replay recovery; worker logs recognize business failures rather than HTTP status alone."
+    ],
+    "operationalEvidence": [
+      "PG concurrency/replay and browser uncertainty tests; historical provider dashboard labels examined read-only."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "Per-call durable intent is not global exactly-once; DISPATCHING/UNCERTAIN need reconciliation, held/legacy records retained.",
+      "canCompleteIndependently": "Define dashboards/reconciliation and explicit business idempotency/recovery policy; test crashbefore/afterHTTP boundaries.",
+      "approvalBoundary": "No release/replay/delete of held/uncertain/legacy messages without per-scope approved decision."
+    },
+    "remainingGates": [
+      "Authorized operator correlates immutable intent/provider ID/event evidence; any manual reconciliation or resend needs case-specific approval. Existing UNCERTAIN/HELD records untouched."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "D1",
     "category": "D Email operations",
-    "whyOutstanding": "Sender domain verification, SPF/DKIM/DMARC and inbox placement are unverified.",
+    "whyOutstanding": "Controlled real inbox/raw-header/SPF/DKIM/DMARC alignment and quarantine acceptance; owner-approved DNS/provider changes only if justified. Delivered label does not certify inbox placement.",
     "type": "External evidence + operational verification",
-    "canCompleteIndependently": "Prepare provider/domain and staging-allowlist test cases without sending.",
-    "approvalBoundary": "Approve provider account/domain/recipient and actual sends separately.",
+    "canCompleteIndependently": "Explicit Render identity/origin/branch/preview gates and approved contact routing; read-only domain/DNS inspection and inbox acceptance procedure.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "B1,B3,approveddomains.",
     "riskIfPremature": "Misdelivery, spam placement or staging-to-public email.",
     "acceptanceEvidence": "Domain/provider verification, controlledplacement, negativeunapprovedrecipient/unknownidentity/preview tests.",
     "recommendedOrder": 6,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Explicit Render identity/origin/branch/preview gates and approved contact routing; read-only domain/DNS inspection and inbox acceptance procedure."
+    ],
+    "operationalEvidence": [
+      "Resend domain DKIM/SPF/MX verified, sending enabled; observed delivered labels; GoDaddy DMARC quarantine/Proofpoint-SPF/delegation andwww/stage CNAME. Shared CNAME alone does not prove misrouting."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "Sender domain verification, SPF/DKIM/DMARC and inbox placement are unverified.",
+      "canCompleteIndependently": "Prepare provider/domain and staging-allowlist test cases without sending.",
+      "approvalBoundary": "Approve provider account/domain/recipient and actual sends separately."
+    },
+    "remainingGates": [
+      "Controlled real inbox/raw-header/SPF/DKIM/DMARC alignment and quarantine acceptance; owner-approved DNS/provider changes only if justified. Delivered label does not certify inbox placement."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "E2",
     "category": "E Documents and scanning",
-    "whyOutstanding": "External object durability and role-bound downloads are not proved by S3 mocks/metadatafixtures.",
+    "whyOutstanding": "Effective object-store public-access controls, encryption, signed URL expiry, scanner custody and end-to-end download acceptance require operator evidence; do not infer from environment key presence.",
     "type": "Operational verification",
-    "canCompleteIndependently": "Prepare synthetic full CV/ID/assessment/onboarding upload-retention-recovery journey.",
-    "approvalBoundary": "Authorize approved isolatedbucket/participants; no candidate data copied into fixtures.",
+    "canCompleteIndependently": "Private signed document access, tenant/authorization and CLEAN/quarantine restrictions verified locally; no public payload/export endpoint added.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "E1,G2; retention/custodypolicy.",
     "riskIfPremature": "Orphaned metadata or sensitive-document leakage.",
     "acceptanceEvidence": "Actualprivate upload/read/head/versiondelete behavior, sensitive-stage denials, expiry and object backup recovery.",
     "recommendedOrder": 6,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Private signed document access, tenant/authorization and CLEAN/quarantine restrictions verified locally; no public payload/export endpoint added."
+    ],
+    "operationalEvidence": [
+      "Actual PG employee-version denial/access and signed fixture tests; Render persistent disk metadata seen."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "External object durability and role-bound downloads are not proved by S3 mocks/metadatafixtures.",
+      "canCompleteIndependently": "Prepare synthetic full CV/ID/assessment/onboarding upload-retention-recovery journey.",
+      "approvalBoundary": "Authorize approved isolatedbucket/participants; no candidate data copied into fixtures."
+    },
+    "remainingGates": [
+      "Effective object-store public-access controls, encryption, signed URL expiry, scanner custody and end-to-end download acceptance require operator evidence; do not infer from environment key presence."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "C3",
     "category": "C Contact delivery",
-    "whyOutstanding": "No controlled real provider/mailbox acceptance was performed.",
+    "whyOutstanding": "Separately approved real submission and approved support inbox operator confirmation; no existing-live delivery activation.",
     "type": "Operational verification + external evidence",
-    "canCompleteIndependently": "Prepare synthetic unique-marker acceptance checklist and non-sensitive test payload.",
-    "approvalBoundary": "Explicit authorization for provider send to approved inbox and deployment/migration configuration.",
+    "canCompleteIndependently": "Final browser sample uses actual rendered React form/server action and durable PG receipts; support lifecycle has password/MFA and audit proof.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "C1,C2,A1,B1.",
     "riskIfPremature": "Provider acceptance confused with delivered inbox placement.",
     "acceptanceEvidence": "One durable receipt, provider ID, received approved mailbox, ReplyTo, no duplicates and no plaintext logs.",
     "recommendedOrder": 7,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Final browser sample uses actual rendered React form/server action and durable PG receipts; support lifecycle has password/MFA and audit proof."
+    ],
+    "operationalEvidence": [
+      "Local fake-provider tests explicitly bounded; approved business addresses configured only in synthetic fixture with external fetch blocked."
+    ],
+    "ownerDecision": "ODR-001",
+    "historicalAssessment": {
+      "whyOutstanding": "No controlled real provider/mailbox acceptance was performed.",
+      "canCompleteIndependently": "Prepare synthetic unique-marker acceptance checklist and non-sensitive test payload.",
+      "approvalBoundary": "Explicit authorization for provider send to approved inbox and deployment/migration configuration."
+    },
+    "remainingGates": [
+      "Separately approved real submission and approved support inbox operator confirmation; no existing-live delivery activation."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "D3",
     "category": "D Email operations",
-    "whyOutstanding": "Worker sweep helper tested with fake invocations; actual service loop/start/stop/monitoring not activated.",
+    "whyOutstanding": "Approve scheduling/topology/secrets and real workload/reconciliation monitoring; avoid duplicate inline+cron consumers and uncontrolled retry; zero mission worker execution.",
     "type": "Operational verification",
-    "canCompleteIndependently": "Prepare bounded activation/shutdown/timeout/secret/no-overlap acceptance with synthetic endpoints.",
-    "approvalBoundary": "Owner authorizes worker activation only after provider/recipient/environment controls verified.",
+    "canCompleteIndependently": "Windows-safe Node Next spawn, startup error handling, non-overlap, bounded timeout, shutdown abort, missing-secret skip, recognized idle/worked/blocked/failed result summaries without private IDs.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "D1,D2,internal64charindependentsecrets; organization endpoint.",
     "riskIfPremature": "Background unexpected sends/jobs or misleading no-op success.",
     "acceptanceEvidence": "Observedtimeout/errorisolation,sweepoverlaprejection,shutdown,in-flight outcome and monitored job-level status.",
     "recommendedOrder": 7,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Windows-safe Node Next spawn, startup error handling, non-overlap, bounded timeout, shutdown abort, missing-secret skip, recognized idle/worked/blocked/failed result summaries without private IDs."
+    ],
+    "operationalEvidence": [
+      "Injected child/fetch/timer launcher tests and result contracts pass; existing staging cron observed read-only, not activated by mission."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "Worker sweep helper tested with fake invocations; actual service loop/start/stop/monitoring not activated.",
+      "canCompleteIndependently": "Prepare bounded activation/shutdown/timeout/secret/no-overlap acceptance with synthetic endpoints.",
+      "approvalBoundary": "Owner authorizes worker activation only after provider/recipient/environment controls verified."
+    },
+    "remainingGates": [
+      "Approve scheduling/topology/secrets and real workload/reconciliation monitoring; avoid duplicate inline+cron consumers and uncontrolled retry; zero mission worker execution."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "G2",
     "category": "G Recruitment and HRMS",
-    "whyOutstanding": "Service journey uses Next/document/provider substitutes; deployedrole grants and real employee journey unverified.",
+    "whyOutstanding": "Named HR owners complete realistic user/role/journey acceptance across remaining modules; synthetic tests do not demonstrate all production journeys.",
     "type": "Operational verification + owner decisions",
-    "canCompleteIndependently": "Prepare synthetic candidate8-stage, conversion/invitation/MFA/reassignment/leave/report/time/compensation acceptance.",
-    "approvalBoundary": "Approve isolated environment, participants and anyactualmail/scanactivation; no real employment decisions.",
+    "canCompleteIndependently": "Offline HRMS regression and actual recruitment/contact/supervisor/leave/private-document/calendar flows; support lifecycle browser journey.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "G1,A1,A2,A3,D1,E1.",
     "riskIfPremature": "Rolemisconfiguration, duplicateaccounts or operational workflowbreaks.",
     "acceptanceEvidence": "Actualrole matrix, namedHRrevocation/reassignment, candidateidentitypreservation, employeeaccess and negativecross-tenant evidence.",
     "recommendedOrder": 7,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Offline HRMS regression and actual recruitment/contact/supervisor/leave/private-document/calendar flows; support lifecycle browser journey."
+    ],
+    "operationalEvidence": [
+      "207offlinefiles3299tests;9PGfiles32tests; original10SQL acceptance;12guarded archived harness."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "Service journey uses Next/document/provider substitutes; deployedrole grants and real employee journey unverified.",
+      "canCompleteIndependently": "Prepare synthetic candidate8-stage, conversion/invitation/MFA/reassignment/leave/report/time/compensation acceptance.",
+      "approvalBoundary": "Approve isolated environment, participants and anyactualmail/scanactivation; no real employment decisions."
+    },
+    "remainingGates": [
+      "Named HR owners complete realistic user/role/journey acceptance across remaining modules; synthetic tests do not demonstrate all production journeys."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "F3",
     "category": "F Payroll",
-    "whyOutstanding": "Financial provider contracts,banksettlement,pension/proration/statutoryadapter/filing evidence remain absent.",
+    "whyOutstanding": "Qualified payroll/tax/bank/filing approvers sign off actual jurisdictional rules and operational procedures; no transaction authority inferred.",
     "type": "Professional review + owner approval + external acceptance",
-    "canCompleteIndependently": "Inventory adapters and maker/checker permissions; retain governed exports asnotsettled.",
-    "approvalBoundary": "No bank/payment/remittance/filing/realpayroll execution under this mission.",
+    "canCompleteIndependently": "Retained payroll certification, statutory, financial authorization, bank export and filing locks; did not change tax rates or execute financial actions.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "F1,F2; approvedprovidercontracts/keys;privacypolicy.",
     "riskIfPremature": "Premature financial or statutory action.",
     "acceptanceEvidence": "Signed contractual/certification evidence, safe sandboxacceptance, maker/checkerdenials and independently reconciled results.",
     "recommendedOrder": 8,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "implementation": [
+      "Retained payroll certification, statutory, financial authorization, bank export and filing locks; did not change tax rates or execute financial actions."
+    ],
+    "operationalEvidence": [
+      "Guard and regression evidence; unsupported/unapproved payroll periods reject."
+    ],
+    "ownerDecision": "ODR-003",
+    "historicalAssessment": {
+      "whyOutstanding": "Financial provider contracts,banksettlement,pension/proration/statutoryadapter/filing evidence remain absent.",
+      "canCompleteIndependently": "Inventory adapters and maker/checker permissions; retain governed exports asnotsettled.",
+      "approvalBoundary": "No bank/payment/remittance/filing/realpayroll execution under this mission."
+    },
+    "remainingGates": [
+      "Qualified payroll/tax/bank/filing approvers sign off actual jurisdictional rules and operational procedures; no transaction authority inferred."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "H1",
     "category": "H Production release",
-    "whyOutstanding": "Exact current revision has confirmed defects; passingchecks do not make releaseready.",
+    "whyOutstanding": "Independent human/security/statutory acceptance remains separate; any fresh reviewer findings must be resolved before engineering completion.",
     "type": "Engineering + owner approval",
-    "canCompleteIndependently": "Review corrections, regenerate sourcefingerprint/87-or-new-fileinventory and run relevant regression gates.",
-    "approvalBoundary": "Separate ownerauthorizationforcommit,push,PR,merge,deployment; no automatic promotion.",
+    "canCompleteIndependently": "Preserved original87 source snapshot and136 evidence files; complete per-file register, decisions, tests and A–L reports; fresh-context review requested and recorded separately.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "All applicableA–Grequirements andriskdisposition.",
     "riskIfPremature": "Releaseknownauthority/data-integrity defects.",
     "acceptanceEvidence": "Reviewedimmutable artifact, CI/toolchainidentity, no unresolvedunacceptedcritical/high defects and signedreleasechecklist.",
     "recommendedOrder": 9,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "ENGINEERING RECORDS COMPLETE; FRESH TECHNICAL SOURCE REVIEW PASS; HUMAN/PROFESSIONAL ACCEPTANCE SEPARATE",
+    "implementation": [
+      "Preserved original87 source snapshot and136 evidence files; complete per-file register, decisions, tests and A–L reports; fresh-context review requested and recorded separately."
+    ],
+    "operationalEvidence": [
+      "Exact commit/source identities and fresh-review result linked; implementation evidence distinguished from independent execution."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "Exact current revision has confirmed defects; passingchecks do not make releaseready.",
+      "canCompleteIndependently": "Review corrections, regenerate sourcefingerprint/87-or-new-fileinventory and run relevant regression gates.",
+      "approvalBoundary": "Separate ownerauthorizationforcommit,push,PR,merge,deployment; no automatic promotion."
+    },
+    "remainingGates": [
+      "Independent human/security/statutory acceptance remains separate; any fresh reviewer findings must be resolved before engineering completion."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   },
   {
     "id": "H2",
     "category": "H Production release",
-    "whyOutstanding": "Recovery, rollback, migration sequencing and monitoring need effective-environment rehearsal.",
+    "whyOutstanding": "Actual deployment, alarms, shared migrations, live secrets/DNS/workers and rollback drill require separately authorized operations acceptance. main is not changed.",
     "type": "Operational verification + owner approval",
-    "canCompleteIndependently": "Draft expand-before-runtime, writerquiescence, preserveevidence rollback, kill/hold criteria and ownership escalation.",
-    "approvalBoundary": "Owner approves releasewindow, actualmigration/deploy/activation and emergencyoperational actions.",
+    "canCompleteIndependently": "Candidate build, migration/recovery and operational monitoring plans; feature commits pushed and remote checked; safe dev integration requires refreshed no-auto-deploy evidence.",
+    "approvalBoundary": "Mission authorizes code/tests/read-only service inspection and safe dev integration; no live operational mutation or financial/send/deletion activation.",
     "dependencies": "H1,A1/A2,B2,D3.",
     "riskIfPremature": "Partialreleasewithoutrecovery or blind uncertainreplay.",
     "acceptanceEvidence": "Measuredrehearsal, row/ledgerchecks, health/security/queuealerts and postrelease acceptance with explicit rollback limits.",
     "recommendedOrder": 10,
-    "status": "RECONCILED — engineering and effective-environment review in progress",
-    "implementation": [],
-    "operationalEvidence": [],
-    "ownerDecision": null
+    "status": "VERIFIED CANDIDATE; SAFE DEV INTEGRATION NEXT",
+    "implementation": [
+      "Candidate build, migration/recovery and operational monitoring plans; feature commits pushed and remote checked; safe dev integration requires refreshed no-auto-deploy evidence."
+    ],
+    "operationalEvidence": [
+      "See git-delivery.json and E-GITHUB-DELIVERY.md for actual SHAs and integration state; public deployed liveness/readiness both200 is old deployed code only."
+    ],
+    "ownerDecision": null,
+    "historicalAssessment": {
+      "whyOutstanding": "Recovery, rollback, migration sequencing and monitoring need effective-environment rehearsal.",
+      "canCompleteIndependently": "Draft expand-before-runtime, writerquiescence, preserveevidence rollback, kill/hold criteria and ownership escalation.",
+      "approvalBoundary": "Owner approves releasewindow, actualmigration/deploy/activation and emergencyoperational actions."
+    },
+    "remainingGates": [
+      "Actual deployment, alarms, shared migrations, live secrets/DNS/workers and rollback drill require separately authorized operations acceptance. main is not changed."
+    ],
+    "evidence": [
+      "J-TEST-EVIDENCE.md",
+      "test-evidence.json",
+      "technical-decisions.md"
+    ],
+    "updatedAt": "2026-12-01T18:45:37.126Z"
   }
 ]
