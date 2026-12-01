@@ -11,7 +11,7 @@ Baseline: 89375fc834001dcf7cc0205961ba9bff6561a69a. Local logical commits:
 
 The combined candidate passes the reported checks. Intermediate logical commits were not each independently tested in isolation. The last commit changes tests only; runtime identity is 9a23e954. The 561-file runtime fingerprint is 220bc8ca4ca09ef431e2bb73edc92fa0e6b3bee12ca3f3f56656b2e299345e7d and matches the candidate6 build snapshot.
 
-Read-only GitHub connector comparisons confirmed dev at 89375fc and main at b984207 earlier in this mission. Git CLI fetch/ls-remote attempts repeatedly failed connecting to github.com:443. Failed commands do not establish fresh remote state. The connector rejected the workflow collection read and exposes no supported hooks read. Historical observations of zero workflows/hooks are not current proof.
+A final read-only GitHub branch collection at2026-12-01T21:00:59Z confirmed feature and dev at89375fc834001dcf7cc0205961ba9bff6561a69a, and main atb984207bd656d03f38b88f91b9026d76da82d450. Git CLI fetch/ls-remote attempts repeatedly failed connecting to github.com:443. Failed commands do not establish fresh remote state. The connector rejected the workflow collection read and exposes no supported hooks read. Historical observations of zero workflows/hooks are not current proof.
 
 Fresh Render metadata reports stage/dev and prod/main web auto-deploy disabled, existing release pre-deploy commands and empty health paths. Latest observed deploys are stage a2c1b1a0cac5c4cb12d008381e6c97a8e2260e57 and prod b984207bd656d03f38b88f91b9026d76da82d450. These facts do not rule out other GitHub side effects.
 

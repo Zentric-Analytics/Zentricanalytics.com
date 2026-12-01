@@ -245,7 +245,7 @@
     "approvalRequired": [
       "Owner decides applicable processing scope, purpose-completion anchor, retention timezone/exceptions and existing-user grants; separate live erasure authorization. Conditional statutory duties only per statutory-basis.json."
     ],
-    "ownerDecision": "ODR-002 superseded where conflicting by ODR-005; ODR-004; ODR-007",
+    "ownerDecision": "ODR-002 superseded where conflicting by ODR-005; ODR-004; ODR-007; ODR-008",
     "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
     "blockingDependencies": "Owner decides applicable processing scope, purpose-completion anchor, retention timezone/exceptions and existing-user grants; separate live erasure authorization. Conditional statutory duties only per statutory-basis.json.",
     "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
@@ -498,7 +498,7 @@
     "approvalRequired": [
       "Owner selects/accepts complete applicant scanner/private-storage contract and separately authorizes implementation-dependent shared services. Structural DOCX admission is not antivirus."
     ],
-    "ownerDecision": "Mission authorization; ODR-007",
+    "ownerDecision": "Mission authorization; ODR-007; ODR-009",
     "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
     "blockingDependencies": "Owner selects/accepts complete applicant scanner/private-storage contract and separately authorizes implementation-dependent shared services. Structural DOCX admission is not antivirus.",
     "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
@@ -567,7 +567,7 @@
     "knownRisks": [
       "Owner approves source-backed rule decisions and technical certification evidence. No blanket external payroll-specialist requirement; no rule manifest is certified by the calendar approval."
     ],
-    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "requiredAdditionalEngineering": "Prepare an evidence-backed owner rule/certification package; after actual rule decisions, implement and review any certified successor under the immutable candidate protocol. Do not flip sealed NOT_CERTIFIED constants or rewrite prior candidates.",
     "approvalRequired": [
       "Owner approves source-backed rule decisions and technical certification evidence. No blanket external payroll-specialist requirement; no rule manifest is certified by the calendar approval."
     ],

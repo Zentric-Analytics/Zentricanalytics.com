@@ -45,5 +45,31 @@
       "SB-004"
     ],
     "answeredAt": "2026-12-01T20:30:28.389Z"
+  },
+  {
+    "id": "ODR-008",
+    "decisionNeeded": "Processing-scope facts and contact-retention date policy",
+    "why": "Actual jurisdiction/designation facts determine conditional NDPA duties; payroll timezone approval does not automatically approve contact-retention timezone",
+    "recommended": "Owner confirms operating/target countries, client processor/controller activities, approximate Nigerian data-subject scale/categories and current NDPC designation/registration. For in-scope Nigerian general enquiries, approve Africa/Lagos calendar-month deadlines with purpose completion recorded only after the enquiry is resolved and no original handling purpose remains. Preserve approved six-month rule where applicable,30day active review and justified holds/exceptions.",
+    "alternatives": "Use another documented lawful timezone or a separately evidenced jurisdiction-specific rule; do not apply an unapproved global default",
+    "risks": "Wrong classification or anchor can cause unlawful retention/early deletion; owner approval cannot waive an applicable statutory duty",
+    "blocked": "Real jurisdiction/policy provisioning and deletion activation; no generic external lawyer is required",
+    "canContinue": "All controlled engineering/review/reporting and safe publication when its unrelated checks are available",
+    "rollback": "Version policy; preserve prior decisions/records; no live change is proposed by this request",
+    "exactApproval": "Company processing facts and contact-date policy only. No live role/key/configuration mutation, existing-record deletion or statutory exemption.",
+    "status": "Presented for owner decision; no approval inferred"
+  },
+  {
+    "id": "ODR-009",
+    "decisionNeeded": "Concrete applicant private-storage and managed-malware contract",
+    "why": "The current applicant upload path has structural admission but no complete managed quarantine/release contract",
+    "recommended": "Prefer reusing the existing private S3/GuardDuty design if the owner confirms account/region/data-location/custody/cost suitability and actual provider evidence. Require the immutable-version, quarantine, callback, fail/timeout, authorization, audit and recovery contract in reportD before implementation acceptance.",
+    "alternatives": "Another owner-selected private storage/managed scanner with a reviewed adapter and the same safety contract",
+    "risks": "Fees, storage jurisdiction, credential/IAM custody, incomplete malware coverage and premature document release must be assessed",
+    "blocked": "Provider-dependent applicant integration and actual managed upload/scan/download acceptance",
+    "canContinue": "Existing bounded admission/access safeguards, current independent tests and all unrelated readiness work",
+    "rollback": "Keep applicant documents quarantined/unreleased; roll back adapter only with compatible private-object/version metadata; no data deletion or public access change",
+    "exactApproval": "Provider/contract direction for reviewable repository implementation only. Shared activation, credentials, IAM/bucket changes, fees and real uploads require a separate concrete operational packet.",
+    "status": "Presented for owner decision; no provider selection/activation inferred"
   }
 ]

@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-01T21:00:59.627Z",
+  "branches": [
+    {
+      "name": "dev",
+      "sha": "89375fc834001dcf7cc0205961ba9bff6561a69a",
+      "protected": false
+    },
+    {
+      "name": "feature/hrms-email-queue-safety",
+      "sha": "89375fc834001dcf7cc0205961ba9bff6561a69a",
+      "protected": false
+    },
+    {
+      "name": "main",
+      "sha": "b984207bd656d03f38b88f91b9026d76da82d450",
+      "protected": false
+    }
+  ],
+  "error": null
+}

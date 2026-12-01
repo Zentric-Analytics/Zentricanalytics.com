@@ -11,3 +11,5 @@ Use new unique run labels: existing command/log files are write-once. Offline: n
 The build helper requires a new snapshot name and excludes actual dotenv files, .git, prior build/private roots and node_modules; the dependency directory is linked. It runs Next directly with synthetic configuration. Browser server uses direct Next on localhost3103, console email, deletion/delivery flags off and external fetch denial. No worker launcher is used.
 
 The restore helper creates a new random database only within the verified owned cluster. It does not restore live roles/privileges or demonstrate cloud PITR. Helpers must not be reused against live data.
+
+PDF helpers are archived too. Restore them under parent/tmp/pdfs before use so their relative root calculation matches the recorded workspace. Use the bundled Python/reportlab/pypdf/Poppler runtime. The helpers preserve Windows long paths, embed every tracked mission file and verify attachment hashes, record coverage and rendered pages. Do not overwrite the prior mission PDF; final output is the separate Level2 report.

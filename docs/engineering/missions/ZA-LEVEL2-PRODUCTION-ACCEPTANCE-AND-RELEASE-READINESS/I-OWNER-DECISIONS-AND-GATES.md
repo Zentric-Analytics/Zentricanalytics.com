@@ -35,3 +35,11 @@ Applicant scanner/private-storage implementation needs an owner-selected concret
 Existing-record deletion needs a separate precise authorization after lawful retention, holds, role separation and mailbox/backup/object-copy disposition are accepted. Real payroll, bank transactions, tax filing/remittance, main promotion and production deployment remain separately unauthorized.
 
 For every future live-action ODR, present the exact action, rationale, prerequisites, recommended option, alternatives, consequences, unaffected work, rollback and precise approval wording. Routine engineering choices do not require owner approval. No unnecessary new committee or decision-maker is introduced.
+
+## ODR-008: processing facts and contact-date policy
+
+Recommended: confirm operating/target countries, client processing activities, approximate Nigerian data-subject scale/categories and any NDPC designation/registration. For applicable Nigerian general enquiries, use Africa/Lagos for calendar-month deadlines and record purpose completion only once the enquiry is resolved and its original handling purpose is finished. This contact timezone is proposed, not inherited from payroll approval. The approved lawful six-month rule, thirty-day active review and justified holds remain. Approve facts/policy only; no live provisioning or deletion is requested. Versioning is the rollback mechanism.
+
+## ODR-009: applicant storage/scanner contract
+
+Recommended: reuse the existing private S3/GuardDuty design if its account/region/data-location/custody/cost fit is confirmed by the owner and evidence. An alternative owner-selected managed provider must meet the same contract in reportD. This selects implementation direction only; it does not authorize provider activation, fees, credentials, IAM/bucket changes or real uploads. Keep unreleased objects quarantined on failure or rollback.
