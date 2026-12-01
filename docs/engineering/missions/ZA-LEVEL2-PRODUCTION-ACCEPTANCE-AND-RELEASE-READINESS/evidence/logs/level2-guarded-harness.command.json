@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-01T20:12:45.967Z",
+  "label": "level2-guarded-harness",
+  "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "--require",
+    "./tools/q03-migration-validation/harness/offline-validation-guard.cjs",
+    "--test",
+    "--test-isolation=none",
+    "../work/harness-quality.test.mjs"
+  ],
+  "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+}

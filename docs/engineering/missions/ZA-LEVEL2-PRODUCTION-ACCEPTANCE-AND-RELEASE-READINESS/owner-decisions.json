@@ -1,0 +1,49 @@
+[
+  {
+    "id": "ODR-006",
+    "decisionNeeded": "Nigerian payroll calendar year scope",
+    "why": "Actualapprovedyearscopeoutstanding; technical2000–2200notbusinessapproval",
+    "recommended": "Boundedrealplanningrange",
+    "exactApproval": "Nigeria-only calendar configuration policy; no payroll, payment or banking action",
+    "risks": "Unsupportedperiodsblockeduntilapproved; do notinventrange",
+    "blocked": "Realapprovedcalendarconfiguration",
+    "canContinue": "Allsource/fixture/browser/infrastructurereview",
+    "rollback": "Versionnewconfig; do notrewritefrozenperiods",
+    "status": "Approved configuration policy; shared provisioning not authorized",
+    "requestedAt": "2026-12-01T19:52:19.436Z",
+    "decision": {
+      "countryCode": "NG",
+      "minYear": 2026,
+      "maxYear": 2035,
+      "timezone": "Africa/Lagos",
+      "februaryPaymentDay": 28,
+      "extension": "Controlled authorized versioned configuration update; no source-code change",
+      "otherCountries": "Independent explicit approvals and configurations"
+    },
+    "remaining": "Bind actual legal entity/pay group and owner-approved authoritative holiday version through the governed configuration workflow; shared changes need separate authorization",
+    "answeredAt": "2026-12-01T20:30:28.389Z"
+  },
+  {
+    "id": "ODR-007",
+    "decisionNeeded": "Owner-directed company decision model and evidenced mandatory exceptions",
+    "why": "Ownerbusinessdirectiondoesnotsubstituteprofessionalauthority/evidencerequired",
+    "recommended": "Explicitappointedqualifiedreviewersandseparateapprovers; reuseexistingusers",
+    "exactApproval": "Already received owner direction; no repeated approval requested",
+    "risks": "Unauthorizedlegaldecisionorfalsecertificationifassumed",
+    "blocked": "Professional/privacy/payrolloperationalacceptanceandprovisioning",
+    "canContinue": "Controlimplementationandsynthetictests",
+    "rollback": "No livechangeproposed; futuregrantsrevocablewithaudit",
+    "status": "Owner direction approved; unsupported blanket professional approval gates removed",
+    "requestedAt": "2026-12-01T19:52:19.436Z",
+    "previousRequest": "Named external privacy/payroll reviewers and operational authority designations",
+    "decision": "Codex researches and recommends; owner approves company business, privacy, payroll, legal-compliance and operational decisions wherever law permits. External appointment/certification only when an applicable provision demonstrably requires it. Preserve mandatory security controls and separate live-action authorization.",
+    "remaining": "Processing facts determine conditional statutory applicability. Actual operator evidence, named authorized users, anti-self-approval, immutable rule certification and release authorization remain genuine dependencies.",
+    "statutoryReferences": [
+      "SB-001",
+      "SB-002",
+      "SB-003",
+      "SB-004"
+    ],
+    "answeredAt": "2026-12-01T20:30:28.389Z"
+  }
+]

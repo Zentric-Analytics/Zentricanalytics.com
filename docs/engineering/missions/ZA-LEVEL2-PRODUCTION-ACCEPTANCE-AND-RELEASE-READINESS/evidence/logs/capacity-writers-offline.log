@@ -1,0 +1,1319 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com
+
+stderr | tests/remediation-worker-launcher.test.ts > starts Next through Node, prevents overlap, and aborts the in-flight request on shutdown
+[hr-worker] /api/internal/hr/outbox failed; independent jobs continued.
+
+stdout | tests/remediation-worker-launcher.test.ts > uses a bounded timeout signal and continues unrelated jobs after it aborts
+[hr-worker] /api/internal/hr/recruitment-activation idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/vacancy-publication idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/workforce-events idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/organization-changes idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/leave idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/time idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/performance idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/compensation idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+
+ ✓ tests/remediation-worker-launcher.test.ts (3 tests) 160ms
+ ✓ tests/hrms-unit5-domain.test.ts (12 tests) 41ms
+ ✓ tests/schema-contract-alignment.test.ts (356 tests) 175ms
+ ✓ tests/hrms-unit9-ng-2026-2-stage1-package.test.ts (3 tests) 227ms
+stdout | tests/email.test.ts > email provider abstraction > selects Resend when EMAIL_PROVIDER=resend and records provider response ID
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'sent',
+  to: 'ad***@example.com',
+  applicationId: 'ap***_1',
+  template: 'access-code',
+  providerMessageId: 'email_123',
+  failureReason: undefined
+}
+
+stdout | tests/email.test.ts > email provider abstraction > records failed status when Resend API key is missing
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'configuration_blocked',
+  to: 'ad***@example.com',
+  applicationId: 'ap***_1',
+  template: 'access-code',
+  providerMessageId: undefined,
+  failureReason: 'EMAIL_PROVIDER_CONFIGURATION_REQUIRED'
+}
+
+stdout | tests/email.test.ts > email provider abstraction > retains uncertainty without resending when outcome persistence fails after acceptance
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'sent',
+  to: 'te***@example.invalid',
+  applicationId: '****',
+  template: 'access-code',
+  providerMessageId: 'accepted',
+  failureReason: undefined
+}
+
+stderr | tests/email.test.ts > email provider abstraction > retains uncertainty without resending when outcome persistence fails after acceptance
+Email outcome persistence requires reconciliation { notificationId: '66dbedb5-aba7-498b-9731-495f7f666c0b' }
+
+ ✓ tests/email.test.ts (14 tests) 534ms
+     ✓ uses console provider as fallback  360ms
+ ✓ tests/hrms-unit9-source-register-recovery.test.ts (3 tests) 682ms
+     ✓ binds the historical raw bytes, unchanged claim and packaged reconstruction  438ms
+ ✓ tests/hrms-unit9-ng-2026-3-stage1-package.test.ts (3 tests) 150ms
+ ✓ tests/hrms-hr-reassignment-order.test.ts (7 tests) 362ms
+ ✓ tests/hrms-role-permission-reconciliation.test.ts (14 tests) 135ms
+stdout | tests/track.test.ts > track access-code flow > allows access-code requests under the configured limit
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > allows access-code requests under the configured limit
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: 'requested'
+}
+
+stdout | tests/track.test.ts > track access-code flow > accepts the applicant-facing recruitment reference displayed after submission
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'd8***be',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > accepts the applicant-facing recruitment reference displayed after submission
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'd8***be',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: 'requested'
+}
+
+stdout | tests/track.test.ts > track access-code flow > blocks access-code requests over the limit with safe limited status
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: false
+}
+
+stdout | tests/track.test.ts > track access-code flow > blocks access-code requests over the limit with safe limited status
+trackAccessCode {
+  event: 'requestLimited',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: false,
+  matchingApplicationFound: true,
+  accessCodeCreated: false,
+  emailAttempted: false,
+  emailStatus: 'not-attempted',
+  redirectStatus: 'limited'
+}
+
+warning: in the working copy of 'package.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/api/hr/reports/[report]/route.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/admin/assignments/actions.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/admin/assignments/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/admin/dashboard/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/admin/employees/[id]/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/admin/hiring-teams/actions.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/admin/reports/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/employee/leave/actions.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/employee/time/actions.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/supervisor/compensation/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/supervisor/layout.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/supervisor/performance/actions.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/supervisor/performance/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/supervisor/team/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/hr/employees/finalize-provisioning.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/hr/performance/commands.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/hr/recruitment/prehire.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/hr/time/commands.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/hr/time/policy-commands.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/hr/time/shift-commands.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/hr/workforce/commands.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/hr/workforce/lifecycle-commands.ts', LF will be replaced by CRLF the next time Git touches it
+ ✓ tests/hrms-unit9-ng-2026-7-package.test.ts (14 tests) 241ms
+stdout | tests/track.test.ts > track access-code flow > keeps unknown application/email requests privacy-safe and generic
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'b6***7f',
+  emailPresent: true,
+  emailHash: '1a***c9',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > keeps unknown application/email requests privacy-safe and generic
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'b6***7f',
+  emailPresent: true,
+  emailHash: '1a***c9',
+  rateLimitAllowed: true,
+  matchingApplicationFound: false,
+  accessCodeCreated: false,
+  emailAttempted: false,
+  emailStatus: 'not-attempted',
+  redirectStatus: 'requested'
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when email recording fails for a matching application
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when email recording fails for a matching application
+trackAccessCode {
+  event: 'emailRecordFailure',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'failed',
+  redirectStatus: 'error',
+  errorName: 'Error'
+}
+
+stdout | tests/track.test.ts > track access-code flow > creates an access code and records/sends email for a matching application/email
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > creates an access code and records/sends email for a matching application/email
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: 'requested'
+}
+
+ ✓ tests/hrms-invitations.test.ts (7 tests) 875ms
+     ✓ accepts a fresh invitation and activates the invited HR administrator  404ms
+     ✓ allows only one atomic claim of a single-use invitation  460ms
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when Resend records a failed status
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when Resend records a failed status
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'failed',
+  redirectStatus: 'error'
+}
+
+ ✓ tests/track.test.ts (29 tests) 1143ms
+     ✓ allows access-code requests under the configured limit  913ms
+ ✓ tests/hr-bootstrap-deployment.test.ts (16 tests) 584ms
+     ✓ reuses an organization but rejects a conflicting user without replacing its password  499ms
+ ✓ tests/hrms-unit9-ng-2026-10-executable-families.test.ts (40 tests) 140ms
+ ✓ tests/hrms-unit9-historical-integrity-correction.test.ts (2 tests) 1308ms
+     ✓ creates deterministic correction packages with only correction-aware payloads  1131ms
+ ✓ tests/hrms-unit9-ng-2026-10-review-regressions.test.ts (106 tests) 78ms
+ ✓ tests/email-sender-registry.test.ts (146 tests) 75ms
+stdout | tests/hiring.test.ts > production hardening helpers > saves, reads, checks, and deletes local-private uploads through one safe helper
+privateUploadSaveDiagnostic {
+  applicationId: 'ZA-APP-2026-00001',
+  provider: 'local-private',
+  storageKeyPresent: true,
+  privateUploadRootConfigured: true,
+  fileExistsAfterSave: true,
+  diskSizeBytes: 583,
+  databaseMetadataSizeBytes: 583
+}
+
+ ✓ tests/hrms-unit9-ng-2026-9-dependencies.test.ts (3 tests) 123ms
+stdout | tests/hiring.test.ts > production hardening helpers > reports diagnostics for available and missing private upload files
+privateUploadSaveDiagnostic {
+  applicationId: 'app-1',
+  provider: 'local-private',
+  storageKeyPresent: true,
+  privateUploadRootConfigured: true,
+  fileExistsAfterSave: true,
+  diskSizeBytes: 583,
+  databaseMetadataSizeBytes: 583
+}
+
+stdout | tests/hiring.test.ts > production hardening helpers > reports a controlled missing-file condition for orphaned upload metadata
+privateUploadSaveDiagnostic {
+  applicationId: 'app-1',
+  provider: 'local-private',
+  storageKeyPresent: true,
+  privateUploadRootConfigured: true,
+  fileExistsAfterSave: true,
+  diskSizeBytes: 583,
+  databaseMetadataSizeBytes: 583
+}
+
+ ✓ tests/hrms-recruitment-domain.test.ts (7 tests) 54ms
+ ✓ tests/hrms-unit9-ng-2026-2.test.ts (75 tests) 60ms
+ ✓ tests/hrms-foundation.test.ts (10 tests) 1495ms
+     ✓ hashes passwords and never returns plaintext  1483ms
+ ✓ tests/hrms-unit8-domain.test.ts (18 tests) 31ms
+ ✓ tests/hrms-candidate-offer-version.test.ts (13 tests) 95ms
+ ✓ tests/hrms-vacancy-publication-gates.test.ts (41 tests) 50ms
+ ✓ tests/hrms-scoped-application-actions.test.ts (6 tests) 58ms
+ ✓ tests/hrms-payroll.test.ts (11 tests) 78ms
+ ✓ tests/hrms-unit9-ng-2026-7.test.ts (27 tests) 44ms
+ ✓ tests/hrms-mailbox-action.test.ts (9 tests) 54ms
+ ✓ tests/candidate-portal-render.test.tsx (16 tests) 91ms
+ ✓ tests/hiring.test.ts (52 tests) 1732ms
+     ✓ hashes and verifies admin passwords without plaintext storage  327ms
+     ✓ verifies ADMIN_PASSWORD_HASH with surrounding quotes  380ms
+ ✓ tests/hrms-reviewed-account-server-boundaries.test.ts (24 tests) 57ms
+ ✓ tests/hr-email-dispatch-engine.test.ts (24 tests) 49ms
+ ✓ tests/candidate-interviews.test.tsx (13 tests) 46ms
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > preserves a stale-submission redirect without writes or mail
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: false,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: false,
+  stage1Found: false,
+  stage2Found: false,
+  previousStage1Status: null,
+  approvalTransactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted',
+  redirectStatus: '/hr/recruitment/app?error=action_failed',
+  errorName: 'Error'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Correction Requested',
+  approvalTransactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: '/hr/recruitment/app?success=correction',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > preserves a stale-submission redirect without writes or mail
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: false,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Correction Requested',
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/app?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Correction Requested',
+  approvalTransactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: '/hr/recruitment/app?success=correction',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Rejected',
+  approvalTransactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: '/hr/recruitment/app?success=rejected',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > redirects an old-page denial before loading or writing review data
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: false,
+  action: '',
+  applicationIdPresent: true,
+  applicationFound: false,
+  stage1Found: false,
+  stage2Found: false,
+  previousStage1Status: null,
+  approvalTransactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted',
+  redirectStatus: '/hr/recruitment/app?error=action_failed',
+  errorName: 'Error'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Rejected',
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/app?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > redirects an old-page denial before loading or writing review data
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: false,
+  action: '',
+  applicationIdPresent: true,
+  transactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+ ✓ tests/hrms-stage-negative-retry.test.ts (7 tests) 56ms
+ ✓ tests/hrms-stage-authority-feedback.test.ts (17 tests) 57ms
+ ✓ tests/hrms-offer-draft-transition.test.ts (8 tests) 45ms
+ ✓ tests/remediation-calendar-jurisdiction.test.ts (4 tests) 40ms
+ ✓ tests/hrms-render-predeploy.test.ts (23 tests) 46ms
+ ✓ tests/hrms-unit9-ng-2026-6.test.ts (15 tests) 44ms
+ ✓ tests/interview-time.test.ts (23 tests) 50ms
+ ✓ tests/hrms-unit9-ng-2026-5.test.ts (15 tests) 37ms
+ ✓ tests/hrms-unit9-ng-2026-8.test.ts (21 tests) 54ms
+ ✓ tests/hrms-unit6-domain.test.ts (10 tests) 46ms
+ ✓ tests/hrms-linked-employee-invitation.test.ts (28 tests) 35ms
+ ✓ tests/remediation-contact-retention.test.ts (16 tests) 42ms
+ ✓ tests/hrms-unit9-ng-2026-4.test.ts (19 tests) 42ms
+ ✓ tests/hrms-privileged-staging-integration.test.ts (4 tests) 46ms
+stderr | tests/hr-public-applicant-identity.test.ts > preserves shared applicant identity for a public submission named 'Conflicting Name'
+Application receipt notification requires reconciliation { applicationId: 'new-application' }
+
+ ✓ tests/hr-public-applicant-identity.test.ts (5 tests) 46ms
+ ✓ tests/remediation-docx.test.ts (27 tests) 37ms
+ ✓ tests/hrms-unit9-ng-2026-3.test.ts (22 tests) 43ms
+ ✓ tests/hrms-reviewed-offers.test.ts (18 tests) 37ms
+ ✓ tests/hrms-reviewed-user-ui.test.ts (3 tests) 43ms
+ ✓ tests/hrms-create-user-retry.test.ts (9 tests) 47ms
+ ✓ tests/remediation-contact-action.test.ts (8 tests) 42ms
+ ✓ tests/hrms-unit9-ng-2026-9.test.ts (27 tests) 48ms
+ ✓ tests/hr-payroll-api-access.test.ts (13 tests) 46ms
+ ✓ tests/hrms-unit9-domain.test.ts (11 tests) 36ms
+ ✓ tests/hrms-stage-approval-race.test.ts (9 tests) 38ms
+ ✓ tests/candidate-session.test.ts (6 tests) 35ms
+ ✓ tests/hrms-reviewed-admin-authority.test.ts (5 tests) 34ms
+ ✓ tests/hrms-email-template-registry.test.ts (83 tests) 35ms
+ ✓ tests/hrms-unit9-engine.test.ts (11 tests) 35ms
+ ✓ tests/hrms-leave.test.ts (12 tests) 25ms
+ ✓ tests/hrms-vacancy-transition-feedback.test.ts (7 tests) 34ms
+ ✓ tests/hrms-unit9-limited-launch.test.ts (14 tests) 36ms
+ ✓ tests/hrms-unit9-ng-2026-10-owner-remediation.test.ts (13 tests) 32ms
+ ✓ tests/hrms-unit9-ng-2026-2-matrix.test.ts (19 tests) 36ms
+ ✓ tests/email-dispatch-decision.test.ts (77 tests) 33ms
+ ✓ tests/mission-upload-content.test.ts (18 tests) 67ms
+ ✓ tests/mission-contact.test.ts (9 tests) 38ms
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: undefined,
+  stage2Found: false,
+  previousStage1Status: undefined,
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/a?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: undefined,
+  stage2Found: false,
+  previousStage1Status: undefined,
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/a?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+ ✓ tests/candidate-assessments.test.ts (12 tests) 26ms
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not send email after repeat
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'approve',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: undefined,
+  stage2Found: undefined,
+  previousStage1Status: undefined,
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/a?success=already_approved',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not send email after repeat
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'approve',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+ ✓ tests/hrms-stage-repeat-email.test.ts (6 tests) 33ms
+ ✓ tests/hrms-application-retention.test.ts (6 tests) 15ms
+ ✓ tests/mission-payroll-calendar.test.ts (5 tests) 29ms
+ ✓ tests/hrms-recruitment-stage-access.test.ts (30 tests) 25ms
+ ✓ tests/queue-transition-rules.test.ts (113 tests) 23ms
+ ✓ tests/hrms-stage-status-sync.test.ts (18 tests) 23ms
+ ✓ tests/hrms-application-submission.test.ts (5 tests) 26ms
+ ✓ tests/hrms-documents-assets.test.ts (14 tests) 28ms
+ ❯ tests/hr-employee-finalization-invitation.test.ts (3 tests | 3 failed) 33ms
+   × finalizes an approved employee with an invitation accepted by the real outbox guard 17ms
+   × finalizes an employee and account without an optional invitation 5ms
+   × rejects invalid invitation data before writes and propagates outbox failure to the transaction 9ms
+ ✓ tests/hrms-unit7-domain.test.ts (7 tests) 24ms
+ ✓ tests/hrms-reviewed-activation.test.ts (18 tests) 26ms
+ ✓ tests/mission-leave-transaction.test.ts (3 tests) 15ms
+ ✓ tests/mission-workforce-boundaries.test.ts (5 tests) 24ms
+ ✓ tests/hrms-organization-management.test.ts (13 tests) 24ms
+ ✓ tests/deployment-environment.test.ts (89 tests) 24ms
+ ✓ tests/hrms-employee-provisioning.test.ts (11 tests) 25ms
+ ✓ tests/hrms-recruitment-workspaces.test.ts (14 tests) 31ms
+ ✓ tests/hrms-unit9-certification-package.test.ts (3 tests) 12ms
+ ✓ tests/hrms-unit8-integration.test.ts (13 tests) 25ms
+ ✓ tests/deployment-runtime-metadata.test.ts (150 tests) 26ms
+ ✓ tests/layout.test.ts (28 tests) 28ms
+ ✓ tests/hrms-core-hr.test.ts (10 tests) 36ms
+ ✓ tests/environment-policy-rules.test.ts (111 tests) 23ms
+ ✓ tests/hrms-unit9-ng-2026-9-fixtures.test.ts (5 tests) 42ms
+ ❯ tests/hrms-employment-handover.test.ts (9 tests | 1 failed) 30ms
+     ✓ fills accepted terms without changing identity, login or employment status 10ms
+     ✓ scopes reads and requires completed final approval 2ms
+     ✓ refuses unauthorized repair before reading records 3ms
+     ✓ refuses a different accepted version 1ms
+     ✓ refuses unapproved terms 1ms
+     ✓ does not overwrite conflicting dates 1ms
+     ✓ does not modify an active employee with incomplete details 1ms
+     ✓ is a no-op on repeat, preserving the original assignment 1ms
+     × blocks occupied positions before creating an assignment 9ms
+ ✓ tests/hrms-final-remediation.test.ts (12 tests) 24ms
+ ✓ tests/hrms-interview-eligibility.test.ts (10 tests) 23ms
+ ✓ tests/hrms-recruitment-delegation.test.ts (12 tests) 24ms
+ ✓ tests/hrms-reviewed-completion.test.ts (8 tests) 23ms
+ ✓ tests/hrms-personal-handover.test.ts (12 tests) 27ms
+ ✓ tests/hrms-unit6-integration-contract.test.ts (7 tests) 20ms
+ ✓ tests/hrms-production-hardening.test.ts (13 tests) 20ms
+ ✓ tests/hrms-unit7-integration.test.ts (11 tests) 19ms
+ ✓ tests/hrms-recruitment-lifecycle.test.ts (8 tests) 23ms
+ ✓ tests/stage4-offer.test.ts (8 tests) 20ms
+ ✓ tests/hrms-invitation-send-retry.test.ts (13 tests) 19ms
+ ✓ tests/hrms-unit9-governed-workflows.test.ts (17 tests) 24ms
+ ✓ tests/hrms-position-occupancy-repair.test.ts (12 tests) 19ms
+ ❯ tests/hrms-unit4-workforce-foundation.test.ts (14 tests | 2 failed) 30ms
+     ✓ declares every state and only allows controlled transitions 4ms
+     ✓ rejects stale approval and self approval 1ms
+     ✓ fails closed for unsupported impact fields and identifies real changes 1ms
+     ✓ detects same-employee same-date overlapping changes 1ms
+     ✓ does not apply a scheduled event early 1ms
+     ✓ classifies employee and manager visibility without exposing protected fields 1ms
+     ✓ gives auditors a tenant-scoped read-only workspace without protected values or mutations 1ms
+     ✓ hides privileged navigation and controls from HR-only users 1ms
+     ✓ uses an additive migration that reconciles existing employees 1ms
+     × revalidates tenant, capacity, manager, workflow, and execution claims 10ms
+     ✓ provides a governed review start path with an exact event subject 1ms
+     ✓ accepts reconciled work relationships without accepting arbitrary identifiers 0ms
+     × creates the rehire relationship and effective-dated assignment atomically 2ms
+     ✓ treats an already-applied worker winner as an idempotent retry 1ms
+ ✓ tests/hrms-operational-probes.test.ts (3 tests) 19ms
+ ✓ tests/hrms-stage-evidence.test.ts (7 tests) 15ms
+ ✓ tests/hrms-prehire-history.test.ts (6 tests) 19ms
+ ✓ tests/hrms-recruitment-read-scope.test.ts (10 tests) 18ms
+ ✓ tests/hrms-team-access-page.test.tsx (3 tests) 18ms
+ ✓ tests/email-queue-migration-contract.test.ts (69 tests) 18ms
+ ✓ tests/hrms-access-history-privacy.test.ts (6 tests) 18ms
+ ✓ tests/hr-release-migration-ledger.test.ts (6 tests) 17ms
+ ✓ tests/candidate-submission-lock.test.ts (9 tests) 13ms
+ ✓ tests/hrms-workflow.test.ts (7 tests) 20ms
+ ✓ tests/stage2-cleanup.test.ts (5 tests) 17ms
+ ✓ tests/stage6-onboarding.test.ts (3 tests) 17ms
+ ✓ tests/remediation-validation-compatibility.test.ts (2 tests) 16ms
+ ✓ tests/remediation-contact-crypto.test.ts (7 tests) 15ms
+ ✓ tests/hrms-vacancies.test.ts (5 tests) 17ms
+ ✓ tests/hrms-reviewed-handover-authority.test.ts (4 tests) 15ms
+ ✓ tests/hrms-vacancy-publication-worker.test.ts (2 tests) 17ms
+ ✓ tests/hrms-lifecycle.test.ts (8 tests) 18ms
+ ✓ tests/hrms-offer-issue-version.test.ts (3 tests) 15ms
+ ✓ tests/candidate-rate-limit.test.ts (3 tests) 12ms
+ ✓ tests/hrms-blueprint-completion.test.ts (10 tests) 13ms
+ ✓ tests/stage8-final-hr-approval.test.ts (4 tests) 14ms
+ ✓ tests/hrms-stage-forward-only.test.ts (18 tests) 15ms
+ ✓ tests/hrms-password-reset-otp.test.ts (8 tests) 17ms
+ ✓ tests/hrms-audit-boundary.test.ts (4 tests) 15ms
+ ✓ tests/hrms-stage-submission-notifications.test.ts (5 tests) 15ms
+ ✓ tests/hrms-unit9-ng-2026-6-package.test.ts (3 tests) 15ms
+ ✓ tests/mission-restore-target.test.ts (36 tests) 15ms
+ ✓ tests/hrms-unit4-employment-lifecycles.test.ts (10 tests) 15ms
+ ✓ tests/hrms-unit9-ng-2026-9-package.test.ts (4 tests) 18ms
+ ✓ tests/stage7-acknowledgements.test.ts (5 tests) 17ms
+ ✓ tests/admin-dashboard-ui.test.ts (6 tests) 9ms
+ ✓ tests/hrms-reports.test.ts (7 tests) 14ms
+ ✓ tests/hrms-unit9-ng-2026-4-package.test.ts (3 tests) 22ms
+ ✓ tests/stage3.test.ts (5 tests) 19ms
+ ✓ tests/email-runtime-policy.test.ts (27 tests) 12ms
+ ✓ tests/hrms-stage-submission-guard.test.ts (10 tests) 13ms
+ ✓ tests/hrms-stage-transaction-authorization.test.ts (6 tests) 14ms
+ ✓ tests/hrms-unit9-evidence-isolation.test.ts (9 tests) 13ms
+ ✓ tests/hrms-unit9-ng-2026-5-package.test.ts (3 tests) 14ms
+ ✓ tests/control-character-safety.test.ts (66 tests) 12ms
+ ✓ tests/hrms-malware-scanner.test.ts (3 tests) 14ms
+ ✓ tests/hrms-oversight-summary.test.ts (11 tests) 9ms
+ ✓ tests/hrms-publication-lock.test.ts (3 tests) 11ms
+ ✓ tests/hrms-prehire-reuse.test.ts (2 tests) 12ms
+ ✓ tests/hrms-mailbox-welcome.test.ts (10 tests) 10ms
+ ✓ tests/candidate-legacy-offer.test.ts (6 tests) 11ms
+ ✓ tests/hrms-unit9-ng-2026-7-preservation.test.ts (10 tests) 11ms
+ ✓ tests/hrms-named-hr-eligibility-lock.test.ts (5 tests) 10ms
+ ✓ tests/hrms-invitation-form.test.ts (10 tests) 10ms
+ ✓ tests/hrms-legacy-entry.test.ts (6 tests) 10ms
+ ✓ tests/hrms-unit9-ng-2026-6-preservation.test.ts (8 tests) 11ms
+ ✓ tests/hrms-database-archive.test.ts (6 tests) 11ms
+ ✓ tests/mission-backup-validation.test.ts (28 tests) 9ms
+ ✓ tests/hrms-offer-history-display.test.ts (8 tests) 9ms
+ ✓ tests/remediation-cutover-manifest.test.ts (13 tests) 11ms
+ ✓ tests/hrms-team-authority-lock.test.ts (5 tests) 11ms
+ ✓ tests/mission-worker-isolation.test.ts (3 tests) 8ms
+ ✓ tests/hrms-unit5-blueprint.test.ts (4 tests) 8ms
+ ✓ tests/mission-mfa-throttle.test.ts (2 tests) 9ms
+ ✓ tests/hrms-aws-infrastructure.test.ts (3 tests) 8ms
+ ✓ tests/hrms-offer-acceptance-retry.test.ts (7 tests) 10ms
+ ✓ tests/candidate-portal-workspaces.test.ts (5 tests) 7ms
+ ✓ tests/hrms-login-configuration.test.ts (1 test) 10ms
+ ✓ tests/mission-indexing.test.ts (2 tests) 8ms
+ ✓ tests/hrms-unit9-ng-2026-8-preservation.test.ts (1 test) 8ms
+ ✓ tests/stage8-diagnostics.test.ts (7 tests) 8ms
+ ✓ tests/remediation-worker-results.test.ts (11 tests) 9ms
+ ✓ tests/hrms-auth-redesign.test.ts (3 tests) 7ms
+ ✓ tests/hrms-unit6-blueprint.test.ts (4 tests) 8ms
+ ✓ tests/hrms-account-security-readiness.test.ts (8 tests) 6ms
+ ✓ tests/hrms-hiring-teams.test.ts (5 tests) 8ms
+ ✓ tests/hrms-unit9-ng-2026-7-concurrency.test.ts (5 tests) 7ms
+ ✓ tests/level2-scanner-policy.test.ts (7 tests) 7ms
+ ✓ tests/level2-placement-capacity.test.ts (5 tests) 9ms
+ ✓ tests/level2-backup-readiness.test.ts (12 tests) 8ms
+ ✓ tests/hrms-admin-page-redesign.test.ts (3 tests) 7ms
+ ✓ tests/stage5-agreement.test.ts (4 tests) 6ms
+ ✓ tests/hrms-staging-concurrency.test.ts (3 tests) 6ms
+ ✓ tests/industries-hero.test.ts (3 tests) 7ms
+ ✓ tests/hrms-user-deletion-ux.test.ts (4 tests) 7ms
+ ✓ tests/hrms-unit8-blueprint.test.ts (2 tests) 7ms
+ ✓ tests/hrms-unit7-blueprint.test.ts (2 tests) 6ms
+ ✓ tests/mission-development-csp.test.ts (3 tests) 6ms
+ ✓ tests/mission-leave-order.test.ts (3 tests) 6ms
+ ✓ tests/hrms-reviewed-vacancy-authority.test.ts (4 tests) 9ms
+ ✓ tests/hrms-staging-document-conflict.test.ts (3 tests) 5ms
+ ✓ tests/hrms-position-decision-ux.test.ts (3 tests) 5ms
+ ✓ tests/hrms-linked-history-ui.test.ts (2 tests) 7ms
+ ✓ tests/hrms-unit4-staging-concurrency.test.ts (3 tests) 6ms
+ ✓ tests/hrms-mfa-copy.test.ts (3 tests) 5ms
+ ✓ tests/hrms-unit7-positive-fixture.test.ts (2 tests) 5ms
+ ✓ tests/hrms-position-job-profile.test.ts (1 test) 5ms
+ ✓ tests/hrms-unit7-restore-validation.test.ts (2 tests) 5ms
+ ✓ tests/hrms-worker-scheduling.test.ts (3 tests) 5ms
+ ✓ tests/security-headers.test.ts (1 test) 5ms
+ ✓ tests/hrms-unit9-concurrency-harness.test.ts (1 test) 5ms
+ ✓ tests/level2-effective-display.test.ts (2 tests) 6ms
+ ✓ tests/hrms-unit7-cycle-api.test.ts (2 tests) 5ms
+ ✓ tests/hrms-unit7-staging-concurrency.test.ts (1 test) 5ms
+ ✓ tests/remediation-contact-routing.test.ts (1 test) 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/hr-employee-finalization-invitation.test.ts > finalizes an approved employee with an invitation accepted by the real outbox guard
+TypeError: tx.hrEmployeeAssignment.findMany is not a function
+ ❯ assertStoredPlacementCapacity src/lib/hr/core/placement-capacity.ts:32:54
+
+ ❯ Module.finalizeEmployeeProvisioning src/lib/hr/employees/finalize-provisioning.ts:48:9
+ ❯ tests/hr-employee-finalization-invitation.test.ts:49:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  tests/hr-employee-finalization-invitation.test.ts > finalizes an employee and account without an optional invitation
+AssertionError: promise rejected "TypeError: tx.hrEmployeeAssignment.findMa…" instead of resolving
+ ❯ tests/hr-employee-finalization-invitation.test.ts:65:27
+     63| it("finalizes an employee and account without an optional invitation",…
+     64|   const { tx, finalize } = fixture(false);
+     65|   await expect(finalize()).resolves.toEqual({ id: "employee" });
+       |                           ^
+     66|   expect(tx.hrUser.create).toHaveBeenCalledTimes(1);
+     67|   expect(tx.hrAccountInvitation.create).not.toHaveBeenCalled();
+
+Caused by: TypeError: tx.hrEmployeeAssignment.findMany is not a function
+ ❯ assertStoredPlacementCapacity src/lib/hr/core/placement-capacity.ts:32:54
+ ❯ Module.finalizeEmployeeProvisioning src/lib/hr/employees/finalize-provisioning.ts:48:9
+ ❯ tests/hr-employee-finalization-invitation.test.ts:65:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  tests/hr-employee-finalization-invitation.test.ts > rejects invalid invitation data before writes and propagates outbox failure to the transaction
+AssertionError: expected [Function] to throw error including 'Outbox write failed' but got 'tx.hrEmployeeAssignment.findMany is n…'
+
+Expected: "Outbox write failed"
+Received: "tx.hrEmployeeAssignment.findMany is not a function"
+
+ ❯ tests/hr-employee-finalization-invitation.test.ts:78:34
+     76|   const failed = fixture(true);
+     77|   failed.tx.hrEmailOutbox.upsert.mockRejectedValue(new Error("Outbox w…
+     78|   await expect(failed.finalize()).rejects.toThrow("Outbox write failed…
+       |                                  ^
+     79|   expect(failed.tx.hrEmployeeProvisioningDraft.update).not.toHaveBeenC…
+     80| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  tests/hrms-employment-handover.test.ts > accepted employment reconciliation > blocks occupied positions before creating an assignment
+AssertionError: expected [Function] to throw error including 'capacity' but got 'Cannot read properties of undefined (…'
+
+Expected: "capacity"
+Received: "Cannot read properties of undefined (reading 'getTime')"
+
+ ❯ tests/hrms-employment-handover.test.ts:70:26
+     68|   it("blocks occupied positions before creating an assignment", async …
+     69|     const f = fixture(); f.tx.hrEmployeeAssignment.findMany.mockResolv…
+     70|     await expect(f.run()).rejects.toThrow("capacity");
+       |                          ^
+     71|     expect(f.tx.hrEmployeeAssignment.create).not.toHaveBeenCalled();
+     72|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  tests/hrms-unit4-workforce-foundation.test.ts > Unit 4 workforce foundation > revalidates tenant, capacity, manager, workflow, and execution claims
+AssertionError: expected 'import { assertStoredPlacementCapacit…' to contain 'target position no longer has availab…'
+
+- Expected
++ Received
+
+- target position no longer has available capacity
++ import { assertStoredPlacementCapacity } from "@/lib/hr/core/placement-capacity";
++ import crypto from "node:crypto";
++ import type { HrWorkforceEventType, Prisma } from "@prisma/client";
++ import { appendHrAudit } from "@/lib/hr/audit";
++ import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
++ import { wouldCreateSupervisorCycle } from "@/lib/hr/core/invariants";
++ import { activeAssignmentAt, unexpiredAssignmentAt } from "@/lib/hr/supervisors/scope";
++ import {
++   assertEffectiveDateNotEarly,
++   assertEventVersion,
++   assertIndependentApproval,
++   assertSupportedImpactSnapshot,
++   assertWorkforceEventTransition,
++   changedImpactKeys,
++   eventsConflict,
++   type WorkforceImpactSnapshot,
++ } from "./events";
++ 
++ type Context = { organizationId: string; actorUserId: string; actorRole?: string };
++ 
++ type DraftInput = {
++   employeeId: string;
++   workRelationshipId?: string;
++   type: HrWorkforceEventType;
++   reason: string;
++   proposedSnapshot: WorkforceImpactSnapshot;
++   requestedEffectiveAt: Date;
++   idempotencyKey: string;
++   ownerUserId?: string;
++   correlationId?: string;
++ };
++ 
++ function reference() {
++   return `WFE-${new Date().getUTCFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
++ }
++ 
++ function json(value: WorkforceImpactSnapshot): Prisma.InputJsonValue {
++   return value as Prisma.InputJsonValue;
++ }
++ 
++ async function currentAssignmentSnapshot(tx: Prisma.TransactionClient, organizationId: string, employeeId: string, now = new Date()) {
++   const assignment = await tx.hrEmployeeAssignment.findFirst({
++     where: { organizationId, employeeId, isPrimary: true, ...activeAssignmentAt(now) },
++     include: { position: true },
++     orderBy: { effectiveFrom: "desc" },
++   });
++   if (!assignment) throw new Error("The employee does not have an active primary assignment.");
++   const supervisor = await tx.hrSupervisorAssignment.findFirst({ where: { organizationId, assignedEmployeeId: employeeId, ...activeAssignmentAt(now) }, orderBy: { effectiveFrom: "desc" } });
++   return {
++     assignment,
++     snapshot: {
++       positionId: assignment.positionId,
++       departmentId: assignment.departmentId,
++       teamId: assignment.teamId,
++       locationId: assignment.locationId,
++       legalEntityId: assignment.legalEntityId,
++       jobProfileId: assignment.position.jobProfileId,
++       gradeId: assignment.position.gradeId,
++       managerEmployeeId: supervisor?.supervisorEmployeeId ?? null,
++       employmentType: assignment.employmentType,
++     } satisfies WorkforceImpactSnapshot,
++   };
++ }
++ 
++ export async function createWorkforceEventDraft(tx: Prisma.TransactionClient, context: Context, input: DraftInput) {
++   assertSupportedImpactSnapshot(input.proposedSnapshot);
++   const employee = await tx.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: context.organizationId } });
++   const { snapshot } = await currentAssignmentSnapshot(tx, context.organizationId, employee.id);
++   const changed = changedImpactKeys(snapshot, input.proposedSnapshot);
++   if (!changed.length) throw new Error("The proposed workforce event does not change the employee's current assignment.");
++ 
++   if (input.workRelationshipId) {
++     await tx.hrWorkRelationship.findFirstOrThrow({ where: { id: input.workRelationshipId, organizationId: context.organizationId, employeeId: employee.id, status: { in: ["ACTIVE", "NOTICE_PERIOD", "SUSPENDED"] } } });
++   }
++ 
++   const existing = await tx.hrWorkforceEvent.findUnique({
++     where: { organizationId_idempotencyKey: { organizationId: context.organizationId, idempotencyKey: input.idempotencyKey } },
++   });
++   if (existing) return existing;
++ 
++   const openEvents = await tx.hrWorkforceEvent.findMany({
++     where: {
++       organizationId: context.organizationId,
++       employeeId: employee.id,
++       requestedEffectiveAt: input.requestedEffectiveAt,
++       status: { in: ["SUBMITTED", "UNDER_REVIEW", "APPROVED", "SCHEDULED", "APPLYING"] },
++     },
++     select: { id: true, proposedSnapshot: true },
++   });
++   for (const open of openEvents) {
++     if (eventsConflict(
++       { employeeId: employee.id, effectiveAt: input.requestedEffectiveAt, changes: open.proposedSnapshot as WorkforceImpactSnapshot },
++       { employeeId: employee.id, effectiveAt: input.requestedEffectiveAt, changes: input.proposedSnapshot },
++     )) throw new Error(`A conflicting workforce event (${open.id}) already owns one or more proposed fields for this effective date.`);
++   }
++ 
++   const correlationId = input.correlationId ?? crypto.randomUUID();
++   const event = await tx.hrWorkforceEvent.create({
++     data: {
++       organizationId: context.organizationId,
++       employeeId: employee.id,
++       workRelationshipId: input.workRelationshipId,
++       reference: reference(),
++       type: input.type,
++       reason: input.reason,
++       currentSnapshot: json(snapshot),
++       proposedSnapshot: json(input.proposedSnapshot),
++       requestedEffectiveAt: input.requestedEffectiveAt,
++       initiatedById: context.actorUserId,
++       ownerUserId: input.ownerUserId,
++       idempotencyKey: input.idempotencyKey,
++       correlationId,
++       versions: { create: { version: 1, currentSnapshot: json(snapshot), proposedSnapshot: json(input.proposedSnapshot), reason: input.reason, createdById: context.actorUserId } },
++     },
++   });
++   await appendHrAudit(tx, { ...context, entityType: "HrWorkforceEvent", entityId: event.id, action: "hr.workforce_event.created", newValues: { type: event.type, version: event.version, effectiveAt: event.requestedEffectiveAt, changedFields: changed }, reason: input.reason, correlationId });
++   return event;
++ }
++ 
++ export async function submitWorkforceEvent(tx: Prisma.TransactionClient, context: Context, eventId: string, expectedVersion: number) {
++   const event = await tx.hrWorkforceEvent.findFirstOrThrow({ where: { id: eventId, organizationId: context.organizationId } });
++   assertEventVersion(expectedVersion, event.version);
++   assertWorkforceEventTransition(event.status, "SUBMITTED");
++   const result = await tx.hrWorkforceEvent.updateMany({ where: { id: event.id, organizationId: context.organizationId, version: expectedVersion, status: event.status }, data: { status: "SUBMITTED", submittedAt: new Date() } });
++   if (result.count !== 1) throw new Error("This workforce event changed while it was being submitted.");
++   await appendHrAudit(tx, { ...context, entityType: "HrWorkforceEvent", entityId: event.id, action: "hr.workforce_event.submitted", previousValues: { status: event.status }, newValues: { status: "SUBMITTED", version: event.version }, reason: event.reason, correlationId: event.correlationId });
++ }
++ 
++ export async function approveWorkforceEvent(tx: Prisma.TransactionClient, context: Context, eventId: string, expectedVersion: number, reason: string) {
++   const event = await tx.hrWorkforceEvent.findFirstOrThrow({ where: { id: eventId, organizationId: context.organizationId } });
++   assertEventVersion(expectedVersion, event.version);
++   assertIndependentApproval(event.initiatedById, context.actorUserId);
++   if (!event.workflowInstanceId) throw new Error("A workforce event cannot be approved until its governed approval workflow is attached.");
++   const workflow = await tx.hrWorkflowInstance.findFirstOrThrow({ where: { id: event.workflowInstanceId, organizationId: context.organizationId, subjectId: event.id, status: "APPROVED" } });
++   const reviewStatus = event.status === "SUBMITTED" ? "UNDER_REVIEW" : event.status;
++   if (event.status === "SUBMITTED") assertWorkforceEventTransition("SUBMITTED", "UNDER_REVIEW");
++   assertWorkforceEventTransition(reviewStatus, "APPROVED");
++   const nextStatus = event.requestedEffectiveAt > new Date() ? "SCHEDULED" : "APPROVED";
++   const result = await tx.hrWorkforceEvent.updateMany({ where: { id: event.id, version: expectedVersion, status: event.status }, data: { status: nextStatus, approvedAt: workflow.completedAt ?? new Date(), scheduledAt: nextStatus === "SCHEDULED" ? new Date() : null } });
++   if (result.count !== 1) throw new Error("This workforce event changed while it was being approved.");
++   await appendHrAudit(tx, { ...context, entityType: "HrWorkforceEvent", entityId: event.id, action: nextStatus === "SCHEDULED" ? "hr.workforce_event.scheduled" : "hr.workforce_event.approved", previousValues: { status: event.status }, newValues: { status: nextStatus, version: event.version, effectiveAt: event.requestedEffectiveAt }, reason, correlationId: event.correlationId });
++   const employee = await tx.hrEmployee.findUniqueOrThrow({ where: { id: event.employeeId } });
++   const recipient = employee.preferredNotificationEmail ?? employee.companyEmail ?? employee.personalEmail;
++   if (recipient) await enqueueHrEmail(tx, { organizationId: context.organizationId, recipient, template: "hr-workforce-event-approved", subject: "Workforce change approved", payload: { recipientName: employee.preferredName ?? employee.legalFirstName, href: "/hr/employee/profile", workforceEventId: event.id }, idempotencyKey: `workforce-event-approved:${event.id}:v${event.version}` });
++ }
++ 
++ export async function applyWorkforceEvent(tx: Prisma.TransactionClient, context: Context, eventId: string, now = new Date()) {
++   const event = await tx.hrWorkforceEvent.findFirstOrThrow({ where: { id: eventId, organizationId: context.organizationId } });
++   if (event.status === "APPLIED") return event;
++   if (!["APPROVED", "SCHEDULED", "FAILED"].includes(event.status)) throw new Error(`Workforce event ${event.reference} is not eligible for application.`);
++   assertEffectiveDateNotEarly(event.requestedEffectiveAt, now);
++   const claim = await tx.hrWorkforceEvent.updateMany({ where: { id: event.id, version: event.version, status: event.status }, data: { status: "APPLYING", failureReason: null, failedAt: null } });
++   if (claim.count !== 1) throw new Error("Another worker or administrator already claimed this workforce event.");
++ 
++   const attemptNumber = await tx.hrWorkforceEventExecutionAttempt.count({ where: { eventId: event.id, eventVersion: event.version } }) + 1;
++   const attempt = await tx.hrWorkforceEventExecutionAttempt.create({ data: { eventId: event.id, eventVersion: event.version, attemptNumber, claimTokenHash: crypto.createHash("sha256").update(crypto.randomUUID()).digest("hex"), status: "PROCESSING" } });
++   const proposed = event.proposedSnapshot as WorkforceImpactSnapshot;
++   const { assignment } = await currentAssignmentSnapshot(tx, context.organizationId, event.employeeId, now);
++   const appliedEffectiveAt = event.requestedEffectiveAt < now ? now : event.requestedEffectiveAt;
++ 
++   let targetPosition = null;
++   if (proposed.positionId) {
++     targetPosition = await tx.hrPosition.findFirstOrThrow({ where: { id: proposed.positionId, organizationId: context.organizationId, status: "ACTIVE", lifecycleStatus: { in: ["OPEN", "PARTIALLY_FILLED", "FILLED"] } } });
++     await assertStoredPlacementCapacity(tx, { organizationId: context.organizationId, position: targetPosition, startsAt: appliedEffectiveAt, endsAt: assignment.effectiveTo, fte: Number(assignment.fte), excludeAssignmentId: assignment.id });
++     if (proposed.departmentId && proposed.departmentId !== targetPosition.departmentId) throw new Error("The proposed department does not match the target position.");
++     if (proposed.teamId !== undefined && proposed.teamId !== targetPosition.teamId) throw new Error("The proposed team does not match the target position.");
++   }
++   if (proposed.departmentId) await tx.hrDepartment.findFirstOrThrow({ where: { id: proposed.departmentId, organizationId: context.organizationId, status: "ACTIVE" } });
++   if (proposed.teamId) {
++     const team = await tx.hrTeam.findFirstOrThrow({ where: { id: proposed.teamId, organizationId: context.organizationId, status: "ACTIVE" } });
++     const destinationDepartmentId = proposed.departmentId ?? targetPosition?.departmentId ?? assignment.departmentId;
++     if (team.departmentId !== destinationDepartmentId) throw new Error("The proposed team does not belong to the destination department.");
++   }
++   if (proposed.locationId) await tx.hrLocation.findFirstOrThrow({ where: { id: proposed.locationId, organizationId: context.organizationId, status: "ACTIVE" } });
++   if (proposed.legalEntityId) await tx.hrLegalEntity.findFirstOrThrow({ where: { id: proposed.legalEntityId, organizationId: context.organizationId, status: "ACTIVE" } });
++   if (proposed.gradeId) await tx.hrGrade.findFirstOrThrow({ where: { id: proposed.gradeId, organizationId: context.organizationId, status: "ACTIVE" } });
++   if (proposed.jobProfileId) await tx.hrJobProfile.findFirstOrThrow({ where: { id: proposed.jobProfileId, organizationId: context.organizationId, status: "ACTIVE" } });
++   if (!targetPosition && proposed.departmentId && proposed.departmentId !== assignment.departmentId) throw new Error("A cross-department transfer requires a compatible target position.");
++   if (proposed.gradeId && (!targetPosition || targetPosition.gradeId !== proposed.gradeId)) throw new Error("A grade change requires a target position in that grade.");
++   if (proposed.jobProfileId && (!targetPosition || targetPosition.jobProfileId !== proposed.jobProfileId)) throw new Error("A job change requires a target position with that job profile.");
++   if (proposed.managerEmployeeId) {
++     if (proposed.managerEmployeeId === event.employeeId) throw new Error("An employee cannot be their own manager.");
++     await tx.hrEmployee.findFirstOrThrow({ where: { id: proposed.managerEmployeeId, organizationId: context.organizationId, employmentStatus: { in: ["ACTIVE", "ON_LEAVE", "NOTICE_PERIOD"] } } });
++     const reportingGraph = await tx.hrSupervisorAssignment.findMany({ where: { organizationId: context.organizationId, assignmentType: "DIRECT_REPORT", ...unexpiredAssignmentAt(appliedEffectiveAt) }, select: { supervisorEmployeeId: true, assignedEmployeeId: true } });
++     if (wouldCreateSupervisorCycle(reportingGraph, proposed.managerEmployeeId, event.employeeId)) throw new Error("This supervisor assignment would create a reporting cycle.");
++   }
++ 
++   const assignmentFields = ["positionId", "departmentId", "teamId", "locationId", "legalEntityId", "employmentType"] as const;
++   if (assignmentFields.some((field) => Object.prototype.hasOwnProperty.call(proposed, field))) {
++     const updated = await tx.hrEmployeeAssignment.updateMany({ where: { id: assignment.id, version: assignment.version, organizationId: context.organizationId, ...activeAssignmentAt(appliedEffectiveAt) }, data: { status: "ENDED", effectiveTo: appliedEffectiveAt, endedAt: now, endedById: context.actorUserId, version: { increment: 1 } } });
++     if (updated.count !== 1) throw new Error("The employee assignment changed before this event could be applied.");
++     await tx.hrEmployeeAssignment.create({ data: {
++       organizationId: assignment.organizationId,
++       employeeId: assignment.employeeId,
++       departmentId: proposed.departmentId ?? targetPosition?.departmentId ?? assignment.departmentId,
++       teamId: Object.prototype.hasOwnProperty.call(proposed, "teamId") ? proposed.teamId : targetPosition?.teamId ?? assignment.teamId,
++       positionId: proposed.positionId ?? assignment.positionId,
++       employmentType: (proposed.employmentType as typeof assignment.employmentType | undefined) ?? assignment.employmentType,
++       location: assignment.location,
++       effectiveFrom: appliedEffectiveAt,
++       effectiveTo: assignment.effectiveTo,
++       status: "ACTIVE",
++       reason: `${event.type}: ${event.reason}`,
++       createdById: context.actorUserId,
++       legalEntityId: Object.prototype.hasOwnProperty.call(proposed, "legalEntityId") ? proposed.legalEntityId : assignment.legalEntityId,
++       businessUnitId: assignment.businessUnitId,
++       divisionId: assignment.divisionId,
++       locationId: Object.prototype.hasOwnProperty.call(proposed, "locationId") ? proposed.locationId : assignment.locationId,
++       costCenterId: assignment.costCenterId,
++       isPrimary: true,
++       fte: assignment.fte,
++       placementSnapshot: { workforceEventId: event.id, priorAssignmentId: assignment.id },
++     } });
++   }
++ 
++   if (Object.prototype.hasOwnProperty.call(proposed, "managerEmployeeId")) {
++     const activeManagers = await tx.hrSupervisorAssignment.findMany({ where: { organizationId: context.organizationId, assignedEmployeeId: event.employeeId, ...unexpiredAssignmentAt(appliedEffectiveAt) } });
++     if (activeManagers.some(manager => manager.effectiveFrom >= appliedEffectiveAt)) throw new Error("The new supervisor assignment must begin after the current one.");
++     for (const manager of activeManagers) await tx.hrSupervisorAssignment.update({ where: { id: manager.id }, data: { status: "ENDED", effectiveTo: appliedEffectiveAt, endedAt: now, endedByUserId: context.actorUserId, endReason: `${event.type}: ${event.reason}` } });
++     if (proposed.managerEmployeeId) await tx.hrSupervisorAssignment.create({ data: { organizationId: context.organizationId, supervisorEmployeeId: proposed.managerEmployeeId, assignedEmployeeId: event.employeeId, assignmentType: "DIRECT_REPORT", status: "ACTIVE", effectiveFrom: appliedEffectiveAt, capabilities: ["supervisor.read_team", "supervisor.review_assigned"], assignedByUserId: context.actorUserId, reason: `${event.type}: ${event.reason}` } });
++   }
++ 
++   if (Object.prototype.hasOwnProperty.call(proposed, "workMode")) {
++     await tx.hrEmployee.update({ where: { id: event.employeeId }, data: { workMode: proposed.workMode as "ONSITE" | "HYBRID" | "REMOTE" } });
++   }
++   if (Object.prototype.hasOwnProperty.call(proposed, "employmentStatus")) {
++     const employee = await tx.hrEmployee.findUniqueOrThrow({ where: { id: event.employeeId } });
++     await tx.hrEmployee.update({ where: { id: employee.id }, data: { employmentStatus: proposed.employmentStatus as typeof employee.employmentStatus } });
++     await tx.hrEmployeeStatusHistory.create({ data: { organizationId: context.organizationId, employeeId: employee.id, previousStatus: employee.employmentStatus, newStatus: proposed.employmentStatus as typeof employee.employmentStatus, effectiveAt: appliedEffectiveAt, reason: event.reason, changedById: context.actorUserId } });
++   }
++ 
++   const linkedAbsence = event.type === "LEAVE_OF_ABSENCE"
++     ? await tx.hrLeaveLongAbsence.findUnique({ where: { startWorkforceEventId: event.id } })
++     : event.type === "RETURN_FROM_LEAVE"
++       ? await tx.hrLeaveLongAbsence.findUnique({ where: { returnWorkforceEventId: event.id } })
++       : null;
++   if (linkedAbsence) {
++     const nextAbsenceStatus = event.type === "RETURN_FROM_LEAVE" ? "COMPLETED" : "ON_LEAVE";
++     await tx.hrLeaveLongAbsence.update({ where: { id: linkedAbsence.id }, data: { status: nextAbsenceStatus } });
++     await appendHrAudit(tx, {
++       ...context,
++       entityType: "HrLeaveLongAbsence",
++       entityId: linkedAbsence.id,
++       action: event.type === "RETURN_FROM_LEAVE" ? "hr.leave.long_absence.completed" : "hr.leave.long_absence.started",
++       previousValues: { status: linkedAbsence.status },
++       newValues: { status: nextAbsenceStatus, workforceEventId: event.id, effectiveAt: appliedEffectiveAt },
++       reason: event.reason,
++       correlationId: linkedAbsence.correlationId,
++     });
++   }
++ 
++   await tx.hrWorkforceEventExecutionAttempt.update({ where: { id: attempt.id }, data: { status: "COMPLETED", completedAt: now } });
++   await tx.hrWorkforceEvent.update({ where: { id: event.id }, data: { status: "APPLIED", appliedAt: now } });
++   await appendHrAudit(tx, { ...context, entityType: "HrWorkforceEvent", entityId: event.id, action: "hr.workforce_event.applied", previousValues: { status: event.status }, newValues: { status: "APPLIED", version: event.version, requestedEffectiveAt: event.requestedEffectiveAt, appliedEffectiveAt, changedFields: Object.keys(proposed) }, reason: event.reason, correlationId: event.correlationId });
++   const notifiedEmployee = await tx.hrEmployee.findUniqueOrThrow({ where: { id: event.employeeId } });
++   const recipient = notifiedEmployee.preferredNotificationEmail ?? notifiedEmployee.companyEmail ?? notifiedEmployee.personalEmail;
++   if (recipient) await enqueueHrEmail(tx, { organizationId: context.organizationId, recipient, template: "hr-workforce-event-applied", subject: "Workforce change is now effective", payload: { recipientName: notifiedEmployee.preferredName ?? notifiedEmployee.legalFirstName, href: "/hr/employee/profile", workforceEventId: event.id }, idempotencyKey: `workforce-event-applied:${event.id}:v${event.version}` });
++ }
++
+
+ ❯ tests/hrms-unit4-workforce-foundation.test.ts:102:22
+    100|     const commands = readFileSync("src/lib/hr/workforce/commands.ts", …
+    101|     const actions = readFileSync("src/app/hr/admin/workforce-events/ac…
+    102|     expect(commands).toContain("target position no longer has availabl…
+       |                      ^
+    103|     expect(commands).toContain("An employee cannot be their own manage…
+    104|     expect(commands).toContain("A cross-department transfer requires a…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  tests/hrms-unit4-workforce-foundation.test.ts > Unit 4 workforce foundation > creates the rehire relationship and effective-dated assignment atomically
+AssertionError: expected 'import { assertStoredPlacementCapacit…' to contain 'does not have enough available FTE ca…'
+
+- Expected
++ Received
+
+- does not have enough available FTE capacity
++ import { assertStoredPlacementCapacity } from "@/lib/hr/core/placement-capacity";
++ import crypto from "node:crypto";
++ import { Prisma, type HrEmploymentType, type HrProbationRecommendation, type HrSeparationType } from "@prisma/client";
++ import { appendHrAudit } from "@/lib/hr/audit";
++ import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
++ import { assertContractActivation, assertContractVersionDecision, assertProbationDecision, assertRehire, assertSeparationExecution, assertSeparationTransition } from "./employment-lifecycles";
++ 
++ type Context = { organizationId: string; actorUserId: string; actorRole?: string };
++ 
++ async function notifyEmployee(tx: Prisma.TransactionClient, context: Context, employeeId: string, input: { template: string; subject: string; href: string; idempotencyKey: string }) {
++   const employee = await tx.hrEmployee.findFirstOrThrow({ where: { id: employeeId, organizationId: context.organizationId } });
++   const recipient = employee.preferredNotificationEmail ?? employee.companyEmail ?? employee.personalEmail;
++   if (recipient) await enqueueHrEmail(tx, { organizationId: context.organizationId, recipient, template: input.template, subject: input.subject, payload: { recipientName: employee.preferredName ?? employee.legalFirstName, href: input.href }, idempotencyKey: input.idempotencyKey });
++ }
++ 
++ export async function createProbationCase(tx: Prisma.TransactionClient, context: Context, input: { employeeId: string; startedAt: Date; scheduledEndAt: Date; objectives: Prisma.InputJsonValue }) {
++   await tx.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: context.organizationId, employmentStatus: { in: ["ACTIVE", "ONBOARDING"] } } });
++   if (input.scheduledEndAt <= input.startedAt) throw new Error("Probation must end after it starts.");
++   const existing = await tx.hrProbationCase.findFirst({ where: { organizationId: context.organizationId, employeeId: input.employeeId, status: { in: ["ACTIVE", "UNDER_REVIEW", "EXTENDED"] } } });
++   if (existing) return existing;
++   const configuredDurationDays = Math.ceil((input.scheduledEndAt.getTime() - input.startedAt.getTime()) / 86_400_000);
++   const probation = await tx.hrProbationCase.create({ data: { organizationId: context.organizationId, employeeId: input.employeeId, startedAt: input.startedAt, scheduledEndAt: input.scheduledEndAt, configuredDurationDays, objectives: input.objectives, createdById: context.actorUserId } });
++   await appendHrAudit(tx, { ...context, entityType: "HrProbationCase", entityId: probation.id, action: "hr.probation.created", newValues: { status: probation.status, scheduledEndAt: probation.scheduledEndAt, configuredDurationDays } });
++   return probation;
++ }
++ 
++ export async function submitProbationReview(tx: Prisma.TransactionClient, context: Context, input: { probationCaseId: string; type: "CHECKPOINT" | "FINAL"; checkpointAt: Date; employeeComment?: string; managerComment: string; recommendation: HrProbationRecommendation }) {
++   const probation = await tx.hrProbationCase.findFirstOrThrow({ where: { id: input.probationCaseId, organizationId: context.organizationId, status: { in: ["ACTIVE", "UNDER_REVIEW", "EXTENDED"] } } });
++   const review = await tx.hrProbationReview.create({ data: { probationCaseId: probation.id, type: input.type, checkpointAt: input.checkpointAt, employeeComment: input.employeeComment, managerComment: input.managerComment, recommendation: input.recommendation, managerUserId: context.actorUserId, submittedAt: new Date() } });
++   if (input.type === "FINAL") await tx.hrProbationCase.update({ where: { id: probation.id }, data: { status: "UNDER_REVIEW", version: { increment: 1 } } });
++   await appendHrAudit(tx, { ...context, entityType: "HrProbationReview", entityId: review.id, action: "hr.probation.review_submitted", newValues: { probationCaseId: probation.id, type: review.type, recommendation: review.recommendation, checkpointAt: review.checkpointAt } });
++   return review;
++ }
++ 
++ export async function decideProbationCase(tx: Prisma.TransactionClient, context: Context, input: { probationCaseId: string; expectedVersion: number; outcome: "CONFIRM" | "EXTEND" | "END_EMPLOYMENT"; reason: string; extensionEndAt?: Date }) {
++   const probation = await tx.hrProbationCase.findFirstOrThrow({ where: { id: input.probationCaseId, organizationId: context.organizationId }, include: { employee: { include: { user: true } }, reviews: { where: { type: "FINAL", submittedAt: { not: null } }, orderBy: { submittedAt: "desc" }, take: 1 } } });
++   if (probation.version !== input.expectedVersion) throw new Error("This probation case changed while it was being decided.");
++   const finalReview = probation.reviews[0];
++   assertProbationDecision({ actorUserId: context.actorUserId, employeeUserId: probation.employee.userId, finalReviewSubmitted: Boolean(finalReview), finalReviewSubmittedById: finalReview?.managerUserId, recommendation: finalReview?.recommendation, outcome: input.outcome, currentEndAt: probation.scheduledEndAt, extensionEndAt: input.extensionEndAt, extensionCount: probation.extensionCount });
++   const status = input.outcome === "CONFIRM" ? "CONFIRMED" : input.outcome === "EXTEND" ? "EXTENDED" : "UNSUCCESSFUL";
++   const result = await tx.hrProbationCase.updateMany({ where: { id: probation.id, organizationId: context.organizationId, version: input.expectedVersion }, data: { status, version: { increment: 1 }, scheduledEndAt: input.extensionEndAt ?? probation.scheduledEndAt, extensionCount: input.outcome === "EXTEND" ? { increment: 1 } : undefined, confirmedAt: input.outcome === "CONFIRM" ? new Date() : null, unsuccessfulAt: input.outcome === "END_EMPLOYMENT" ? new Date() : null, decisionReason: input.reason, decidedById: context.actorUserId } });
++   if (result.count !== 1) throw new Error("Another reviewer already decided this probation case.");
++   if (input.outcome === "CONFIRM") await tx.hrEmployee.update({ where: { id: probation.employeeId }, data: { confirmationDate: new Date() } });
++   await appendHrAudit(tx, { ...context, entityType: "HrProbationCase", entityId: probation.id, action: `hr.probation.${status.toLowerCase()}`, previousValues: { status: probation.status, version: probation.version }, newValues: { status, version: probation.version + 1, scheduledEndAt: input.extensionEndAt ?? probation.scheduledEndAt }, reason: input.reason });
++   if (input.outcome !== "END_EMPLOYMENT") await notifyEmployee(tx, context, probation.employeeId, { template: input.outcome === "CONFIRM" ? "hr-probation-confirmed" : "hr-probation-extended", subject: input.outcome === "CONFIRM" ? "Employment confirmed" : "Probation period updated", href: "/hr/employee/profile", idempotencyKey: `probation-decision:${probation.id}:v${probation.version + 1}` });
++ }
++ 
++ export async function createContractVersion(tx: Prisma.TransactionClient, context: Context, input: { employeeId: string; workRelationshipId: string; contractId?: string; effectiveFrom: Date; effectiveTo?: Date; termsSnapshot: Prisma.InputJsonValue; documentVersionId: string }) {
++   await tx.hrWorkRelationship.findFirstOrThrow({ where: { id: input.workRelationshipId, organizationId: context.organizationId, employeeId: input.employeeId } });
++   if (input.contractId) {
++     const contract = await tx.hrEmploymentContract.findFirstOrThrow({ where: { id: input.contractId, organizationId: context.organizationId, employeeId: input.employeeId } });
++     const nextVersion = contract.currentVersion + 1;
++     const version = await tx.hrEmploymentContractVersion.create({ data: { contractId: contract.id, version: nextVersion, termsSnapshot: input.termsSnapshot, effectiveFrom: input.effectiveFrom, effectiveTo: input.effectiveTo, documentVersionId: input.documentVersionId, createdById: context.actorUserId } });
++     await tx.hrEmploymentContract.update({ where: { id: contract.id }, data: { currentVersion: nextVersion, status: "PENDING_APPROVAL", effectiveFrom: input.effectiveFrom, effectiveTo: input.effectiveTo } });
++     await appendHrAudit(tx, { ...context, entityType: "HrEmploymentContract", entityId: contract.id, action: "hr.contract.version_created", newValues: { version: nextVersion, documentVersionId: input.documentVersionId, effectiveFrom: input.effectiveFrom } });
++     return version;
++   }
++   const contractRef = `CON-${new Date().getUTCFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
++   const contract = await tx.hrEmploymentContract.create({ data: { organizationId: context.organizationId, employeeId: input.employeeId, workRelationshipId: input.workRelationshipId, contractRef, status: "PENDING_APPROVAL", effectiveFrom: input.effectiveFrom, effectiveTo: input.effectiveTo, createdById: context.actorUserId, versions: { create: { version: 1, termsSnapshot: input.termsSnapshot, effectiveFrom: input.effectiveFrom, effectiveTo: input.effectiveTo, documentVersionId: input.documentVersionId, createdById: context.actorUserId } } } });
++   await appendHrAudit(tx, { ...context, entityType: "HrEmploymentContract", entityId: contract.id, action: "hr.contract.created", newValues: { contractRef, version: 1, documentVersionId: input.documentVersionId, effectiveFrom: input.effectiveFrom } });
++   await notifyEmployee(tx, context, input.employeeId, { template: "hr-contract-review", subject: "Employment contract ready for review", href: "/hr/employee/documents", idempotencyKey: `contract-review:${contract.id}:v1` });
++   return contract;
++ }
++ 
++ export async function approveContractVersion(tx: Prisma.TransactionClient, context: Context, input: { contractId: string; expectedVersion: number }) {
++   const contract = await tx.hrEmploymentContract.findFirstOrThrow({ where: { id: input.contractId, organizationId: context.organizationId }, include: { versions: { where: { version: input.expectedVersion }, take: 1 } } }); const version = contract.versions[0]; if (!version) throw new Error("The contract version does not exist.");
++   assertContractVersionDecision({ expectedVersion: input.expectedVersion, actualVersion: contract.currentVersion, createdById: version.createdById, approverId: context.actorUserId, documentVersionId: version.documentVersionId });
++   await tx.hrEmploymentContractVersion.update({ where: { contractId_version: { contractId: contract.id, version: input.expectedVersion } }, data: { approvedById: context.actorUserId, approvedAt: new Date() } }); await tx.hrEmploymentContract.update({ where: { id: contract.id }, data: { status: "APPROVED" } });
++   await appendHrAudit(tx, { ...context, entityType: "HrEmploymentContract", entityId: contract.id, action: "hr.contract.approved", newValues: { version: input.expectedVersion, documentVersionId: version.documentVersionId } });
++ }
++ 
++ export async function signContractVersion(tx: Prisma.TransactionClient, context: Context, input: { contractId: string; expectedVersion: number }) { const contract = await tx.hrEmploymentContract.findFirstOrThrow({ where: { id: input.contractId, organizationId: context.organizationId, currentVersion: input.expectedVersion, status: "APPROVED" } }); await tx.hrEmploymentContractVersion.update({ where: { contractId_version: { contractId: contract.id, version: input.expectedVersion } }, data: { signedAt: new Date() } }); await tx.hrEmploymentContract.update({ where: { id: contract.id }, data: { status: contract.effectiveFrom > new Date() ? "SCHEDULED" : "SIGNED" } }); await appendHrAudit(tx, { ...context, entityType: "HrEmploymentContract", entityId: contract.id, action: "hr.contract.signed", newValues: { version: input.expectedVersion } }); }
++ 
++ export async function activateContractVersion(tx: Prisma.TransactionClient, context: Context, contractId: string, now = new Date()) { const contract = await tx.hrEmploymentContract.findFirstOrThrow({ where: { id: contractId, organizationId: context.organizationId } }); const version = await tx.hrEmploymentContractVersion.findUniqueOrThrow({ where: { contractId_version: { contractId: contract.id, version: contract.currentVersion } } }); assertContractActivation({ effectiveFrom: version.effectiveFrom, now, approved: Boolean(version.approvedAt), signed: Boolean(version.signedAt) }); await tx.hrEmploymentContract.updateMany({ where: { organizationId: context.organizationId, employeeId: contract.employeeId, status: "ACTIVE", id: { not: contract.id } }, data: { status: "SUPERSEDED" } }); await tx.hrEmploymentContractVersion.updateMany({ where: { contract: { organizationId: context.organizationId, employeeId: contract.employeeId, status: "SUPERSEDED" }, supersededAt: null }, data: { supersededAt: now } }); await tx.hrEmploymentContract.update({ where: { id: contract.id }, data: { status: "ACTIVE" } }); await appendHrAudit(tx, { ...context, entityType: "HrEmploymentContract", entityId: contract.id, action: "hr.contract.activated", newValues: { version: contract.currentVersion, effectiveFrom: version.effectiveFrom } }); await notifyEmployee(tx, context, contract.employeeId, { template: "hr-contract-active", subject: "Employment contract active", href: "/hr/employee/documents", idempotencyKey: `contract-active:${contract.id}:v${contract.currentVersion}` }); }
++ 
++ export async function rehireEmployee(tx: Prisma.TransactionClient, context: Context, input: { employeeId: string; priorRelationshipId: string; positionId: string; employmentType: HrEmploymentType; fte: number; startedAt: Date; reason: string }) { const employee = await tx.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: context.organizationId, employmentStatus: { in: ["TERMINATED", "ARCHIVED"] } } }); const prior = await tx.hrWorkRelationship.findFirstOrThrow({ where: { id: input.priorRelationshipId, organizationId: context.organizationId, employeeId: employee.id } }); const position = await tx.hrPosition.findFirstOrThrow({ where: { id: input.positionId, organizationId: context.organizationId, status: "ACTIVE", lifecycleStatus: { in: ["OPEN", "PARTIALLY_FILLED"] } } }); await assertStoredPlacementCapacity(tx, { organizationId: context.organizationId, position, startsAt: input.startedAt, fte: input.fte }); const activeRelationshipCount = await tx.hrWorkRelationship.count({ where: { organizationId: context.organizationId, personId: prior.personId, status: { in: ["ACTIVE", "NOTICE_PERIOD", "SUSPENDED"] } } }); assertRehire({ personId: prior.personId, priorRelationshipStatus: prior.status, activeRelationshipCount, rehireOfId: prior.id }); const relationship = await tx.hrWorkRelationship.create({ data: { organizationId: context.organizationId, personId: prior.personId, employeeId: employee.id, relationshipRef: `WR-${new Date().getUTCFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, status: "ACTIVE", startedAt: input.startedAt, rehireOfId: prior.id } }); const assignment = await tx.hrEmployeeAssignment.create({ data: { organizationId: context.organizationId, employeeId: employee.id, departmentId: position.departmentId, teamId: position.teamId, positionId: position.id, employmentType: input.employmentType, effectiveFrom: input.startedAt, status: "ACTIVE", reason: `REHIRE: ${input.reason}`, createdById: context.actorUserId, legalEntityId: position.legalEntityId, businessUnitId: position.businessUnitId, divisionId: position.divisionId, locationId: position.locationId, costCenterId: position.costCenterId, fte: input.fte, placementSnapshot: { workRelationshipId: relationship.id, source: "REHIRE" } } }); await tx.hrEmployee.update({ where: { id: employee.id }, data: { employmentStatus: "ONBOARDING", hireDate: input.startedAt, startDate: input.startedAt, terminationDate: null, terminationReason: null, archivedAt: null, companyEmailStatus: "PENDING" } }); await tx.hrEmployeeStatusHistory.create({ data: { organizationId: context.organizationId, employeeId: employee.id, previousStatus: employee.employmentStatus, newStatus: "ONBOARDING", effectiveAt: input.startedAt, reason: input.reason, changedById: context.actorUserId } }); await appendHrAudit(tx, { ...context, entityType: "HrWorkRelationship", entityId: relationship.id, action: "hr.employee.rehired", newValues: { personId: prior.personId, priorRelationshipId: prior.id, workRelationshipId: relationship.id, assignmentId: assignment.id, positionId: position.id, startedAt: input.startedAt }, reason: input.reason }); await notifyEmployee(tx, context, employee.id, { template: "hr-rehire-started", subject: "Rehire onboarding started", href: "/hr/employee/tasks", idempotencyKey: `rehire-started:${relationship.id}` }); return relationship; }
++ 
++ export async function createSeparationCase(tx: Prisma.TransactionClient, context: Context, input: { employeeId: string; type: HrSeparationType; reason: string; finalWorkingDate: Date }) {
++   const employee = await tx.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: context.organizationId, employmentStatus: { notIn: ["TERMINATED", "ARCHIVED"] } } });
++   const relationship = await tx.hrWorkRelationship.findFirstOrThrow({ where: { organizationId: context.organizationId, employeeId: employee.id, status: { in: ["ACTIVE", "NOTICE_PERIOD", "SUSPENDED"] } }, orderBy: { startedAt: "desc" } });
++   const open = await tx.hrSeparationCase.findFirst({ where: { organizationId: context.organizationId, employeeId: employee.id, status: { in: ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "APPROVED", "SCHEDULED", "FAILED"] } } });
++   if (open) throw new Error(`An open separation case (${open.id}) already exists for this employee.`);
++   const correlationId = crypto.randomUUID();
++   const separation = await tx.hrSeparationCase.create({ data: { organizationId: context.organizationId, employeeId: employee.id, workRelationshipId: relationship.id, type: input.type, status: "SUBMITTED", reason: input.reason, initiatedById: context.actorUserId, noticeDate: new Date(), finalWorkingDate: input.finalWorkingDate, correlationId } });
++   await appendHrAudit(tx, { ...context, entityType: "HrSeparationCase", entityId: separation.id, action: "hr.separation.submitted", newValues: { type: separation.type, status: separation.status, finalWorkingDate: separation.finalWorkingDate, workRelationshipId: relationship.id }, reason: input.reason, correlationId });
++   await notifyEmployee(tx, context, employee.id, { template: "hr-separation-submitted", subject: "Employment separation submitted", href: "/hr/employee/profile", idempotencyKey: `separation-submitted:${separation.id}` });
++   return separation;
++ }
++ 
++ export async function reviewSeparationCase(tx: Prisma.TransactionClient, context: Context, input: { separationId: string; expectedVersion: number; decision: "APPROVED" | "REJECTED"; reason: string }) {
++   const separation = await tx.hrSeparationCase.findFirstOrThrow({ where: { id: input.separationId, organizationId: context.organizationId } });
++   if (separation.initiatedById === context.actorUserId) throw new Error("A separation case requires independent review.");
++   if (separation.version !== input.expectedVersion) throw new Error("This separation case changed while it was being reviewed.");
++   const reviewStatus = separation.status === "SUBMITTED" ? "UNDER_REVIEW" : separation.status;
++   if (separation.status === "SUBMITTED") assertSeparationTransition("SUBMITTED", "UNDER_REVIEW");
++   assertSeparationTransition(reviewStatus, input.decision);
++   const nextStatus = input.decision === "APPROVED" ? "SCHEDULED" : input.decision;
++   const result = await tx.hrSeparationCase.updateMany({ where: { id: separation.id, organizationId: context.organizationId, version: input.expectedVersion, status: separation.status }, data: { status: nextStatus, version: { increment: 1 }, approvedById: input.decision === "APPROVED" ? context.actorUserId : null, approvedAt: input.decision === "APPROVED" ? new Date() : null } });
++   if (result.count !== 1) throw new Error("This separation case was decided by another reviewer.");
++   await appendHrAudit(tx, { ...context, entityType: "HrSeparationCase", entityId: separation.id, action: `hr.separation.${nextStatus.toLowerCase()}`, previousValues: { status: separation.status, version: separation.version }, newValues: { status: nextStatus, version: separation.version + 1 }, reason: input.reason, correlationId: separation.correlationId });
++   if (input.decision === "APPROVED") await notifyEmployee(tx, context, separation.employeeId, { template: "hr-separation-approved", subject: "Employment separation approved", href: "/hr/employee/tasks", idempotencyKey: `separation-approved:${separation.id}:v${separation.version + 1}` });
++ }
++ 
++ export async function applySeparationCase(tx: Prisma.TransactionClient, context: Context, separationId: string, now = new Date()) {
++   const separation = await tx.hrSeparationCase.findFirstOrThrow({ where: { id: separationId, organizationId: context.organizationId }, include: { employee: { include: { user: true } } } });
++   const lifecycle = await tx.hrLifecycleInstance.findFirst({ where: { organizationId: context.organizationId, employeeId: separation.employeeId, type: "OFFBOARDING", effectiveDate: separation.finalWorkingDate }, include: { tasks: true } });
++   const requiredTasksOpen = lifecycle?.tasks.filter((task) => task.required && !["COMPLETED", "SKIPPED"].includes(task.status)).length ?? 1;
++   assertSeparationExecution({ finalWorkingDate: separation.finalWorkingDate, now, requiredTasksOpen, status: separation.status });
++   const claim = await tx.hrSeparationCase.updateMany({ where: { id: separation.id, version: separation.version, status: separation.status }, data: { status: "APPLIED", version: { increment: 1 }, appliedAt: now, failureReason: null } });
++   if (claim.count !== 1) throw new Error("Another worker already applied this separation case.");
++   await tx.hrEmployee.update({ where: { id: separation.employeeId }, data: { employmentStatus: "TERMINATED", terminationDate: separation.finalWorkingDate, terminationReason: separation.reason, companyEmailStatus: "DISABLED" } });
++   if (lifecycle) await tx.hrLifecycleInstance.update({ where: { id: lifecycle.id }, data: { companyEmailDisabledAt: now } });
++   await tx.hrEmployeeStatusHistory.create({ data: { organizationId: context.organizationId, employeeId: separation.employeeId, previousStatus: separation.employee.employmentStatus, newStatus: "TERMINATED", effectiveAt: separation.finalWorkingDate, reason: separation.reason, changedById: context.actorUserId } });
++   await tx.hrWorkRelationship.update({ where: { id: separation.workRelationshipId }, data: { status: "ENDED", endedAt: separation.finalWorkingDate, endReason: separation.reason } });
++   await tx.hrEmployeeAssignment.updateMany({ where: { employeeId: separation.employeeId, status: "ACTIVE" }, data: { status: "ENDED", effectiveTo: separation.finalWorkingDate, endedAt: now, endedById: context.actorUserId, version: { increment: 1 } } });
++   await tx.hrSystemAccessAssignment.updateMany({ where: { employeeId: separation.employeeId, status: { in: ["REQUESTED", "ACTIVE", "SUSPENDED"] } }, data: { status: "REVOKED", endedAt: separation.finalWorkingDate, endedById: context.actorUserId, endReason: `Employment ended: ${separation.reason}` } });
++   if (separation.employee.userId) {
++     await tx.hrSession.updateMany({ where: { userId: separation.employee.userId, revokedAt: null }, data: { revokedAt: now } });
++     await tx.hrUser.update({ where: { id: separation.employee.userId }, data: { status: "SUSPENDED", suspendedAt: now } });
++   }
++   await appendHrAudit(tx, { ...context, entityType: "HrSeparationCase", entityId: separation.id, action: "hr.separation.applied", previousValues: { status: separation.status, employeeStatus: separation.employee.employmentStatus }, newValues: { status: "APPLIED", employeeStatus: "TERMINATED", workRelationshipStatus: "ENDED" }, reason: separation.reason, correlationId: separation.correlationId });
++   await notifyEmployee(tx, context, separation.employeeId, { template: "hr-separation-completed", subject: "Employment separation completed", href: "/hr/employee/profile", idempotencyKey: `separation-completed:${separation.id}` });
++ }
++
+
+ ❯ tests/hrms-unit4-workforce-foundation.test.ts:140:22
+    138|     expect(commands).toContain('source: "REHIRE"');
+    139|     expect(commands).toContain("assignmentId: assignment.id");
+    140|     expect(commands).toContain("does not have enough available FTE cap…
+       |                      ^
+    141|     expect(actions).toContain("positionId: z.string().cuid()");
+    142|     expect(actions).toContain("isolationLevel: \"Serializable\"");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  3 failed | 208 passed (211)
+      Tests  6 failed | 3319 passed (3325)
+   Start at  12:20:35
+   Duration  12.86s (transform 26.43s, setup 0ms, import 56.94s, tests 14.67s, environment 40ms)
+
+
+EXIT_CODE=1

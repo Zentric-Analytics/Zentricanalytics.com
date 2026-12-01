@@ -1,0 +1,63 @@
+   ▲ Next.js 15.5.29
+   - Experiments (use with caution):
+     · serverActions
+     ✓ authInterrupts
+
+   Creating an optimized production build ...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+Failed to compile.
+
+src\app\layout.tsx
+An error occurred in `next/font`.
+
+TypeError: Cannot read properties of null (reading '1')
+    at C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\node_modules\next\dist\compiled\@next\font\dist\google\loader.js:122:78
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Promise.all (index 0)
+    at async nextFontGoogleFontLoader (C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\node_modules\next\dist\compiled\@next\font\dist\google\loader.js:104:33)
+    at async Span.traceAsyncFn (C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\node_modules\next\dist\trace\trace.js:157:20)
+    at async C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\node_modules\next\dist\build\webpack\loaders\next-font-loader\index.js:84:87
+    at async Span.traceAsyncFn (C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\node_modules\next\dist\trace\trace.js:157:20)
+
+
+> Build failed because of webpack errors
+
+EXIT_CODE=1

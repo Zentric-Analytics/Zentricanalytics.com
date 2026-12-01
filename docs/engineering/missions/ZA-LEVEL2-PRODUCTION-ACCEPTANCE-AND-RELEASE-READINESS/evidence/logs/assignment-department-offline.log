@@ -1,0 +1,1069 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com
+
+ ✓ tests/hrms-unit9-ng-2026-3-stage1-package.test.ts (3 tests) 78ms
+ ✓ tests/schema-contract-alignment.test.ts (356 tests) 152ms
+ ✓ tests/hrms-unit9-ng-2026-2-stage1-package.test.ts (3 tests) 175ms
+stderr | tests/remediation-worker-launcher.test.ts > starts Next through Node, prevents overlap, and aborts the in-flight request on shutdown
+[hr-worker] /api/internal/hr/outbox failed; independent jobs continued.
+
+stdout | tests/remediation-worker-launcher.test.ts > uses a bounded timeout signal and continues unrelated jobs after it aborts
+[hr-worker] /api/internal/hr/recruitment-activation idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/vacancy-publication idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/workforce-events idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/organization-changes idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/leave idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/time idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/performance idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/compensation idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+
+ ✓ tests/remediation-worker-launcher.test.ts (3 tests) 278ms
+stdout | tests/email.test.ts > email provider abstraction > selects Resend when EMAIL_PROVIDER=resend and records provider response ID
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'sent',
+  to: 'ad***@example.com',
+  applicationId: 'ap***_1',
+  template: 'access-code',
+  providerMessageId: 'email_123',
+  failureReason: undefined
+}
+
+stdout | tests/email.test.ts > email provider abstraction > records failed status when Resend API key is missing
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'configuration_blocked',
+  to: 'ad***@example.com',
+  applicationId: 'ap***_1',
+  template: 'access-code',
+  providerMessageId: undefined,
+  failureReason: 'EMAIL_PROVIDER_CONFIGURATION_REQUIRED'
+}
+
+stdout | tests/email.test.ts > email provider abstraction > retains uncertainty without resending when outcome persistence fails after acceptance
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'sent',
+  to: 'te***@example.invalid',
+  applicationId: '****',
+  template: 'access-code',
+  providerMessageId: 'accepted',
+  failureReason: undefined
+}
+
+stderr | tests/email.test.ts > email provider abstraction > retains uncertainty without resending when outcome persistence fails after acceptance
+Email outcome persistence requires reconciliation { notificationId: '7b11f591-132f-462e-8536-fbd082edc1b5' }
+
+ ✓ tests/email.test.ts (14 tests) 451ms
+     ✓ uses console provider as fallback  361ms
+ ✓ tests/hrms-unit9-source-register-recovery.test.ts (3 tests) 562ms
+     ✓ binds the historical raw bytes, unchanged claim and packaged reconstruction  330ms
+ ✓ tests/hrms-hr-reassignment-order.test.ts (7 tests) 360ms
+warning: in the working copy of 'package.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/admin/assignments/actions.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/admin/assignments/page.tsx', LF will be replaced by CRLF the next time Git touches it
+ ✓ tests/hrms-unit9-ng-2026-7-package.test.ts (14 tests) 202ms
+stdout | tests/track.test.ts > track access-code flow > allows access-code requests under the configured limit
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > allows access-code requests under the configured limit
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: 'requested'
+}
+
+stdout | tests/track.test.ts > track access-code flow > accepts the applicant-facing recruitment reference displayed after submission
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'd8***be',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > accepts the applicant-facing recruitment reference displayed after submission
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'd8***be',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: 'requested'
+}
+
+ ✓ tests/hrms-unit9-historical-integrity-correction.test.ts (2 tests) 994ms
+     ✓ creates deterministic correction packages with only correction-aware payloads  847ms
+stdout | tests/track.test.ts > track access-code flow > blocks access-code requests over the limit with safe limited status
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: false
+}
+
+stdout | tests/track.test.ts > track access-code flow > blocks access-code requests over the limit with safe limited status
+trackAccessCode {
+  event: 'requestLimited',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: false,
+  matchingApplicationFound: true,
+  accessCodeCreated: false,
+  emailAttempted: false,
+  emailStatus: 'not-attempted',
+  redirectStatus: 'limited'
+}
+
+ ✓ tests/hrms-unit9-ng-2026-10-executable-families.test.ts (40 tests) 92ms
+stdout | tests/track.test.ts > track access-code flow > keeps unknown application/email requests privacy-safe and generic
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'b6***7f',
+  emailPresent: true,
+  emailHash: '1a***c9',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > keeps unknown application/email requests privacy-safe and generic
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'b6***7f',
+  emailPresent: true,
+  emailHash: '1a***c9',
+  rateLimitAllowed: true,
+  matchingApplicationFound: false,
+  accessCodeCreated: false,
+  emailAttempted: false,
+  emailStatus: 'not-attempted',
+  redirectStatus: 'requested'
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when email recording fails for a matching application
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when email recording fails for a matching application
+trackAccessCode {
+  event: 'emailRecordFailure',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'failed',
+  redirectStatus: 'error',
+  errorName: 'Error'
+}
+
+ ✓ tests/hrms-role-permission-reconciliation.test.ts (14 tests) 247ms
+stdout | tests/track.test.ts > track access-code flow > creates an access code and records/sends email for a matching application/email
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > creates an access code and records/sends email for a matching application/email
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: 'requested'
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when Resend records a failed status
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when Resend records a failed status
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'failed',
+  redirectStatus: 'error'
+}
+
+ ✓ tests/hrms-invitations.test.ts (7 tests) 1039ms
+     ✓ accepts a fresh invitation and activates the invited HR administrator  507ms
+     ✓ allows only one atomic claim of a single-use invitation  519ms
+stdout | tests/hiring.test.ts > production hardening helpers > saves, reads, checks, and deletes local-private uploads through one safe helper
+privateUploadSaveDiagnostic {
+  applicationId: 'ZA-APP-2026-00001',
+  provider: 'local-private',
+  storageKeyPresent: true,
+  privateUploadRootConfigured: true,
+  fileExistsAfterSave: true,
+  diskSizeBytes: 583,
+  databaseMetadataSizeBytes: 583
+}
+
+ ✓ tests/track.test.ts (29 tests) 1169ms
+     ✓ allows access-code requests under the configured limit  886ms
+stdout | tests/hiring.test.ts > production hardening helpers > reports diagnostics for available and missing private upload files
+privateUploadSaveDiagnostic {
+  applicationId: 'app-1',
+  provider: 'local-private',
+  storageKeyPresent: true,
+  privateUploadRootConfigured: true,
+  fileExistsAfterSave: true,
+  diskSizeBytes: 583,
+  databaseMetadataSizeBytes: 583
+}
+
+stdout | tests/hiring.test.ts > production hardening helpers > reports a controlled missing-file condition for orphaned upload metadata
+privateUploadSaveDiagnostic {
+  applicationId: 'app-1',
+  provider: 'local-private',
+  storageKeyPresent: true,
+  privateUploadRootConfigured: true,
+  fileExistsAfterSave: true,
+  diskSizeBytes: 583,
+  databaseMetadataSizeBytes: 583
+}
+
+ ✓ tests/hrms-unit9-ng-2026-9-dependencies.test.ts (3 tests) 127ms
+ ✓ tests/hr-bootstrap-deployment.test.ts (16 tests) 666ms
+     ✓ reuses an organization but rejects a conflicting user without replacing its password  633ms
+ ✓ tests/email-sender-registry.test.ts (146 tests) 84ms
+ ✓ tests/hrms-recruitment-domain.test.ts (7 tests) 46ms
+ ✓ tests/hrms-unit9-ng-2026-2.test.ts (75 tests) 70ms
+ ✓ tests/hrms-foundation.test.ts (10 tests) 1599ms
+     ✓ hashes passwords and never returns plaintext  1579ms
+ ✓ tests/hrms-unit9-ng-2026-10-review-regressions.test.ts (106 tests) 77ms
+ ✓ tests/hrms-payroll.test.ts (11 tests) 75ms
+ ✓ tests/candidate-interviews.test.tsx (13 tests) 47ms
+ ✓ tests/hrms-vacancy-publication-gates.test.ts (41 tests) 58ms
+ ✓ tests/hrms-reviewed-account-server-boundaries.test.ts (24 tests) 68ms
+ ✓ tests/remediation-calendar-jurisdiction.test.ts (4 tests) 45ms
+ ✓ tests/interview-time.test.ts (23 tests) 52ms
+ ✓ tests/hr-email-dispatch-engine.test.ts (24 tests) 51ms
+ ✓ tests/candidate-portal-render.test.tsx (16 tests) 158ms
+ ✓ tests/hiring.test.ts (52 tests) 1633ms
+     ✓ verifies ADMIN_PASSWORD_HASH with surrounding quotes  429ms
+ ✓ tests/hrms-unit9-ng-2026-10-owner-remediation.test.ts (13 tests) 31ms
+ ✓ tests/hrms-mailbox-action.test.ts (9 tests) 73ms
+ ✓ tests/hrms-scoped-application-actions.test.ts (6 tests) 69ms
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Correction Requested',
+  approvalTransactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: '/hr/recruitment/app?success=correction',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Correction Requested',
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/app?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Correction Requested',
+  approvalTransactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: '/hr/recruitment/app?success=correction',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Rejected',
+  approvalTransactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: '/hr/recruitment/app?success=rejected',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Rejected',
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/app?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > preserves a stale-submission redirect without writes or mail
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: false,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: false,
+  stage1Found: false,
+  stage2Found: false,
+  previousStage1Status: null,
+  approvalTransactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted',
+  redirectStatus: '/hr/recruitment/app?error=action_failed',
+  errorName: 'Error'
+}
+
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > preserves a stale-submission redirect without writes or mail
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: false,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted'
+}
+
+ ✓ tests/hrms-stage-negative-retry.test.ts (7 tests) 61ms
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > redirects an old-page denial before loading or writing review data
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: false,
+  action: '',
+  applicationIdPresent: true,
+  applicationFound: false,
+  stage1Found: false,
+  stage2Found: false,
+  previousStage1Status: null,
+  approvalTransactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted',
+  redirectStatus: '/hr/recruitment/app?error=action_failed',
+  errorName: 'Error'
+}
+
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > redirects an old-page denial before loading or writing review data
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: false,
+  action: '',
+  applicationIdPresent: true,
+  transactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted'
+}
+
+ ✓ tests/hrms-stage-authority-feedback.test.ts (17 tests) 55ms
+ ✓ tests/hrms-candidate-offer-version.test.ts (13 tests) 57ms
+ ✓ tests/hrms-unit9-ng-2026-7.test.ts (27 tests) 53ms
+ ✓ tests/hrms-create-user-retry.test.ts (9 tests) 66ms
+ ✓ tests/hrms-render-predeploy.test.ts (23 tests) 67ms
+ ✓ tests/hrms-employee-provisioning.test.ts (11 tests) 29ms
+ ✓ tests/hrms-unit9-ng-2026-6.test.ts (15 tests) 45ms
+ ✓ tests/hrms-leave.test.ts (12 tests) 35ms
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: undefined,
+  stage2Found: false,
+  previousStage1Status: undefined,
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/a?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: undefined,
+  stage2Found: false,
+  previousStage1Status: undefined,
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/a?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not send email after repeat
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'approve',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: undefined,
+  stage2Found: undefined,
+  previousStage1Status: undefined,
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/a?success=already_approved',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not send email after repeat
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'approve',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+ ✓ tests/hrms-stage-repeat-email.test.ts (6 tests) 31ms
+ ✓ tests/hrms-unit9-ng-2026-9.test.ts (27 tests) 47ms
+ ✓ tests/hrms-unit6-domain.test.ts (10 tests) 45ms
+ ✓ tests/hrms-unit9-ng-2026-4.test.ts (19 tests) 41ms
+ ✓ tests/hrms-unit9-ng-2026-8.test.ts (21 tests) 66ms
+ ✓ tests/remediation-contact-retention.test.ts (16 tests) 52ms
+ ✓ tests/hrms-privileged-staging-integration.test.ts (4 tests) 45ms
+ ✓ tests/hr-payroll-api-access.test.ts (13 tests) 44ms
+ ✓ tests/hrms-offer-draft-transition.test.ts (8 tests) 47ms
+ ✓ tests/hrms-email-template-registry.test.ts (83 tests) 43ms
+stderr | tests/hr-public-applicant-identity.test.ts > preserves shared applicant identity for a public submission named 'Conflicting Name'
+Application receipt notification requires reconciliation { applicationId: 'new-application' }
+
+ ✓ tests/hr-public-applicant-identity.test.ts (5 tests) 51ms
+ ✓ tests/hrms-unit5-domain.test.ts (12 tests) 38ms
+ ✓ tests/remediation-contact-action.test.ts (8 tests) 42ms
+ ✓ tests/remediation-docx.test.ts (27 tests) 63ms
+ ✓ tests/hrms-unit9-ng-2026-5.test.ts (15 tests) 37ms
+ ✓ tests/mission-upload-content.test.ts (18 tests) 36ms
+ ✓ tests/hrms-reviewed-offers.test.ts (18 tests) 62ms
+ ✓ tests/hrms-unit9-ng-2026-3.test.ts (22 tests) 42ms
+ ✓ tests/hrms-reviewed-user-ui.test.ts (3 tests) 63ms
+ ✓ tests/hrms-stage-approval-race.test.ts (9 tests) 39ms
+ ✓ tests/hrms-linked-employee-invitation.test.ts (28 tests) 38ms
+ ✓ tests/email-dispatch-decision.test.ts (77 tests) 32ms
+ ✓ tests/hrms-unit9-domain.test.ts (11 tests) 35ms
+ ✓ tests/hrms-unit9-engine.test.ts (11 tests) 36ms
+ ✓ tests/hrms-unit8-domain.test.ts (18 tests) 31ms
+ ✓ tests/hrms-vacancy-transition-feedback.test.ts (7 tests) 39ms
+ ✓ tests/hrms-unit9-ng-2026-2-matrix.test.ts (19 tests) 33ms
+ ✓ tests/hrms-unit9-limited-launch.test.ts (14 tests) 33ms
+ ✓ tests/candidate-session.test.ts (6 tests) 39ms
+ ✓ tests/hrms-production-hardening.test.ts (13 tests) 23ms
+ ✓ tests/hrms-reviewed-admin-authority.test.ts (5 tests) 37ms
+ ✓ tests/hrms-unit9-governed-workflows.test.ts (17 tests) 21ms
+ ✓ tests/hrms-application-submission.test.ts (5 tests) 27ms
+ ❯ tests/hrms-organization-management.test.ts (13 tests | 1 failed) 54ms
+     ✓ blocks direct and indirect hierarchy cycles 3ms
+     ✓ enforces position state transitions 2ms
+     ✓ derives vacancy state and rejects over-capacity occupancy 1ms
+     ✓ rejects invalid effective intervals 1ms
+     ✓ uses organization-scoped serializable commands and separation of duties 1ms
+     × integrates position capacity with assignments and provisioning 27ms
+     ✓ ships every required organization administration route 1ms
+     ✓ validates imports before any commit 8ms
+     ✓ provides approval-controlled idempotent restructuring activation 1ms
+     ✓ keeps the migration additive and records import and revision history 2ms
+     ✓ backfills Unit 2 permissions for existing administrators and keeps bootstrap parity 1ms
+     ✓ audits exports without exposing protected employee data 1ms
+     ✓ reserves destructive invitation and user controls for the primary administrator 4ms
+ ✓ tests/hr-employee-finalization-invitation.test.ts (3 tests) 35ms
+ ✓ tests/mission-payroll-calendar.test.ts (5 tests) 27ms
+ ✓ tests/hrms-reviewed-activation.test.ts (18 tests) 33ms
+ ✓ tests/hrms-employment-handover.test.ts (9 tests) 41ms
+ ✓ tests/mission-contact.test.ts (9 tests) 68ms
+ ✓ tests/hrms-documents-assets.test.ts (14 tests) 30ms
+ ✓ tests/hrms-vacancy-publication-worker.test.ts (2 tests) 19ms
+ ✓ tests/hrms-workflow.test.ts (7 tests) 48ms
+ ✓ tests/hrms-unit6-integration-contract.test.ts (7 tests) 18ms
+ ✓ tests/hrms-unit8-integration.test.ts (13 tests) 49ms
+ ✓ tests/candidate-assessments.test.ts (12 tests) 29ms
+ ✓ tests/layout.test.ts (28 tests) 34ms
+ ✓ tests/deployment-environment.test.ts (89 tests) 28ms
+ ✓ tests/queue-transition-rules.test.ts (113 tests) 27ms
+ ✓ tests/mission-workforce-boundaries.test.ts (5 tests) 30ms
+ ✓ tests/hrms-recruitment-lifecycle.test.ts (8 tests) 23ms
+ ✓ tests/hrms-unit9-ng-2026-9-fixtures.test.ts (5 tests) 23ms
+ ✓ tests/hrms-recruitment-stage-access.test.ts (30 tests) 36ms
+ ✓ tests/hrms-unit7-domain.test.ts (7 tests) 25ms
+ ✓ tests/environment-policy-rules.test.ts (111 tests) 29ms
+ ✓ tests/hrms-stage-status-sync.test.ts (18 tests) 23ms
+ ❯ tests/hrms-position-occupancy-repair.test.ts (12 tests | 1 failed) 29ms
+     ✓ reopens an empty filled position and audits it 8ms
+     ✓ derives actual occupied capacity [1] 1ms
+     ✓ derives actual occupied capacity [1,1] 1ms
+     ✓ preserves DRAFT 2ms
+     ✓ preserves PENDING_APPROVAL 1ms
+     ✓ preserves FROZEN 1ms
+     ✓ preserves CLOSED 0ms
+     ✓ preserves CANCELLED 1ms
+     ✓ rejects stale versions 1ms
+     ✓ rejects archived positions 1ms
+     ✓ does not hide over-capacity assignments 1ms
+     × scopes assignment reads to the organization 11ms
+ ✓ tests/hrms-reviewed-completion.test.ts (8 tests) 23ms
+ ✓ tests/hrms-interview-eligibility.test.ts (10 tests) 22ms
+ ✓ tests/hrms-final-remediation.test.ts (12 tests) 27ms
+ ✓ tests/stage4-offer.test.ts (8 tests) 20ms
+ ✓ tests/hrms-recruitment-delegation.test.ts (12 tests) 25ms
+ ✓ tests/deployment-runtime-metadata.test.ts (150 tests) 25ms
+ ✓ tests/hrms-unit4-workforce-foundation.test.ts (14 tests) 21ms
+ ✓ tests/hrms-invitation-send-retry.test.ts (13 tests) 20ms
+ ✓ tests/hrms-core-hr.test.ts (10 tests) 38ms
+ ✓ tests/hrms-recruitment-workspaces.test.ts (14 tests) 44ms
+ ✓ tests/hrms-prehire-history.test.ts (6 tests) 21ms
+ ✓ tests/hrms-recruitment-read-scope.test.ts (10 tests) 18ms
+ ✓ tests/hrms-operational-probes.test.ts (3 tests) 23ms
+ ✓ tests/hrms-unit9-ng-2026-6-package.test.ts (3 tests) 17ms
+ ✓ tests/hrms-access-history-privacy.test.ts (6 tests) 17ms
+ ✓ tests/hrms-unit7-integration.test.ts (11 tests) 23ms
+ ✓ tests/email-queue-migration-contract.test.ts (69 tests) 22ms
+ ✓ tests/remediation-validation-compatibility.test.ts (2 tests) 18ms
+ ✓ tests/stage8-final-hr-approval.test.ts (4 tests) 16ms
+ ✓ tests/hrms-unit9-ng-2026-4-package.test.ts (3 tests) 14ms
+ ✓ tests/hrms-team-access-page.test.tsx (3 tests) 18ms
+ ✓ tests/hrms-vacancies.test.ts (5 tests) 18ms
+ ✓ tests/hr-release-migration-ledger.test.ts (6 tests) 21ms
+ ✓ tests/hrms-unit9-ng-2026-9-package.test.ts (4 tests) 14ms
+ ✓ tests/hrms-blueprint-completion.test.ts (10 tests) 14ms
+ ✓ tests/stage2-cleanup.test.ts (5 tests) 17ms
+ ✓ tests/hrms-reviewed-handover-authority.test.ts (4 tests) 15ms
+ ✓ tests/stage6-onboarding.test.ts (3 tests) 16ms
+ ✓ tests/hrms-stage-evidence.test.ts (7 tests) 15ms
+ ✓ tests/mission-restore-target.test.ts (36 tests) 15ms
+ ✓ tests/hrms-application-retention.test.ts (6 tests) 16ms
+ ✓ tests/stage7-acknowledgements.test.ts (5 tests) 15ms
+ ✓ tests/hrms-unit9-certification-package.test.ts (3 tests) 15ms
+ ✓ tests/hrms-lifecycle.test.ts (8 tests) 21ms
+ ✓ tests/candidate-rate-limit.test.ts (3 tests) 11ms
+ ✓ tests/hrms-personal-handover.test.ts (12 tests) 21ms
+ ✓ tests/hrms-password-reset-otp.test.ts (8 tests) 16ms
+ ✓ tests/hrms-stage-forward-only.test.ts (18 tests) 15ms
+ ✓ tests/stage3.test.ts (5 tests) 14ms
+ ✓ tests/mission-leave-transaction.test.ts (3 tests) 13ms
+ ✓ tests/hrms-unit9-ng-2026-5-package.test.ts (3 tests) 13ms
+ ✓ tests/hrms-audit-boundary.test.ts (4 tests) 14ms
+ ✓ tests/hrms-stage-submission-guard.test.ts (10 tests) 13ms
+ ✓ tests/hrms-reports.test.ts (7 tests) 13ms
+ ✓ tests/hrms-unit4-employment-lifecycles.test.ts (10 tests) 13ms
+ ✓ tests/hrms-offer-issue-version.test.ts (3 tests) 15ms
+ ✓ tests/remediation-contact-crypto.test.ts (7 tests) 15ms
+ ✓ tests/hrms-unit9-evidence-isolation.test.ts (9 tests) 13ms
+ ✓ tests/hrms-stage-transaction-authorization.test.ts (6 tests) 14ms
+ ✓ tests/hrms-stage-submission-notifications.test.ts (5 tests) 15ms
+ ✓ tests/email-runtime-policy.test.ts (27 tests) 16ms
+ ✓ tests/hrms-unit9-ng-2026-7-preservation.test.ts (10 tests) 12ms
+ ✓ tests/hrms-prehire-reuse.test.ts (2 tests) 10ms
+ ✓ tests/stage8-diagnostics.test.ts (7 tests) 8ms
+ ✓ tests/hrms-malware-scanner.test.ts (3 tests) 13ms
+ ✓ tests/candidate-submission-lock.test.ts (9 tests) 12ms
+ ✓ tests/hrms-publication-lock.test.ts (3 tests) 11ms
+ ✓ tests/candidate-portal-workspaces.test.ts (5 tests) 7ms
+ ✓ tests/hrms-named-hr-eligibility-lock.test.ts (5 tests) 10ms
+ ✓ tests/candidate-legacy-offer.test.ts (6 tests) 13ms
+ ✓ tests/control-character-safety.test.ts (66 tests) 14ms
+ ✓ tests/hrms-auth-redesign.test.ts (3 tests) 9ms
+ ✓ tests/hrms-team-authority-lock.test.ts (5 tests) 10ms
+ ✓ tests/hrms-invitation-form.test.ts (10 tests) 10ms
+ ✓ tests/hrms-mailbox-welcome.test.ts (10 tests) 11ms
+ ✓ tests/hrms-legacy-entry.test.ts (6 tests) 11ms
+ ✓ tests/hrms-offer-history-display.test.ts (8 tests) 10ms
+ ✓ tests/hrms-offer-acceptance-retry.test.ts (7 tests) 12ms
+ ✓ tests/remediation-cutover-manifest.test.ts (13 tests) 10ms
+ ✓ tests/hrms-oversight-summary.test.ts (11 tests) 9ms
+ ✓ tests/hrms-unit9-ng-2026-6-preservation.test.ts (8 tests) 20ms
+ ✓ tests/hrms-database-archive.test.ts (6 tests) 10ms
+ ✓ tests/admin-dashboard-ui.test.ts (6 tests) 8ms
+ ✓ tests/mission-backup-validation.test.ts (28 tests) 10ms
+ ✓ tests/mission-mfa-throttle.test.ts (2 tests) 10ms
+ ✓ tests/hrms-login-configuration.test.ts (1 test) 9ms
+ ✓ tests/hrms-unit6-blueprint.test.ts (4 tests) 8ms
+ ✓ tests/hrms-aws-infrastructure.test.ts (3 tests) 7ms
+ ✓ tests/hrms-unit5-blueprint.test.ts (4 tests) 9ms
+ ✓ tests/industries-hero.test.ts (3 tests) 7ms
+ ❯ tests/hrms-admin-page-redesign.test.ts (3 tests | 1 failed) 28ms
+     × keeps every governed department action in the redesigned register 16ms
+     ✓ keeps the position lifecycle decisions and governed capacity visible 1ms
+     ✓ keeps report exports permission-gated and employee data live 9ms
+ ✓ tests/remediation-worker-results.test.ts (11 tests) 10ms
+ ✓ tests/mission-worker-isolation.test.ts (3 tests) 9ms
+ ✓ tests/hrms-unit9-ng-2026-8-preservation.test.ts (1 test) 8ms
+ ✓ tests/hrms-hiring-teams.test.ts (5 tests) 8ms
+ ✓ tests/mission-indexing.test.ts (2 tests) 10ms
+ ✓ tests/hrms-user-deletion-ux.test.ts (4 tests) 6ms
+ ✓ tests/hrms-unit9-ng-2026-7-concurrency.test.ts (5 tests) 6ms
+ ✓ tests/mission-development-csp.test.ts (3 tests) 6ms
+ ✓ tests/hrms-reviewed-vacancy-authority.test.ts (4 tests) 6ms
+ ✓ tests/level2-placement-capacity.test.ts (4 tests) 7ms
+ ✓ tests/hrms-unit7-blueprint.test.ts (2 tests) 5ms
+ ✓ tests/mission-leave-order.test.ts (3 tests) 6ms
+ ✓ tests/hrms-staging-concurrency.test.ts (3 tests) 5ms
+ ✓ tests/hrms-account-security-readiness.test.ts (8 tests) 6ms
+ ✓ tests/stage5-agreement.test.ts (4 tests) 6ms
+ ✓ tests/hrms-unit4-staging-concurrency.test.ts (3 tests) 6ms
+ ✓ tests/hrms-linked-history-ui.test.ts (2 tests) 6ms
+ ✓ tests/hrms-position-decision-ux.test.ts (3 tests) 6ms
+ ✓ tests/hrms-unit7-positive-fixture.test.ts (2 tests) 6ms
+ ✓ tests/hrms-unit8-blueprint.test.ts (2 tests) 8ms
+ ✓ tests/hrms-unit7-staging-concurrency.test.ts (1 test) 6ms
+ ✓ tests/hrms-mfa-copy.test.ts (3 tests) 5ms
+ ✓ tests/hrms-position-job-profile.test.ts (1 test) 5ms
+ ✓ tests/hrms-worker-scheduling.test.ts (3 tests) 6ms
+ ✓ tests/security-headers.test.ts (1 test) 5ms
+ ✓ tests/remediation-contact-routing.test.ts (1 test) 4ms
+ ✓ tests/hrms-unit7-restore-validation.test.ts (2 tests) 5ms
+ ✓ tests/hrms-unit9-concurrency-harness.test.ts (1 test) 4ms
+ ✓ tests/hrms-staging-document-conflict.test.ts (3 tests) 4ms
+ ✓ tests/hrms-unit7-cycle-api.test.ts (2 tests) 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/hrms-admin-page-redesign.test.ts > HRMS page-level redesign > keeps every governed department action in the redesigned register
+AssertionError: expected 'import { Building2, CircleCheck, Netw…' to contain 'action={createDepartmentAction}'
+
+- Expected
++ Received
+
+- action={createDepartmentAction}
++ import { Building2, CircleCheck, Network, Users } from "lucide-react";
++ import { prisma } from "@/lib/prisma";
++ import { requirePermission } from "@/lib/hr/permissions/authorize";
++ import { archiveDepartmentAction, archiveTeamAction, createTeamAction, updateDepartmentAction } from "./actions";
++ import { CreateDepartmentForm } from "./CreateDepartmentForm";
++ import { DepartmentManageModal } from "./DepartmentManageModal";
++ 
++ export default async function DepartmentsPage() {
++   const auth = await requirePermission("department.manage");
++   const [departments, employees] = await Promise.all([
++     prisma.hrDepartment.findMany({
++       where: { organizationId: auth.user.organizationId },
++       include: { headEmployee: true, teams: { orderBy: { name: "asc" } }, _count: { select: { teams: true, positions: true, employeeAssignments: true } } },
++       orderBy: [{ status: "asc" }, { name: "asc" }],
++     }),
++     prisma.hrEmployee.findMany({ where: { organizationId: auth.user.organizationId, employmentStatus: { in: ["ACTIVE", "ON_LEAVE"] } }, orderBy: [{ lastName: "asc" }, { legalFirstName: "asc" }] }),
++   ]);
++   const active = departments.filter(department => department.status === "ACTIVE");
++   const stats = [
++     { label: "Total departments", value: departments.length, icon: Building2 },
++     { label: "Active departments", value: active.length, icon: CircleCheck },
++     { label: "Heads assigned", value: active.filter(department => department.headEmployeeId).length, icon: Users },
++     { label: "Assignment records", value: departments.reduce((sum, department) => sum + department._count.employeeAssignments, 0), icon: Network },
++   ];
++   return <main>
++     <div className="hr-page-heading"><div><h1 className="hr-page-title">Departments</h1><p className="hr-page-subtitle">Manage organization structure without deleting historical assignments.</p></div><a className="btn btn-primary" href="#create-department">Create department</a></div>
++     <div className="hr-grid-4">{stats.map(({ label, value, icon: Icon }) => <article className="hr-card hr-stat" key={label}><span className="hr-icon"><Icon /></span><div><strong>{value}</strong><p>{label}</p></div></article>)}</div>
++     <section className="hr-quick-grid" id="create-department">
++       <article className="hr-card hr-form-panel"><div className="hr-panel-heading"><span className="hr-icon"><Building2 /></span><div><h2>Create department</h2><p>Add a governed organization department.</p></div></div><CreateDepartmentForm /></article>
++       <article className="hr-card hr-form-panel"><div className="hr-panel-heading"><span className="hr-icon"><Network /></span><div><h2>Create team</h2><p>Add a team within an active department.</p></div></div><form action={createTeamAction} className="hr-form-grid"><label className="hr-field-span">Department<select className="input" name="departmentId" required><option value="">Select department</option>{active.map(department => <option value={department.id} key={department.id}>{department.name}</option>)}</select></label><label>Team code<input className="input" name="code" required /></label><label>Team name<input className="input" name="name" required /></label><button className="btn btn-primary hr-field-action">Create team</button></form></article>
++     </section>
++     <section className="hr-card hr-register"><div className="hr-register-heading"><div><h2>Department register</h2><p>Review structure, staffing history, teams, and governed actions.</p></div><span>{departments.length} records</span></div><div className="hr-table-wrap"><table><thead><tr><th>Department</th><th>Code</th><th>Head</th><th>Positions</th><th>Assignments</th><th>Teams</th><th>Status</th><th>Actions</th></tr></thead><tbody>{departments.map(department => <tr key={department.id}><td><strong>{department.name}</strong><small>{department.description || "No description"}</small></td><td><code>{department.code}</code></td><td>{department.headEmployee ? `${department.headEmployee.legalFirstName} ${department.headEmployee.lastName}` : "Not assigned"}</td><td>{department._count.positions}</td><td>{department._count.employeeAssignments}</td><td>{department._count.teams}</td><td><span className={`hr-status ${department.status === "ACTIVE" ? "success" : "neutral"}`}>{department.status}</span></td><td><DepartmentManageModal department={{ id: department.id, name: department.name, code: department.code, description: department.description, status: department.status, head: department.headEmployee ? `${department.headEmployee.legalFirstName} ${department.headEmployee.lastName}` : "Not assigned", employees: department._count.employeeAssignments, teams: department._count.teams, positions: department._count.positions, createdAt: department.createdAt.toISOString() }} controls={<><div className="hr-team-list"><strong>Teams</strong>{department.teams.length ? department.teams.map(team => <div key={team.id}><span>{team.name} <small>({team.status})</small></span>{team.status === "ACTIVE" && <form action={archiveTeamAction}><input type="hidden" name="id" value={team.id} /><input className="input" name="reason" placeholder="Archive reason" required /><button className="btn btn-danger">Archive team</button></form>}</div>) : <p>No teams.</p>}</div>{department.status === "ACTIVE" ? <div className="hr-governed-controls"><h3>Edit department</h3><form action={updateDepartmentAction}><input type="hidden" name="id" value={department.id} /><label>Name<input className="input" name="name" defaultValue={department.name} required /></label><label>Description<textarea className="input" name="description" defaultValue={department.description ?? ""} /></label><label>Department head<select className="input" name="headEmployeeId" defaultValue={department.headEmployeeId ?? ""}><option value="">No department head</option>{employees.map(employee => <option value={employee.id} key={employee.id}>{employee.legalFirstName} {employee.lastName}</option>)}</select></label><label>Reason<input className="input" name="reason" required /></label><button className="btn btn-primary">Save department</button></form><form action={archiveDepartmentAction}><input type="hidden" name="id" value={department.id} /><input className="input" name="reason" placeholder="Archive reason" required /><button className="btn btn-danger">Archive department</button></form></div> : <p className="hr-history-note">Archived history is retained.</p>}</>} /></td></tr>)}</tbody></table></div>{!departments.length && <p className="hr-empty">No departments yet.</p>}</section>
++   </main>;
++ }
++
+
+ ❯ tests/hrms-admin-page-redesign.test.ts:9:161
+      7|   it("keeps every governed department action in the redesigned registe…
+      8|     const page = read("src/app/hr/admin/departments/page.tsx");
+      9|     for (const action of ["createDepartmentAction", "createTeamAction"…
+       |                                                                                                                                                                 ^
+     10|     expect(page).toContain("Department register");
+     11|     expect(page).toContain("headEmployeeId");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/hrms-organization-management.test.ts > enterprise organization management > integrates position capacity with assignments and provisioning
+AssertionError: expected '"use server";\r\nimport { revalidateP…' to contain 'exceed the approved position capacity'
+
+- Expected
++ Received
+
+- exceed the approved position capacity
++ "use server";
++ import { revalidatePath } from "next/cache";
++ import { z } from "zod";
++ import { prisma } from "@/lib/prisma";
++ import { appendHrAudit } from "@/lib/hr/audit";
++ import { assignmentInput, wouldCreateSupervisorCycle } from "@/lib/hr/core/invariants";
++ import { requirePermission } from "@/lib/hr/permissions/authorize";
++ import { reconcilePositionOccupancy } from "@/lib/hr/organization/position-commands";
++ import { activeAssignmentAt, unexpiredAssignmentAt } from "@/lib/hr/supervisors/scope";
++ import { assertPlacementCapacity } from "@/lib/hr/core/placement-capacity";
++ 
++ export async function createEmployeeAssignmentAction(formData: FormData) {
++   const auth = await requirePermission("assignment.create");
++   const input = assignmentInput.parse(Object.fromEntries(formData));
++   const employeeId = await prisma.$transaction(async (tx) => {
++     const [employee, department, position] = await Promise.all([
++       tx.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: auth.user.organizationId, employmentStatus: { notIn: ["TERMINATED", "ARCHIVED"] } } }),
++       tx.hrDepartment.findFirstOrThrow({ where: { id: input.departmentId, organizationId: auth.user.organizationId, status: "ACTIVE" } }),
++       tx.hrPosition.findFirstOrThrow({ where: { id: input.positionId, organizationId: auth.user.organizationId, status: "ACTIVE", lifecycleStatus: { in: ["OPEN", "PARTIALLY_FILLED", "FILLED"] } } }),
++     ]);
++     if (position.departmentId !== department.id) throw new Error("The selected position does not belong to the selected department.");
++     if ((position.teamId ?? undefined) !== input.teamId) throw new Error("The selected team must match the position’s team.");
++     const current = await tx.hrEmployeeAssignment.findFirst({ where: { organizationId: auth.user.organizationId, employeeId: employee.id, ...unexpiredAssignmentAt(input.effectiveFrom) }, orderBy: { effectiveFrom: "desc" } });
++     if (current && current.effectiveFrom >= input.effectiveFrom) throw new Error("The new assignment must begin after the current assignment began.");
++     const occupied = await tx.hrEmployeeAssignment.findMany({ where: { organizationId: auth.user.organizationId, positionId: position.id, ...unexpiredAssignmentAt(input.effectiveFrom), ...(current ? { id: { not: current.id } } : {}) }, select: { fte: true, effectiveFrom: true, effectiveTo: true } });
++     assertPlacementCapacity({ startsAt: input.effectiveFrom, fte: input.fte, headcountLimit: position.headcountLimit, fullTimeEquivalent: position.fullTimeEquivalent, reservations: occupied });
++     if (current) await tx.hrEmployeeAssignment.update({ where: { id: current.id }, data: { effectiveTo: input.effectiveFrom, status: "ENDED", endedAt: new Date(), endedById: auth.user.id } });
++     const assignment = await tx.hrEmployeeAssignment.create({ data: { ...input, organizationId: auth.user.organizationId, createdById: auth.user.id, placementSnapshot: { departmentId: department.id, departmentName: department.name, positionId: position.id, positionTitle: position.title } } });
++     await reconcilePositionOccupancy(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0] }, position.id);
++     if (current && current.positionId !== position.id) await reconcilePositionOccupancy(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0] }, current.positionId);
++     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrEmployeeAssignment", entityId: assignment.id, action: current ? "hr.employee.transferred" : "hr.employee.assignment.created", previousValues: current ? { assignmentId: current.id, departmentId: current.departmentId, positionId: current.positionId } : undefined, newValues: input, reason: input.reason });
++     return employee.id;
++   }, { isolationLevel: "Serializable" });
++   revalidatePath("/hr/admin/assignments");
++   revalidatePath(`/hr/admin/employees/${employeeId}`);
++ }
++ 
++ export async function endEmployeeAssignmentAction(formData: FormData) {
++   const auth = await requirePermission("assignment.end");
++   const id = z.string().cuid().parse(formData.get("id"));
++   const reason = z.string().trim().min(3).max(500).parse(formData.get("reason"));
++   const effectiveTo = z.coerce.date().parse(formData.get("effectiveTo"));
++   const employeeId = await prisma.$transaction(async (tx) => {
++     const now = new Date();
++     const assignment = await tx.hrEmployeeAssignment.findFirstOrThrow({ where: { id, organizationId: auth.user.organizationId } });
++     if (assignment.status === 'ENDED' && assignment.effectiveTo?.getTime() === effectiveTo.getTime()) return assignment.employeeId;
++     if (!['ACTIVE', 'ENDED'].includes(assignment.status) || (assignment.status === 'ENDED' && (!assignment.effectiveTo || assignment.effectiveTo <= now))) throw new Error('Historical assignment changes require reconciliation.');
++     if (effectiveTo <= assignment.effectiveFrom) throw new Error("Assignment end must be after its start date.");
++     if (assignment.effectiveTo && effectiveTo > assignment.effectiveTo) throw new Error('Cannot extend a previously recorded assignment end. Use the governed transfer process.');
++     await tx.hrEmployeeAssignment.update({ where: { id }, data: { effectiveTo, status: "ENDED", endedAt: new Date(), endedById: auth.user.id } });
++     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrEmployeeAssignment", entityId: id, action: "hr.employee.assignment.ended", previousValues: { status: assignment.status, effectiveTo: assignment.effectiveTo }, newValues: { status: "ENDED", effectiveTo }, reason });
++     await reconcilePositionOccupancy(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0] }, assignment.positionId);
++     return assignment.employeeId;
++   }, { isolationLevel: 'Serializable' });
++   revalidatePath("/hr/admin/assignments");
++   revalidatePath(`/hr/admin/employees/${employeeId}`);
++ }
++ 
++ const supervisorInput = z.object({
++   supervisorEmployeeId: z.string().cuid(),
++   assignedEmployeeId: z.string().cuid(),
++   effectiveFrom: z.coerce.date(),
++   reason: z.string().trim().min(3).max(500),
++ });
++ 
++ export async function createSupervisorAssignmentAction(formData: FormData) {
++   const auth = await requirePermission("supervisor.assign");
++   const input = supervisorInput.parse(Object.fromEntries(formData));
++   await prisma.$transaction(async (tx) => {
++     const employees = await tx.hrEmployee.findMany({ where: { organizationId: auth.user.organizationId, id: { in: [input.supervisorEmployeeId, input.assignedEmployeeId] }, employmentStatus: { notIn: ["TERMINATED", "ARCHIVED"] } }, select: { id: true } });
++     if (employees.length !== 2) throw new Error("Both supervisor and employee must be active records in this organization.");
++     const active = await tx.hrSupervisorAssignment.findMany({ where: { organizationId: auth.user.organizationId, assignmentType: "DIRECT_REPORT", ...unexpiredAssignmentAt(input.effectiveFrom) }, select: { id: true, supervisorEmployeeId: true, assignedEmployeeId: true, effectiveFrom: true } });
++     if (wouldCreateSupervisorCycle(active, input.supervisorEmployeeId, input.assignedEmployeeId)) throw new Error("This supervisor assignment would create a reporting cycle.");
++     const currentAssignments = active.filter((assignment) => assignment.assignedEmployeeId === input.assignedEmployeeId);
++     if (currentAssignments.some(assignment => assignment.effectiveFrom >= input.effectiveFrom)) throw new Error("The new supervisor assignment must begin after the current one.");
++     const current = currentAssignments[0];
++ 
++     if (current) await tx.hrSupervisorAssignment.update({ where: { id: current.id }, data: { status: "ENDED", effectiveTo: input.effectiveFrom, endedAt: new Date(), endedByUserId: auth.user.id, endReason: `Reassigned: ${input.reason}` } });
++     const assignment = await tx.hrSupervisorAssignment.create({ data: { organizationId: auth.user.organizationId, supervisorEmployeeId: input.supervisorEmployeeId, assignedEmployeeId: input.assignedEmployeeId, assignmentType: "DIRECT_REPORT", effectiveFrom: input.effectiveFrom, capabilities: ["supervisor.read_team", "supervisor.review_assigned"], assignedByUserId: auth.user.id, reason: input.reason } });
++     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrSupervisorAssignment", entityId: assignment.id, action: current ? "hr.supervisor.reassigned" : "hr.supervisor.assigned", previousValues: current ? { assignmentId: current.id, supervisorEmployeeId: current.supervisorEmployeeId } : undefined, newValues: input, reason: input.reason });
++   }, { isolationLevel: "Serializable" });
++   revalidatePath("/hr/admin/assignments");
++ }
++ 
++ const scopedSupervisorInput = z.object({
++   supervisorEmployeeId: z.string().cuid(),
++   assignmentType: z.enum(["DEPARTMENT", "TEAM"]),
++   departmentScopeId: z.string().cuid(),
++   teamScopeId: z.string().cuid().optional().or(z.literal("")).transform((value) => value || undefined),
++   effectiveFrom: z.coerce.date(),
++   reason: z.string().trim().min(3).max(500),
++ }).superRefine((input, context) => {
++   if (input.assignmentType === "TEAM" && !input.teamScopeId) context.addIssue({ code: "custom", path: ["teamScopeId"], message: "A team is required for team scope." });
++   if (input.assignmentType === "DEPARTMENT" && input.teamScopeId) context.addIssue({ code: "custom", path: ["teamScopeId"], message: "A department scope cannot include a team." });
++ });
++ 
++ export async function createScopedSupervisorAssignmentAction(formData: FormData) {
++   const auth = await requirePermission("supervisor.assign");
++   const input = scopedSupervisorInput.parse(Object.fromEntries(formData));
++   const [supervisor, department, team] = await Promise.all([
++     prisma.hrEmployee.findFirstOrThrow({ where: { id: input.supervisorEmployeeId, organizationId: auth.user.organizationId, employmentStatus: { notIn: ["TERMINATED", "ARCHIVED"] } } }),
++     prisma.hrDepartment.findFirstOrThrow({ where: { id: input.departmentScopeId, organizationId: auth.user.organizationId, status: "ACTIVE" } }),
++     input.teamScopeId ? prisma.hrTeam.findFirstOrThrow({ where: { id: input.teamScopeId, organizationId: auth.user.organizationId, status: "ACTIVE" } }) : null,
++   ]);
++   if (team && team.departmentId !== department.id) throw new Error("The selected team does not belong to the selected department.");
++   const duplicate = await prisma.hrSupervisorAssignment.findFirst({ where: { organizationId: auth.user.organizationId, supervisorEmployeeId: supervisor.id, assignmentType: input.assignmentType, departmentScopeId: department.id, teamScopeId: team?.id ?? null, status: "ACTIVE", OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.effectiveFrom } }] } });
++   if (duplicate) throw new Error("An overlapping supervisor scope already exists.");
++   await prisma.$transaction(async (tx) => {
++     const assignment = await tx.hrSupervisorAssignment.create({ data: { organizationId: auth.user.organizationId, supervisorEmployeeId: supervisor.id, assignmentType: input.assignmentType, departmentScopeId: department.id, teamScopeId: team?.id, effectiveFrom: input.effectiveFrom, capabilities: ["supervisor.read_team", "supervisor.review_assigned"], assignedByUserId: auth.user.id, reason: input.reason } });
++     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrSupervisorAssignment", entityId: assignment.id, action: "hr.supervisor.scope.assigned", newValues: input, reason: input.reason });
++   });
++   revalidatePath("/hr/admin/assignments");
++ }
++ 
++ export async function endSupervisorAssignmentAction(formData: FormData) {
++   const auth = await requirePermission("supervisor.revoke");
++   const id = z.string().cuid().parse(formData.get("id"));
++   const reason = z.string().trim().min(3).max(500).parse(formData.get("reason"));
++   await prisma.$transaction(async (tx) => {
++     const effectiveTo = new Date();
++     const assignment = await tx.hrSupervisorAssignment.findFirst({ where: { id, organizationId: auth.user.organizationId, ...activeAssignmentAt(effectiveTo) } });
++     if (!assignment) throw new Error("This supervisor assignment has no current authority to revoke; reload its schedule.");
++     await tx.hrSupervisorAssignment.update({ where: { id }, data: { status: "ENDED", effectiveTo, endedAt: effectiveTo, endedByUserId: auth.user.id, endReason: reason } });
++     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrSupervisorAssignment", entityId: id, action: "hr.supervisor.assignment.ended", previousValues: { status: assignment.status, effectiveTo: assignment.effectiveTo }, newValues: { status: "ENDED", effectiveTo }, reason });
++   }, { isolationLevel: "Serializable" });
++   revalidatePath("/hr/admin/assignments");
++ }
++
+
+ ❯ tests/hrms-organization-management.test.ts:40:25
+     38|     const positions = readFileSync("src/app/hr/admin/positions/actions…
+     39|     const provisioning = readFileSync("src/lib/hr/employees/finalize-p…
+     40|     expect(assignments).toContain("exceed the approved position capaci…
+       |                         ^
+     41|     expect(assignments).toContain("reconcilePositionOccupancy");
+     42|     expect(provisioning).toContain("reconcilePositionOccupancy");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/hrms-position-occupancy-repair.test.ts > governed position occupancy repair > scopes assignment reads to the organization
+AssertionError: expected "vi.fn()" to be called with arguments: [ ObjectContaining{…} ]
+
+Received:
+
+  1st vi.fn() call:
+
+  [
+-   ObjectContaining {
+-     "where": ObjectContaining {
++   {
++     "select": {
++       "fte": true,
++     },
++     "where": {
++       "OR": [
++         {
++           "effectiveTo": null,
++           "status": "ACTIVE",
++         },
++         {
++           "effectiveTo": {
++             "gt": 2026-12-01T19:47:30.869Z,
++           },
++           "status": {
++             "in": [
++               "ACTIVE",
++               "ENDED",
++             ],
++           },
++         },
++       ],
++       "effectiveFrom": {
++         "lte": 2026-12-01T19:47:30.869Z,
++       },
+        "organizationId": "org",
+        "positionId": "position",
+-       "status": "ACTIVE",
+      },
+    },
+  ]
+
+
+Number of calls: 1
+
+ ❯ tests/hrms-position-occupancy-repair.test.ts:29:84
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  3 failed | 205 passed (208)
+      Tests  3 failed | 3300 passed (3303)
+   Start at  11:47:23
+   Duration  12.34s (transform 17.00s, setup 0ms, import 45.24s, tests 14.85s, environment 53ms)
+
+
+EXIT_CODE=1

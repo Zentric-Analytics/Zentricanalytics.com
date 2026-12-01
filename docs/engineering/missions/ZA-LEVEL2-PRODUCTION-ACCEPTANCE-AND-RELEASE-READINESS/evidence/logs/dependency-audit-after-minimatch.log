@@ -1,0 +1,5 @@
+{"type":"warning","data":"Resolution field \"postcss@8.5.28\" is incompatible with requested version \"postcss@8.4.31\""}
+{"type":"warning","data":"Resolution field \"minimatch@11.0.7\" is incompatible with requested version \"minimatch@^10.2.2\""}
+{"type":"auditSummary","data":{"vulnerabilities":{"info":0,"low":0,"moderate":0,"high":0,"critical":0},"dependencies":618,"devDependencies":0,"optionalDependencies":0,"totalDependencies":618}}
+
+EXIT_CODE=0

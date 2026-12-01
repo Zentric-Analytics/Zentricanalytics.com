@@ -1,0 +1,90 @@
+{
+  "at": "2026-12-01T20:26:49.444Z",
+  "baseline": "89375fc834001dcf7cc0205961ba9bff6561a69a",
+  "branch": "feature/hrms-email-queue-safety",
+  "commits": [
+    {
+      "message": "Improve department creation validation and recoverable form feedback",
+      "files": [
+        "src/app/hr/admin/departments/CreateDepartmentForm.tsx",
+        "tests/integration/level2-departments.pg.ts",
+        "src/app/hr/admin/departments/actions.ts",
+        "src/app/hr/admin/departments/page.tsx",
+        "tests/hrms-admin-page-redesign.test.ts"
+      ],
+      "sha": "5175c0b343d02c965565b3f140bdc52d7911f5df",
+      "result": "[feature/hrms-email-queue-safety 5175c0b] Improve department creation validation and recoverable form feedback\n 5 files changed, 151 insertions(+), 11 deletions(-)\n create mode 100644 src/app/hr/admin/departments/CreateDepartmentForm.tsx\n create mode 100644 tests/integration/level2-departments.pg.ts"
+    },
+    {
+      "message": "Correct effective HRMS placements and transactional workflow acceptance",
+      "files": [
+        "src/lib/hr/core/effective-display.ts",
+        "src/lib/hr/core/placement-capacity.ts",
+        "tests/integration/level2-admin-module-reads.pg.ts",
+        "tests/integration/level2-assignment-intervals.pg.ts",
+        "tests/integration/level2-employee-profile.pg.ts",
+        "tests/integration/level2-operational-workflows.pg.ts",
+        "tests/level2-effective-display.test.ts",
+        "tests/level2-placement-capacity.test.ts",
+        "src/app/api/hr/reports/[report]/route.ts",
+        "src/app/hr/admin/assets/actions.ts",
+        "src/app/hr/admin/assignments/actions.ts",
+        "src/app/hr/admin/assignments/page.tsx",
+        "src/app/hr/admin/dashboard/page.tsx",
+        "src/app/hr/admin/employees/[id]/page.tsx",
+        "src/app/hr/admin/employees/page.tsx",
+        "src/app/hr/admin/hiring-teams/actions.ts",
+        "src/app/hr/admin/positions/actions.ts",
+        "src/app/hr/admin/reports/page.tsx",
+        "src/app/hr/employee/leave/actions.ts",
+        "src/app/hr/employee/profile/page.tsx",
+        "src/app/hr/employee/time/actions.ts",
+        "src/app/hr/page.tsx",
+        "src/app/hr/supervisor/compensation/page.tsx",
+        "src/app/hr/supervisor/layout.tsx",
+        "src/app/hr/supervisor/performance/actions.ts",
+        "src/app/hr/supervisor/performance/page.tsx",
+        "src/app/hr/supervisor/team/page.tsx",
+        "src/lib/hr/employees/finalize-provisioning.ts",
+        "src/lib/hr/organization/position-commands.ts",
+        "src/lib/hr/performance/commands.ts",
+        "src/lib/hr/recruitment/employment-handover.ts",
+        "src/lib/hr/recruitment/prehire.ts",
+        "src/lib/hr/time/commands.ts",
+        "src/lib/hr/time/policy-commands.ts",
+        "src/lib/hr/time/shift-commands.ts",
+        "src/lib/hr/workforce/commands.ts",
+        "src/lib/hr/workforce/lifecycle-commands.ts",
+        "tests/hr-employee-finalization-invitation.test.ts",
+        "tests/hrms-employment-handover.test.ts",
+        "tests/hrms-organization-management.test.ts",
+        "tests/hrms-position-occupancy-repair.test.ts",
+        "tests/hrms-unit4-workforce-foundation.test.ts",
+        "tests/hrms-unit5-domain.test.ts",
+        "tests/integration/remediation-cutover.pg.ts",
+        "vitest.postgres.config.ts"
+      ],
+      "sha": "2bfc6fe5ae723736f1ece1da39b344a4361bdc32",
+      "result": "[feature/hrms-email-queue-safety 2bfc6fe] Correct effective HRMS placements and transactional workflow acceptance\n 45 files changed, 700 insertions(+), 101 deletions(-)\n create mode 100644 src/lib/hr/core/effective-display.ts\n create mode 100644 src/lib/hr/core/placement-capacity.ts\n create mode 100644 tests/integration/level2-admin-module-reads.pg.ts\n create mode 100644 tests/integration/level2-assignment-intervals.pg.ts\n create mode 100644 tests/integration/level2-employee-profile.pg.ts\n create mode 100644 tests/integration/level2-operational-workflows.pg.ts\n create mode 100644 tests/level2-effective-display.test.ts\n create mode 100644 tests/level2-placement-capacity.test.ts"
+    },
+    {
+      "message": "Fail closed on backup and scanner configuration and patch minimatch",
+      "files": [
+        "src/lib/hr/documents/scan-callback-policy.ts",
+        "tests/integration/level2-scanner-policy.pg.ts",
+        "tests/level2-backup-readiness.test.ts",
+        "tests/level2-scanner-policy.test.ts",
+        "package.json",
+        "scripts/hr-backup-policy.d.mts",
+        "scripts/hr-backup-policy.mjs",
+        "scripts/hr-backup-readiness.mjs",
+        "src/app/api/internal/hr/document-scan/route.ts",
+        "yarn.lock"
+      ],
+      "sha": "9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "result": "[feature/hrms-email-queue-safety 9a23e95] Fail closed on backup and scanner configuration and patch minimatch\n 10 files changed, 83 insertions(+), 20 deletions(-)\n create mode 100644 src/lib/hr/documents/scan-callback-policy.ts\n create mode 100644 tests/integration/level2-scanner-policy.pg.ts\n create mode 100644 tests/level2-backup-readiness.test.ts\n create mode 100644 tests/level2-scanner-policy.test.ts"
+    }
+  ],
+  "remoteChanged": false,
+  "validation": "Combined exact source passes 3325 offline, 84 PostgreSQL, types, lint and candidate6 production build. Each commit is a traceable engineering unit; no claim of separately executed intermediate commit suites."
+}

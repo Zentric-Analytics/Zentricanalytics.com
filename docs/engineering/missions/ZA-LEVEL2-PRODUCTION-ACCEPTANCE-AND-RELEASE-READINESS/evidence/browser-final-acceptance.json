@@ -1,0 +1,22 @@
+{
+  "at": "2026-12-01T20:34:00.462Z",
+  "surface": "Actual IAB localhost:3103; direct Next candidate5 server; synthetic fixture database only; no workers and external fetch blocked",
+  "observations": [
+    {
+      "role": "EMPLOYEE",
+      "route": "/hr/employee/profile",
+      "result": "Hire date (UTC)2026-01-01; Synthetic current position; future successor absent; previously saved preferred name persisted; revoked supervisor absent"
+    },
+    {
+      "role": "HR_ADMIN",
+      "route": "/hr/admin/dashboard",
+      "result": "Actual password plus TOTP authentication succeeded; summary populated with2employees/2departments/2positions/4users"
+    },
+    {
+      "role": "HR_ADMIN",
+      "route": "/hr/admin/assignments",
+      "result": "Current preclosed row correctly shows2026-11-01 to2026-12-06 UTC, not prior12/5; actual active count1; future row pending by date; revoked supervisor ended2026-12-01 without end control"
+    }
+  ],
+  "limits": "Detailed earlier department/assignment/self-service mutations in browser-first-acceptance.json. Browser build5 tests do not execute later capacity-writer/timesheet fixes; those have actual PG tests and final build6. No screenshots or full AX files claimed as durable evidence."
+}

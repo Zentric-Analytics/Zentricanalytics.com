@@ -1,0 +1,811 @@
+[
+  {
+    "id": "A1",
+    "originalRequirement": "Populated database migration rehearsal and compatibility",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "prisma/migrations",
+      "scripts/hr-release.mjs",
+      "tests/integration/remediation-cutover.pg.ts"
+    ],
+    "testsExecuted": [
+      "sql-baseline-migrations",
+      "sql-owner-directions-postgres",
+      "evidence/final-integrity-check.json"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Owner-approved shared migration window, verified backup custody and actual runtime/migration grants; no shared migration performed."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Owner-approved shared migration window, verified backup custody and actual runtime/migration grants; no shared migration performed."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Owner-approved shared migration window, verified backup custody and actual runtime/migration grants; no shared migration performed.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "A2",
+    "originalRequirement": "Recruitment writer cutover and rollback safety",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "scripts/hr-recruitment-release.mjs",
+      "tests/integration/remediation-cutover.pg.ts"
+    ],
+    "testsExecuted": [
+      "sql-owner-directions-postgres",
+      "sql-level2-legacy-acceptance"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Owner/operator inventory of every real writer, scheduled/manual jobs, prepared transactions and privileged paths; fence before counter seed and reconcile allocator before rollback."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Owner/operator inventory of every real writer, scheduled/manual jobs, prepared transactions and privileged paths; fence before counter seed and reconcile allocator before rollback."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Owner/operator inventory of every real writer, scheduled/manual jobs, prepared transactions and privileged paths; fence before counter seed and reconcile allocator before rollback.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "A3",
+    "originalRequirement": "Historical leave ambiguity reconciliation requirements",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/lib/hr/leave/transition-order.ts",
+      "tests/integration/remediation-authority-leave.pg.ts"
+    ],
+    "testsExecuted": [
+      "sql-owner-directions-postgres",
+      "sql-level2-legacy-acceptance"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Owner-authorized per-record reconciliation of actual ambiguous leave evidence; preserve original records and lineage."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Owner-authorized per-record reconciliation of actual ambiguous leave evidence; preserve original records and lineage."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Owner-authorized per-record reconciliation of actual ambiguous leave evidence; preserve original records and lineage.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "A4",
+    "originalRequirement": "Intentional schema drift and SQL-only FK preservation",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "prisma/schema.prisma",
+      "prisma/migrations",
+      "tools/q03-migration-validation"
+    ],
+    "testsExecuted": [
+      "evidence/final-integrity-check.json",
+      "sql-owner-directions-postgres"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Actual hosted drift inventory and any future deliberate schema change need explicit review; never apply destructive Prisma synchronization."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Actual hosted drift inventory and any future deliberate schema change need explicit review; never apply destructive Prisma synchronization."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Actual hosted drift inventory and any future deliberate schema change need explicit review; never apply destructive Prisma synchronization.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "B1",
+    "originalRequirement": "Effective infrastructure ingress, runtime grants and service binding",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "scripts/hr-recruitment-readiness.mjs",
+      "src/lib/hr/permissions/authorize.ts"
+    ],
+    "testsExecuted": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Actual effective runtime grants, inherited roles and app binding remain unreadable through available hosted access; external DB ingress is blocked, not open."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Actual effective runtime grants, inherited roles and app binding remain unreadable through available hosted access; external DB ingress is blocked, not open."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Actual effective runtime grants, inherited roles and app binding remain unreadable through available hosted access; external DB ingress is blocked, not open.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "B2",
+    "originalRequirement": "Encrypted/off-machine backup custody and independent recovery",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "scripts/hr-backup-policy.mjs",
+      "scripts/hr-backup-readiness.mjs",
+      "scripts/hr-restore-drill.mjs"
+    ],
+    "testsExecuted": [
+      "acceptance-candidate-build",
+      "owner-directions-offline",
+      "new restore receipt"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Owner accepts actual encrypted off-machine custody, key recovery, provider PITR window, RPO/RTO and restore drill. Local 287-table restore is not hosted PITR proof."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Owner accepts actual encrypted off-machine custody, key recovery, provider PITR window, RPO/RTO and restore drill. Local 287-table restore is not hosted PITR proof."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Owner accepts actual encrypted off-machine custody, key recovery, provider PITR window, RPO/RTO and restore drill. Local 287-table restore is not hosted PITR proof.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "B3",
+    "originalRequirement": "Contact encryption key lifecycle, retention and secret handling",
+    "status": "Owner decision pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/lib/contact-crypto.ts",
+      "src/lib/contact-retention.ts",
+      "src/lib/contact-governance.ts"
+    ],
+    "testsExecuted": [
+      "sql-owner-directions-postgres",
+      "owner-directions-offline"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Owner decides applicable processing scope, purpose-completion anchor, retention timezone/exceptions and existing-user grants; separate live erasure authorization. Conditional statutory duties only per statutory-basis.json."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Owner decides applicable processing scope, purpose-completion anchor, retention timezone/exceptions and existing-user grants; separate live erasure authorization. Conditional statutory duties only per statutory-basis.json."
+    ],
+    "ownerDecision": "ODR-002 superseded where conflicting by ODR-005; ODR-004; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Owner decides applicable processing scope, purpose-completion anchor, retention timezone/exceptions and existing-user grants; separate live erasure authorization. Conditional statutory duties only per statutory-basis.json.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "C1",
+    "originalRequirement": "Official contact sender, destination, Reply-To and privacy approval",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/lib/contact-policy.ts",
+      "src/lib/contact-enquiry.ts"
+    ],
+    "testsExecuted": [
+      "sql-owner-directions-postgres",
+      "owner-directions-offline"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Provision approved support/noreply/validated visitor Reply-To and dedicated keys through separately approved shared configuration; real delivery stays disabled."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Provision approved support/noreply/validated visitor Reply-To and dedicated keys through separately approved shared configuration; real delivery stays disabled."
+    ],
+    "ownerDecision": "ODR-001; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Provision approved support/noreply/validated visitor Reply-To and dedicated keys through separately approved shared configuration; real delivery stays disabled.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "C2",
+    "originalRequirement": "Contact failure recovery",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/lib/contact-enquiry.ts",
+      "src/app/contact/ContactForm.tsx"
+    ],
+    "testsExecuted": [
+      "sql-owner-directions-postgres",
+      "owner-directions-offline"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Owner-approved real provider test is pending; uncertain delivery must never automatically retry."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Owner-approved real provider test is pending; uncertain delivery must never automatically retry."
+    ],
+    "ownerDecision": "ODR-001; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Owner-approved real provider test is pending; uncertain delivery must never automatically retry.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "C3",
+    "originalRequirement": "Controlled real contact delivery acceptance",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/lib/contact-enquiry.ts",
+      "tests/integration/remediation-contact.pg.ts"
+    ],
+    "testsExecuted": [
+      "sql-owner-directions-postgres",
+      "prior browser records are historical"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Separate owner approval for bounded real send, approved inbox receipt and raw-header evidence; no real message sent."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Separate owner approval for bounded real send, approved inbox receipt and raw-header evidence; no real message sent."
+    ],
+    "ownerDecision": "ODR-001; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Separate owner approval for bounded real send, approved inbox receipt and raw-header evidence; no real message sent.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "D1",
+    "originalRequirement": "Provider domain, authentication and inbox placement",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/lib/hr/notifications",
+      "src/lib/contact-policy.ts"
+    ],
+    "testsExecuted": [
+      "owner-directions-offline",
+      "historical domain observations only"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Fresh provider/domain alignment and controlled inbox placement evidence are pending. No DNS change or real delivery authorized."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Fresh provider/domain alignment and controlled inbox placement evidence are pending. No DNS change or real delivery authorized."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Fresh provider/domain alignment and controlled inbox placement evidence are pending. No DNS change or real delivery authorized.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "D2",
+    "originalRequirement": "Email uncertain-state and held/legacy reconciliation",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/lib/hr/notifications",
+      "tests/integration/direct-mail.pg.ts"
+    ],
+    "testsExecuted": [
+      "sql-owner-directions-postgres",
+      "owner-directions-offline"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Correlate actual immutable intent/provider events under owner-approved operations; retain unknown/held/legacy messages without automatic replay."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Correlate actual immutable intent/provider events under owner-approved operations; retain unknown/held/legacy messages without automatic replay."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Correlate actual immutable intent/provider events under owner-approved operations; retain unknown/held/legacy messages without automatic replay.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "D3",
+    "originalRequirement": "Worker activation, monitoring and shutdown acceptance",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "scripts/start-with-hr-workers.mjs",
+      "src/lib/hr/notifications"
+    ],
+    "testsExecuted": [
+      "owner-directions-offline",
+      "evidence/operational-refresh.json"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Owner approves real worker topology, scheduling, secrets and monitoring; observe timeout/shutdown/in-flight outcomes before activation. Existing stage cron is not newly activated by this mission."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Owner approves real worker topology, scheduling, secrets and monitoring; observe timeout/shutdown/in-flight outcomes before activation. Existing stage cron is not newly activated by this mission."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Owner approves real worker topology, scheduling, secrets and monitoring; observe timeout/shutdown/in-flight outcomes before activation. Existing stage cron is not newly activated by this mission.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "E1",
+    "originalRequirement": "Private upload validation, storage and scanner safeguards",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/lib/private-upload-validation.ts",
+      "src/app/api/candidate/documents/stage-1/route.ts",
+      "src/lib/hr/documents"
+    ],
+    "testsExecuted": [
+      "sql-owner-directions-postgres",
+      "owner-directions-offline"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Owner selects/accepts complete applicant scanner/private-storage contract and separately authorizes implementation-dependent shared services. Structural DOCX admission is not antivirus."
+    ],
+    "requiredAdditionalEngineering": "Implement accepted applicant quarantine/provider integration after concrete storage/scanner contract selection; exact contract in document-security report",
+    "approvalRequired": [
+      "Owner selects/accepts complete applicant scanner/private-storage contract and separately authorizes implementation-dependent shared services. Structural DOCX admission is not antivirus."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Owner selects/accepts complete applicant scanner/private-storage contract and separately authorizes implementation-dependent shared services. Structural DOCX admission is not antivirus.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "E2",
+    "originalRequirement": "Private document storage and access acceptance",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/app/api/internal/hr/document-scan/route.ts",
+      "src/lib/hr/documents/malware-scanner.ts",
+      "src/app/api/hr/documents/versions/[id]/route.ts"
+    ],
+    "testsExecuted": [
+      "sql-owner-directions-postgres",
+      "owner-directions-offline"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Actual private object-store public-access/encryption/versioning/IAM, managed scanner provenance, URL expiry and object recovery require operator evidence and authorized deployment."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Actual private object-store public-access/encryption/versioning/IAM, managed scanner provenance, URL expiry and object recovery require operator evidence and authorized deployment."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Actual private object-store public-access/encryption/versioning/IAM, managed scanner provenance, URL expiry and object recovery require operator evidence and authorized deployment.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "F1",
+    "originalRequirement": "Qualified payroll review and immutable rule certification",
+    "status": "Owner decision pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/lib/hr/payroll/unit9-candidate-certification.ts",
+      "src/lib/hr/payroll/nigeria-2026-10.ts"
+    ],
+    "testsExecuted": [
+      "owner-directions-offline",
+      "sql-owner-directions-postgres"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Owner approves source-backed rule decisions and technical certification evidence. No blanket external payroll-specialist requirement; no rule manifest is certified by the calendar approval."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Owner approves source-backed rule decisions and technical certification evidence. No blanket external payroll-specialist requirement; no rule manifest is certified by the calendar approval."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Owner approves source-backed rule decisions and technical certification evidence. No blanket external payroll-specialist requirement; no rule manifest is certified by the calendar approval.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "F2",
+    "originalRequirement": "Payroll payment calendar, year bounds, timezone and integration policy",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/lib/hr/payroll/calendar-policy.ts",
+      "src/lib/hr/payroll/calendar-governance.ts",
+      "src/lib/hr/payroll/nigeria-calendar-policy.ts"
+    ],
+    "testsExecuted": [
+      "approved-payroll-years-focused",
+      "owner-directions-offline",
+      "sql-owner-directions-postgres"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Nigeria 2026-2035 now approved. Actual entity/pay-group/authoritative holiday-version bindings and separate shared configuration authorization remain; distinct PAYROLL_ADMIN approval retained."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Nigeria 2026-2035 now approved. Actual entity/pay-group/authoritative holiday-version bindings and separate shared configuration authorization remain; distinct PAYROLL_ADMIN approval retained."
+    ],
+    "ownerDecision": "ODR-003; ODR-006; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Nigeria 2026-2035 now approved. Actual entity/pay-group/authoritative holiday-version bindings and separate shared configuration authorization remain; distinct PAYROLL_ADMIN approval retained.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "F3",
+    "originalRequirement": "Payroll financial/statutory provider readiness",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/lib/hr/payroll/unit9-financial-service.ts",
+      "src/lib/hr/payroll/unit9-candidate-certification.ts"
+    ],
+    "testsExecuted": [
+      "owner-directions-offline",
+      "sql-owner-directions-postgres"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Owner approves actual statutory/provider configuration and separately authorizes sandbox/live financial actions. Employer/qualified tax-agent duties are distinguished in SB-004. No transaction performed."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Owner approves actual statutory/provider configuration and separately authorizes sandbox/live financial actions. Employer/qualified tax-agent duties are distinguished in SB-004. No transaction performed."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Owner approves actual statutory/provider configuration and separately authorizes sandbox/live financial actions. Employer/qualified tax-agent duties are distinguished in SB-004. No transaction performed.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "G1",
+    "originalRequirement": "Supervisor revocation, employee authorization and leave transaction corrections",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/lib/hr/supervisors/scope.ts",
+      "src/app/hr/admin/assignments/actions.ts",
+      "src/app/hr/employee/time/actions.ts"
+    ],
+    "testsExecuted": [
+      "sql-owner-directions-postgres",
+      "browser-first-acceptance.json",
+      "final browser retest"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Owner verifies real role revocation, reassignment, leave history and authorized user identities after controlled deployment; local authorization/race/audit tests pass."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Owner verifies real role revocation, reassignment, leave history and authorized user identities after controlled deployment; local authorization/race/audit tests pass."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Owner verifies real role revocation, reassignment, leave history and authorized user identities after controlled deployment; local authorization/race/audit tests pass.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "G2",
+    "originalRequirement": "End-to-end recruitment and HRMS operational acceptance",
+    "status": "Operational verification pending",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "src/app/hr/admin",
+      "src/app/hr/employee",
+      "src/lib/hr/recruitment"
+    ],
+    "testsExecuted": [
+      "sql-owner-directions-postgres",
+      "hrms-acceptance-matrix.json",
+      "browser retest"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Owner accepts business workflows in the actual configured service. All21 admin screens and21 PG read/access checks are covered; writes tested selectively and explicitly, not every UI permutation."
+    ],
+    "requiredAdditionalEngineering": "No additional demonstrated defect remains in the tested scope; complete stated configuration/provider evidence and owner acceptance",
+    "approvalRequired": [
+      "Owner accepts business workflows in the actual configured service. All21 admin screens and21 PG read/access checks are covered; writes tested selectively and explicitly, not every UI permutation."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Owner accepts business workflows in the actual configured service. All21 admin screens and21 PG read/access checks are covered; writes tested selectively and explicitly, not every UI permutation.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING DELIVERED; OPERATIONAL/PROFESSIONAL ACCEPTANCE PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "H1",
+    "originalRequirement": "Final artifact, tests and release-readiness review",
+    "status": "In progress",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "tests",
+      "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/evidence/frozen-source-manifest.json",
+      "Stage7 independent final report (pending)"
+    ],
+    "testsExecuted": [
+      "owner-directions-offline",
+      "sql-owner-directions-postgres",
+      "acceptance-candidate-build"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Fresh independent Codex review of exact candidate pending. A human security audit is optional unless a specific applicable obligation/contract is demonstrated."
+    ],
+    "requiredAdditionalEngineering": "Fresh independent review and any resulting corrections",
+    "approvalRequired": [
+      "Fresh independent Codex review of exact candidate pending. A human security audit is optional unless a specific applicable obligation/contract is demonstrated."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Fresh independent Codex review of exact candidate pending. A human security audit is optional unless a specific applicable obligation/contract is demonstrated.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "ENGINEERING RECORDS COMPLETE; FRESH TECHNICAL SOURCE REVIEW PASS; HUMAN/PROFESSIONAL ACCEPTANCE SEPARATE",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  },
+  {
+    "id": "H2",
+    "originalRequirement": "Deployment, rollback, recovery and monitoring readiness",
+    "status": "Blocked",
+    "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
+    "sourceCodeEvidence": [
+      "scripts/hr-release.mjs",
+      "scripts/hr-backup-readiness.mjs",
+      "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/H-CONTROLLED-RELEASE-PLAN.md"
+    ],
+    "testsExecuted": [
+      "evidence/operational-refresh.json",
+      "git-delivery.json"
+    ],
+    "actualEnvironmentEvidence": [
+      "evidence/operational-refresh.json",
+      "operational-evidence.json"
+    ],
+    "knownRisks": [
+      "Fresh GitHub CI/hooks and safe remote-ref conditions remain unverified because CLI networking fails and connector lacks required endpoint coverage. No push, dev integration or live release until verified."
+    ],
+    "requiredAdditionalEngineering": "Complete current side-effect checks, safe Git delivery and artifact/runbook finalization",
+    "approvalRequired": [
+      "Fresh GitHub CI/hooks and safe remote-ref conditions remain unverified because CLI networking fails and connector lacks required endpoint coverage. No push, dev integration or live release until verified."
+    ],
+    "ownerDecision": "Mission authorization; ODR-007",
+    "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
+    "blockingDependencies": "Fresh GitHub CI/hooks and safe remote-ref conditions remain unverified because CLI networking fails and connector lacks required endpoint coverage. No push, dev integration or live release until verified.",
+    "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
+    "evidenceAndCommits": [
+      "5bc4d25baea9e609bda6768f77481de2d10230e4",
+      "Runtime source 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+      "Prior delivery 89375fc834001dcf7cc0205961ba9bff6561a69a"
+    ],
+    "historicalPriorStatus": "VERIFIED CANDIDATE INTEGRATED INTO DEV; DEPLOYMENT/OPERATIONS PENDING",
+    "updatedAt": "2026-12-01T20:33:11.468Z"
+  }
+]

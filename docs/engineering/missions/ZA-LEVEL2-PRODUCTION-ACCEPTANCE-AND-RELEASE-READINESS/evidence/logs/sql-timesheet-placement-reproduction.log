@@ -1,0 +1,36 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.postgres.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com
+
+ ❯ tests/integration/level2-employee-profile.pg.ts (7 tests | 1 failed) 566ms
+   ✓ renders the effective preclosed placement and supervisor, never the scheduled successor, with stable date labels 160ms
+   ✓ does not present expired history or future-only placements as current 64ms
+   ✓ updates only authenticated self-service fields and tenant, ignoring supplied identity and protected fields 68ms
+   ✓ exports current department placement and headcount, excluding scheduled successors and foreign rows 77ms
+   ✓ captures and replays time against the effective preclosed placement while rejecting a foreign or expired assignment 100ms
+   × binds a timesheet to the placement effective during its period rather than the future successor 44ms
+   ✓ admits an effective preclosed supervisor to the workspace and denies it at the end boundary 38ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/level2-employee-profile.pg.ts > binds a timesheet to the placement effective during its period rather than the future successor
+AssertionError: expected 'cmx557ff7007urgesjz5m6lzv' to be 'cmx557ff6007srgesk1twxycd' // Object.is equality
+
+Expected: "cmx557ff6007srgesk1twxycd"
+Received: "cmx557ff7007urgesjz5m6lzv"
+
+ ❯ tests/integration/level2-employee-profile.pg.ts:71:153
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  12:21:41
+   Duration  1.76s (transform 321ms, setup 0ms, import 677ms, tests 566ms, environment 0ms)
+
+
+EXIT_CODE=1

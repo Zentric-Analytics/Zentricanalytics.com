@@ -1,0 +1,12 @@
+{
+  "at": "2026-12-01T19:35:41.086Z",
+  "label": "sql-baseline-migrations",
+  "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/prisma/build/index.js",
+    "migrate",
+    "deploy"
+  ],
+  "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+}

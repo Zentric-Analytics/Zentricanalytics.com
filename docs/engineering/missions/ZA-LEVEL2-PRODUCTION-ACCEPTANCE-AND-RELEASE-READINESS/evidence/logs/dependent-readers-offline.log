@@ -1,0 +1,1032 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com
+
+warning: in the working copy of 'package.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/api/hr/reports/[report]/route.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/admin/assignments/actions.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/admin/assignments/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/admin/dashboard/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/admin/employees/[id]/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/admin/reports/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/employee/leave/actions.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/employee/time/actions.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/supervisor/compensation/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/supervisor/layout.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/supervisor/performance/actions.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/supervisor/performance/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/hr/supervisor/team/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/hr/performance/commands.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/hr/time/commands.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/hr/time/policy-commands.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/hr/time/shift-commands.ts', LF will be replaced by CRLF the next time Git touches it
+ ✓ tests/hrms-unit9-ng-2026-7-package.test.ts (14 tests) 189ms
+stderr | tests/remediation-worker-launcher.test.ts > starts Next through Node, prevents overlap, and aborts the in-flight request on shutdown
+[hr-worker] /api/internal/hr/outbox failed; independent jobs continued.
+
+ ✓ tests/hrms-unit9-ng-2026-2-stage1-package.test.ts (3 tests) 225ms
+stdout | tests/remediation-worker-launcher.test.ts > uses a bounded timeout signal and continues unrelated jobs after it aborts
+[hr-worker] /api/internal/hr/recruitment-activation idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/vacancy-publication idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/workforce-events idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/organization-changes idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/leave idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/time idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/performance idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/compensation idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+
+ ✓ tests/remediation-worker-launcher.test.ts (3 tests) 242ms
+ ✓ tests/schema-contract-alignment.test.ts (356 tests) 234ms
+stdout | tests/email.test.ts > email provider abstraction > selects Resend when EMAIL_PROVIDER=resend and records provider response ID
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'sent',
+  to: 'ad***@example.com',
+  applicationId: 'ap***_1',
+  template: 'access-code',
+  providerMessageId: 'email_123',
+  failureReason: undefined
+}
+
+stdout | tests/email.test.ts > email provider abstraction > records failed status when Resend API key is missing
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'configuration_blocked',
+  to: 'ad***@example.com',
+  applicationId: 'ap***_1',
+  template: 'access-code',
+  providerMessageId: undefined,
+  failureReason: 'EMAIL_PROVIDER_CONFIGURATION_REQUIRED'
+}
+
+stdout | tests/email.test.ts > email provider abstraction > retains uncertainty without resending when outcome persistence fails after acceptance
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'sent',
+  to: 'te***@example.invalid',
+  applicationId: '****',
+  template: 'access-code',
+  providerMessageId: 'accepted',
+  failureReason: undefined
+}
+
+stderr | tests/email.test.ts > email provider abstraction > retains uncertainty without resending when outcome persistence fails after acceptance
+Email outcome persistence requires reconciliation { notificationId: 'e20e5f9d-598c-45c0-8a03-70e17ebf9776' }
+
+ ✓ tests/email.test.ts (14 tests) 350ms
+ ✓ tests/hrms-hr-reassignment-order.test.ts (7 tests) 368ms
+stdout | tests/track.test.ts > track access-code flow > allows access-code requests under the configured limit
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > allows access-code requests under the configured limit
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: 'requested'
+}
+
+stdout | tests/track.test.ts > track access-code flow > accepts the applicant-facing recruitment reference displayed after submission
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'd8***be',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > accepts the applicant-facing recruitment reference displayed after submission
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'd8***be',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: 'requested'
+}
+
+stdout | tests/track.test.ts > track access-code flow > blocks access-code requests over the limit with safe limited status
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: false
+}
+
+stdout | tests/track.test.ts > track access-code flow > blocks access-code requests over the limit with safe limited status
+trackAccessCode {
+  event: 'requestLimited',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: false,
+  matchingApplicationFound: true,
+  accessCodeCreated: false,
+  emailAttempted: false,
+  emailStatus: 'not-attempted',
+  redirectStatus: 'limited'
+}
+
+stdout | tests/track.test.ts > track access-code flow > keeps unknown application/email requests privacy-safe and generic
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'b6***7f',
+  emailPresent: true,
+  emailHash: '1a***c9',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > keeps unknown application/email requests privacy-safe and generic
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'b6***7f',
+  emailPresent: true,
+  emailHash: '1a***c9',
+  rateLimitAllowed: true,
+  matchingApplicationFound: false,
+  accessCodeCreated: false,
+  emailAttempted: false,
+  emailStatus: 'not-attempted',
+  redirectStatus: 'requested'
+}
+
+ ✓ tests/hrms-role-permission-reconciliation.test.ts (14 tests) 183ms
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when email recording fails for a matching application
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when email recording fails for a matching application
+trackAccessCode {
+  event: 'emailRecordFailure',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'failed',
+  redirectStatus: 'error',
+  errorName: 'Error'
+}
+
+ ✓ tests/hrms-unit9-source-register-recovery.test.ts (3 tests) 853ms
+     ✓ binds the historical raw bytes, unchanged claim and packaged reconstruction  446ms
+stdout | tests/track.test.ts > track access-code flow > creates an access code and records/sends email for a matching application/email
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > creates an access code and records/sends email for a matching application/email
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: 'requested'
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when Resend records a failed status
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when Resend records a failed status
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'failed',
+  redirectStatus: 'error'
+}
+
+ ✓ tests/track.test.ts (29 tests) 955ms
+     ✓ allows access-code requests under the configured limit  771ms
+ ✓ tests/hrms-unit9-ng-2026-3-stage1-package.test.ts (3 tests) 186ms
+ ✓ tests/hr-bootstrap-deployment.test.ts (16 tests) 540ms
+     ✓ reuses an organization but rejects a conflicting user without replacing its password  505ms
+ ✓ tests/hrms-unit9-historical-integrity-correction.test.ts (2 tests) 1360ms
+     ✓ creates deterministic correction packages with only correction-aware payloads  1104ms
+stdout | tests/hiring.test.ts > production hardening helpers > saves, reads, checks, and deletes local-private uploads through one safe helper
+privateUploadSaveDiagnostic {
+  applicationId: 'ZA-APP-2026-00001',
+  provider: 'local-private',
+  storageKeyPresent: true,
+  privateUploadRootConfigured: true,
+  fileExistsAfterSave: true,
+  diskSizeBytes: 582,
+  databaseMetadataSizeBytes: 582
+}
+
+ ✓ tests/hrms-invitations.test.ts (7 tests) 1132ms
+     ✓ accepts a fresh invitation and activates the invited HR administrator  528ms
+     ✓ allows only one atomic claim of a single-use invitation  594ms
+stdout | tests/hiring.test.ts > production hardening helpers > reports diagnostics for available and missing private upload files
+privateUploadSaveDiagnostic {
+  applicationId: 'app-1',
+  provider: 'local-private',
+  storageKeyPresent: true,
+  privateUploadRootConfigured: true,
+  fileExistsAfterSave: true,
+  diskSizeBytes: 582,
+  databaseMetadataSizeBytes: 582
+}
+
+stdout | tests/hiring.test.ts > production hardening helpers > reports a controlled missing-file condition for orphaned upload metadata
+privateUploadSaveDiagnostic {
+  applicationId: 'app-1',
+  provider: 'local-private',
+  storageKeyPresent: true,
+  privateUploadRootConfigured: true,
+  fileExistsAfterSave: true,
+  diskSizeBytes: 582,
+  databaseMetadataSizeBytes: 582
+}
+
+ ✓ tests/hrms-vacancy-publication-gates.test.ts (41 tests) 61ms
+ ✓ tests/hrms-mailbox-action.test.ts (9 tests) 54ms
+ ✓ tests/hrms-unit9-ng-2026-10-review-regressions.test.ts (106 tests) 88ms
+ ✓ tests/hrms-unit9-ng-2026-10-executable-families.test.ts (40 tests) 101ms
+ ✓ tests/candidate-session.test.ts (6 tests) 36ms
+ ✓ tests/hrms-reviewed-offers.test.ts (18 tests) 38ms
+ ✓ tests/hrms-unit9-ng-2026-9-dependencies.test.ts (3 tests) 78ms
+ ✓ tests/email-sender-registry.test.ts (146 tests) 79ms
+ ✓ tests/hrms-recruitment-domain.test.ts (7 tests) 66ms
+ ✓ tests/hrms-foundation.test.ts (10 tests) 1641ms
+     ✓ hashes passwords and never returns plaintext  1621ms
+ ✓ tests/candidate-portal-render.test.tsx (16 tests) 91ms
+ ✓ tests/hrms-reviewed-account-server-boundaries.test.ts (24 tests) 51ms
+ ✓ tests/hrms-reviewed-user-ui.test.ts (3 tests) 40ms
+ ✓ tests/hrms-unit9-ng-2026-2.test.ts (75 tests) 72ms
+ ✓ tests/hiring.test.ts (52 tests) 1745ms
+     ✓ verifies ADMIN_PASSWORD_HASH with surrounding quotes  399ms
+ ✓ tests/hrms-candidate-offer-version.test.ts (13 tests) 54ms
+ ✓ tests/hrms-workflow.test.ts (7 tests) 16ms
+ ✓ tests/hrms-scoped-application-actions.test.ts (6 tests) 55ms
+ ✓ tests/hrms-create-user-retry.test.ts (9 tests) 38ms
+ ✓ tests/hrms-unit9-ng-2026-6.test.ts (15 tests) 48ms
+ ✓ tests/hrms-payroll.test.ts (11 tests) 70ms
+ ✓ tests/hr-email-dispatch-engine.test.ts (24 tests) 49ms
+ ✓ tests/hrms-unit9-ng-2026-7.test.ts (27 tests) 50ms
+ ✓ tests/mission-upload-content.test.ts (18 tests) 33ms
+ ✓ tests/hrms-unit9-ng-2026-4.test.ts (19 tests) 40ms
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > preserves a stale-submission redirect without writes or mail
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: false,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: false,
+  stage1Found: false,
+  stage2Found: false,
+  previousStage1Status: null,
+  approvalTransactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted',
+  redirectStatus: '/hr/recruitment/app?error=action_failed',
+  errorName: 'Error'
+}
+
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > preserves a stale-submission redirect without writes or mail
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: false,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted'
+}
+
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > redirects an old-page denial before loading or writing review data
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: false,
+  action: '',
+  applicationIdPresent: true,
+  applicationFound: false,
+  stage1Found: false,
+  stage2Found: false,
+  previousStage1Status: null,
+  approvalTransactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted',
+  redirectStatus: '/hr/recruitment/app?error=action_failed',
+  errorName: 'Error'
+}
+
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > redirects an old-page denial before loading or writing review data
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: false,
+  action: '',
+  applicationIdPresent: true,
+  transactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted'
+}
+
+ ✓ tests/hrms-stage-authority-feedback.test.ts (17 tests) 50ms
+ ✓ tests/interview-time.test.ts (23 tests) 44ms
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Correction Requested',
+  approvalTransactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: '/hr/recruitment/app?success=correction',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Correction Requested',
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/app?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Correction Requested',
+  approvalTransactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: '/hr/recruitment/app?success=correction',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Rejected',
+  approvalTransactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: '/hr/recruitment/app?success=rejected',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Rejected',
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/app?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+ ✓ tests/hrms-stage-negative-retry.test.ts (7 tests) 55ms
+ ✓ tests/hrms-unit6-domain.test.ts (10 tests) 45ms
+ ✓ tests/candidate-interviews.test.tsx (13 tests) 49ms
+stderr | tests/hr-public-applicant-identity.test.ts > preserves shared applicant identity for a public submission named 'Conflicting Name'
+Application receipt notification requires reconciliation { applicationId: 'new-application' }
+
+ ✓ tests/hr-public-applicant-identity.test.ts (5 tests) 42ms
+ ❯ tests/hrms-unit5-domain.test.ts (12 tests | 1 failed) 47ms
+     ✓ resolves policy precedence deterministically and fails closed on ambiguity 17ms
+     ✓ validates non-overlapping weekly schedule intervals 4ms
+     ✓ reconstructs spendable balance without double charging consumption 1ms
+     ✓ enforces state, version and separation-of-duties rules 1ms
+     ✓ shows usage rather than a fake unlimited balance 0ms
+     ✓ stores an explainable schedule and holiday calculation 3ms
+     × routes effective-dated leave and long absence through governed workers 10ms
+     ✓ uses the authoritative idempotent carryover ledger and protects reservations from expiry 1ms
+     ✓ attaches configured multi-stage workflows with scoped delegation and stale-version protection 2ms
+     ✓ ships a staging-only real PostgreSQL concurrency gate 1ms
+     ✓ permits only isolated Unit 4 through Unit 7 restore targets 2ms
+     ✓ ships a staging-only effective-date boundary and replay gate 1ms
+ ✓ tests/hrms-unit9-engine.test.ts (11 tests) 33ms
+ ✓ tests/hrms-unit9-ng-2026-8.test.ts (21 tests) 51ms
+ ✓ tests/hrms-privileged-staging-integration.test.ts (4 tests) 43ms
+ ✓ tests/hrms-unit9-ng-2026-3.test.ts (22 tests) 38ms
+ ✓ tests/remediation-calendar-jurisdiction.test.ts (4 tests) 48ms
+ ✓ tests/remediation-contact-retention.test.ts (16 tests) 41ms
+ ✓ tests/hrms-render-predeploy.test.ts (23 tests) 46ms
+ ✓ tests/hrms-email-template-registry.test.ts (83 tests) 34ms
+ ✓ tests/remediation-docx.test.ts (27 tests) 39ms
+ ✓ tests/hrms-offer-draft-transition.test.ts (8 tests) 50ms
+ ✓ tests/hrms-stage-approval-race.test.ts (9 tests) 36ms
+ ✓ tests/hrms-unit9-domain.test.ts (11 tests) 36ms
+ ✓ tests/hrms-linked-employee-invitation.test.ts (28 tests) 44ms
+ ✓ tests/remediation-contact-action.test.ts (8 tests) 40ms
+ ✓ tests/hrms-unit9-ng-2026-5.test.ts (15 tests) 43ms
+ ✓ tests/hrms-unit9-ng-2026-9.test.ts (27 tests) 37ms
+ ✓ tests/hrms-unit9-ng-2026-2-matrix.test.ts (19 tests) 32ms
+ ✓ tests/email-dispatch-decision.test.ts (77 tests) 31ms
+ ✓ tests/hrms-reviewed-admin-authority.test.ts (5 tests) 36ms
+ ✓ tests/hrms-vacancy-transition-feedback.test.ts (7 tests) 34ms
+ ✓ tests/hr-payroll-api-access.test.ts (13 tests) 45ms
+ ✓ tests/hrms-unit9-limited-launch.test.ts (14 tests) 32ms
+ ✓ tests/deployment-runtime-metadata.test.ts (150 tests) 23ms
+ ✓ tests/mission-contact.test.ts (9 tests) 30ms
+ ✓ tests/hr-employee-finalization-invitation.test.ts (3 tests) 29ms
+ ✓ tests/hrms-unit9-ng-2026-10-owner-remediation.test.ts (13 tests) 31ms
+ ✓ tests/hrms-organization-management.test.ts (13 tests) 24ms
+ ✓ tests/hrms-unit8-domain.test.ts (18 tests) 51ms
+ ✓ tests/hrms-employee-provisioning.test.ts (11 tests) 24ms
+ ✓ tests/queue-transition-rules.test.ts (113 tests) 25ms
+ ✓ tests/hrms-invitation-form.test.ts (10 tests) 11ms
+ ✓ tests/hrms-documents-assets.test.ts (14 tests) 29ms
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: undefined,
+  stage2Found: false,
+  previousStage1Status: undefined,
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/a?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: undefined,
+  stage2Found: false,
+  previousStage1Status: undefined,
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/a?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+ ✓ tests/hrms-recruitment-stage-access.test.ts (30 tests) 25ms
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not send email after repeat
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'approve',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: undefined,
+  stage2Found: undefined,
+  previousStage1Status: undefined,
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/a?success=already_approved',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not send email after repeat
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'approve',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+ ✓ tests/hrms-stage-repeat-email.test.ts (6 tests) 32ms
+ ✓ tests/layout.test.ts (28 tests) 22ms
+ ✓ tests/mission-payroll-calendar.test.ts (5 tests) 27ms
+ ✓ tests/hrms-unit8-integration.test.ts (13 tests) 23ms
+ ✓ tests/deployment-environment.test.ts (89 tests) 24ms
+ ✓ tests/candidate-assessments.test.ts (12 tests) 30ms
+ ✓ tests/hrms-unit7-domain.test.ts (7 tests) 24ms
+ ✓ tests/hrms-reviewed-activation.test.ts (18 tests) 29ms
+ ✓ tests/hrms-leave.test.ts (12 tests) 34ms
+ ✓ tests/mission-workforce-boundaries.test.ts (5 tests) 25ms
+ ✓ tests/hrms-recruitment-workspaces.test.ts (14 tests) 24ms
+ ✓ tests/hrms-employment-handover.test.ts (9 tests) 22ms
+ ✓ tests/hrms-unit9-ng-2026-9-fixtures.test.ts (5 tests) 23ms
+ ✓ tests/hrms-recruitment-delegation.test.ts (12 tests) 21ms
+ ✓ tests/hrms-application-submission.test.ts (5 tests) 26ms
+ ✓ tests/hrms-stage-status-sync.test.ts (18 tests) 24ms
+ ✓ tests/environment-policy-rules.test.ts (111 tests) 22ms
+ ✓ tests/hrms-recruitment-lifecycle.test.ts (8 tests) 22ms
+ ✓ tests/hrms-interview-eligibility.test.ts (10 tests) 22ms
+ ✓ tests/hrms-final-remediation.test.ts (12 tests) 23ms
+ ✓ tests/stage4-offer.test.ts (8 tests) 20ms
+ ✓ tests/hrms-production-hardening.test.ts (13 tests) 22ms
+ ✓ tests/email-queue-migration-contract.test.ts (69 tests) 17ms
+ ✓ tests/hrms-unit4-employment-lifecycles.test.ts (10 tests) 14ms
+ ✓ tests/hrms-core-hr.test.ts (10 tests) 23ms
+ ✓ tests/hrms-unit9-governed-workflows.test.ts (17 tests) 19ms
+ ✓ tests/hrms-invitation-send-retry.test.ts (13 tests) 20ms
+ ✓ tests/hrms-position-occupancy-repair.test.ts (12 tests) 19ms
+ ✓ tests/hrms-personal-handover.test.ts (12 tests) 21ms
+ ✓ tests/hrms-unit4-workforce-foundation.test.ts (14 tests) 19ms
+ ✓ tests/hrms-prehire-history.test.ts (6 tests) 18ms
+ ✓ tests/hrms-reviewed-completion.test.ts (8 tests) 22ms
+ ✓ tests/hrms-unit7-integration.test.ts (11 tests) 20ms
+ ✓ tests/hrms-team-access-page.test.tsx (3 tests) 18ms
+ ✓ tests/stage2-cleanup.test.ts (5 tests) 16ms
+ ✓ tests/candidate-submission-lock.test.ts (9 tests) 16ms
+ ✓ tests/remediation-validation-compatibility.test.ts (2 tests) 16ms
+ ✓ tests/hrms-recruitment-read-scope.test.ts (10 tests) 17ms
+ ✓ tests/hrms-stage-submission-notifications.test.ts (5 tests) 15ms
+ ✓ tests/hr-release-migration-ledger.test.ts (6 tests) 16ms
+ ✓ tests/hrms-operational-probes.test.ts (3 tests) 19ms
+ ✓ tests/hrms-access-history-privacy.test.ts (6 tests) 17ms
+ ✓ tests/hrms-vacancies.test.ts (5 tests) 16ms
+ ✓ tests/hrms-lifecycle.test.ts (8 tests) 15ms
+ ✓ tests/hrms-application-retention.test.ts (6 tests) 24ms
+ ✓ tests/hrms-unit6-integration-contract.test.ts (7 tests) 21ms
+ ✓ tests/hrms-reviewed-handover-authority.test.ts (4 tests) 16ms
+ ✓ tests/stage6-onboarding.test.ts (3 tests) 17ms
+ ✓ tests/hrms-reports.test.ts (7 tests) 14ms
+ ✓ tests/hrms-stage-evidence.test.ts (7 tests) 18ms
+ ✓ tests/stage8-final-hr-approval.test.ts (4 tests) 15ms
+ ✓ tests/hrms-stage-forward-only.test.ts (18 tests) 15ms
+ ✓ tests/hrms-vacancy-publication-worker.test.ts (2 tests) 16ms
+ ✓ tests/hrms-unit9-ng-2026-6-package.test.ts (3 tests) 14ms
+ ✓ tests/mission-restore-target.test.ts (36 tests) 14ms
+ ✓ tests/hrms-password-reset-otp.test.ts (8 tests) 15ms
+ ✓ tests/hrms-offer-issue-version.test.ts (3 tests) 15ms
+ ✓ tests/hrms-unit9-evidence-isolation.test.ts (9 tests) 13ms
+ ✓ tests/hrms-unit9-ng-2026-4-package.test.ts (3 tests) 13ms
+ ✓ tests/hrms-offer-acceptance-retry.test.ts (7 tests) 9ms
+ ✓ tests/hrms-unit9-certification-package.test.ts (3 tests) 23ms
+ ✓ tests/hrms-audit-boundary.test.ts (4 tests) 14ms
+ ✓ tests/stage7-acknowledgements.test.ts (5 tests) 14ms
+ ✓ tests/remediation-contact-crypto.test.ts (7 tests) 15ms
+ ✓ tests/hrms-publication-lock.test.ts (3 tests) 12ms
+ ✓ tests/mission-leave-transaction.test.ts (3 tests) 26ms
+ ✓ tests/stage3.test.ts (5 tests) 14ms
+ ✓ tests/hrms-stage-transaction-authorization.test.ts (6 tests) 14ms
+ ✓ tests/email-runtime-policy.test.ts (27 tests) 13ms
+ ✓ tests/hrms-blueprint-completion.test.ts (10 tests) 14ms
+ ✓ tests/hrms-unit9-ng-2026-5-package.test.ts (3 tests) 12ms
+ ✓ tests/hrms-malware-scanner.test.ts (3 tests) 13ms
+ ✓ tests/hrms-unit9-ng-2026-9-package.test.ts (4 tests) 14ms
+ ✓ tests/control-character-safety.test.ts (66 tests) 12ms
+ ✓ tests/hrms-team-authority-lock.test.ts (5 tests) 10ms
+ ✓ tests/candidate-rate-limit.test.ts (3 tests) 15ms
+ ✓ tests/hrms-mailbox-welcome.test.ts (10 tests) 11ms
+ ✓ tests/hrms-database-archive.test.ts (6 tests) 11ms
+ ✓ tests/candidate-legacy-offer.test.ts (6 tests) 11ms
+ ✓ tests/hrms-stage-submission-guard.test.ts (10 tests) 13ms
+ ✓ tests/hrms-unit9-ng-2026-7-preservation.test.ts (10 tests) 11ms
+ ✓ tests/hrms-named-hr-eligibility-lock.test.ts (5 tests) 11ms
+ ✓ tests/admin-dashboard-ui.test.ts (6 tests) 14ms
+ ✓ tests/remediation-cutover-manifest.test.ts (13 tests) 10ms
+ ✓ tests/hrms-unit9-ng-2026-6-preservation.test.ts (8 tests) 10ms
+ ✓ tests/hrms-prehire-reuse.test.ts (2 tests) 11ms
+ ✓ tests/hrms-legacy-entry.test.ts (6 tests) 11ms
+ ✓ tests/hrms-offer-history-display.test.ts (8 tests) 9ms
+ ✓ tests/mission-backup-validation.test.ts (28 tests) 10ms
+ ✓ tests/mission-worker-isolation.test.ts (3 tests) 9ms
+ ✓ tests/hrms-unit5-blueprint.test.ts (4 tests) 9ms
+ ✓ tests/hrms-unit8-blueprint.test.ts (2 tests) 6ms
+ ✓ tests/hrms-oversight-summary.test.ts (11 tests) 13ms
+ ✓ tests/hrms-login-configuration.test.ts (1 test) 9ms
+ ✓ tests/mission-indexing.test.ts (2 tests) 8ms
+ ✓ tests/mission-mfa-throttle.test.ts (2 tests) 9ms
+ ✓ tests/hrms-unit6-blueprint.test.ts (4 tests) 8ms
+ ✓ tests/remediation-worker-results.test.ts (11 tests) 8ms
+ ✓ tests/hrms-hiring-teams.test.ts (5 tests) 8ms
+ ✓ tests/hrms-aws-infrastructure.test.ts (3 tests) 9ms
+ ✓ tests/industries-hero.test.ts (3 tests) 7ms
+ ✓ tests/hrms-unit9-ng-2026-8-preservation.test.ts (1 test) 8ms
+ ✓ tests/candidate-portal-workspaces.test.ts (5 tests) 8ms
+ ✓ tests/hrms-auth-redesign.test.ts (3 tests) 7ms
+ ✓ tests/level2-placement-capacity.test.ts (4 tests) 7ms
+ ✓ tests/hrms-admin-page-redesign.test.ts (3 tests) 7ms
+ ✓ tests/hrms-linked-history-ui.test.ts (2 tests) 6ms
+ ✓ tests/hrms-user-deletion-ux.test.ts (4 tests) 7ms
+ ✓ tests/hrms-unit7-blueprint.test.ts (2 tests) 7ms
+ ✓ tests/stage5-agreement.test.ts (4 tests) 7ms
+ ✓ tests/hrms-staging-concurrency.test.ts (3 tests) 7ms
+ ✓ tests/hrms-unit9-ng-2026-7-concurrency.test.ts (5 tests) 7ms
+ ✓ tests/level2-scanner-policy.test.ts (7 tests) 7ms
+ ✓ tests/hrms-worker-scheduling.test.ts (3 tests) 5ms
+ ✓ tests/mission-leave-order.test.ts (3 tests) 6ms
+ ✓ tests/hrms-unit7-cycle-api.test.ts (2 tests) 5ms
+ ✓ tests/stage8-diagnostics.test.ts (7 tests) 8ms
+ ✓ tests/mission-development-csp.test.ts (3 tests) 6ms
+ ✓ tests/hrms-position-decision-ux.test.ts (3 tests) 6ms
+ ✓ tests/hrms-unit4-staging-concurrency.test.ts (3 tests) 6ms
+ ✓ tests/hrms-account-security-readiness.test.ts (8 tests) 7ms
+ ✓ tests/hrms-unit7-positive-fixture.test.ts (2 tests) 5ms
+ ✓ tests/hrms-position-job-profile.test.ts (1 test) 5ms
+ ✓ tests/hrms-reviewed-vacancy-authority.test.ts (4 tests) 6ms
+ ✓ tests/hrms-mfa-copy.test.ts (3 tests) 5ms
+ ✓ tests/hrms-staging-document-conflict.test.ts (3 tests) 6ms
+ ✓ tests/security-headers.test.ts (1 test) 5ms
+ ✓ tests/hrms-unit7-restore-validation.test.ts (2 tests) 5ms
+ ✓ tests/hrms-unit9-concurrency-harness.test.ts (1 test) 5ms
+ ✓ tests/level2-backup-readiness.test.ts (12 tests) 7ms
+ ✓ tests/hrms-unit7-staging-concurrency.test.ts (1 test) 4ms
+ ✓ tests/remediation-contact-routing.test.ts (1 test) 3ms
+ ✓ tests/level2-effective-display.test.ts (2 tests) 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/hrms-unit5-domain.test.ts > Unit 5 leave domain > routes effective-dated leave and long absence through governed workers
+AssertionError: expected '"use server";\nimport { activeAssignm…' to contain 'status: "ACTIVE", isPrimary: true'
+
+- Expected
++ Received
+
+- status: "ACTIVE", isPrimary: true
++ "use server";
++ import { activeAssignmentAt } from "@/lib/hr/supervisors/scope";
++ import { currentLeaveStatus, leaveTransitionOrder } from "@/lib/hr/leave/transition-order";
++ import crypto from "node:crypto";
++ import { revalidatePath } from "next/cache";
++ import { z } from "zod";
++ import { prisma } from "@/lib/prisma";
++ import { appendHrAudit } from "@/lib/hr/audit";
++ import { availableLeaveBalance, leaveRequestInput, validateLeaveEligibility } from "@/lib/hr/leave/engine";
++ import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
++ import { requirePermission } from "@/lib/hr/permissions/authorize";
++ import { hrObjectStorage, hrStorageProvider } from "@/lib/hr/storage";
++ import { activeSupervisorForEmployee } from "@/lib/hr/supervisors/scope";
++ import { validateHrDocumentFile } from "@/lib/hr/documents/validation";
++ import { calculateUnit5Segments, withUnit5SerializableRetry } from "@/lib/hr/leave/unit5";
++ import { transitionUnit5Request } from "@/lib/hr/leave/unit5-accounting";
++ import { startConfiguredLeaveWorkflow } from "@/lib/hr/leave/unit5-workflow";
++ 
++ export async function createLeaveRequestAction(formData: FormData) {
++   const auth = await requirePermission("leave.request");
++   if (!auth.user.employee) throw new Error("An employee profile is required.");
++   const input = leaveRequestInput.parse(Object.fromEntries(formData));
++   if (input.startDate.getUTCFullYear() !== input.endDate.getUTCFullYear()) {
++     throw new Error("A leave request cannot cross a calendar-year balance boundary; submit one request per year.");
++   }
++   const now = new Date();
++   const assignment = await prisma.hrEmployeeLeavePolicy.findFirst({
++     where: { employeeId: auth.user.employee.id, status: "ACTIVE", effectiveFrom: { lte: input.startDate }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.startDate } }], leavePolicy: { leaveTypeId: input.leaveTypeId, status: "ACTIVE", effectiveFrom: { lte: input.startDate }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.startDate } }] } },
++     include: { leavePolicy: { include: { leaveType: true } } },
++     orderBy: { effectiveFrom: "desc" },
++   });
++   if (!assignment) throw new Error("No active leave policy covers this request.");
++   const policy = assignment.leavePolicy;
++   if (policy.entitlementModel === "LONG_TERM") {
++     const primaryAssignment = await prisma.hrEmployeeAssignment.findFirst({
++       where: { organizationId: auth.user.organizationId, employeeId: auth.user.employee.id, isPrimary: true, ...activeAssignmentAt(input.startDate) },
++       select: { id: true },
++     });
++     if (!primaryAssignment) throw new Error("Long-term absence requires an active primary employment assignment covering the requested start date.");
++   }
++   if (policy.leaveType.unit === "HOURS" && !input.hours) throw new Error("Enter the number of leave hours requested.");
++   const attachment = formData.get("attachment");
++   const file = attachment instanceof File && attachment.size > 0 ? attachment : null;
++   if (policy.leaveType.requiresAttachment && !file) throw new Error("This leave type requires an attachment.");
++   if (file && file.size > 10 * 1024 * 1024) throw new Error("Attachments must be no larger than 10 MB.");
++   const [scheduleAssignment, calendarAssignment, supervisor] = await Promise.all([
++     prisma.hrWorkScheduleAssignment.findFirst({ where: { organizationId: auth.user.organizationId, employeeId: auth.user.employee.id, effectiveFrom: { lte: input.startDate }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.startDate } }] }, include: { workScheduleVersion: true }, orderBy: { effectiveFrom: "desc" } }),
++     prisma.hrHolidayCalendarAssignment.findFirst({ where: { organizationId: auth.user.organizationId, employeeId: auth.user.employee.id, effectiveFrom: { lte: input.startDate }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.startDate } }] }, include: { holidayCalendarVersion: { include: { occurrences: { where: { localDate: { gte: input.startDate, lte: input.endDate } } } } } }, orderBy: { effectiveFrom: "desc" } }),
++     activeSupervisorForEmployee(prisma, { organizationId: auth.user.organizationId, employeeId: auth.user.employee.id, now }),
++   ]);
++   if (!scheduleAssignment) throw new Error("No effective work schedule covers this request.");
++   if (!calendarAssignment) throw new Error("No effective holiday calendar covers this request.");
++   if (!supervisor?.supervisorEmployee.user) throw new Error("No authorized manager is configured for this leave request.");
++   const segments = calculateUnit5Segments({ startDate: input.startDate, endDate: input.endDate, unit: policy.leaveType.unit, requestedHours: input.hours, weeklyPattern: scheduleAssignment.workScheduleVersion.weeklyPattern, holidays: calendarAssignment.holidayCalendarVersion.occurrences });
++   const amount = segments.reduce((total, segment) => total + segment.chargeableAmount, 0);
++   if (amount <= 0) throw new Error("The selected period contains no chargeable working time.");
++   if (policy.minimumRequest && amount < Number(policy.minimumRequest)) throw new Error(`This policy requires a minimum request of ${policy.minimumRequest.toString()} ${policy.leaveType.unit.toLowerCase()}.`);
++   const periodYear = input.startDate.getUTCFullYear();
++   const reviewer = supervisor?.supervisorEmployee.user ?? null;
++   const bytes = file ? new Uint8Array(await file.arrayBuffer()) : null;
++   const validatedFile = file && bytes ? validateHrDocumentFile(file, bytes, 10 * 1024 * 1024) : null;
++   const checksum = bytes ? crypto.createHash("sha256").update(bytes).digest("hex") : null;
++   const evidenceDocumentId = bytes ? crypto.randomUUID() : null;
++   const storageKey = bytes && evidenceDocumentId ? `quarantine/documents/${auth.user.organizationId}/${evidenceDocumentId}/v1-${crypto.randomUUID()}` : null;
++   const storage = bytes ? hrObjectStorage() : null;
++   const storedLocation = bytes && storageKey && checksum ? await storage!.quarantineUpload(storageKey, bytes, file!.type, checksum) : null;
++   const storedMetadata = storedLocation ? await storage!.headVersion(storedLocation) : null;
++   if (storedMetadata && (storedMetadata.sizeBytes !== bytes!.byteLength || storedMetadata.checksum !== checksum)) { await storage!.deleteVersion(storedLocation!).catch(() => undefined); throw new Error("Stored leave evidence failed immutable size or checksum verification."); }
++   try {
++     await prisma.$transaction(async (tx) => {
++     const overlap = await tx.hrLeaveRequest.findFirst({ where: { employeeId: auth.user.employee!.id, status: { in: ["PENDING", "APPROVED"] }, startDate: { lte: input.endDate }, endDate: { gte: input.startDate } }, select: { id: true } });
++     if (overlap) throw new Error("This request overlaps an existing pending or approved leave request.");
++     const balance = await tx.hrLeaveBalance.upsert({ where: { employeeId_leaveTypeId_periodYear: { employeeId: auth.user.employee!.id, leaveTypeId: policy.leaveTypeId, periodYear } }, update: { leavePolicyId: policy.id }, create: { organizationId: auth.user.organizationId, employeeId: auth.user.employee!.id, leaveTypeId: policy.leaveTypeId, leavePolicyId: policy.id, periodYear, opening: policy.accrualFrequency === "ANNUALLY" ? policy.entitlement : 0 } });
++     const openingKey = `leave-opening:${balance.id}:${periodYear}`;
++     if (policy.accrualFrequency === "ANNUALLY" && Number(policy.entitlement) > 0 && !await tx.hrLeaveLedger.findUnique({ where: { idempotencyKey: openingKey } })) await tx.hrLeaveLedger.create({ data: { balanceId: balance.id, type: "OPENING", amount: policy.entitlement, effectiveAt: new Date(Date.UTC(periodYear, 0, 1)), reason: `Opening entitlement for ${periodYear}`, actorUserId: auth.user.id, idempotencyKey: openingKey } });
++     const nonNumericEntitlement = ["UNLIMITED", "UNPAID", "STATUTORY", "LONG_TERM"].includes(policy.entitlementModel);
++     const issues = validateLeaveEligibility({ amount, available: availableLeaveBalance({ opening: Number(balance.opening), accrued: Number(balance.accrued), carriedOver: Number(balance.carriedOver), adjusted: Number(balance.adjusted), reserved: Number(balance.reserved), used: Number(balance.used), expired: Number(balance.expired) }), allowNegativeBalance: policy.allowNegativeBalance || nonNumericEntitlement, maximumConsecutive: policy.maximumConsecutive ? Number(policy.maximumConsecutive) : null, minimumNoticeDays: policy.minimumNoticeDays, startDate: input.startDate, now, hireDate: auth.user.employee!.hireDate, probationMonths: policy.probationMonths });
++     if (issues.length) throw new Error(issues.join(" "));
++     const autoApprove = false;
++     const request = await tx.hrLeaveRequest.create({ data: { organizationId: auth.user.organizationId, employeeId: auth.user.employee!.id, leaveTypeId: policy.leaveTypeId, leavePolicyId: policy.id, balanceId: balance.id, startDate: input.startDate, endDate: input.endDate, amount, reason: input.reason, status: autoApprove ? "APPROVED" : "PENDING", submittedAt: now, decidedAt: autoApprove ? now : null, requestedById: auth.user.id, currentReviewerId: autoApprove ? null : reviewer?.id } });
++     const account = await tx.hrLeaveAccount.upsert({ where: { organizationId_employeeId_leaveTypeId_unit: { organizationId: auth.user.organizationId, employeeId: auth.user.employee!.id, leaveTypeId: policy.leaveTypeId, unit: policy.leaveType.unit } }, update: {}, create: { organizationId: auth.user.organizationId, employeeId: auth.user.employee!.id, leaveTypeId: policy.leaveTypeId, unit: policy.leaveType.unit } });
++     const periodStart = new Date(Date.UTC(periodYear, 0, 1)); const periodEnd = new Date(Date.UTC(periodYear + 1, 0, 1));
++     const accountPeriod = await tx.hrLeaveAccountPeriod.upsert({ where: { accountId_periodStart_periodEnd: { accountId: account.id, periodStart, periodEnd } }, update: {}, create: { accountId: account.id, leavePolicyId: policy.id, periodStart, periodEnd } });
++     const grant = policy.accrualFrequency === "ANNUALLY" ? Number(policy.entitlement) : 0;
++     const grantKey = `unit5-grant:${accountPeriod.id}`;
++     if (grant > 0 && !await tx.hrLeaveLedgerEntry.findUnique({ where: { organizationId_idempotencyKey: { organizationId: auth.user.organizationId, idempotencyKey: grantKey } } })) { await tx.hrLeaveAccountPeriod.update({ where: { id: accountPeriod.id }, data: { granted: { increment: grant }, version: { increment: 1 } } }); await tx.hrLeaveLedgerEntry.create({ data: { organizationId: auth.user.organizationId, accountPeriodId: accountPeriod.id, leavePolicyId: policy.id, kind: "GRANT", amount: grant, unit: policy.leaveType.unit, effectiveAt: periodStart, sourceType: "POLICY_PERIOD", sourceId: accountPeriod.id, actorUserId: auth.user.id, reason: "Unit 5 opening entitlement grant", correlationId: request.id, idempotencyKey: grantKey } }); }
++     const requestVersion = await tx.hrLeaveRequestVersion.create({ data: { organizationId: auth.user.organizationId, requestId: request.id, version: 1, employeeId: auth.user.employee!.id, leavePolicyId: policy.id, workScheduleVersionId: scheduleAssignment.workScheduleVersionId, holidayCalendarVersionId: calendarAssignment.holidayCalendarVersionId, lifecycleStatus: "SUBMITTED", unit: policy.leaveType.unit, requestedAmount: amount, operationalReason: input.reason, calculationSnapshot: { calendarDays: Math.floor((input.endDate.getTime()-input.startDate.getTime())/86_400_000)+1, chargeableAmount: amount, scheduleVersionId: scheduleAssignment.workScheduleVersionId, calendarVersionId: calendarAssignment.holidayCalendarVersionId }, correlationId: crypto.randomUUID(), createdById: auth.user.id } });
++     const workflow = await startConfiguredLeaveWorkflow(tx, { organizationId: auth.user.organizationId, workflowKey: policy.workflowDefinitionKey, requestVersionId: requestVersion.id, employeeId: auth.user.employee!.id, requesterUserId: auth.user.id, correlationId: requestVersion.correlationId, effectiveAt: input.startDate, context: { entitlementModel: policy.entitlementModel, leaveTypeCode: policy.leaveType.code, requiresEvidence: Boolean(policy.leaveType.requiresAttachment || policy.evidenceClass), requestedAmount: amount } });
++     if (workflow) {
++       await tx.hrLeaveRequestVersion.update({ where: { id: requestVersion.id }, data: { workflowInstanceId: workflow.instanceId } });
++       await tx.hrLeaveRequest.update({ where: { id: request.id }, data: { currentReviewerId: workflow.firstApproverId } });
++     }
++     if (file && validatedFile && storedLocation && checksum && evidenceDocumentId && storageKey) {
++       const document = await tx.hrEmployeeDocument.create({ data: { id: evidenceDocumentId, organizationId: auth.user.organizationId, employeeId: auth.user.employee!.id, category: "LEAVE_SUPPORT", title: `${policy.leaveType.name} evidence`, restricted: true, createdById: auth.user.id } });
++       const documentVersion = await tx.hrEmployeeDocumentVersion.create({ data: { organizationId: auth.user.organizationId, documentId: document.id, version: 1, originalFileName: file.name.slice(0, 500), displayFileName: validatedFile.displayFileName, contentType: validatedFile.contentType, sizeBytes: validatedFile.sizeBytes, storageProvider: hrStorageProvider(), storageBucket: storedLocation.bucket, storageKey, storageVersionId: storedLocation.versionId, storageEtag: storedLocation.eTag, checksum, uploadedById: auth.user.id } });
++       const retentionUntil = policy.evidenceRetentionDays ? new Date(now.getTime() + policy.evidenceRetentionDays * 86_400_000) : null;
++       await tx.hrLeaveEvidence.create({ data: { requestVersionId: requestVersion.id, documentVersionId: documentVersion.id, classification: policy.evidenceClass ?? "CONFIDENTIAL_LEAVE_EVIDENCE", status: "PENDING_SCAN", retentionUntil } });
++     }
++     await tx.hrLeaveRequestSegment.createMany({ data: segments.map((segment, sequence) => ({ requestVersionId: requestVersion.id, accountPeriodId: accountPeriod.id, sequence, ...segment })) });
++     await tx.hrLeaveTransition.create({ data: { requestVersionId: requestVersion.id, fromStatus: null, toStatus: "SUBMITTED", actorUserId: auth.user.id, idempotencyKey: `unit5-submitted:${requestVersion.id}`, correlationId: requestVersion.correlationId } });
++     if (!autoApprove) await tx.hrLeaveTransition.create({ data: { requestVersionId: requestVersion.id, fromStatus: "SUBMITTED", toStatus: "UNDER_REVIEW", actorUserId: auth.user.id, idempotencyKey: `unit5-review:${requestVersion.id}`, correlationId: requestVersion.correlationId } });
++     if (!workflow && reviewer) await enqueueHrEmail(tx, { organizationId: auth.user.organizationId, recipient: reviewer.email, template: "hr-leave-review-requested", subject: "Leave request awaiting review", payload: { leaveRequestId: request.id, requestVersionId: requestVersion.id }, idempotencyKey: `hr-leave-review:${request.id}` });
++     await enqueueHrEmail(tx, { organizationId: auth.user.organizationId, recipient: auth.user.email, template: "hr-leave-submitted", subject: "Leave request submitted", payload: { leaveRequestId: request.id, requestVersionId: requestVersion.id }, idempotencyKey: `hr-leave-submitted:${request.id}:${requestVersion.version}` });
++     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrLeaveRequest", entityId: request.id, action: autoApprove ? "hr.leave.request.auto_approved" : "hr.leave.request.submitted", newValues: { leaveTypeId: input.leaveTypeId, startDate: input.startDate, endDate: input.endDate, amount, status: request.status }, reason: input.reason });
++     }, { isolationLevel: "Serializable" });
++   } catch (error) {
++     if (storage && storedLocation) await storage.deleteVersion(storedLocation).catch(() => undefined);
++     throw error;
++   }
++   revalidatePath("/hr/employee/leave");
++   revalidatePath("/hr/supervisor/leave");
++   revalidatePath("/hr/admin/leave");
++ }
++ 
++ const returnedRequestInput = z.intersection(leaveRequestInput, z.object({ requestId: z.string().cuid(), expectedVersion: z.coerce.number().int().positive() }));
++ export async function resubmitReturnedLeaveRequestAction(formData: FormData) {
++   const auth = await requirePermission("leave.request");
++   if (!auth.user.employee) throw new Error("An employee profile is required.");
++   const input = returnedRequestInput.parse(Object.fromEntries(formData));
++   if (input.startDate.getUTCFullYear() !== input.endDate.getUTCFullYear()) throw new Error("A leave request cannot cross a calendar-year balance boundary.");
++   const previous = await prisma.hrLeaveRequestVersion.findFirstOrThrow({ where: { requestId: input.requestId, organizationId: auth.user.organizationId, employeeId: auth.user.employee.id, version: input.expectedVersion }, include: { evidence: true } });
++   const [latest, latestTransition] = await Promise.all([
++     prisma.hrLeaveRequestVersion.aggregate({ where: { requestId: input.requestId }, _max: { version: true } }),
++     prisma.hrLeaveTransition.findMany({ where: { requestVersionId: previous.id }, orderBy: leaveTransitionOrder, take: 2 }),
++   ]);
++   if (latest._max.version !== input.expectedVersion || currentLeaveStatus(latestTransition, previous.lifecycleStatus) !== "RETURNED") throw new Error("Only the latest returned request version can be edited and resubmitted.");
++   const assignment = await prisma.hrEmployeeLeavePolicy.findFirst({ where: { employeeId: auth.user.employee.id, status: "ACTIVE", effectiveFrom: { lte: input.startDate }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.startDate } }], leavePolicy: { leaveTypeId: input.leaveTypeId, status: "ACTIVE", effectiveFrom: { lte: input.startDate }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.startDate } }] } }, include: { leavePolicy: { include: { leaveType: true } } }, orderBy: { effectiveFrom: "desc" } });
++   if (!assignment) throw new Error("No active leave policy covers the revised request.");
++   const policy = assignment.leavePolicy;
++   if (policy.entitlementModel === "LONG_TERM") {
++     const primaryAssignment = await prisma.hrEmployeeAssignment.findFirst({
++       where: { organizationId: auth.user.organizationId, employeeId: auth.user.employee.id, isPrimary: true, ...activeAssignmentAt(input.startDate) },
++       select: { id: true },
++     });
++     if (!primaryAssignment) throw new Error("Long-term absence requires an active primary employment assignment covering the requested start date.");
++   }
++   const [scheduleAssignment, calendarAssignment] = await Promise.all([
++     prisma.hrWorkScheduleAssignment.findFirst({ where: { organizationId: auth.user.organizationId, employeeId: auth.user.employee.id, effectiveFrom: { lte: input.startDate }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.startDate } }] }, include: { workScheduleVersion: true }, orderBy: { effectiveFrom: "desc" } }),
++     prisma.hrHolidayCalendarAssignment.findFirst({ where: { organizationId: auth.user.organizationId, employeeId: auth.user.employee.id, effectiveFrom: { lte: input.startDate }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.startDate } }] }, include: { holidayCalendarVersion: { include: { occurrences: { where: { localDate: { gte: input.startDate, lte: input.endDate } } } } } }, orderBy: { effectiveFrom: "desc" } }),
++   ]);
++   if (!scheduleAssignment || !calendarAssignment) throw new Error("An effective work schedule and holiday calendar are required.");
++   const segments = calculateUnit5Segments({ startDate: input.startDate, endDate: input.endDate, unit: policy.leaveType.unit, requestedHours: input.hours, weeklyPattern: scheduleAssignment.workScheduleVersion.weeklyPattern, holidays: calendarAssignment.holidayCalendarVersion.occurrences });
++   const amount = segments.reduce((total, segment) => total + segment.chargeableAmount, 0);
++   if (amount <= 0) throw new Error("The revised period contains no chargeable working time.");
++   await prisma.$transaction(async (tx) => {
++     const current = await tx.hrLeaveRequestVersion.aggregate({ where: { requestId: input.requestId }, _max: { version: true } });
++     if (current._max.version !== input.expectedVersion) throw new Error("The leave request changed while it was being edited.");
++     const overlap = await tx.hrLeaveRequest.findFirst({ where: { id: { not: input.requestId }, employeeId: auth.user.employee!.id, status: { in: ["PENDING", "APPROVED"] }, startDate: { lte: input.endDate }, endDate: { gte: input.startDate } }, select: { id: true } });
++     if (overlap) throw new Error("The revised request overlaps another pending or approved leave request.");
++     const account = await tx.hrLeaveAccount.findUniqueOrThrow({ where: { organizationId_employeeId_leaveTypeId_unit: { organizationId: auth.user.organizationId, employeeId: auth.user.employee!.id, leaveTypeId: policy.leaveTypeId, unit: policy.leaveType.unit } } });
++     const periodStart = new Date(Date.UTC(input.startDate.getUTCFullYear(), 0, 1)); const periodEnd = new Date(Date.UTC(input.startDate.getUTCFullYear() + 1, 0, 1));
++     const accountPeriod = await tx.hrLeaveAccountPeriod.findUniqueOrThrow({ where: { accountId_periodStart_periodEnd: { accountId: account.id, periodStart, periodEnd } } });
++     const version = await tx.hrLeaveRequestVersion.create({ data: { organizationId: auth.user.organizationId, requestId: input.requestId, version: input.expectedVersion + 1, employeeId: auth.user.employee!.id, leavePolicyId: policy.id, workScheduleVersionId: scheduleAssignment.workScheduleVersionId, holidayCalendarVersionId: calendarAssignment.holidayCalendarVersionId, lifecycleStatus: "SUBMITTED", unit: policy.leaveType.unit, requestedAmount: amount, operationalReason: input.reason, calculationSnapshot: { calendarDays: Math.floor((input.endDate.getTime()-input.startDate.getTime())/86_400_000)+1, chargeableAmount: amount, scheduleVersionId: scheduleAssignment.workScheduleVersionId, calendarVersionId: calendarAssignment.holidayCalendarVersionId, replacesVersionId: previous.id }, correlationId: crypto.randomUUID(), createdById: auth.user.id, segments: { create: segments.map((segment, sequence) => ({ accountPeriodId: accountPeriod.id, sequence, ...segment })) }, evidence: { create: previous.evidence.map((item) => ({ documentVersionId: item.documentVersionId, classification: item.classification, status: item.status, retentionUntil: item.retentionUntil })) } } });
++     const workflow = await startConfiguredLeaveWorkflow(tx, { organizationId: auth.user.organizationId, workflowKey: policy.workflowDefinitionKey, requestVersionId: version.id, employeeId: auth.user.employee!.id, requesterUserId: auth.user.id, correlationId: version.correlationId, effectiveAt: input.startDate, context: { entitlementModel: policy.entitlementModel, leaveTypeCode: policy.leaveType.code, requiresEvidence: Boolean(policy.leaveType.requiresAttachment || policy.evidenceClass), requestedAmount: amount } });
++     if (!workflow) throw new Error("A returned Unit 5 request requires a configured approval workflow before resubmission.");
++     await tx.hrLeaveRequestVersion.update({ where: { id: version.id }, data: { workflowInstanceId: workflow.instanceId } });
++     await tx.hrLeaveRequest.update({ where: { id: input.requestId }, data: { leaveTypeId: policy.leaveTypeId, leavePolicyId: policy.id, startDate: input.startDate, endDate: input.endDate, amount, reason: input.reason, status: "PENDING", currentReviewerId: workflow.firstApproverId, submittedAt: new Date(), decidedAt: null } });
++     await tx.hrLeaveTransition.createMany({ data: [{ requestVersionId: version.id, fromStatus: null, toStatus: "SUBMITTED", actorUserId: auth.user.id, idempotencyKey: `unit5-resubmitted:${version.id}`, correlationId: version.correlationId }, { requestVersionId: version.id, fromStatus: "SUBMITTED", toStatus: "UNDER_REVIEW", actorUserId: auth.user.id, idempotencyKey: `unit5-review:${version.id}`, correlationId: version.correlationId }] });
++     await enqueueHrEmail(tx, { organizationId: auth.user.organizationId, recipient: auth.user.email, template: "hr-leave-submitted", subject: "Revised leave request submitted", payload: { leaveRequestId: input.requestId, requestVersionId: version.id }, idempotencyKey: `hr-leave-submitted:${input.requestId}:${version.version}` });
++     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrLeaveRequestVersion", entityId: version.id, action: "hr.leave.request.resubmitted", previousValues: { requestVersionId: previous.id, version: previous.version, status: "RETURNED" }, newValues: { version: version.version, requestedAmount: amount }, reason: input.reason, correlationId: version.correlationId });
++   }, { isolationLevel: "Serializable" });
++   revalidatePath("/hr/employee/leave"); revalidatePath("/hr/supervisor/leave"); revalidatePath("/hr/admin/leave");
++ }
++ 
++ export async function withdrawLeaveRequestAction(formData: FormData) {
++   const auth = await requirePermission("leave.request");
++   if (!auth.user.employee) throw new Error("An employee profile is required.");
++   const requestId = z.string().cuid().parse(formData.get("requestId"));
++   await withUnit5SerializableRetry(() => prisma.$transaction(async (tx) => {
++     const request = await tx.hrLeaveRequest.findFirstOrThrow({ where: { id: requestId, organizationId: auth.user.organizationId, employeeId: auth.user.employee!.id } });
++     const unit5Version = await tx.hrLeaveRequestVersion.findFirst({ where: { requestId, organizationId: auth.user.organizationId, employeeId: auth.user.employee!.id }, orderBy: { version: "desc" }, include: { transitions: { orderBy: leaveTransitionOrder, take: 2 } } });
++     if (request.status === "WITHDRAWN") {
++       if (unit5Version && currentLeaveStatus(unit5Version.transitions, unit5Version.lifecycleStatus) !== "WITHDRAWN") throw new Error("The leave representations disagree; an authorized historical reconciliation is required.");
++       return;
++     }
++     if (request.status !== "PENDING") throw new Error("Only a pending leave request may be withdrawn; reload its latest decision.");
++     if (unit5Version) {
++       if (currentLeaveStatus(unit5Version.transitions, unit5Version.lifecycleStatus) !== "UNDER_REVIEW") throw new Error("The leave representations disagree or the request has already been decided; reload or request authorized reconciliation.");
++       await transitionUnit5Request({ organizationId: auth.user.organizationId, requestVersionId: unit5Version.id, from: "UNDER_REVIEW", to: "WITHDRAWN", actorUserId: auth.user.id, idempotencyKey: `unit5-withdrawn:${unit5Version.id}` }, tx);
++       await tx.hrLeaveRequest.update({ where: { id: request.id }, data: { status: "WITHDRAWN", cancelledAt: new Date(), currentReviewerId: null } });
++       await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrLeaveRequest", entityId: request.id, action: "hr.leave.request.withdrawn", previousValues: { status: request.status }, newValues: { status: "WITHDRAWN", reservationModel: "UNIT5_NO_SUBMISSION_RESERVATION" }, correlationId: unit5Version.correlationId });
++     } else {
++       await tx.hrLeaveRequest.update({ where: { id: request.id }, data: { status: "WITHDRAWN", cancelledAt: new Date(), currentReviewerId: null } });
++       await tx.hrLeaveBalance.update({ where: { id: request.balanceId }, data: { reserved: { decrement: request.amount } } });
++       await tx.hrLeaveLedger.create({ data: { balanceId: request.balanceId, requestId: request.id, type: "REQUEST_RELEASED", amount: request.amount, effectiveAt: new Date(), reason: "Employee withdrew pending request", actorUserId: auth.user.id, idempotencyKey: `leave-withdrawn:${request.id}` } });
++       await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrLeaveRequest", entityId: request.id, action: "hr.leave.request.withdrawn", previousValues: { status: request.status }, newValues: { status: "WITHDRAWN" } });
++     }
++   }, { isolationLevel: "Serializable" }));
++   revalidatePath("/hr/employee/leave");
++   revalidatePath("/hr/supervisor/leave");
++   revalidatePath("/hr/admin/leave");
++ }
++
+
+ ❯ tests/hrms-unit5-domain.test.ts:77:28
+     75|     const employeeAction = fs.readFileSync(path.join(process.cwd(), "s…
+     76|     expect(employeeAction.match(/Long-term absence requires an active …
+     77|     expect(employeeAction).toContain('status: "ACTIVE", isPrimary: tru…
+       |                            ^
+     78|   });
+     79|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 210 passed (211)
+      Tests  1 failed | 3323 passed (3324)
+   Start at  12:15:19
+   Duration  12.78s (transform 24.88s, setup 0ms, import 54.16s, tests 14.87s, environment 35ms)
+
+
+EXIT_CODE=1

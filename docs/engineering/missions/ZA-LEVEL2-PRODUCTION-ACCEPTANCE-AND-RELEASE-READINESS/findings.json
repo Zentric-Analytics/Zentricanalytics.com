@@ -1,0 +1,201 @@
+[
+  {
+    "id": "L2-BR-001",
+    "severity": "medium",
+    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "source": "Fresh baseline review",
+    "path": "src/app/hr/admin/assignments/actions.ts",
+    "problem": "Future employee transfer marks old rowENDED immediately; capacity/reconciliation/end paths onlyACTIVE, which can release current occupancy and prevent governed end of a still-effective placement",
+    "expected": "Use effective half-open intervals including preclosedENDEDrows; preserve future assignment/history and audit",
+    "requirements": [
+      "G1",
+      "G2",
+      "A3"
+    ],
+    "evidence": "baseline-fresh-review.md",
+    "correction": "Serializableplacementlookups+effectivehalfopenreservations,allfuturecapacityboundaries/exactdecimalFTE; currentoccupancyincludespreclosedENDED; endshorten/idempotence/auditrollback; archiveguardsandUIcontrolsretaincurrent/pendingplacements",
+    "proof": "sql-assignment-interval-reproduction:4failed assertions proved prematureoccupancyrelease,unreachablecurrentend,occupiedclosureanddoubleallocation",
+    "tests": [
+      "sql-assignment-interval-first-fix:4pass",
+      "sql-assignment-department-regression:41pass",
+      "sql-assignment-boundary-races:12pass; concurrency/auditrollback/tenant/idempotence"
+    ]
+  },
+  {
+    "id": "L2-BR-002",
+    "severity": "medium",
+    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "requirements": [
+      "G2"
+    ],
+    "problem": "Department create expected invalid/duplicate inputs replace the administration screen with genericerror boundary",
+    "rootCause": "Server action throws validation/unique errors and form has no useActionState feedback or controlled draft",
+    "proof": "Actual browser:validL2-ENGcreate1row; duplicate and Human Resources invalidcode producegenericerror; serverlogP2002/ZodError",
+    "correction": "Authenticated state action maps only expected validation/known compound duplicate; controlled draft, field feedback, error focus and pending submit; original tenant/audit transaction unchanged",
+    "tests": [
+      "sql-department-state-first:5pass includingtenantforgery,concurrentduplicates,MFA/role/authdenials,auditrollback"
+    ],
+    "browser": "buildcandidate1:invalidcodefieldfeedbackfocus/draftpreserved→duplicatefieldfeedback→correctedL2-HRsuccesswithdraftcontentstored; fieldsresetonsuccess"
+  },
+  {
+    "id": "L2-BR-003",
+    "severity": "high(registry); moderate(upstream)",
+    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "requirements": [
+      "H1",
+      "H2",
+      "B1"
+    ],
+    "problem": "Fresh audit flagsGHSA-cf2h-pxjq-68xw through3minimatch11.0.1toolingpaths",
+    "source": "https://github.com/isaacs/minimatch/security/advisories/GHSA-cf2h-pxjq-68xw",
+    "provenance": "RegistrycreatedDec1/severityhigh vsupstreamNov10/moderate; neither metadata conflict concealed norpublicexploitclaimed",
+    "correction": "Scoped existingoverride11.0.1→11.0.7 andlock; installignore-scripts",
+    "tests": [
+      "dependency-audit-baseline:exit8/high3paths",
+      "dependency-patch-registry:exact11.0.7",
+      "dependency-audit-after-minimatch:exit0/allseverity0"
+    ],
+    "limits": "Toolingdependency; no demonstratedpublicinputexposure; no live dependencydeployment"
+  },
+  {
+    "id": "L2-BR-004",
+    "severity": "low",
+    "requirements": [
+      "G1",
+      "G2"
+    ],
+    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "problem": "Date-only HR inputs display one day early on a host in America/Los_Angeles; employee profile and directory also selected future or expired assignments as current",
+    "proof": "Actual browser: submitted2026-12-06 end rendered12/5; hire2026-01-01 rendered12/31/2025; profile displayed Synthetic future position before its start",
+    "rootCause": "Host-local toLocaleDateString plus status-only current-placement selection/fallback to history",
+    "correction": "Explicit stored UTC date labels without timestamp mutation; effective half-open selection in employee profile/directory/detail and supervisor display",
+    "tests": [
+      "sql-effective-profile-first: JSX harness import failure preserved",
+      "sql-effective-profile-jsx-fixed:3pass; actual profile SQL/render and self-update isolation",
+      "level2-effective-display:2pass"
+    ],
+    "limits": "UTC display labels do not establish new business timezone policy; payroll jurisdiction arithmetic unchanged"
+  },
+  {
+    "id": "L2-BR-005",
+    "severity": "medium",
+    "requirements": [
+      "B2",
+      "H2"
+    ],
+    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "problem": "Nonproduction backup preflight reports success for absent retention or future restore timestamp",
+    "proof": "backup-missing-retention-reproduction and backup-future-restore-reproduction both exit0/PASS before correction",
+    "rootCause": "NaN retention compares false against minimum; age test lacked future bound; whitespace environment could bypass production branch",
+    "correction": "Shared strict backupReadinessIssues dispatcher, safe integer minimum, bounded nonfuture evidence; preserves production policy and expired archive exception; output distinguishes declarations from actual custody",
+    "tests": [
+      "backup-readiness-focused:14pass including display tests"
+    ],
+    "limits": "Does not verify provider retention/custody or perform any restore; approved7day policy not downgraded to provider Hobby3day limit"
+  },
+  {
+    "id": "L2-BR-006",
+    "severity": "medium",
+    "requirements": [
+      "E1",
+      "E2"
+    ],
+    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "problem": "A correctly authenticated generic scanner callback can release an S3 version on staging without managed object provenance when provider is unset",
+    "proof": "sql-scanner-generic-reproduction expected409, received200 on a synthetic S3 document; no real S3 call or document",
+    "rootCause": "Generic denial required exact production plus configured GuardDuty; absent configuration and staging passed the shortcut",
+    "correction": "Synthetic callbacks only explicit local test/development without Render identity and only local-private versions; managed callbacks require explicit provider/account/region and retain exact immutable object/checksum checks",
+    "tests": [
+      "sql-scanner-policy-fixed:2pass including existing local quarantine/CLEAN/download regression",
+      "level2-scanner-policy: explicit shared/unknown/Render/config negative cases"
+    ],
+    "limits": "Scanner bearer credential still required; no unauthenticated exploit shown; actual provider/IAM/EventBridge/scan acceptance remains separate"
+  },
+  {
+    "id": "L2-BR-007",
+    "severity": "low",
+    "requirements": [
+      "G1",
+      "G2"
+    ],
+    "problem": "Concurrent or repeated asset receipt produces a server error despite a valid already recorded receipt",
+    "rootCause": "Read acknowledgedAt=null followed by unconditional update; existing immutable custody trigger safely rejects the competing rewrite",
+    "proof": "sql-operational-workflow-corrected-fixture: concurrent second request fails with Asset assignment custody history is immutable; no duplicate audit or custody corruption demonstrated",
+    "correction": "Tenant- and owner-scoped conditional update; already acknowledged active receipt is an idempotent no-op; audit only for winning update",
+    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "tests": [
+      "sql-operational-workflows-fixed:5 passed, including concurrent receipt and repeat ownership denial"
+    ],
+    "limits": "No changes to immutable database trigger, actual asset records or provider delivery"
+  },
+  {
+    "id": "L2-BR-008",
+    "severity": "medium",
+    "requirements": [
+      "G1",
+      "G2"
+    ],
+    "problem": "Hiring-team deactivation persists without its audit event when audit insertion fails",
+    "rootCause": "Optimistic update and audit append were separate transactions",
+    "proof": "sql-operational-workflow-corrected-fixture: injected audit failure leaves team INACTIVE/version incremented; expected ACTIVE",
+    "correction": "Keep existing optimistic version check and audit in one transaction",
+    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "tests": [
+      "sql-operational-workflows-fixed:5 passed, including audit rollback and successful retry/stale version rejection"
+    ],
+    "limits": "No role redesign or live team changes"
+  },
+  {
+    "id": "L2-BR-009",
+    "severity": "medium",
+    "requirements": [
+      "G1",
+      "G2"
+    ],
+    "problem": "Effective preclosed assignments were inconsistently excluded from supervisor workspace, headcount/department exports, attendance, leave long-absence and performance readers",
+    "rootCause": "Some consumers duplicated status=ACTIVE filters instead of the existing half-open activeAssignmentAt contract",
+    "proof": "Actual PostgreSQL supervisor workspace rejection reproduced. Report test initially stopped at invalid MFA fixture configuration; this harness failure is preserved and is not before-fix report runtime proof. Source inspection confirms status-only readers.",
+    "correction": "Use shared effective predicate in 15 readers without changing SQL or dates; authenticated PG exports, exact-boundary supervisor access, clock replay and foreign/expired assignment denial pass.",
+    "tests": [
+      "sql-effective-readers-and-clock:6 actual PostgreSQL tests passed",
+      "sql-admin-module-reads-corrected-projection:21 server-page/role/read checks passed"
+    ],
+    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "limits": "No claim that every workforce writer has been accepted; scheduled successor/re-hire/capacity paths remain under investigation"
+  },
+  {
+    "id": "L2-BR-010",
+    "severity": "medium",
+    "requirements": [
+      "G1",
+      "G2"
+    ],
+    "problem": "Rehire overbooks a position occupied by a preclosed future reservation; other placement writers lack the same interval/FTE guard",
+    "rootCause": "Rehire sums only ACTIVE rows; some writers check lifecycle state alone or headcount without FTE",
+    "proof": "sql-rehire-reservation-reproduction: transaction unexpectedly commits a second relationship and assignment inside the reserved period",
+    "correction": "Shared serializable reservation lookup and exact-decimal boundary capacity check across rehire, provisioning, pre-hire conversion, accepted-offer reconciliation and workforce changes; workforce preserves the existing successor boundary",
+    "tests": [
+      "sql-capacity-writers-regression:15 files/83 actual PostgreSQL tests passed; includes blocked overlapping rehire and valid reuse at exact end",
+      "capacity-writers-offline:6 failures from incomplete mocks/obsolete source-string contracts preserved; corrected fixtures pending full rerun"
+    ],
+    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "limits": "No live placements changed; no SQL rewrite; caller serializable transactions remain required"
+  },
+  {
+    "id": "L2-BR-011",
+    "severity": "medium",
+    "requirements": [
+      "G1",
+      "G2"
+    ],
+    "problem": "Employee timesheet binds to the latest future ACTIVE placement rather than the placement effective in its submitted period",
+    "rootCause": "Status-only latest-assignment selection and draft command without temporal membership checks",
+    "proof": "sql-timesheet-placement-reproduction: actual created sheet points to scheduled successor, not current placement",
+    "correction": "Select period-effective assignment/relationship; revalidate tenant and full period inside transaction, reject invalid integer minutes/dates and crossing an assignment boundary",
+    "tests": [
+      "sql-timesheet-placement-fixed:7 actual PostgreSQL tests passed; additional period-boundary/invalid minutes/foreign cases added for final regression"
+    ],
+    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "limits": "No payroll execution, attendance policy change or historical sheet rewrite"
+  }
+]

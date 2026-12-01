@@ -1,0 +1,57 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.postgres.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com
+
+ ❯ tests/integration/level2-admin-module-reads.pg.ts (21 tests | 5 failed) 3202ms
+   × Dashboard queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 265ms
+   ✓ Organization queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 85ms
+   ✓ Departments queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 82ms
+   ✓ Positions queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 83ms
+   ✓ Users queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 142ms
+   ✓ Assignments queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 77ms
+   × Leave queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 58ms
+   ✓ Time and attendance queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 61ms
+   × Employees queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 47ms
+   ✓ Employment lifecycle queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 71ms
+   ✓ Hiring teams queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 77ms
+   ✓ Vacancies queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 65ms
+   ✓ Recruitment queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 54ms
+   ✓ Recruitment stages queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 73ms
+   ✓ Documents queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 56ms
+   ✓ Assets queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 56ms
+   ✓ Workflows queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 52ms
+   × Reports queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 50ms
+   ✓ Audits queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 56ms
+   ✓ Settings queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 55ms
+   × Security queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access 30ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/level2-admin-module-reads.pg.ts > Dashboard queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access
+ FAIL  tests/integration/level2-admin-module-reads.pg.ts > Leave queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access
+ FAIL  tests/integration/level2-admin-module-reads.pg.ts > Employees queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access
+ FAIL  tests/integration/level2-admin-module-reads.pg.ts > Reports queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access
+ FAIL  tests/integration/level2-admin-module-reads.pg.ts > Security queries the real fixture, excludes seeded foreign entities, and enforces authentication/role access
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Object'
+    --- property 'default' closes the circle
+ ❯ tests/integration/level2-admin-module-reads.pg.ts:81:27
+     79|   // Server result and client-bound props only. Actual browser renderi…
+     80|   // separate evidence; this does not pretend to execute client compon…
+     81|   const projection = JSON.stringify(element); expect(projection).toBeT…
+       |                           ^
+     82|   await createHrSession(employeeId);
+     83|   if (restricted) await expect(page()).rejects.toThrow('TEST_FORBIDDEN…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 16 passed (21)
+   Start at  12:16:06
+   Duration  5.67s (transform 1.58s, setup 0ms, import 2.25s, tests 3.20s, environment 0ms)
+
+
+EXIT_CODE=1

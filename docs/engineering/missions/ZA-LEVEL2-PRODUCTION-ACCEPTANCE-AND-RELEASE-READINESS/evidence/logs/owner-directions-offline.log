@@ -1,0 +1,790 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com
+
+ ✓ tests/hrms-unit5-domain.test.ts (12 tests) 58ms
+ ✓ tests/schema-contract-alignment.test.ts (356 tests) 154ms
+stderr | tests/remediation-worker-launcher.test.ts > starts Next through Node, prevents overlap, and aborts the in-flight request on shutdown
+[hr-worker] /api/internal/hr/outbox failed; independent jobs continued.
+
+stdout | tests/remediation-worker-launcher.test.ts > uses a bounded timeout signal and continues unrelated jobs after it aborts
+[hr-worker] /api/internal/hr/recruitment-activation idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/vacancy-publication idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/workforce-events idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/organization-changes idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/leave idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/time idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/performance idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+[hr-worker] /api/internal/hr/compensation idle { inspected: 0, completed: 0, failed: 0, blocked: 0 }
+
+ ✓ tests/remediation-worker-launcher.test.ts (3 tests) 211ms
+ ✓ tests/hrms-unit9-ng-2026-2-stage1-package.test.ts (3 tests) 212ms
+stdout | tests/email.test.ts > email provider abstraction > selects Resend when EMAIL_PROVIDER=resend and records provider response ID
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'sent',
+  to: 'ad***@example.com',
+  applicationId: 'ap***_1',
+  template: 'access-code',
+  providerMessageId: 'email_123',
+  failureReason: undefined
+}
+
+stdout | tests/email.test.ts > email provider abstraction > records failed status when Resend API key is missing
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'configuration_blocked',
+  to: 'ad***@example.com',
+  applicationId: 'ap***_1',
+  template: 'access-code',
+  providerMessageId: undefined,
+  failureReason: 'EMAIL_PROVIDER_CONFIGURATION_REQUIRED'
+}
+
+stdout | tests/email.test.ts > email provider abstraction > retains uncertainty without resending when outcome persistence fails after acceptance
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'sent',
+  to: 'te***@example.invalid',
+  applicationId: '****',
+  template: 'access-code',
+  providerMessageId: 'accepted',
+  failureReason: undefined
+}
+
+stderr | tests/email.test.ts > email provider abstraction > retains uncertainty without resending when outcome persistence fails after acceptance
+Email outcome persistence requires reconciliation { notificationId: '96b0b132-582d-461e-b0cc-1e37943221cd' }
+
+ ✓ tests/email.test.ts (14 tests) 372ms
+ ✓ tests/hrms-hr-reassignment-order.test.ts (7 tests) 382ms
+stdout | tests/track.test.ts > track access-code flow > allows access-code requests under the configured limit
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > allows access-code requests under the configured limit
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: 'requested'
+}
+
+ ✓ tests/hrms-unit9-source-register-recovery.test.ts (3 tests) 774ms
+     ✓ binds the historical raw bytes, unchanged claim and packaged reconstruction  423ms
+ ✓ tests/hrms-unit9-ng-2026-7-package.test.ts (14 tests) 306ms
+stdout | tests/track.test.ts > track access-code flow > accepts the applicant-facing recruitment reference displayed after submission
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'd8***be',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > accepts the applicant-facing recruitment reference displayed after submission
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'd8***be',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: 'requested'
+}
+
+stdout | tests/track.test.ts > track access-code flow > blocks access-code requests over the limit with safe limited status
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: false
+}
+
+stdout | tests/track.test.ts > track access-code flow > blocks access-code requests over the limit with safe limited status
+trackAccessCode {
+  event: 'requestLimited',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: false,
+  matchingApplicationFound: true,
+  accessCodeCreated: false,
+  emailAttempted: false,
+  emailStatus: 'not-attempted',
+  redirectStatus: 'limited'
+}
+
+ ✓ tests/hrms-unit9-ng-2026-3-stage1-package.test.ts (3 tests) 139ms
+stdout | tests/track.test.ts > track access-code flow > keeps unknown application/email requests privacy-safe and generic
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'b6***7f',
+  emailPresent: true,
+  emailHash: '1a***c9',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > keeps unknown application/email requests privacy-safe and generic
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: 'b6***7f',
+  emailPresent: true,
+  emailHash: '1a***c9',
+  rateLimitAllowed: true,
+  matchingApplicationFound: false,
+  accessCodeCreated: false,
+  emailAttempted: false,
+  emailStatus: 'not-attempted',
+  redirectStatus: 'requested'
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when email recording fails for a matching application
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when email recording fails for a matching application
+trackAccessCode {
+  event: 'emailRecordFailure',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'failed',
+  redirectStatus: 'error',
+  errorName: 'Error'
+}
+
+stdout | tests/track.test.ts > track access-code flow > creates an access code and records/sends email for a matching application/email
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > creates an access code and records/sends email for a matching application/email
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: 'requested'
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when Resend records a failed status
+trackAccessCode {
+  event: 'request',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true
+}
+
+stdout | tests/track.test.ts > track access-code flow > returns safe error state when Resend records a failed status
+trackAccessCode {
+  event: 'requestComplete',
+  requestReceived: true,
+  applicationIdPresent: true,
+  applicationIdHash: '7d***ab',
+  emailPresent: true,
+  emailHash: 'b5***72',
+  rateLimitAllowed: true,
+  matchingApplicationFound: true,
+  accessCodeCreated: true,
+  emailAttempted: true,
+  emailStatus: 'failed',
+  redirectStatus: 'error'
+}
+
+ ✓ tests/track.test.ts (29 tests) 991ms
+     ✓ allows access-code requests under the configured limit  795ms
+ ✓ tests/hr-bootstrap-deployment.test.ts (16 tests) 538ms
+     ✓ reuses an organization but rejects a conflicting user without replacing its password  505ms
+ ✓ tests/hrms-unit9-historical-integrity-correction.test.ts (2 tests) 1274ms
+     ✓ creates deterministic correction packages with only correction-aware payloads  1075ms
+ ✓ tests/hrms-role-permission-reconciliation.test.ts (14 tests) 147ms
+ ✓ tests/hrms-unit9-ng-2026-10-executable-families.test.ts (40 tests) 104ms
+ ✓ tests/hrms-invitations.test.ts (7 tests) 1026ms
+     ✓ accepts a fresh invitation and activates the invited HR administrator  528ms
+     ✓ allows only one atomic claim of a single-use invitation  489ms
+stdout | tests/hiring.test.ts > production hardening helpers > saves, reads, checks, and deletes local-private uploads through one safe helper
+privateUploadSaveDiagnostic {
+  applicationId: 'ZA-APP-2026-00001',
+  provider: 'local-private',
+  storageKeyPresent: true,
+  privateUploadRootConfigured: true,
+  fileExistsAfterSave: true,
+  diskSizeBytes: 583,
+  databaseMetadataSizeBytes: 583
+}
+
+stdout | tests/hiring.test.ts > production hardening helpers > reports diagnostics for available and missing private upload files
+privateUploadSaveDiagnostic {
+  applicationId: 'app-1',
+  provider: 'local-private',
+  storageKeyPresent: true,
+  privateUploadRootConfigured: true,
+  fileExistsAfterSave: true,
+  diskSizeBytes: 583,
+  databaseMetadataSizeBytes: 583
+}
+
+stdout | tests/hiring.test.ts > production hardening helpers > reports a controlled missing-file condition for orphaned upload metadata
+privateUploadSaveDiagnostic {
+  applicationId: 'app-1',
+  provider: 'local-private',
+  storageKeyPresent: true,
+  privateUploadRootConfigured: true,
+  fileExistsAfterSave: true,
+  diskSizeBytes: 583,
+  databaseMetadataSizeBytes: 583
+}
+
+ ✓ tests/email-sender-registry.test.ts (146 tests) 83ms
+ ✓ tests/hrms-unit9-ng-2026-10-review-regressions.test.ts (106 tests) 113ms
+ ✓ tests/hrms-unit9-ng-2026-9-dependencies.test.ts (3 tests) 101ms
+ ✓ tests/hrms-recruitment-domain.test.ts (7 tests) 48ms
+ ✓ tests/hrms-foundation.test.ts (10 tests) 1774ms
+     ✓ hashes passwords and never returns plaintext  1754ms
+ ✓ tests/hrms-unit9-ng-2026-2.test.ts (75 tests) 86ms
+ ✓ tests/hrms-vacancy-publication-gates.test.ts (41 tests) 60ms
+ ✓ tests/hrms-unit8-domain.test.ts (18 tests) 30ms
+ ✓ tests/hrms-scoped-application-actions.test.ts (6 tests) 80ms
+ ✓ tests/hrms-candidate-offer-version.test.ts (13 tests) 76ms
+ ✓ tests/hrms-payroll.test.ts (11 tests) 79ms
+ ✓ tests/candidate-portal-render.test.tsx (16 tests) 123ms
+ ✓ tests/hiring.test.ts (52 tests) 1810ms
+     ✓ hashes and verifies admin passwords without plaintext storage  303ms
+     ✓ verifies ADMIN_PASSWORD_HASH with surrounding quotes  359ms
+ ✓ tests/hrms-unit9-ng-2026-7.test.ts (27 tests) 50ms
+ ✓ tests/hrms-mailbox-action.test.ts (9 tests) 65ms
+ ✓ tests/candidate-interviews.test.tsx (13 tests) 52ms
+ ✓ tests/hr-email-dispatch-engine.test.ts (24 tests) 62ms
+ ✓ tests/hrms-reviewed-account-server-boundaries.test.ts (24 tests) 62ms
+ ✓ tests/remediation-calendar-jurisdiction.test.ts (4 tests) 48ms
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > preserves a stale-submission redirect without writes or mail
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: false,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: false,
+  stage1Found: false,
+  stage2Found: false,
+  previousStage1Status: null,
+  approvalTransactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted',
+  redirectStatus: '/hr/recruitment/app?error=action_failed',
+  errorName: 'Error'
+}
+
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > preserves a stale-submission redirect without writes or mail
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: false,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Correction Requested',
+  approvalTransactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: '/hr/recruitment/app?success=correction',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Correction Requested',
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/app?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > redirects an old-page denial before loading or writing review data
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: false,
+  action: '',
+  applicationIdPresent: true,
+  applicationFound: false,
+  stage1Found: false,
+  stage2Found: false,
+  previousStage1Status: null,
+  approvalTransactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted',
+  redirectStatus: '/hr/recruitment/app?error=action_failed',
+  errorName: 'Error'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Correction Requested',
+  approvalTransactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: '/hr/recruitment/app?success=correction',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-authority-feedback.test.ts > named HR authority denial feedback > redirects an old-page denial before loading or writing review data
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: false,
+  action: '',
+  applicationIdPresent: true,
+  transactionSucceeded: false,
+  emailAttempted: false,
+  emailStatus: 'not_attempted'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Rejected',
+  approvalTransactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent',
+  redirectStatus: '/hr/recruitment/app?success=rejected',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 1
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: true,
+  stage2Found: false,
+  previousStage1Status: 'Rejected',
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/app?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: true,
+  emailStatus: 'sent'
+}
+
+stdout | tests/hrms-stage-negative-retry.test.ts > negative decision retries preserve the first result > does not repeat correction/rejection writes at Stage 2
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+ ✓ tests/hrms-stage-authority-feedback.test.ts (17 tests) 55ms
+ ✓ tests/hrms-stage-negative-retry.test.ts (7 tests) 55ms
+ ✓ tests/hrms-render-predeploy.test.ts (23 tests) 46ms
+ ✓ tests/hrms-unit9-ng-2026-6.test.ts (15 tests) 46ms
+ ✓ tests/hrms-offer-draft-transition.test.ts (8 tests) 53ms
+ ✓ tests/hrms-unit6-domain.test.ts (10 tests) 45ms
+ ✓ tests/hrms-unit9-ng-2026-8.test.ts (21 tests) 55ms
+ ✓ tests/hrms-linked-employee-invitation.test.ts (28 tests) 51ms
+ ✓ tests/interview-time.test.ts (23 tests) 45ms
+ ✓ tests/hrms-unit9-ng-2026-5.test.ts (15 tests) 55ms
+ ✓ tests/remediation-contact-retention.test.ts (16 tests) 39ms
+ ✓ tests/hrms-unit9-ng-2026-4.test.ts (19 tests) 50ms
+stderr | tests/hr-public-applicant-identity.test.ts > preserves shared applicant identity for a public submission named 'Conflicting Name'
+Application receipt notification requires reconciliation { applicationId: 'new-application' }
+
+ ✓ tests/hr-public-applicant-identity.test.ts (5 tests) 53ms
+ ✓ tests/hrms-privileged-staging-integration.test.ts (4 tests) 43ms
+ ✓ tests/level2-approved-payroll-years.test.ts (14 tests) 55ms
+ ✓ tests/hr-payroll-api-access.test.ts (13 tests) 54ms
+ ✓ tests/hrms-reviewed-offers.test.ts (18 tests) 38ms
+ ✓ tests/remediation-docx.test.ts (27 tests) 37ms
+ ✓ tests/hrms-reviewed-user-ui.test.ts (3 tests) 42ms
+ ✓ tests/hrms-unit9-ng-2026-3.test.ts (22 tests) 59ms
+ ✓ tests/hrms-unit9-ng-2026-9.test.ts (27 tests) 35ms
+ ✓ tests/remediation-contact-action.test.ts (8 tests) 54ms
+ ✓ tests/hrms-create-user-retry.test.ts (9 tests) 47ms
+ ✓ tests/hrms-unit9-domain.test.ts (11 tests) 35ms
+ ✓ tests/hrms-stage-approval-race.test.ts (9 tests) 49ms
+ ✓ tests/candidate-session.test.ts (6 tests) 41ms
+ ✓ tests/hrms-email-template-registry.test.ts (83 tests) 41ms
+ ✓ tests/hrms-reviewed-admin-authority.test.ts (5 tests) 41ms
+ ✓ tests/hrms-unit9-engine.test.ts (11 tests) 36ms
+ ✓ tests/hrms-vacancy-transition-feedback.test.ts (7 tests) 35ms
+ ✓ tests/hrms-leave.test.ts (12 tests) 70ms
+ ✓ tests/hrms-unit9-limited-launch.test.ts (14 tests) 30ms
+ ✓ tests/email-dispatch-decision.test.ts (77 tests) 36ms
+ ✓ tests/hrms-unit9-ng-2026-10-owner-remediation.test.ts (13 tests) 31ms
+ ✓ tests/hrms-unit9-ng-2026-2-matrix.test.ts (19 tests) 41ms
+ ✓ tests/mission-upload-content.test.ts (18 tests) 69ms
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: undefined,
+  stage2Found: false,
+  previousStage1Status: undefined,
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/a?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: undefined,
+  stage2Found: false,
+  previousStage1Status: undefined,
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/a?success=decision_already_recorded',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'correction',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not notify again for a recorded negative decision
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'reject',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not send email after repeat
+adminStageActionDiagnostics {
+  adminStageActionRequested: true,
+  adminAuthenticated: true,
+  action: 'approve',
+  applicationIdPresent: true,
+  applicationFound: true,
+  stage1Found: undefined,
+  stage2Found: undefined,
+  previousStage1Status: undefined,
+  approvalTransactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required',
+  redirectStatus: '/hr/recruitment/a?success=already_approved',
+  adminActionSessionPresent: true
+}
+
+stdout | tests/hrms-stage-repeat-email.test.ts > repeated stage approvals do not resend unlock messages > does not send email after repeat
+adminStageActionDiagnostics {
+  adminStage2ActionRequested: true,
+  adminAuthenticated: true,
+  action: 'approve',
+  applicationIdPresent: true,
+  transactionSucceeded: true,
+  emailAttempted: false,
+  emailStatus: 'not_required'
+}
+
+ ✓ tests/hrms-stage-repeat-email.test.ts (6 tests) 30ms
+ ✓ tests/mission-contact.test.ts (9 tests) 31ms
+ ✓ tests/candidate-assessments.test.ts (12 tests) 28ms
+ ✓ tests/mission-payroll-calendar.test.ts (5 tests) 32ms
+ ✓ tests/queue-transition-rules.test.ts (113 tests) 26ms
+ ✓ tests/hrms-documents-assets.test.ts (14 tests) 28ms
+ ✓ tests/hrms-recruitment-stage-access.test.ts (30 tests) 24ms
+ ✓ tests/hrms-application-retention.test.ts (6 tests) 18ms
+ ✓ tests/hr-employee-finalization-invitation.test.ts (3 tests) 30ms
+ ✓ tests/hrms-application-submission.test.ts (5 tests) 23ms
+ ✓ tests/hrms-stage-status-sync.test.ts (18 tests) 21ms
+ ✓ tests/mission-leave-transaction.test.ts (3 tests) 15ms
+ ✓ tests/hrms-unit7-domain.test.ts (7 tests) 22ms
+ ✓ tests/mission-workforce-boundaries.test.ts (5 tests) 24ms
+ ✓ tests/hrms-reviewed-activation.test.ts (18 tests) 29ms
+ ✓ tests/deployment-environment.test.ts (89 tests) 24ms
+ ✓ tests/hrms-organization-management.test.ts (13 tests) 30ms
+ ✓ tests/hrms-unit8-integration.test.ts (13 tests) 21ms
+ ✓ tests/hrms-unit9-certification-package.test.ts (3 tests) 15ms
+ ✓ tests/hrms-employee-provisioning.test.ts (11 tests) 31ms
+ ✓ tests/hrms-recruitment-workspaces.test.ts (14 tests) 24ms
+ ✓ tests/hrms-core-hr.test.ts (10 tests) 23ms
+ ✓ tests/hrms-final-remediation.test.ts (12 tests) 19ms
+ ✓ tests/layout.test.ts (28 tests) 25ms
+ ✓ tests/environment-policy-rules.test.ts (111 tests) 21ms
+ ✓ tests/deployment-runtime-metadata.test.ts (150 tests) 26ms
+ ✓ tests/hrms-unit9-ng-2026-9-fixtures.test.ts (5 tests) 25ms
+ ✓ tests/hrms-recruitment-delegation.test.ts (12 tests) 59ms
+ ✓ tests/hrms-reviewed-completion.test.ts (8 tests) 21ms
+ ✓ tests/hrms-personal-handover.test.ts (12 tests) 22ms
+ ✓ tests/hrms-employment-handover.test.ts (9 tests) 25ms
+ ✓ tests/hrms-production-hardening.test.ts (13 tests) 23ms
+ ✓ tests/hrms-interview-eligibility.test.ts (10 tests) 20ms
+ ✓ tests/hrms-recruitment-lifecycle.test.ts (8 tests) 23ms
+ ✓ tests/stage4-offer.test.ts (8 tests) 20ms
+ ✓ tests/hrms-unit7-integration.test.ts (11 tests) 19ms
+ ✓ tests/hrms-unit6-integration-contract.test.ts (7 tests) 20ms
+ ✓ tests/hrms-prehire-history.test.ts (6 tests) 19ms
+ ✓ tests/hrms-unit9-governed-workflows.test.ts (17 tests) 24ms
+ ✓ tests/hrms-unit4-workforce-foundation.test.ts (14 tests) 33ms
+ ✓ tests/hrms-invitation-send-retry.test.ts (13 tests) 21ms
+ ✓ tests/hrms-position-occupancy-repair.test.ts (12 tests) 19ms
+ ✓ tests/hrms-operational-probes.test.ts (3 tests) 18ms
+ ✓ tests/hrms-team-access-page.test.tsx (3 tests) 18ms
+ ✓ tests/hrms-stage-evidence.test.ts (7 tests) 16ms
+ ✓ tests/hrms-recruitment-read-scope.test.ts (10 tests) 18ms
+ ✓ tests/email-queue-migration-contract.test.ts (69 tests) 17ms
+ ✓ tests/hrms-access-history-privacy.test.ts (6 tests) 18ms
+ ✓ tests/hr-release-migration-ledger.test.ts (6 tests) 16ms
+ ✓ tests/candidate-submission-lock.test.ts (9 tests) 13ms
+ ✓ tests/remediation-validation-compatibility.test.ts (2 tests) 18ms
+ ✓ tests/stage2-cleanup.test.ts (5 tests) 18ms
+ ✓ tests/hrms-vacancies.test.ts (5 tests) 16ms
+ ✓ tests/hrms-workflow.test.ts (7 tests) 19ms
+ ✓ tests/hrms-reviewed-handover-authority.test.ts (4 tests) 15ms
+ ✓ tests/hrms-lifecycle.test.ts (8 tests) 14ms
+ ✓ tests/hrms-vacancy-publication-worker.test.ts (2 tests) 17ms
+ ✓ tests/remediation-contact-crypto.test.ts (7 tests) 13ms
+ ✓ tests/stage6-onboarding.test.ts (3 tests) 16ms
+ ✓ tests/candidate-rate-limit.test.ts (3 tests) 11ms
+ ✓ tests/hrms-offer-issue-version.test.ts (3 tests) 14ms
+ ✓ tests/hrms-audit-boundary.test.ts (4 tests) 13ms
+ ✓ tests/hrms-stage-submission-notifications.test.ts (5 tests) 15ms
+ ✓ tests/hrms-stage-forward-only.test.ts (18 tests) 22ms
+ ✓ tests/hrms-blueprint-completion.test.ts (10 tests) 16ms
+ ✓ tests/hrms-password-reset-otp.test.ts (8 tests) 15ms
+ ✓ tests/hrms-unit9-ng-2026-6-package.test.ts (3 tests) 17ms
+ ✓ tests/hrms-unit4-employment-lifecycles.test.ts (10 tests) 15ms
+ ✓ tests/stage8-final-hr-approval.test.ts (4 tests) 19ms
+ ✓ tests/mission-restore-target.test.ts (36 tests) 17ms
+ ✓ tests/hrms-unit9-ng-2026-9-package.test.ts (4 tests) 15ms
+ ✓ tests/stage7-acknowledgements.test.ts (5 tests) 15ms
+ ✓ tests/hrms-reports.test.ts (7 tests) 13ms
+ ✓ tests/admin-dashboard-ui.test.ts (6 tests) 13ms
+ ✓ tests/stage3.test.ts (5 tests) 14ms
+ ✓ tests/hrms-unit9-ng-2026-4-package.test.ts (3 tests) 15ms
+ ✓ tests/email-runtime-policy.test.ts (27 tests) 12ms
+ ✓ tests/hrms-unit9-evidence-isolation.test.ts (9 tests) 25ms
+ ✓ tests/hrms-stage-submission-guard.test.ts (10 tests) 12ms
+ ✓ tests/control-character-safety.test.ts (66 tests) 13ms
+ ✓ tests/hrms-unit9-ng-2026-5-package.test.ts (3 tests) 12ms
+ ✓ tests/hrms-stage-transaction-authorization.test.ts (6 tests) 16ms
+ ✓ tests/hrms-publication-lock.test.ts (3 tests) 10ms
+ ✓ tests/hrms-malware-scanner.test.ts (3 tests) 13ms
+ ✓ tests/hrms-mailbox-welcome.test.ts (10 tests) 10ms
+ ✓ tests/hrms-oversight-summary.test.ts (11 tests) 17ms
+ ✓ tests/hrms-prehire-reuse.test.ts (2 tests) 11ms
+ ✓ tests/hrms-unit9-ng-2026-7-preservation.test.ts (10 tests) 10ms
+ ✓ tests/hrms-unit9-ng-2026-6-preservation.test.ts (8 tests) 9ms
+ ✓ tests/candidate-legacy-offer.test.ts (6 tests) 11ms
+ ✓ tests/hrms-invitation-form.test.ts (10 tests) 11ms
+ ✓ tests/hrms-named-hr-eligibility-lock.test.ts (5 tests) 13ms
+ ✓ tests/mission-backup-validation.test.ts (28 tests) 9ms
+ ✓ tests/hrms-legacy-entry.test.ts (6 tests) 11ms
+ ✓ tests/hrms-database-archive.test.ts (6 tests) 9ms
+ ✓ tests/remediation-cutover-manifest.test.ts (13 tests) 11ms
+ ✓ tests/mission-worker-isolation.test.ts (3 tests) 8ms
+ ✓ tests/hrms-offer-history-display.test.ts (8 tests) 10ms
+ ✓ tests/hrms-team-authority-lock.test.ts (5 tests) 11ms
+ ✓ tests/mission-mfa-throttle.test.ts (2 tests) 9ms
+ ✓ tests/hrms-unit5-blueprint.test.ts (4 tests) 8ms
+ ✓ tests/hrms-offer-acceptance-retry.test.ts (7 tests) 8ms
+ ✓ tests/stage8-diagnostics.test.ts (7 tests) 7ms
+ ✓ tests/mission-indexing.test.ts (2 tests) 8ms
+ ✓ tests/hrms-login-configuration.test.ts (1 test) 10ms
+ ✓ tests/hrms-aws-infrastructure.test.ts (3 tests) 11ms
+ ✓ tests/candidate-portal-workspaces.test.ts (5 tests) 8ms
+ ✓ tests/hrms-unit9-ng-2026-8-preservation.test.ts (1 test) 8ms
+ ✓ tests/hrms-hiring-teams.test.ts (5 tests) 10ms
+ ✓ tests/remediation-worker-results.test.ts (11 tests) 8ms
+ ✓ tests/hrms-account-security-readiness.test.ts (8 tests) 6ms
+ ✓ tests/hrms-unit6-blueprint.test.ts (4 tests) 9ms
+ ✓ tests/level2-scanner-policy.test.ts (7 tests) 8ms
+ ✓ tests/hrms-auth-redesign.test.ts (3 tests) 7ms
+ ✓ tests/level2-placement-capacity.test.ts (5 tests) 9ms
+ ✓ tests/level2-backup-readiness.test.ts (12 tests) 8ms
+ ✓ tests/hrms-unit9-ng-2026-7-concurrency.test.ts (5 tests) 7ms
+ ✓ tests/hrms-unit8-blueprint.test.ts (2 tests) 7ms
+ ✓ tests/hrms-staging-concurrency.test.ts (3 tests) 6ms
+ ✓ tests/stage5-agreement.test.ts (4 tests) 6ms
+ ✓ tests/hrms-admin-page-redesign.test.ts (3 tests) 7ms
+ ✓ tests/hrms-user-deletion-ux.test.ts (4 tests) 7ms
+ ✓ tests/hrms-unit7-blueprint.test.ts (2 tests) 6ms
+ ✓ tests/industries-hero.test.ts (3 tests) 7ms
+ ✓ tests/mission-development-csp.test.ts (3 tests) 6ms
+ ✓ tests/mission-leave-order.test.ts (3 tests) 6ms
+ ✓ tests/hrms-linked-history-ui.test.ts (2 tests) 8ms
+ ✓ tests/hrms-staging-document-conflict.test.ts (3 tests) 5ms
+ ✓ tests/hrms-reviewed-vacancy-authority.test.ts (4 tests) 6ms
+ ✓ tests/hrms-unit7-restore-validation.test.ts (2 tests) 6ms
+ ✓ tests/hrms-unit4-staging-concurrency.test.ts (3 tests) 5ms
+ ✓ tests/hrms-position-job-profile.test.ts (1 test) 5ms
+ ✓ tests/hrms-unit7-positive-fixture.test.ts (2 tests) 5ms
+ ✓ tests/hrms-position-decision-ux.test.ts (3 tests) 6ms
+ ✓ tests/hrms-worker-scheduling.test.ts (3 tests) 5ms
+ ✓ tests/hrms-mfa-copy.test.ts (3 tests) 5ms
+ ✓ tests/security-headers.test.ts (1 test) 4ms
+ ✓ tests/hrms-unit9-concurrency-harness.test.ts (1 test) 5ms
+ ✓ tests/hrms-unit7-cycle-api.test.ts (2 tests) 4ms
+ ✓ tests/hrms-unit7-staging-concurrency.test.ts (1 test) 4ms
+ ✓ tests/level2-effective-display.test.ts (2 tests) 4ms
+ ✓ tests/remediation-contact-routing.test.ts (1 test) 3ms
+
+ Test Files  212 passed (212)
+      Tests  3339 passed (3339)
+   Start at  12:31:17
+   Duration  14.08s (transform 20.72s, setup 0ms, import 50.80s, tests 15.29s, environment 80ms)
+
+
+EXIT_CODE=0

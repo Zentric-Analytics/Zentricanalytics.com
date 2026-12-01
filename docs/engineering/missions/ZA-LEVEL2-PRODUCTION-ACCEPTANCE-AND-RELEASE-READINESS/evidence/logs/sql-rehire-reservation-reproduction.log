@@ -1,0 +1,55 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.postgres.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com
+
+ ❯ tests/integration/level2-assignment-intervals.pg.ts (8 tests | 1 failed) 957ms
+   ✓ keeps present occupancy until a future transfer actually takes effect 213ms
+   × checks rehire capacity against preclosed future reservations and permits reuse only after their end 135ms
+   ✓ can shorten a still-effective preclosed assignment without changing the scheduled successor 83ms
+   ✓ rejects closing or archiving an occupied placement after a future transfer is scheduled 82ms
+   ✓ preserves current team references, makes repeated identical end idempotent and rejects extension or foreign edits 169ms
+   ✓ allows only one concurrent allocation into a capacity-one position 98ms
+   ✓ rolls back the end boundary and position state if its audit fails 81ms
+   ✓ rejects assigning a second employee into the still-occupied position 80ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/level2-assignment-intervals.pg.ts > checks rehire capacity against preclosed future reservations and permits reuse only after their end
+AssertionError: promise resolved "{ …(13) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "createdAt": 2026-12-01T20:19:23.403Z,
++   "employeeId": "cmx554fwb002hrgkwho9dxdum",
++   "endReason": null,
++   "endedAt": null,
++   "id": "cmx554fwr002nrgkwg0z33ofh",
++   "noticeDate": null,
++   "organizationId": "cmx554ftr0017rgkweqq0y6sp",
++   "personId": "cmx554fwd002jrgkwf0vfrmos",
++   "rehireOfId": "cmx554fwf002lrgkwzz8tqlch",
++   "relationshipRef": "WR-2026-8A9AC9C0",
++   "startedAt": 2027-01-01T20:19:23.350Z,
++   "status": "ACTIVE",
++   "updatedAt": 2026-12-01T20:19:23.403Z,
+  }
+
+ ❯ tests/integration/level2-assignment-intervals.pg.ts:51:105
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  12:19:22
+   Duration  1.91s (transform 274ms, setup 0ms, import 471ms, tests 957ms, environment 0ms)
+
+
+EXIT_CODE=1

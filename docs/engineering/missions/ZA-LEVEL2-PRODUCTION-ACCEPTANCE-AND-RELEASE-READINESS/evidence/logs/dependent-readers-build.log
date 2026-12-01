@@ -1,0 +1,240 @@
+   ▲ Next.js 15.5.29
+   - Experiments (use with caution):
+     · serverActions
+     ✓ authInterrupts
+
+   Creating an optimized production build ...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+ ✓ Compiled successfully in 80s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/130) ...
+   Generating static pages (32/130) 
+   Generating static pages (64/130) 
+   Generating static pages (97/130) 
+ ✓ Generating static pages (130/130)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                                          Size  First Load JS    
+┌ ○ /                                                             5.93 kB         122 kB
+├ ○ /_not-found                                                     417 B         103 kB
+├ ○ /about                                                        2.45 kB         108 kB
+├ ƒ /admin/applications                                             417 B         103 kB
+├ ƒ /admin/applications/[id]                                        417 B         103 kB
+├ ƒ /admin/applications/deleted                                     417 B         103 kB
+├ ○ /admin/login                                                    417 B         103 kB
+├ ƒ /admin/logout                                                   417 B         103 kB
+├ ƒ /admin/tracking-diagnostics                                     417 B         103 kB
+├ ƒ /api/admin/applications/[applicationId]/documents/stage-1       417 B         103 kB
+├ ƒ /api/admin/applications/[applicationId]/uploads/[documentId]    417 B         103 kB
+├ ƒ /api/candidate/documents/stage-1                                417 B         103 kB
+├ ƒ /api/health/live                                                417 B         103 kB
+├ ƒ /api/health/ready                                               417 B         103 kB
+├ ƒ /api/hr/documents/versions/[id]                                 417 B         103 kB
+├ ƒ /api/hr/leave/attachments/[id]                                  417 B         103 kB
+├ ƒ /api/hr/organization/export                                     417 B         103 kB
+├ ƒ /api/hr/payroll/payslips/[id]                                   417 B         103 kB
+├ ƒ /api/hr/payroll/runs/[id]/export                                417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/adjustments/[id]/approve                  417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/evidence/[kind]/[id]                      417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/payment-batches/[id]                      417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/payment-destinations                      417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/payment-destinations/[id]/verify          417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/payslips/[id]/publish                     417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/regulatory-sources/[id]/poll              417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/remittances                               417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/remittances/[id]/acknowledge              417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/remittances/[id]/amendments               417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/retro-triggers                            417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/runs                                      417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/runs/[id]                                 417 B         103 kB
+├ ƒ /api/hr/payroll/unit9/runs/[id]/adjustments                     417 B         103 kB
+├ ƒ /api/hr/performance/cycles/[cycleId]/open                       417 B         103 kB
+├ ƒ /api/hr/reports/[report]                                        417 B         103 kB
+├ ƒ /api/hr/session/rotate                                          417 B         103 kB
+├ ƒ /api/internal/hr/compensation                                   417 B         103 kB
+├ ƒ /api/internal/hr/document-scan                                  417 B         103 kB
+├ ƒ /api/internal/hr/leave                                          417 B         103 kB
+├ ƒ /api/internal/hr/metrics                                        417 B         103 kB
+├ ƒ /api/internal/hr/organization-changes                           417 B         103 kB
+├ ƒ /api/internal/hr/outbox                                         417 B         103 kB
+├ ƒ /api/internal/hr/performance                                    417 B         103 kB
+├ ƒ /api/internal/hr/recruitment-activation                         417 B         103 kB
+├ ƒ /api/internal/hr/time                                           417 B         103 kB
+├ ƒ /api/internal/hr/vacancy-publication                            417 B         103 kB
+├ ƒ /api/internal/hr/workforce-events                               417 B         103 kB
+├ ƒ /apply                                                        6.92 kB         113 kB
+├ ƒ /careers                                                       2.4 kB         114 kB
+├ ○ /contact                                                      5.46 kB         111 kB
+├ ƒ /hr                                                             417 B         103 kB
+├ ƒ /hr/admin                                                       417 B         103 kB
+├ ƒ /hr/admin/applications/[id]                                   1.12 kB         104 kB
+├ ƒ /hr/admin/assets                                                417 B         103 kB
+├ ƒ /hr/admin/assignments                                           811 B         103 kB
+├ ƒ /hr/admin/audit                                                 417 B         103 kB
+├ ƒ /hr/admin/business-units                                        417 B         103 kB
+├ ƒ /hr/admin/compensation                                          417 B         103 kB
+├ ƒ /hr/admin/compensation/budgets                                  417 B         103 kB
+├ ƒ /hr/admin/compensation/payroll-handoffs                         417 B         103 kB
+├ ƒ /hr/admin/cost-centers                                          417 B         103 kB
+├ ƒ /hr/admin/dashboard                                             830 B         107 kB
+├ ƒ /hr/admin/departments                                         4.12 kB         107 kB
+├ ƒ /hr/admin/divisions                                             417 B         103 kB
+├ ƒ /hr/admin/documents                                             417 B         103 kB
+├ ƒ /hr/admin/employees                                             830 B         107 kB
+├ ƒ /hr/admin/employees/[id]                                        320 B         103 kB
+├ ƒ /hr/admin/employees/new                                         225 B         106 kB
+├ ƒ /hr/admin/employment-lifecycle                                  417 B         103 kB
+├ ƒ /hr/admin/grades                                                417 B         103 kB
+├ ƒ /hr/admin/handovers/[id]                                        713 B         107 kB
+├ ƒ /hr/admin/headcount                                             417 B         103 kB
+├ ƒ /hr/admin/hiring-teams                                          811 B         103 kB
+├ ƒ /hr/admin/job-families                                          417 B         103 kB
+├ ƒ /hr/admin/jobs                                                  417 B         103 kB
+├ ƒ /hr/admin/leave                                                 225 B         106 kB
+├ ƒ /hr/admin/leave/calendar                                        225 B         106 kB
+├ ƒ /hr/admin/leave/configuration                                   225 B         106 kB
+├ ƒ /hr/admin/leave/policies                                        225 B         106 kB
+├ ƒ /hr/admin/leave/reports                                         417 B         103 kB
+├ ƒ /hr/admin/legal-entities                                        417 B         103 kB
+├ ƒ /hr/admin/lifecycle                                             417 B         103 kB
+├ ƒ /hr/admin/locations                                             417 B         103 kB
+├ ƒ /hr/admin/onboarding/[id]                                       706 B         103 kB
+├ ƒ /hr/admin/org-chart                                             417 B         103 kB
+├ ƒ /hr/admin/organization                                          417 B         103 kB
+├ ƒ /hr/admin/payroll                                               225 B         106 kB
+├ ƒ /hr/admin/payroll/calendar                                      417 B         103 kB
+├ ƒ /hr/admin/payroll/setup                                         225 B         106 kB
+├ ƒ /hr/admin/payroll/unit9                                         225 B         106 kB
+├ ƒ /hr/admin/payroll/unit9/[id]                                  1.29 kB         104 kB
+├ ƒ /hr/admin/payroll/unit9/compliance-exceptions                   225 B         106 kB
+├ ƒ /hr/admin/payroll/unit9/regulatory-watch                        709 B         107 kB
+├ ƒ /hr/admin/performance                                           417 B         103 kB
+├ ƒ /hr/admin/positions                                              4 kB         107 kB
+├ ƒ /hr/admin/recruitment                                           830 B         107 kB
+├ ƒ /hr/admin/reports                                               830 B         107 kB
+├ ƒ /hr/admin/settings                                              417 B         103 kB
+├ ƒ /hr/admin/teams                                                 417 B         103 kB
+├ ƒ /hr/admin/time                                                  417 B         103 kB
+├ ƒ /hr/admin/unit-4-status                                         417 B         103 kB
+├ ƒ /hr/admin/unit-5-status                                         417 B         103 kB
+├ ƒ /hr/admin/unit-6-status                                         417 B         103 kB
+├ ƒ /hr/admin/unit-7-status                                         417 B         103 kB
+├ ƒ /hr/admin/unit-8-status                                         417 B         103 kB
+├ ƒ /hr/admin/unit-9-status                                         417 B         103 kB
+├ ƒ /hr/admin/unit-9-status/2026-7                                  417 B         103 kB
+├ ƒ /hr/admin/unit-9-status/2026-8                                  417 B         103 kB
+├ ƒ /hr/admin/unit-9-status/2026-9                                  417 B         103 kB
+├ ƒ /hr/admin/users                                               2.95 kB         109 kB
+├ ƒ /hr/admin/users/mfa-reset                                       417 B         103 kB
+├ ƒ /hr/admin/vacancies                                            1.7 kB         104 kB
+├ ƒ /hr/admin/workflows                                             417 B         103 kB
+├ ƒ /hr/admin/workforce-events                                      811 B         103 kB
+├ ƒ /hr/admin/workforce-events/[eventId]/review                     417 B         103 kB
+├ ƒ /hr/auditor                                                     417 B         103 kB
+├ ƒ /hr/auditor/compensation                                        417 B         103 kB
+├ ƒ /hr/auditor/performance                                         417 B         103 kB
+├ ƒ /hr/contact                                                     417 B         103 kB
+├ ƒ /hr/employee                                                    225 B         106 kB
+├ ƒ /hr/employee/approvals                                          417 B         103 kB
+├ ƒ /hr/employee/assets                                             417 B         103 kB
+├ ƒ /hr/employee/compensation                                       417 B         103 kB
+├ ƒ /hr/employee/documents                                          417 B         103 kB
+├ ƒ /hr/employee/leave                                              417 B         103 kB
+├ ƒ /hr/employee/notifications                                      417 B         103 kB
+├ ƒ /hr/employee/payroll                                            225 B         106 kB
+├ ƒ /hr/employee/payroll/payslips/[id]                              417 B         103 kB
+├ ƒ /hr/employee/payslips                                           225 B         106 kB
+├ ƒ /hr/employee/performance                                        417 B         103 kB
+├ ƒ /hr/employee/profile                                            417 B         103 kB
+├ ƒ /hr/employee/security                                           417 B         103 kB
+├ ƒ /hr/employee/tasks                                              417 B         103 kB
+├ ƒ /hr/employee/time                                               417 B         103 kB
+├ ƒ /hr/invitation                                                  417 B         103 kB
+├ ƒ /hr/invitation/consume                                          417 B         103 kB
+├ ○ /hr/invitation/redeem                                           627 B         103 kB
+├ ƒ /hr/login                                                     2.04 kB         108 kB
+├ ƒ /hr/login/authenticator                                       1.55 kB         108 kB
+├ ƒ /hr/notifications                                               225 B         106 kB
+├ ƒ /hr/password-reset                                            1.07 kB         107 kB
+├ ƒ /hr/recruitment                                                 225 B         106 kB
+├ ƒ /hr/recruitment/[id]                                          1.24 kB         107 kB
+├ ƒ /hr/recruitment/[id]/access                                     818 B         103 kB
+├ ƒ /hr/recruitment/[id]/tools                                    1.12 kB         104 kB
+├ ƒ /hr/recruitment/archive                                         225 B         106 kB
+├ ƒ /hr/recruitment/diagnostics                                     225 B         106 kB
+├ ƒ /hr/recruitment/oversight                                       225 B         106 kB
+├ ƒ /hr/security                                                  1.72 kB         108 kB
+├ ƒ /hr/supervisor                                                  225 B         106 kB
+├ ƒ /hr/supervisor/compensation                                     417 B         103 kB
+├ ƒ /hr/supervisor/leave                                            417 B         103 kB
+├ ƒ /hr/supervisor/onboarding                                       417 B         103 kB
+├ ƒ /hr/supervisor/performance                                      417 B         103 kB
+├ ƒ /hr/supervisor/reviews                                          417 B         103 kB
+├ ƒ /hr/supervisor/tasks                                            225 B         106 kB
+├ ƒ /hr/supervisor/team                                             417 B         103 kB
+├ ƒ /hr/supervisor/time                                             417 B         103 kB
+├ ƒ /hr/supervisor/workforce                                        417 B         103 kB
+├ ○ /industries                                                   9.05 kB         121 kB
+├ ○ /privacy                                                      2.45 kB         108 kB
+├ ○ /robots.txt                                                     417 B         103 kB
+├ ○ /services                                                     11.7 kB         128 kB
+├ ○ /sitemap.xml                                                    417 B         103 kB
+├ ○ /terms                                                        2.45 kB         108 kB
+├ ƒ /track                                                        3.43 kB         109 kB
+├ ƒ /track/portal                                                 3.42 kB         109 kB
+├ ƒ /track/verify                                                 3.43 kB         109 kB
+├ ○ /unit-4-status                                                  417 B         103 kB
+├ ○ /unit-5-status                                                  417 B         103 kB
+├ ○ /unit-6-status                                                  417 B         103 kB
+└ ○ /unit-7-status                                                  417 B         103 kB
++ First Load JS shared by all                                      103 kB
+  ├ chunks/338-abb8a89e6bfa1d66.js                                46.4 kB
+  ├ chunks/e5a49b09-36caca3717c45e6b.js                           54.2 kB
+  └ other shared chunks (total)                                   2.02 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+EXIT_CODE=0

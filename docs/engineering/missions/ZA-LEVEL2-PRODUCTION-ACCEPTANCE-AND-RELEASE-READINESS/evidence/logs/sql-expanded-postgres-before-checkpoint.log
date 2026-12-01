@@ -1,0 +1,150 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.postgres.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com
+
+ ✓ tests/integration/remediation-cutover.pg.ts (1 test) 21483ms
+   ✓ rehearses a full populated69-to72 upgrade, effective writer fence, safe runtime grants and overflow failure state  21480ms
+stdout | tests/integration/recruitment-journey.pg.ts > connects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+Hiring email delivery {
+  provider: 'console',
+  status: 'simulated',
+  to: 'ca***@example.test',
+  subject: 'Onboarding stage available: APL-2026-000004',
+  applicationId: 'cm***vz',
+  template: 'stage-6-unlocked',
+  senderCategory: 'hr'
+}
+
+stdout | tests/integration/recruitment-journey.pg.ts > connects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+Hiring email delivery status {
+  provider: 'console',
+  status: 'simulated',
+  to: 'ca***@example.test',
+  applicationId: 'cm***vz',
+  template: 'stage-6-unlocked',
+  providerMessageId: undefined,
+  failureReason: undefined
+}
+
+stdout | tests/integration/recruitment-journey.pg.ts > connects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+Hiring email delivery {
+  provider: 'console',
+  status: 'simulated',
+  to: 'ca***@example.test',
+  subject: 'Next acknowledgement stage available: APL-2026-000004',
+  applicationId: 'cm***vz',
+  template: 'stage-7-unlocked',
+  senderCategory: 'hr'
+}
+
+stdout | tests/integration/recruitment-journey.pg.ts > connects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+Hiring email delivery status {
+  provider: 'console',
+  status: 'simulated',
+  to: 'ca***@example.test',
+  applicationId: 'cm***vz',
+  template: 'stage-7-unlocked',
+  providerMessageId: undefined,
+  failureReason: undefined
+}
+
+stdout | tests/integration/recruitment-journey.pg.ts > connects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+Hiring email delivery {
+  provider: 'console',
+  status: 'simulated',
+  to: 'ca***@example.test',
+  subject: 'Final HR review available: APL-2026-000004',
+  applicationId: 'cm***vz',
+  template: 'stage-8-unlocked',
+  senderCategory: 'hr'
+}
+
+stdout | tests/integration/recruitment-journey.pg.ts > connects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+Hiring email delivery status {
+  provider: 'console',
+  status: 'simulated',
+  to: 'ca***@example.test',
+  applicationId: 'cm***vz',
+  template: 'stage-8-unlocked',
+  providerMessageId: undefined,
+  failureReason: undefined
+}
+
+stdout | tests/integration/recruitment-journey.pg.ts > connects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+Hiring email delivery {
+  provider: 'console',
+  status: 'simulated',
+  to: 'ca***@example.test',
+  subject: 'Hiring workflow complete: APL-2026-000004',
+  applicationId: 'cm***vz',
+  template: 'hiring-workflow-completed',
+  senderCategory: 'hr'
+}
+
+stdout | tests/integration/recruitment-journey.pg.ts > connects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+Hiring email delivery status {
+  provider: 'console',
+  status: 'simulated',
+  to: 'ca***@example.test',
+  applicationId: 'cm***vz',
+  template: 'hiring-workflow-completed',
+  providerMessageId: undefined,
+  failureReason: undefined
+}
+
+stdout | tests/integration/recruitment-journey.pg.ts > connects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+PASS synthetic PostgreSQL recruitment journey: real session/role revocation, intake retry, eight stage approvals, concurrent offer acceptance, preserved document links, one employee/conversion, invitation single use, MFA gate and idempotent activation. Signed candidate submissions and file metadata are explicit synthetic fixtures; browser upload/scanner/provider operations are not covered.
+
+ ✓ tests/integration/recruitment-journey.pg.ts (4 tests) 4283ms
+   ✓ connects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates  3673ms
+   ✓ retains the current supervisor until a future reassignment and serializes competing graph changes  316ms
+ ✓ tests/integration/remediation-contact-governance.pg.ts (9 tests) 1343ms
+ ✓ tests/integration/level2-assignment-intervals.pg.ts (7 tests) 1058ms
+   ✓ keeps present occupancy until a future transfer actually takes effect  348ms
+ ✓ tests/integration/remediation-authority-leave.pg.ts (9 tests) 1156ms
+   ✓ revokes a currently effective ENDED manager immediately and preserves the scheduled replacement  499ms
+ ✓ tests/integration/level2-employee-profile.pg.ts (3 tests) 517ms
+ ✓ tests/integration/level2-departments.pg.ts (5 tests) 446ms
+ ✓ tests/integration/remediation-payroll-calendar.pg.ts (1 test) 491ms
+   ✓ persists approved country-specific periods, separates Nigeria exceptions, binds actual run creation and retains certification gates  477ms
+ ✓ tests/integration/remediation-documents.pg.ts (1 test) 368ms
+   ✓ enforces authenticated scanner, pending/quarantine denial, clean release, access audit and employee permission denial  344ms
+ ✓ tests/integration/remediation-contact.pg.ts (3 tests) 255ms
+stdout | tests/integration/direct-mail.pg.ts > commits real notification and audit intent before synthetic provider acceptance
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'sent',
+  to: 'sy***@example.test',
+  applicationId: 'cm***t1',
+  template: 'application-received',
+  providerMessageId: 'synthetic-accepted',
+  failureReason: undefined
+}
+
+stdout | tests/integration/direct-mail.pg.ts > retains dispatching intent and returns uncertainty when PostgreSQL rejects an accepted outcome
+Hiring email delivery status {
+  provider: 'resend',
+  status: 'sent',
+  to: 'sy***@example.test',
+  applicationId: 'cm***c8',
+  template: 'application-received',
+  providerMessageId: 'synthetic-accepted',
+  failureReason: undefined
+}
+
+stderr | tests/integration/direct-mail.pg.ts > retains dispatching intent and returns uncertainty when PostgreSQL rejects an accepted outcome
+Email outcome persistence requires reconciliation { notificationId: 'efff9d8e-dd42-4213-8c09-a2d70d7a0417' }
+
+ ✓ tests/integration/direct-mail.pg.ts (3 tests) 220ms
+ ✓ tests/integration/remediation-inventory.pg.ts (1 test) 180ms
+ ✓ tests/integration/level2-scanner-policy.pg.ts (1 test) 138ms
+
+ Test Files  13 passed (13)
+      Tests  48 passed (48)
+   Start at  12:03:49
+   Duration  42.88s (transform 3.66s, setup 0ms, import 7.88s, tests 31.94s, environment 2ms)
+
+
+EXIT_CODE=0

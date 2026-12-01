@@ -1,0 +1,22 @@
+{
+  "at": "2026-12-01T20:37:36.894Z",
+  "repository": "Zentric-Analytics/Zentricanalytics.com",
+  "branch": "feature/hrms-email-queue-safety",
+  "baseline": "89375fc834001dcf7cc0205961ba9bff6561a69a",
+  "localHead": "5bc4d25baea9e609bda6768f77481de2d10230e4",
+  "runtimeHead": "9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9",
+  "localCommits": [
+    "5bc4d25baea9e609bda6768f77481de2d10230e4 Verify owner-approved Nigerian years and direct owner policy evidence",
+    "9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9 Fail closed on backup and scanner configuration and patch minimatch",
+    "2bfc6fe5ae723736f1ece1da39b344a4361bdc32 Correct effective HRMS placements and transactional workflow acceptance",
+    "5175c0b343d02c965565b3f140bdc52d7911f5df Improve department creation validation and recoverable form feedback"
+  ],
+  "remoteFeature": "No new push; last observed baseline89375fc",
+  "remoteDev": "89375fc834001dcf7cc0205961ba9bff6561a69a (connector observation; fresh CLI fetch failed)",
+  "remoteMain": "b984207bd656d03f38b88f91b9026d76da82d450 (connector observation)",
+  "publication": "Blocked pending fresh CI/hooks/ref/side-effect evidence; repeated CLI github.com:443 timeout; connector endpoint coverage insufficient",
+  "mainChanged": false,
+  "sharedDeploymentPerformed": false,
+  "additionalBranchesOrWorktreesCreated": false,
+  "forcePushPerformed": false
+}

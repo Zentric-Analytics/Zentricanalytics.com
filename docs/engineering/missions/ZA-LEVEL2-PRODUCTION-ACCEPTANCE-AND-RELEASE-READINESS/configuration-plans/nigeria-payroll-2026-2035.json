@@ -1,0 +1,24 @@
+{
+  "status": "Owner-approved business policy; preparation plan only, not applied to a shared database",
+  "ownerDecision": "ODR-006",
+  "countryCode": "NG",
+  "jurisdictionCode": "NG",
+  "timezone": "Africa/Lagos",
+  "minYear": 2026,
+  "maxYear": 2035,
+  "february": {
+    "day": 28,
+    "adjustForWeekend": false,
+    "adjustForHoliday": false,
+    "bankSettlement": "Separate; does not alter official payroll date"
+  },
+  "legalEntityId": null,
+  "payGroupId": null,
+  "holidayCalendarVersionId": null,
+  "missingBindings": "Must use actual owner-approved entity/pay group and verified holiday version; do not infer IDs or future variable holiday dates",
+  "prepare": "preparePayrollCalendarPolicy with actual bindings, version and ownerApprovalRef; authenticate authorized preparer",
+  "approve": "approvePayrollCalendarPolicy by distinct authorized PAYROLL_ADMIN; retain MFA/session/audit checks",
+  "extension": "Prepare a new version with newly owner-approved bounds, distinct approval and preserved prior version/period provenance; no source-code edit",
+  "otherCountries": "Own explicit timezone, holidays, year bounds and policies; Nigerian bounds are not global defaults",
+  "activation": "Separate owner authorization required for shared configuration mutation; no payroll execution authorized"
+}

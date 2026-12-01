@@ -1,0 +1,41 @@
+[
+  {
+    "at": "2026-12-01T19:52:19.436Z",
+    "source": "AuthenticatedRenderMCPget_postgres",
+    "resources": [
+      "dpg-d8s9itj6sc1c73c6vsl0-a",
+      "dpg-d8s88jurnols738a7og0-a"
+    ],
+    "status": "Bothavailable,Oregon,15GB; stagebasic256MB/prodbasic1GB; HAfalse; ipAllowList[]",
+    "limits": "No credentials or userrecordsrequested"
+  },
+  {
+    "at": "2026-12-01T19:52:19.436Z",
+    "source": "AuthenticatedRenderMCPquery_render_postgres",
+    "target": "stagingonly",
+    "query": "SELECT currentdatabase/currentuser/read_only/version/roleflagsfrompg_roles; readonlytransaction",
+    "result": "Refused: emptyIPallowlistblocksall externalconnections; hostedMCPcannotreach",
+    "disposition": "Do notweakenACL; actualruntimegrantsstillunverified"
+  },
+  {
+    "at": "2026-12-01T19:52:19.436Z",
+    "source": "AuthenticatedRenderbrowser",
+    "result": "StagingShellremainedStillconnecting; nocommandentered. Returningoriginalenvpagetimedout; browsererrorpageURLblockedbytoolpolicy. No workaround/privilegechange."
+  },
+  {
+    "at": "2026-12-01T19:52:19.436Z",
+    "source": "Renderget_service",
+    "result": "Prodmain/webandstagedev/webautoDeployoff,previewsoff,healthCheckPathempty,releasepredeploy/disk1GB",
+    "limits": "Nofinalreleaseacceptancefrommetadata; refreshbeforeintegration"
+  },
+  {
+    "at": "2026-12-01T19:52:19.436Z",
+    "source": "CurrentofficialRenderdocs",
+    "references": [
+      "https://render.com/docs/private-network.md",
+      "https://render.com/docs/postgresql-backups.md"
+    ],
+    "verified": "Retrieved/readMarkdown; privateworkspaceregion/environmentisolation; PITR3daysHobby/7daysPro+,logicalexports7days",
+    "limits": "Actualworkspaceplan/recoverablewindow/archivecustodyrequiresdashboard/operatorproof; previousblanket7dayclaimnotsufficient"
+  }
+]

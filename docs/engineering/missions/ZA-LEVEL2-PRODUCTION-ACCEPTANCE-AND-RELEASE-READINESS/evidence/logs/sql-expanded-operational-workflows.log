@@ -1,0 +1,49 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.postgres.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com
+
+ ❯ tests/integration/level2-operational-workflows.pg.ts (10 tests | 1 failed) 1998ms
+   ✓ completes asset issue, receipt and return, rejecting invalid dates, foreign ownership and repeated return without extra events  367ms
+   ✓ updates only authenticated organization settings with an audit, rejects invalid input, and safely repeats the upsert 139ms
+   ✓ suspends and reactivates an eligible same-tenant user while denying self and foreign-user operations 128ms
+   × creates a probation case and rejects invalid periods, foreign employees and duplicate active cases without extra audits 121ms
+   ✓ creates a leave type and versioned policy with tenant, validation and duplicate-date safeguards 114ms
+   ✓ creates a tenant-bound organization legal entity and rejects invalid codes and duplicate records atomically 88ms
+   ✓ records exactly one receipt audit for simultaneous and repeated acknowledgements  415ms
+   ✓ configures and revokes hiring membership, rejecting foreign users and invalid permissions 228ms
+   ✓ rolls back hiring-team deactivation when audit persistence fails 96ms
+   ✓ publishes, starts and approves an ALL workflow with distinct eligible users, idempotent start and tenant/context denials 291ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/level2-operational-workflows.pg.ts > creates a probation case and rejects invalid periods, foreign employees and duplicate active cases without extra audits
+AssertionError: promise resolved "undefined" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+undefined
+
+ ❯ tests/integration/level2-operational-workflows.pg.ts:89:119
+     87|   await expect(createProbationAction(probation(foreign.employee.id))).…
+     88|   await expect(createProbationAction(probation(f.employee.id, '2026-11…
+     89|   await createProbationAction(probation(f.employee.id)); await expect(…
+       |                                                                                                                       ^
+     90|   expect(await prisma.hrProbationCase.count({ where: { organizationId:…
+     91|   expect(await prisma.hrAuditEvent.count({ where: { organizationId: f.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 passed (10)
+   Start at  12:18:15
+   Duration  2.92s (transform 523ms, setup 0ms, import 744ms, tests 2.00s, environment 0ms)
+
+
+EXIT_CODE=1

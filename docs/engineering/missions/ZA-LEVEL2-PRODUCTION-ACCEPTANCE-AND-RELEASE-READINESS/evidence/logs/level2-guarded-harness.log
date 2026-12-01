@@ -1,0 +1,22 @@
+✔ B1 cleanup records evidence then removes a terminated owned runner (2.6453ms)
+✔ B1 preserves primary failure after successful cleanup (0.8943ms)
+✔ B1 evidence failure prevents removal and fails closed (0.4685ms)
+✔ B1 surviving runner cannot be removed or certified terminated (0.3668ms)
+✔ B1 surviving removal is rejected (0.2991ms)
+✔ B1 pre-aborted request creates no runner (0.2939ms)
+✔ A7 cleanup records evidence and removes only verified terminated runner (1.9061ms)
+✔ A7 retains primary cause after cleanup (0.7131ms)
+✔ A7 evidence failure prevents removal (0.6626ms)
+✔ credential control rejection preserves every ASCII boundary (1.46ms)
+✔ current synchronous preload guard still denies network, listeners, subprocess and fetch (0.4063ms)
+✔ original source snapshot hashes remain exact (2.4747ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70.2011
+
+EXIT_CODE=0

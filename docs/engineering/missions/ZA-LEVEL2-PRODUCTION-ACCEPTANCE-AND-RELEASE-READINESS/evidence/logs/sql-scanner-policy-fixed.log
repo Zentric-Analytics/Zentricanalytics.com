@@ -1,0 +1,16 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.postgres.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com
+
+ ✓ tests/integration/level2-scanner-policy.pg.ts (1 test) 122ms
+ ✓ tests/integration/remediation-documents.pg.ts (1 test) 236ms
+
+ Test Files  2 passed (2)
+      Tests  2 passed (2)
+   Start at  12:01:56
+   Duration  1.71s (transform 248ms, setup 0ms, import 919ms, tests 358ms, environment 0ms)
+
+
+EXIT_CODE=0

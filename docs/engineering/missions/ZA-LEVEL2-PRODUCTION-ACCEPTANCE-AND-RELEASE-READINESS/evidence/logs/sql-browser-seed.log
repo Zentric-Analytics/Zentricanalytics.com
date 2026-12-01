@@ -1,0 +1,5 @@
+(node:28852) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"people":{"admin":{"id":"cmx53m8j100idrg9gc9ouweuf","email":"l2-admin@example.test","password":"Synthetic-Level2-Only-42!"},"secondadmin":{"id":"cmx53m966010rrg9goyp07pa7","email":"l2-secondadmin@example.test","password":"Synthetic-Level2-Only-42!"},"employee":{"id":"cmx53m9jd013trg9ghdwri0dd","email":"l2-employee@example.test","password":"Synthetic-Level2-Only-42!"},"payroll":{"id":"cmx53m9yd017zrg9gesrqn606","email":"l2-payroll@example.test","password":"Synthetic-Level2-Only-42!"}},"scope":"New isolated Level2fixture only; no real roles/users changed"}
+
+EXIT_CODE=0

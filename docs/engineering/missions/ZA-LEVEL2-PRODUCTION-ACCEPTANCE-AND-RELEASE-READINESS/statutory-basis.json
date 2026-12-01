@@ -1,0 +1,47 @@
+{
+  "reviewedAt": "2026-12-01T20:30:28.389Z",
+  "method": "Primary regulator/tax-authority indexed excerpts; direct NDPC downloads returned 403 and NRS PDF exceeded web tool size limit. No draft directive or secondary commentary used as binding authority. Applicability is not inferred from the existence of an HRMS.",
+  "records": [
+    {
+      "id": "SB-001",
+      "source": "https://ndpc.gov.ng/wp-content/uploads/2024/03/Nigeria_Data_Protection_Act_2023.pdf",
+      "provisions": "Sections 32(1)-(3), 65",
+      "finding": "Controllers of major importance must designate a knowledgeable DPO; an employee or contractor may serve. This does not impose a universal external lawyer.",
+      "applicability": "Not determined: actual processing activities, scale, categories and current NDPC designation/registration evidence needed",
+      "ownerDecision": "Owner directs classification and any legally required appointment; cannot waive an applicable statutory duty"
+    },
+    {
+      "id": "SB-002",
+      "source": "https://ndpc.gov.ng/wp-content/uploads/2025/03/NDP-ACT-GAID-2025-MARCH-20TH.pdf",
+      "provisions": "Articles 7(i), 8, 10(14), 11",
+      "finding": "UHL/EHL compliance audit returns generally require a licensed DPCO unless the Commission approves otherwise. This concerns applicable regulatory filings, not routine software or policy approval.",
+      "applicability": "Conditional; no Zentric category or filing obligation asserted without processing facts/current designation"
+    },
+    {
+      "id": "SB-003",
+      "source": "https://ndpc.gov.ng/wp-content/uploads/2025/07/NDP-ACT-GAID-2025-MARCH-20TH.pdf",
+      "provisions": "Article 49(3)-(4)",
+      "finding": "Where applicable and no legal period exists, retain no later than six calendar months after purpose completion; protected legal-claim or due-diligence exceptions require justification.",
+      "applicability": "Owner approves documented processing purpose, jurisdiction, completion event and justified exceptions; automatic deletion of existing live records remains unauthorized"
+    },
+    {
+      "id": "SB-004",
+      "source": "https://www.nrs.gov.ng/uploads/NIGERIA_TAX_ADMINISTRATION_ACT_2025_8c945071a7.pdf",
+      "provisions": "Section 14(1)-(3); interpretation entry for tax agent",
+      "finding": "Employer annual emolument returns are due January 31. Qualified tax-agent representation is distinct from an owner making company payroll-policy decisions. No general external payroll software certifier requirement identified.",
+      "applicability": "Actual employer/tax authority, income scenarios, rule evidence and filing/provider contracts still need owner acceptance; no filing or transaction performed"
+    }
+  ],
+  "removedGates": [
+    "Universal external lawyer/DPO sign-off for every contact-retention policy decision",
+    "Universal external payroll specialist approval for every payroll policy decision",
+    "Mandatory independent human security audit without a demonstrated legal/contractual requirement"
+  ],
+  "retainedControls": [
+    "Explicit owner approval of evidence-backed company decisions",
+    "Conditional legally mandated appointments/filings when applicable",
+    "Distinct authenticated preparer/approver and no self-approval where existing controls require it",
+    "Immutable payroll rule certification, tenant isolation, MFA and auditability",
+    "Separate authorization for deployment, shared migrations, real delivery, live deletion and financial actions"
+  ]
+}

@@ -1,0 +1,83 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.postgres.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com
+
+ ❯ tests/integration/level2-operational-workflows.pg.ts (5 tests | 4 failed) 1133ms
+   × completes asset issue, receipt and return, rejecting invalid dates, foreign ownership and repeated return without extra events 292ms
+   × records exactly one receipt audit for simultaneous and repeated acknowledgements 285ms
+   × configures and revokes hiring membership, rejecting foreign users and invalid permissions 191ms
+   × rolls back hiring-team deactivation when audit persistence fails 78ms
+   ✓ publishes, starts and approves an ALL workflow with distinct eligible users, idempotent start and tenant/context denials 268ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/level2-operational-workflows.pg.ts > completes asset issue, receipt and return, rejecting invalid dates, foreign ownership and repeated return without extra events
+TypeError: Cannot read properties of undefined (reading 'count')
+ ❯ tests/integration/level2-operational-workflows.pg.ts:53:35
+     51|   expect((await prisma.hrAsset.findUniqueOrThrow({ where: { id: issued…
+     52|   expect(await prisma.hrAuditEvent.count({ where: { entityId: issued.a…
+     53|   expect(await prisma.emailOutbox.count({ where: { organizationId: f.o…
+       |                                   ^
+     54| });
+     55| it('records exactly one receipt audit for simultaneous and repeated ac…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/integration/level2-operational-workflows.pg.ts > records exactly one receipt audit for simultaneous and repeated acknowledgements
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/integration/level2-operational-workflows.pg.ts:61:58
+     59|   try {
+     60|     const results = await Promise.allSettled([acknowledgeAssetAction(f…
+     61|     expect(results.every(r => r.status === 'fulfilled')).toBe(true);
+       |                                                          ^
+     62|     expect(await prisma.hrAuditEvent.count({ where: { entityId: issued…
+     63|     await acknowledgeAssetAction(form({ assignmentId: issued.assignmen…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/integration/level2-operational-workflows.pg.ts > configures and revokes hiring membership, rejecting foreign users and invalid permissions
+Error: Select valid Hiring Team permissions.
+ ❯ Module.addHiringTeamMemberAction src/app/hr/admin/hiring-teams/actions.ts:42:51
+     40|   const input = memberInput.parse(Object.fromEntries(formData));
+     41|   const invalid = input.permissions.find((permission) => !HIRING_TEAM_…
+     42|   if (invalid || !input.permissions.length) throw new Error("Select va…
+       |                                                   ^
+     43|   const [team, user] = await Promise.all([
+     44|     prisma.hrHiringTeam.findFirstOrThrow({ where: { id: input.hiringTe…
+ ❯ tests/integration/level2-operational-workflows.pg.ts:75:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/integration/level2-operational-workflows.pg.ts > rolls back hiring-team deactivation when audit persistence fails
+AssertionError: expected 'INACTIVE' to be 'ACTIVE' // Object.is equality
+
+Expected: "ACTIVE"
+Received: "INACTIVE"
+
+ ❯ tests/integration/level2-operational-workflows.pg.ts:89:115
+     87|   try {
+     88|     await expect(deactivateHiringTeamAction(form({ teamId: team.id, ex…
+     89|     const actual = await prisma.hrHiringTeam.findUniqueOrThrow({ where…
+       |                                                                                                                   ^
+     90|   } finally { await prisma.$executeRawUnsafe(`DROP TRIGGER ${trigger} …
+     91|   await deactivateHiringTeamAction(form({ teamId: team.id, expectedVer…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 1 passed (5)
+   Start at  12:11:40
+   Duration  1.73s (transform 235ms, setup 0ms, import 409ms, tests 1.13s, environment 0ms)
+
+
+EXIT_CODE=1

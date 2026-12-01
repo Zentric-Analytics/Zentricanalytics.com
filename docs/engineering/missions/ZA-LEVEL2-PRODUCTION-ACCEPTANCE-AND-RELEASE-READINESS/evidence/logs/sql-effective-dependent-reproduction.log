@@ -1,0 +1,55 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.postgres.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com
+
+ ❯ tests/integration/level2-employee-profile.pg.ts (5 tests | 2 failed) 516ms
+   ✓ renders the effective preclosed placement and supervisor, never the scheduled successor, with stable date labels 248ms
+   ✓ does not present expired history or future-only placements as current 75ms
+   ✓ updates only authenticated self-service fields and tenant, ignoring supplied identity and protected fields 77ms
+   × exports current department placement and headcount, excluding scheduled successors and foreign rows 60ms
+   × admits an effective preclosed supervisor to the workspace and denies it at the end boundary 45ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/level2-employee-profile.pg.ts > exports current department placement and headcount, excluding scheduled successors and foreign rows
+PrismaClientUnknownRequestError: 
+Invalid `prisma.hrUser.update()` invocation in
+C:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com/tests/integration/level2-employee-profile.pg.ts:46:22
+
+  43 const foreign=await fixture();await prisma.hrDepartment.updateMany({where:{organizationId:foreign.org.id},data:{name:'FOREIGN-SENTINEL'}});
+  44 const f=await fixture(),grant=await prisma.hrUserRole.findFirstOrThrow({where:{userId:f.user.id}});
+  45 for(const key of ['report.export','employee.read_all']){const permission=await prisma.hrPermission.create({data:{organizationId:f.org.id,key}});await prisma.hrRolePermission.create({data:{roleId:grant.roleId,permissionId:permission.id}});}
+→ 46 await prisma.hrUser.update(
+Error occurred during query execution:
+ConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "23514", message: "new row for relation \"HrUser\" violates check constraint \"HrUser_mfa_secret_check\"", severity: "ERROR", detail: Some("Failing row contains (cmx54xu1o004brgdkazdd2zuo, cmx54xu1i0043rgdk1g79jzfx, profile-5b64d915-bbcb-4643-8a68-ed6fb7007c24@example.test, null, ACTIVE, null, null, null, t, null, 2026-12-01 20:14:15.133, 2026-12-01 20:14:15.154, null, f, null, null)."), column: None, hint: None }), transient: false })
+ ❯ Zn.handleRequestError node_modules/@prisma/client/runtime/library.js:121:7649
+ ❯ Zn.handleAndLogRequestError node_modules/@prisma/client/runtime/library.js:121:6784
+ ❯ Zn.request node_modules/@prisma/client/runtime/library.js:121:6491
+ ❯ l node_modules/@prisma/client/runtime/library.js:130:9778
+ ❯ tests/integration/level2-employee-profile.pg.ts:46:2
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/integration/level2-employee-profile.pg.ts > admits an effective preclosed supervisor to the workspace and denies it at the end boundary
+AssertionError: promise rejected "Error: TEST_FORBIDDEN" instead of resolving
+ ❯ tests/integration/level2-employee-profile.pg.ts:55:66
+
+
+Caused by: Error: TEST_FORBIDDEN
+ ❯ forbidden tests/integration/level2-employee-profile.pg.ts:8:103
+ ❯ Module.SupervisorLayout src/app/hr/supervisor/layout.tsx:6:507
+ ❯ tests/integration/level2-employee-profile.pg.ts:55:2
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 3 passed (5)
+   Start at  12:14:13
+   Duration  1.30s (transform 289ms, setup 0ms, import 578ms, tests 516ms, environment 0ms)
+
+
+EXIT_CODE=1
