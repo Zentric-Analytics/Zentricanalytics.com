@@ -4,6 +4,7 @@ import { appendHrAudit } from "@/lib/hr/audit";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
 import { assertCertifiedJurisdictionPackage, payrollDigest } from "./unit9-domain";
 import { assertOfficialPayrollCandidateCertified } from "./unit9-candidate-certification";
+import { assertGovernedPayrollCalendarPeriod } from './calendar-governance';
 import { assertFinalizationReady, calculateFrozenPayroll, certifyPayrollInput, type FrozenPayrollManifest, type PayrollInputCandidate } from "./unit9-engine";
 import { approveSupportedPopulation, assertExceptionResolution, exceptionLogicalKey, partitionPayrollPopulation, type ComplianceReason, type PopulationMember } from "./unit9-limited-launch";
 import { calculateFrozenPayroll2026_5, evaluateFrozenNg2026_5Eligibility, type Candidate2026_5Manifest } from "./unit9-engine-2026-5";
@@ -112,7 +113,8 @@ export async function createUnit9Run(db: PrismaClient, actor: Actor, input: { pa
       tx.hrPayrollCalendarPeriod.findFirst({ where: { id: input.calendarPeriodId, organizationId: actor.organizationId, payGroupId: input.payGroupId } }),
       tx.hrPayrollJurisdictionVersion.findFirst({ where: { id: input.jurisdictionVersionId, organizationId: actor.organizationId } }),
     ]);
-    if (!payGroup || !period || !jurisdiction) throw new Error("Payroll run references are invalid or outside the tenant.");
+    if (!payGroup || !period || !jurisdiction || jurisdiction.jurisdictionId !== payGroup.jurisdictionId) throw new Error("Payroll run references are invalid or outside the tenant.");
+    if (payGroup.frequency === 'MONTHLY') await assertGovernedPayrollCalendarPeriod(tx, actor.organizationId, period);
     const correlationId = crypto.randomUUID();
     const run = await tx.hrPayrollAuthoritativeRun.create({ data: { organizationId: actor.organizationId, payGroupId: payGroup.id, calendarPeriodId: period.id, jurisdictionVersionId: jurisdiction.id, kind: input.kind ?? "REGULAR", sequence: input.sequence ?? 1, idempotencyKey: input.idempotencyKey, correlationId, createdById: actor.userId } });
     await appendHrAudit(tx, { organizationId: actor.organizationId, actorUserId: actor.userId, actorRole: actor.role, entityType: "HrPayrollAuthoritativeRun", entityId: run.id, action: "unit9.payroll_run.created", correlationId });

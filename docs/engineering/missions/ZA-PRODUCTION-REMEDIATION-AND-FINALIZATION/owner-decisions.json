@@ -1,10 +1,15 @@
 [
   {
-    "status": "PENDING OWNER RESPONSE",
-    "response": null,
-    "responseAt": null,
-    "approvalScope": null,
-    "implementationStatus": "Dependentbusinesschoice notimplemented; independentengineering continues",
+    "status": "BUSINESS POLICY APPROVED — operational activation excluded",
+    "response": {
+      "destination": "support@zentricanalytics.com",
+      "from": "noreply@zentricanalytics.com",
+      "replyTo": "Validated website visitor email",
+      "scope": "Routing configuration only; no real sends or live delivery activation"
+    },
+    "responseAt": "2026-12-01T17:31:31.904Z",
+    "approvalScope": "Routing configuration only; no real sends or live delivery activation",
+    "implementationStatus": "Approved changes in progress; no effective service mutation",
     "tests": [],
     "commit": null,
     "id": "ODR-001",
@@ -36,14 +41,20 @@
     ],
     "operationalAuthorizationRequested": "None atthisstage; liveconfiguration/sendrequiresseparateexplicitapproval.",
     "requestedAt": "2026-12-01T17:07:44.562Z",
-    "notification": "Codexasyncquestiontool; noexternalpushnotificationclaimed"
+    "notification": "Codexasyncquestiontool; noexternalpushnotificationclaimed",
+    "responseSource": "Owner chat reply to async ODR questions"
   },
   {
-    "status": "PENDING OWNER RESPONSE",
-    "response": null,
-    "responseAt": null,
-    "approvalScope": null,
-    "implementationStatus": "Dependentbusinesschoice notimplemented; independentengineering continues",
+    "status": "BUSINESS POLICY APPROVED — operational activation excluded",
+    "response": {
+      "retention": "12 months after closure or last handling; keep active until resolved with periodic review",
+      "holds": "Legal hold/investigation prevents deletion until officially lifted",
+      "deletion": "Routine expiry may be automated; exceptional manual deletion needs authorized approval",
+      "scope": "Implementation/tests allowed; no activation on existing live records; applicable privacy conflicts must be flagged"
+    },
+    "responseAt": "2026-12-01T17:31:31.904Z",
+    "approvalScope": "Implementation/tests allowed; no activation on existing live records; applicable privacy conflicts must be flagged",
+    "implementationStatus": "Approved changes in progress; no effective service mutation",
     "tests": [],
     "commit": null,
     "id": "ODR-002",
@@ -73,14 +84,20 @@
     ],
     "operationalAuthorizationRequested": "None; no actualsecretrotation/deletion.",
     "requestedAt": "2026-12-01T17:07:44.562Z",
-    "notification": "Codexasyncquestiontool; noexternalpushnotificationclaimed"
+    "notification": "Codexasyncquestiontool; noexternalpushnotificationclaimed",
+    "responseSource": "Owner chat reply to async ODR questions",
+    "supersededBy": "ODR-005 wherever12months conflicts with applicable law; do not use global12month default"
   },
   {
-    "status": "PENDING OWNER RESPONSE",
-    "response": null,
-    "responseAt": null,
-    "approvalScope": null,
-    "implementationStatus": "Dependentbusinesschoice notimplemented; independentengineering continues",
+    "status": "APPROVED ENGINEERING DIRECTION — operational/professional acceptance pending",
+    "response": {
+      "february": "February28 every year including leap years, weekends and holidays; no movement",
+      "scope": "Implement/test only; no real payroll or bank transactions",
+      "remaining": "Supported year range, timezone and holiday-calendar approval authority remain separate questions"
+    },
+    "responseAt": "2026-12-01T17:31:31.904Z",
+    "approvalScope": "Implementation/tests only; no actual financial execution, live deletion, provider send or effective configuration activation",
+    "implementationStatus": "Jurisdiction calendar and contact governance implemented; final exact-revision acceptance in progress",
     "tests": [],
     "commit": null,
     "id": "ODR-003",
@@ -114,6 +131,95 @@
     ],
     "operationalAuthorizationRequested": "None; financialactionsremainunauthorized.",
     "requestedAt": "2026-12-01T17:07:44.562Z",
-    "notification": "Codexasyncquestiontool; noexternalpushnotificationclaimed"
+    "notification": "Codexasyncquestiontool; noexternalpushnotificationclaimed",
+    "responseSource": "Owner chat reply to async ODR questions",
+    "clarifications": [
+      {
+        "recordedAt": "2026-12-01T18:14:13.553Z",
+        "source": "Owner async response in current Codex chat; exact receipt timestamp not supplied by tool",
+        "title": "Final Clarification: Nigeria-Only Payroll Policy",
+        "rawResponse": "I confirm that all previously approved Nigerian payroll-calendar rules are strictly jurisdiction-specific.\n1. Nigeria only: Use Africa/Lagos, Nigerian public holidays, and the February 28 payment rule exclusively for Nigerian payroll.\n2. Other countries: Each country must use its own approved timezone, holiday calendar, payment schedule, and applicable payroll policies.\n3. Global HRMS architecture: Do not hardcode Nigerian rules into shared global payroll logic.\n4. Jurisdiction isolation: Resolve payroll calendars and policies using the appropriate legal entity, country/jurisdiction, and approved payroll configuration.\n5. Exception approvals: For Nigerian payroll, the existing PAYROLL_ADMIN role approves holiday-calendar exceptions, with separation of duties, appropriate permissions, and audit logging.\n6. Future expansion: The architecture must support additional countries without changing or disrupting Nigerian payroll behavior.\n7. Testing: Include cross-jurisdiction tests proving that Nigerian holidays, timezone and February payment rules do not affect other countries.\nImplement and document these requirements within the ongoing engineering mission. Preserve payroll certification safeguards and do not execute real payroll or financial transactions.\nContinue the mission."
+      }
+    ],
+    "remaining": "Production calendar year range must be explicit in approved configuration; no live range or calendar is provisioned"
+  },
+  {
+    "id": "ODR-004",
+    "status": "APPROVED ENGINEERING DIRECTION — operational/professional acceptance pending",
+    "response": null,
+    "responseAt": null,
+    "approvalScope": "Implementation/tests only; no actual financial execution, live deletion, provider send or effective configuration activation",
+    "implementationStatus": "Jurisdiction calendar and contact governance implemented; final exact-revision acceptance in progress",
+    "tests": [],
+    "commit": null,
+    "workstream": "Contact governance",
+    "requirements": [
+      "B3",
+      "C1"
+    ],
+    "question": "Review cadence and support/Legal/Privacy authorities",
+    "existingPolicy": "Earlier ODR002 policy, superseded where legally conflicting",
+    "options": [],
+    "recommendation": "Implement explicit controls, preserve existing records and keep live activation off",
+    "consequences": "No live deletion without separate authorization",
+    "blockedActions": [
+      "Live deletion",
+      "Designation/provisioning of real qualified reviewer and support capabilities"
+    ],
+    "independentWork": [
+      "Governance persistence/actions",
+      "Isolated tests",
+      "Provenance and audit"
+    ],
+    "operationalAuthorizationRequested": "None",
+    "requestedAt": null,
+    "clarifications": [
+      {
+        "recordedAt": "2026-12-01T18:14:13.553Z",
+        "source": "Owner async response in current Codex chat; exact receipt timestamp not supplied by tool",
+        "title": "Proposed Contact Retention Operations Policy",
+        "rawResponse": "I approve the following policy direction for Zentric Analytics, subject to confirming the appropriate existing roles and applicable privacy requirements:\n1. Active contact enquiries must be reviewed at least every 30 days.\n2. Authorized support personnel may close and reopen enquiries, with an audit record.\n3. Legal holds may only be placed or lifted by authorized Legal/Privacy personnel, with appropriate independent approval for releasing holds.\n4. Exceptional manual deletion requires documented approval from an authorized Legal/Privacy decision-maker and a separate authorized approver.\n5. The person requesting an exceptional deletion cannot approve their own request.\n6. Routine retention expiry should follow the previously approved 12-month policy.\n7. Every closure, reopening, legal hold, hold release and deletion decision must be recorded in an audit trail.\n8. Investigate existing Zentric Analytics roles and permissions before creating additional ones. Preserve organization isolation and least-privilege access.\n9. Implement and test the required engineering controls, but do not activate deletion of existing live records without my separate authorization.\nDocument everything and continue the engineering mission."
+      }
+    ],
+    "roleInvestigation": "16existingHrRoleKey values include no Support or Legal/Privacy role. Reuse existing HrUser/session/MFA with explicit contact capability grants; grant none outside fixtures. PAYROLL_COMPLIANCE_ADMIN is not general privacy authority."
+  },
+  {
+    "id": "ODR-005",
+    "status": "APPROVED ENGINEERING DIRECTION — operational/professional acceptance pending",
+    "response": null,
+    "responseAt": null,
+    "approvalScope": "Implementation/tests only; no actual financial execution, live deletion, provider send or effective configuration activation",
+    "implementationStatus": "Jurisdiction calendar and contact governance implemented; final exact-revision acceptance in progress",
+    "tests": [],
+    "commit": null,
+    "workstream": "Contact governance",
+    "requirements": [
+      "B3",
+      "C1"
+    ],
+    "question": "Applicable legal basis and conflict with12month retention",
+    "existingPolicy": "Earlier ODR002 policy, superseded where legally conflicting",
+    "options": [],
+    "recommendation": "Implement explicit controls, preserve existing records and keep live activation off",
+    "consequences": "No live deletion without separate authorization",
+    "blockedActions": [
+      "Live deletion",
+      "Designation/provisioning of real qualified reviewer and support capabilities"
+    ],
+    "independentWork": [
+      "Governance persistence/actions",
+      "Isolated tests",
+      "Provenance and audit"
+    ],
+    "operationalAuthorizationRequested": "None",
+    "requestedAt": null,
+    "clarifications": [
+      {
+        "recordedAt": "2026-12-01T18:14:13.553Z",
+        "source": "Owner async response in current Codex chat; exact receipt timestamp not supplied by tool",
+        "title": "Owner-Approved Legal Compliance Decision",
+        "rawResponse": "As the owner of Zentric Analytics, I approve compliance with the applicable data-protection laws.\n1. Use the legally permitted retention period for contact enquiries in each applicable jurisdiction.\n2. For Nigeria, apply the six-month rule identified under NDPC GAID 2025 Article 49(3) where applicable, subject to verification by a qualified data-protection professional.\n3. Retain information longer only where a valid legal basis or permitted exception exists.\n4. The previously proposed 12-month retention period is superseded wherever it conflicts with applicable law.\n5. Use a qualified data-protection lawyer or Data Protection Officer to resolve unclear legal requirements.\n6. Document the applicable legal basis, retention period, exceptions and implementation.\n7. Implement and test the retention controls, but do not activate deletion of existing live records without my separate approval.\nContinue the engineering mission while preserving all privacy and security safeguards."
+      }
+    ]
   }
 ]

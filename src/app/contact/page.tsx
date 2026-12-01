@@ -2,8 +2,9 @@ import { BriefcaseBusiness, CheckCircle2, Clock3, Handshake, Lightbulb, Mail, Me
 import { Reveal, Stagger } from '@/components/Motion';
 import { PageShell } from '@/components/PageShell';
 import { ContactForm } from './ContactForm';
+import { APPROVED_CONTACT_ROUTING } from '@/lib/contact-policy';
 
-const directEmail = 'careers@zentricanalytics.com';
+const directEmail = APPROVED_CONTACT_ROUTING.to;
 
 const trustItems = [
   ['No obligation', CheckCircle2],

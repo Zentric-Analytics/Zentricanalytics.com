@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
+import { summarizeWorkerResult } from './hr-worker-result.mjs';
 import { runWorkerSweep } from "./hr-worker-sweep.mjs";
 
 const port = process.env.PORT || "3000";
@@ -28,6 +29,7 @@ async function invoke(path, secret) {
     signal: AbortSignal.any([shutdownController.signal, AbortSignal.timeout(Math.min(intervalMs, 25_000))]),
   });
   if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}`);
+  return summarizeWorkerResult(await response.json());
 }
 
 async function tick() {
@@ -47,7 +49,8 @@ async function tick() {
     ], invoke, () => stopped);
     for (const result of results) {
       if (result.skipped) console.warn(`[hr-worker] ${result.path} skipped: required secret is not configured; no work performed.`);
-      else if (!result.ok) console.error(`[hr-worker] ${result.path} failed; independent jobs continued.`);
+      else if (!result.ok) console.error(`[hr-worker] ${result.path} ${result.summary?.outcome ?? 'failed'}; independent jobs continued.`);
+      else if (result.summary) console.info(`[hr-worker] ${result.path} ${result.summary.outcome}`, result.summary.counts);
     }
   } catch (error) {
     console.error(`[hr-worker] ${error instanceof Error ? error.message : "worker invocation failed"}`);

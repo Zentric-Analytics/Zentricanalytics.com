@@ -44,3 +44,17 @@ it('stops scheduling if the application server cannot start', async () => {
   expect(fetch).not.toHaveBeenCalled(); expect(process.exitCode).toBe(1);
   expect(error).toHaveBeenCalledWith(expect.stringContaining('failed to start'));
 });
+it('uses a bounded timeout signal and continues unrelated jobs after it aborts', async () => {
+  const deadline = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => new AbortController().signal).mockReturnValueOnce(deadline.signal);
+  const fetch = vi.fn<(_url: string, options: RequestInit) => Promise<Response>>(async () => new Response('{"jobs":0,"completed":0,"results":[]}', { status: 200 }));
+  // Override only the first invocation; all independent jobs then succeed.
+  fetch.mockImplementationOnce((_url, options) => new Promise<Response>((_resolve, reject) => options.signal!.addEventListener('abort', () => reject(new Error('synthetic timeout')), { once: true })));
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal('fetch', fetch); await start();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(fetch).toHaveBeenCalledOnce(); expect(timeout).toHaveBeenCalledWith(5000);
+  deadline.abort(); await vi.advanceTimersByTimeAsync(0);
+  expect(fetch).toHaveBeenCalledTimes(9);
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('independent jobs continued'));
+});

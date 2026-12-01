@@ -19,8 +19,85 @@ model ContactEnquiry {
   failureReason     String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+  organizationId    String?
+  lifecycleState    String   @default("UNCLASSIFIED")
+  lastHandledAt     DateTime?
+  closedAt          DateTime?
+  reviewedAt        DateTime?
+  nextReviewAt      DateTime?
+  jurisdictionCode  String?
+  legalHold         Boolean?
+  investigation    Boolean?
+  governanceVersion Int      @default(0)
+  organization      HrOrganization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  governanceRequests ContactGovernanceRequest[]
 
   @@index([status, createdAt])
+  @@index([organizationId, lifecycleState, nextReviewAt])
+}
+
+model ContactAuthorityGrant {
+  id             String @id @default(cuid())
+  organizationId String
+  userId         String
+  capability     String
+  approvalRef    String
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  createdAt      DateTime @default(now())
+  organization   HrOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user           HrUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+  @@unique([organizationId, userId, capability])
+}
+
+model ContactRetentionPolicy {
+  id             String @id @default(cuid())
+  organizationId String
+  jurisdictionCode String
+  version        Int
+  months         Int
+  anchor         String @default("PURPOSE_COMPLETION")
+  legalBasisRef  String
+  exceptionRef   String?
+  professionalVerificationRef String
+  qualifiedReviewedById String
+  independentApprovedById String
+  approvedAt     DateTime
+  effectiveFrom  DateTime
+  effectiveTo    DateTime?
+  reviewId       String? @unique
+  review         ContactRetentionReview? @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+  organization   HrOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  @@unique([organizationId, jurisdictionCode, version])
+}
+
+model ContactRetentionReview {
+  id             String @id @default(cuid())
+  organizationId String
+  reviewedById   String
+  policyProposal Json
+  createdAt      DateTime @default(now())
+  organization   HrOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  reviewer       HrUser @relation(fields: [reviewedById], references: [id], onDelete: Restrict)
+  approvedPolicy ContactRetentionPolicy?
+}
+
+model ContactGovernanceRequest {
+  id             String @id @default(cuid())
+  organizationId String
+  enquiryId      String
+  kind           String
+  status         String @default("PENDING")
+  sourceVersion  Int
+  requestedById  String
+  legalApprovedById String?
+  independentApprovedById String?
+  reasonRef      String
+  createdAt      DateTime @default(now())
+  completedAt    DateTime?
+  organization   HrOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  enquiry        ContactEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Restrict)
+  @@index([organizationId, enquiryId, status])
 }
 
 model Applicant {
@@ -831,6 +908,11 @@ enum HrSeparationStatus {
 }
 
 model HrOrganization {
+  contactRetentionReviews ContactRetentionReview[]
+  contactEnquiries ContactEnquiry[]
+  contactAuthorityGrants ContactAuthorityGrant[]
+  contactRetentionPolicies ContactRetentionPolicy[]
+  contactGovernanceRequests ContactGovernanceRequest[]
   id                          String                            @id @default(cuid())
   slug                        String                            @unique
   name                        String
@@ -932,6 +1014,8 @@ model HrOrganization {
 }
 
 model HrUser {
+  contactRetentionReviews ContactRetentionReview[]
+  contactAuthorityGrants ContactAuthorityGrant[]
   id                               String                          @id @default(cuid())
   organizationId                   String
   organization                     HrOrganization                  @relation(fields: [organizationId], references: [id], onDelete: Restrict)

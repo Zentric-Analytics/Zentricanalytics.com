@@ -7,7 +7,10 @@ export async function runWorkerSweep(jobs, invoke, shouldStop = () => false) {
       results.push({ path, ok: false, skipped: true });
       continue;
     }
-    try { await invoke(path, secret); results.push({ path, ok: true }); }
+    try {
+      const summary = await invoke(path, secret);
+      results.push({ path, ok: !summary || ['worked','idle'].includes(summary.outcome), ...(summary ? { summary } : {}) });
+    }
     catch { results.push({ path, ok: false }); }
   }
   return results;

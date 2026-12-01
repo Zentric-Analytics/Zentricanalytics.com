@@ -6,6 +6,8 @@ import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { contactInput, deliverContactEnquiry } from '@/lib/contact-enquiry';
 import { sealContactPayload } from '@/lib/contact-crypto';
+import { contactDeliveryDestination } from '@/lib/contact-policy';
+import { nextActiveContactReview } from '@/lib/contact-retention';
 import { sendHiringEmail } from '@/lib/email';
 
 const contactSchema = contactInput;
@@ -43,9 +45,9 @@ export async function submitContactEnquiry(_previousState: ContactFormState, for
   const id = z.string().uuid().safeParse(formData.get('requestId'));
   if (!id.success || formData.get('website')) return failure;
   failure.requestId = id.data;
-  // No invented company destination. Configuration and schema rollout must be
-  // separately approved; simulation is never reported as successful delivery.
-  const destination = process.env.CONTACT_ENQUIRY_TO;
+  // ODR-001 approves routing only. Explicit activation, schema rollout and
+  // provider acceptance remain separate; simulation is never delivery success.
+  const destination = contactDeliveryDestination(process.env);
   if (!destination) return { status: 'error', message: 'Enquiry delivery is currently unavailable. Your draft has been preserved; please contact us directly.', recovery: 'same-intent', requestId: id.data };
   try {
     const h = await headers();
@@ -55,8 +57,13 @@ export async function submitContactEnquiry(_previousState: ContactFormState, for
       checkRateLimit({ scope: 'contact-email', key: parsed.data.workEmail, limit: 5, windowMs: 60 * 60_000 }),
     ]);
     if (limits.some(limit => !limit.allowed)) return { status: 'error', message: 'Please wait before submitting another enquiry.', recovery: 'same-intent', requestId: id.data };
+    const organization = await prisma.hrOrganization.findUnique({ where: { slug: process.env.CONTACT_ORGANIZATION_SLUG || 'zentric-analytics' }, select: { id: true } });
+    if (!organization) return { status: 'error', message: 'Enquiry delivery is currently unavailable. Your draft has been preserved.', recovery: 'same-intent', requestId: id.data };
     const status = await deliverContactEnquiry({ store: {
-      create: data => prisma.contactEnquiry.create({ data }),
+      create: data => {
+        const now = new Date();
+        return prisma.contactEnquiry.create({ data: { ...data, organizationId: organization.id, lifecycleState: 'ACTIVE', lastHandledAt: now, reviewedAt: now, nextReviewAt: nextActiveContactReview(now), legalHold: false, investigation: false } });
+      },
       findUnique: input => prisma.contactEnquiry.findUnique(input),
       update: input => prisma.contactEnquiry.update(input),
     }, seal: sealContactPayload, send: sendHiringEmail }, id.data, parsed.data, destination);

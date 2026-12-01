@@ -3,7 +3,7 @@ import { approveSupportedPopulation, assertExceptionResolution, assertPaymentExp
 import { canAssignRole, permissionsForRole } from "../src/lib/hr/permissions/catalog";
 import { readFileSync } from "node:fs";
 
-const calendar = (holidays: string[] = []) => ({ versionId: "ng-calendar-2026-v1", weekendDays: [0, 6], holidays });
+const calendar = (holidays: string[] = []) => ({ countryCode: "NG" as const, timezone: "Africa/Lagos" as const, versionId: "ng-calendar-2026-v1", weekendDays: [0, 6], holidays });
 const eligible = (extra = {}) => complianceEligibility({ rta: "LAGOS", earnings: [{ type: "SALARY", amount: "100000" }], pensionOperationalState: "NOT_CONFIGURED", ...extra });
 
 describe("Unit 9 Nigeria limited-launch operating controls", () => {

@@ -158,6 +158,20 @@ it('does not silently repair a historical canonical/legacy mismatch', async () =
   expect((await prisma.hrLeaveRequest.findUniqueOrThrow({ where: { id: legacy.id } })).status).toBe('PENDING');
 });
 
+it('withdraws and repeats a legacy-only pending request without creating canonical history', async () => {
+  const { legacy } = await leaveFixture();
+  const request = await prisma.hrLeaveRequest.create({ data: {
+    organizationId: legacy.organizationId, employeeId: legacy.employeeId, leaveTypeId: legacy.leaveTypeId,
+    leavePolicyId: legacy.leavePolicyId, balanceId: legacy.balanceId, startDate: legacy.startDate,
+    endDate: legacy.endDate, amount: legacy.amount, status: 'PENDING', reason: 'Synthetic legacy-only withdrawal', requestedById: legacy.requestedById,
+  } });
+  await withdrawLeaveRequestAction(form({ requestId: request.id }));
+  await withdrawLeaveRequestAction(form({ requestId: request.id }));
+  expect((await prisma.hrLeaveRequest.findUniqueOrThrow({ where: { id: request.id } })).status).toBe('WITHDRAWN');
+  expect(await prisma.hrLeaveRequestVersion.count({ where: { requestId: request.id } })).toBe(0);
+  expect(await prisma.hrAuditEvent.count({ where: { entityId: request.id, action: 'hr.leave.request.withdrawn' } })).toBe(1);
+});
+
 it('keeps canonical status, legacy status and reservation coherent against a competing final approval', async () => {
   const { org, reviewer, legacy, version, period } = await leaveFixture();
   const results = await Promise.allSettled([

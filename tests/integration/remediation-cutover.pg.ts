@@ -22,7 +22,9 @@ it('rehearses a full populated69-to72 upgrade, effective writer fence, safe runt
   fs.copyFileSync('prisma/schema.prisma', path.join(project, 'prisma/schema.prisma'));
   fs.copyFileSync('prisma/migrations/migration_lock.toml', path.join(project, 'prisma/migrations/migration_lock.toml'));
   const migrations = fs.readdirSync('prisma/migrations').filter(name => /^\d{14}_/.test(name)).sort();
-  const historical = migrations.filter(name => !name.startsWith('20261130'));
+  // Rehearse the original three-migration cutover separately from subsequent
+  // owner-approved governance additions. Historical69 bytes stay unchanged.
+  const historical = migrations.filter(name => name < '20261130000000');
   expect(historical).toHaveLength(69);
   for (const name of historical) fs.cpSync(path.join('prisma/migrations', name), path.join(project, 'prisma/migrations', name), { recursive: true });
   function deploy(target: URL, label: string) {
