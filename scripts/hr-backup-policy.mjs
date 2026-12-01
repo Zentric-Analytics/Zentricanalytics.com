@@ -23,6 +23,19 @@ function evidenceAgeIsValid(value, maximumDays, now) {
   return Number.isFinite(timestamp) && timestamp <= now && now - timestamp <= maximumDays * 24 * 60 * 60 * 1000;
 }
 
+export function backupReadinessIssues(env, now = Date.now()) {
+  const environment = String(env.APP_ENV ?? '').trim().toLowerCase();
+  if (environment === 'production') return productionBackupPolicyIssues(env, now);
+  const issues = [];
+  if (!['development', 'test', 'staging'].includes(environment)) issues.push('APP_ENV must identify development, test, staging or production.');
+  if (!String(env.DATABASE_BACKUP_PROVIDER ?? '').trim()) issues.push('DATABASE_BACKUP_PROVIDER is required.');
+  const minimum = minimumPitrRetentionDays(environment);
+  if (wholeNumber(env.DATABASE_PITR_RETENTION_DAYS ?? env.DATABASE_BACKUP_RETENTION_DAYS) < minimum) issues.push(`PITR retention must be at least ${minimum} days for ${environment || 'this environment'}.`);
+  if (String(env.DATABASE_PITR_ENABLED).toLowerCase() !== 'true') issues.push('Point-in-time recovery must be enabled.');
+  if (!evidenceAgeIsValid(env.BACKUP_LAST_RESTORE_TEST_AT, productionBackupPolicy.restoreDrillMaxAgeDays, now)) issues.push('A successful restore drill within the last quarter is required; future timestamps are not evidence.');
+  return issues;
+}
+
 // Owner-approved November 2026 production release uses the original recorded drill.
 export function acceptsArchivedRestoreForRelease(env, now = Date.now()) {
   const recordedAt = Date.parse(String(env.BACKUP_LAST_RESTORE_TEST_AT ?? ""));

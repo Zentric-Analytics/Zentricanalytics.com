@@ -1,4 +1,5 @@
 export function minimumPitrRetentionDays(appEnv: unknown): number;
+export function backupReadinessIssues(env: Record<string, unknown>, now?: number): string[];
 export const productionBackupPolicy: Readonly<{
   pitrDays: number;
   dailyDays: number;

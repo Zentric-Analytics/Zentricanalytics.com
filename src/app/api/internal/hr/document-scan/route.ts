@@ -6,6 +6,7 @@ import { authorizeInternalRequest } from "@/lib/hr/internal-auth";
 import { assertExactScanTarget, GuardDutyS3MalwareScanner, type MalwareScanResult } from "@/lib/hr/documents/malware-scanner";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
 import { hrObjectStorage, type PrivateObjectLocation } from "@/lib/hr/storage";
+import { permitsSyntheticScanCallback, assertManagedScannerConfiguration } from '@/lib/hr/documents/scan-callback-policy';
 
 const genericInput = z.object({
   versionId: z.string().cuid(), status: z.enum(["CLEAN", "QUARANTINED", "FAILED"]),
@@ -21,10 +22,11 @@ export async function POST(request: Request) {
     let versionId: string;
     let result: MalwareScanResult;
     if (generic.success) {
-      if (process.env.APP_ENV === "production" && process.env.MALWARE_SCANNER_PROVIDER === "aws-guardduty-s3") throw new Error("Generic scan callbacks are disabled for the production scanner.");
+      if (!permitsSyntheticScanCallback()) throw new Error('Generic scan callbacks are restricted to isolated local fixtures.');
       versionId = generic.data.versionId;
       result = { eventId: generic.data.reference ?? `generic:${versionId}:${generic.data.status}`, provider: generic.data.provider, providerStatus: generic.data.status, status: generic.data.status, reason: generic.data.reason, location: { key: "" } };
     } else {
+      assertManagedScannerConfiguration();
       result = new GuardDutyS3MalwareScanner().parseResult(payload);
       const matched = await prisma.hrEmployeeDocumentVersion.findFirst({ where: { storageBucket: result.location.bucket, storageKey: result.location.key, storageVersionId: result.location.versionId } });
       if (!matched) throw new Error("No immutable document version matches this scan result.");
@@ -37,6 +39,7 @@ export async function POST(request: Request) {
     }
     const recorded = await prisma.$transaction(async (tx) => {
       const version = await tx.hrEmployeeDocumentVersion.findUniqueOrThrow({ where: { id: versionId }, include: { document: { include: { employee: { include: { user: true } } } } } });
+      if (generic.success && version.storageProvider !== 'local-private') throw new Error('Synthetic callbacks cannot release managed storage objects.');
       if (version.providerScanEventId === result.eventId) return false;
       if (version.scanStatus !== "PENDING") throw new Error("conflicting terminal scan result");
       await tx.hrEmployeeDocumentVersion.update({ where: { id: version.id }, data: {
