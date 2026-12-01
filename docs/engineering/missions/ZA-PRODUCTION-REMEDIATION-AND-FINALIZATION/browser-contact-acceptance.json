@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-01T17:25:41.771Z",
+  "artifact": "build-snapshot-v2 (source copy; no dotenv files)",
+  "url": "http://127.0.0.1:3103/contact",
+  "provider": "Global fetch fixture: first 429, second accepted ID, subsequent throw. All external fetch denied. Synthetic process metadata matches policy inputs; not provider attestation.",
+  "database": "New mission localhost55439 fixture only",
+  "observations": [
+    "Definitive refusal disables Send and shows explicit new-attempt control",
+    "Draft preserved and feedback focused after refusal",
+    "Edited draft preserved when explicit new attempt enables Send",
+    "Second intent reached accepted UI and remained disabled after acceptance",
+    "Uncertain outcome displays no-repeat guidance, disables Send and exposes zero new-attempt buttons",
+    "Uncertain draft retained and feedback focused",
+    "1024px viewport, document width1012px; screenshot inspected"
+  ],
+  "limitations": [
+    "Initial setup produced configuration_blocked, not 429; corrected fixture v3 used policy-compatible synthetic process configuration",
+    "Hidden UUID attributes were browser-redacted; comparison was inconclusive and not used as proof. Actual new-intent acceptance and PostgreSQL concurrency tests supply evidence",
+    "No real send, mailbox placement, mobile-width or live deployment acceptance"
+  ]
+}

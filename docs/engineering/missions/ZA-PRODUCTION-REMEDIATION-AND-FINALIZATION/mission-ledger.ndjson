@@ -2,3 +2,6 @@
 {"at":"2026-12-01T16:44:53.445Z","event":"baseline-preservation-ready","head":"7f52675a54302768fc45b737a58f39651a3ae03e","paths":97}
 {"at":"2026-12-01T16:57:34.379Z","event":"first-corrections-verified","corrected":["IV-001","IV-003","IV-004","IV-005","NR-001"],"offlineTests":3204,"pgTests":15,"contactPgTests":3,"contactBrowser":"pending","devMerge":false}
 {"at":"2026-12-01T16:57:34.532Z","event":"first-corrections-reviewed","head":"353fbde3a2cf930631349129d53ed8dcf2b7d927","paths":104}
+{"at":"2026-12-01T17:07:44.562Z","event":"read-only-effective-service-review-and-owner-requests","ownerRequests":["ODR-001","ODR-002","ODR-003"],"liveMutations":false}
+{"at":"2026-12-01T17:25:41.778Z","event":"contact DOCX cutover key lifecycle worker and inventory implemented; browser and synthetic restore passed; final combined checks pending"}
+{"at":"2026-12-01T17:25:41.905Z","event":"second-remediation-checkpoint","head":"52896610cb394efe56c4a5aee699d569a0b3bbd7","paths":124}

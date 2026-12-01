@@ -4,12 +4,13 @@ import os from 'node:os';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { assertPrivateUploadContent } from '../src/lib/private-upload-validation';
 import { savePrivateUpload } from '../src/lib/storage';
+import docxFixtures from './fixtures/remediation-docx.json';
 
 const pdf = Buffer.from('%PDF-1.4\nstartxref\n0\n%%EOF\n');
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0x00, 0xff, 0xd9]);
 const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from([0, 0, 0, 0]), Buffer.from('IEND'), Buffer.alloc(4)]);
 const doc = Buffer.alloc(512); Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]).copy(doc);
-const docx = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from('[Content_Types].xml')]);
+const docx = Buffer.from(docxFixtures.fixtures.deflated.base64, 'base64');
 const webp = Buffer.alloc(20); webp.write('RIFF'); webp.writeUInt32LE(12, 4); webp.write('WEBP', 8); webp.write('VP8 ', 12);
 const max = 20 * 1024 * 1024;
 afterEach(() => vi.unstubAllEnvs());

@@ -82,5 +82,125 @@
     "schedule": null,
     "limitations": "No environment secrets requested. Web ingress is not database ingress. No mutation/deploy/job triggered.",
     "approvalRequired": "Effective service settings or operational actions."
+  },
+  {
+    "at": "2026-12-01T17:07:44.562Z",
+    "service": "Resend",
+    "environment": "Account domain configuration",
+    "resourceId": "a13f6288-aa56-4c50-a132-f181fc674d1e",
+    "source": "Authenticatedbrowser domainRecords/Configuration/APIkeys/Emails; statusmetadataonly",
+    "observed": {
+      "domain": "zentricanalytics.com",
+      "domainStatus": "Verified",
+      "dkim": "Verified",
+      "sendingMxSpf": "Verified",
+      "forgeCname": "Verified",
+      "sendingEnabled": true,
+      "receivingEnabled": false,
+      "tls": "Opportunistic",
+      "apiPermissionLabels": "FourvisibleFullaccess labels; actualkeyvalues notprinted/copied",
+      "deliverySample": "VisiblelistcontainedDeliveredstatuses; recipients/subjects/content omitted; no send performed"
+    },
+    "limitations": "Currentapplicationkeyassociation/unrestrictedrecipientpolicy/inboxplacement notproved byaccountlabels orDeliveredstatus. Domainverificationdoesnotapprovecontactrouting.",
+    "approvalRequired": "Actualprovider send,permissionchange,domainconfiguration or held/uncertain release."
+  },
+  {
+    "at": "2026-12-01T17:07:44.562Z",
+    "service": "GoDaddy",
+    "environment": "zentricanalytics.com DNS",
+    "resourceId": "zentricanalytics.com",
+    "source": "AuthenticatedDNSRecords all3pages/24records; no edits",
+    "observed": {
+      "rootSpf": "Singlevisiblev=spf1record includesProofpoint/GoDaddy anddelegatedResendSPF",
+      "resendDkim": "resend._domainkey present; publickeynotcopied",
+      "sendSpf": "Delegated include resolvesinResendtoAmazonSES configuration",
+      "dmarc": "p=quarantine;adkim=r;aspf=r",
+      "inboundMx": "Proofpoint ppe-hosted MX records",
+      "wwwCname": "zentricanalytics-com.onrender.com",
+      "stagingCname": "zentricanalytics-com.onrender.com"
+    },
+    "limitations": "DNSrecordsaremetadata, notactualmailboxacceptance. SharedRenderCNAMEdestinationalone doesnotprovepublictrafficroutes tostaging; Rendercustomdomainbinding/SNI mustbeconsidered. No routingdefect assertedfromCNAMEalone.",
+    "approvalRequired": "Any DNS ormailroutingchange; existing authenticated-Resend supportpackage remainshistoricalevidence."
+  },
+  {
+    "at": "2026-12-01T17:07:44.562Z",
+    "service": "Render environmentpage",
+    "environment": "production",
+    "resourceId": "srv-d8s89fbeo5us73e7ljk0",
+    "source": "Authenticatedbrowser /env; onlypresenceindicators recorded; no actualvalues",
+    "observed": {
+      "present": [
+        "APP_ENV",
+        "DATABASE_URL",
+        "AUTH_SECRET",
+        "EMAIL_PROVIDER",
+        "DOCUMENT_SCANNER_SECRET",
+        "ORGANIZATION_WORKER_SECRET",
+        "EMAIL_WORKER_SECRET",
+        "BACKUP_OBJECT_STORAGE_BUCKET"
+      ],
+      "notListed": [
+        "CONTACT_ENQUIRY_TO",
+        "CONTACT_ENQUIRY_FROM",
+        "CONTACT_ENCRYPTION_KEYS"
+      ]
+    },
+    "limitations": "Presenceisnotstrength,rotation,correctvalue orproof ofallinheritedgroupconfiguration. No secretsrevealed/persisted.",
+    "approvalRequired": "Effectiveenvironmentchanges,secretrotation oractivation."
+  },
+  {
+    "at": "2026-12-01T17:07:44.562Z",
+    "service": "Render environmentpage",
+    "environment": "staging",
+    "resourceId": "srv-d8s6ovvavr4c73fctksg",
+    "source": "Authenticatedbrowser /env; onlypresenceindicators recorded; no actualvalues",
+    "observed": {
+      "present": [
+        "APP_ENV",
+        "DATABASE_URL",
+        "AUTH_SECRET",
+        "EMAIL_PROVIDER",
+        "DOCUMENT_SCANNER_SECRET",
+        "ORGANIZATION_WORKER_SECRET",
+        "EMAIL_WORKER_SECRET",
+        "BACKUP_OBJECT_STORAGE_BUCKET"
+      ],
+      "notListed": [
+        "CONTACT_ENQUIRY_TO",
+        "CONTACT_ENQUIRY_FROM",
+        "CONTACT_ENCRYPTION_KEYS",
+        "STAGING_EMAIL_RECIPIENT_ALLOWLIST"
+      ]
+    },
+    "limitations": "Presenceisnotstrength,rotation,correctvalue orproof ofallinheritedgroupconfiguration. No secretsrevealed/persisted.",
+    "approvalRequired": "Effectiveenvironmentchanges,secretrotation oractivation."
+  },
+  {
+    "at": "2026-12-01T17:07:44.562Z",
+    "service": "Render PostgreSQL",
+    "environment": "production",
+    "resourceId": "dpg-d8s88jurnols738a7og0-a",
+    "source": "Authenticatedlist_postgres_instancesMCP",
+    "observed": {
+      "status": "available",
+      "diskSizeGB": 15,
+      "ipAllowList": []
+    },
+    "limitations": "EffectiveexternalIPallowlistempty. Notanetworkpenetrationtest, internalbinding orruntimegrantattestation. Stagingread-only pg_rolescatalogquerywasrefused; no datareadorpolicychange.",
+    "approvalRequired": "Any runtimeSQLmutation, ingress/rolechange, sharedmigrationorrestore."
+  },
+  {
+    "at": "2026-12-01T17:07:44.562Z",
+    "service": "Render PostgreSQL",
+    "environment": "staging",
+    "resourceId": "dpg-d8s9itj6sc1c73c6vsl0-a",
+    "source": "Authenticatedlist_postgres_instancesMCP",
+    "observed": {
+      "status": "available",
+      "diskSizeGB": 15,
+      "ipAllowList": []
+    },
+    "limitations": "EffectiveexternalIPallowlistempty. Notanetworkpenetrationtest, internalbinding orruntimegrantattestation. Stagingread-only pg_rolescatalogquerywasrefused; no datareadorpolicychange.",
+    "approvalRequired": "Any runtimeSQLmutation, ingress/rolechange, sharedmigrationorrestore."
   }
 ]

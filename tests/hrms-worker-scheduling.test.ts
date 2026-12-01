@@ -9,7 +9,7 @@ describe("HR worker scheduling", () => {
 
   it("starts the production server through the governed worker launcher", () => {
     expect(packageJson.scripts.start).toBe("node scripts/start-with-hr-workers.mjs");
-    expect(launcher).toContain('["next", "start"]');
+    expect(launcher).toContain('spawn(process.execPath, [require.resolve("next/dist/bin/next"), "start"]');
   });
 
   it("runs email and activation workers with independent configured secrets", () => {

@@ -1,0 +1,46 @@
+import { EventEmitter } from 'node:events';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+const mocks = vi.hoisted(() => ({ spawn: vi.fn() }));
+vi.mock('node:child_process', () => ({ spawn: mocks.spawn }));
+let child: EventEmitter & { killed: boolean; kill: ReturnType<typeof vi.fn> };
+let original: { SIGINT: NodeJS.SignalsListener[]; SIGTERM: NodeJS.SignalsListener[] };
+beforeEach(() => {
+  vi.resetModules(); vi.useFakeTimers();
+  original = { SIGINT: process.listeners('SIGINT'), SIGTERM: process.listeners('SIGTERM') };
+  child = Object.assign(new EventEmitter(), { killed: false, kill: vi.fn(() => { child.killed = true; return true; }) });
+  mocks.spawn.mockReturnValue(child);
+  vi.stubEnv('HR_WORKER_INTERVAL_MS', '5000'); vi.stubEnv('HR_WORKER_INITIAL_DELAY_MS', '1000');
+  vi.stubEnv('EMAIL_WORKER_SECRET', 'synthetic-email'); vi.stubEnv('ORGANIZATION_WORKER_SECRET', 'synthetic-organization');
+});
+afterEach(() => {
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    for (const listener of process.listeners(signal)) if (!original[signal].includes(listener)) process.removeListener(signal, listener);
+  }
+  process.exitCode = 0;
+  vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks();
+});
+async function start() { const modulePath = '../scripts/start-with-hr-workers.mjs'; await import(modulePath); }
+it('starts Next through Node, prevents overlap, and aborts the in-flight request on shutdown', async () => {
+  const fetch = vi.fn((_url: string, options: RequestInit) => new Promise<Response>((_resolve, reject) => options.signal!.addEventListener('abort', () => reject(new Error('synthetic shutdown')), { once: true })));
+  vi.stubGlobal('fetch', fetch);
+  await start();
+  expect(mocks.spawn.mock.calls[0][0]).toBe(process.execPath);
+  expect(mocks.spawn.mock.calls[0][1][0]).toMatch(/next[\\/]dist[\\/]bin[\\/]next$/);
+  await vi.advanceTimersByTimeAsync(11000);
+  expect(fetch).toHaveBeenCalledOnce();
+  const signal = fetch.mock.calls[0][1].signal!;
+  const shutdown = process.listeners('SIGTERM').find(listener => !original.SIGTERM.includes(listener))!;
+  shutdown('SIGTERM');
+  await vi.advanceTimersByTimeAsync(30000);
+  expect(signal.aborted).toBe(true);
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(child.kill).toHaveBeenCalledWith('SIGTERM');
+});
+it('stops scheduling if the application server cannot start', async () => {
+  const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  await start(); child.emit('error', new Error('synthetic spawn failure'));
+  await vi.advanceTimersByTimeAsync(30000);
+  expect(fetch).not.toHaveBeenCalled(); expect(process.exitCode).toBe(1);
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('failed to start'));
+});

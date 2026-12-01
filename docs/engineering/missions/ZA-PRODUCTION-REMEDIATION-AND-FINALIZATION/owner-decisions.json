@@ -1,1 +1,119 @@
-[]
+[
+  {
+    "status": "PENDING OWNER RESPONSE",
+    "response": null,
+    "responseAt": null,
+    "approvalScope": null,
+    "implementationStatus": "Dependentbusinesschoice notimplemented; independentengineering continues",
+    "tests": [],
+    "commit": null,
+    "id": "ODR-001",
+    "workstream": "Contact",
+    "requirements": [
+      "C1",
+      "C3"
+    ],
+    "question": "Which exact destination, From and Reply-To addresses are approved for general website enquiries?",
+    "findings": [
+      "IV-002",
+      "CONTACT_ENQUIRY_TO/FROM notlisted inserviceenvironmentpages"
+    ],
+    "existingPolicy": "Explicitapprovedroutingrequired. Verifiedsenderdomainzentricanalytics.com. Careersmailboxmustnotbeinferred asgeneralrouting.",
+    "options": [
+      "Keepdeliverydisableduntilowner suppliesapprovedaddresses",
+      "Ownernominatesexistingmonitoredinbox/sender/replyTo; verifycontrolledacceptance separately"
+    ],
+    "recommendation": "Keepdefaultroutingdisabled; obtainexactmonitoredaddresses, thenprepareconfigurationproposal.",
+    "consequences": "No actualenquirydeliverycanbeaccepteduntilrouting,migrationandprovideracceptancearesatisfied.",
+    "blockedActions": [
+      "Livecontactrouting",
+      "Controlledprovideracceptancetest"
+    ],
+    "independentWork": [
+      "RetryUI/PGconcurrency",
+      "Receiptkeylifecycleengineering",
+      "Default-denyconfiguration/tests"
+    ],
+    "operationalAuthorizationRequested": "None atthisstage; liveconfiguration/sendrequiresseparateexplicitapproval.",
+    "requestedAt": "2026-12-01T17:07:44.562Z",
+    "notification": "Codexasyncquestiontool; noexternalpushnotificationclaimed"
+  },
+  {
+    "status": "PENDING OWNER RESPONSE",
+    "response": null,
+    "responseAt": null,
+    "approvalScope": null,
+    "implementationStatus": "Dependentbusinesschoice notimplemented; independentengineering continues",
+    "tests": [],
+    "commit": null,
+    "id": "ODR-002",
+    "workstream": "Contactprivacy",
+    "requirements": [
+      "B3"
+    ],
+    "question": "What retentionperiod, legalhold exceptions and approved deletionprocess apply to encrypted contactenquiries andtheirreceipts?",
+    "findings": [
+      "Payloadciphertextcurrentlyretainedwithoutretentionpolicy"
+    ],
+    "existingPolicy": "Nocontact-specificretentionduration establishedinrepository; historicaldata/auditsmustnotbesilentlydeleted.",
+    "options": [
+      "Keepautomaticdeletiondisabledpendingapprovedpolicy",
+      "Ownerprovidesspecificduration/exceptionsandapprovedpurge/reviewprocess"
+    ],
+    "recommendation": "Do not inventduration orpurgeexistingrecords; designversionedkeys, safeinventoryandapproval-gatedretention.",
+    "consequences": "No automaticdestructivepurge; over-retention remainsanexplicitproductiongate.",
+    "blockedActions": [
+      "Enablingautomaticretentiondeletion",
+      "Keyretirement thatwouldmakehistoryunreadable"
+    ],
+    "independentWork": [
+      "Versionedkeyenvelopeandrotationtests",
+      "Non-destructiveageinventory",
+      "Runbookwithholds/approvalboundaries"
+    ],
+    "operationalAuthorizationRequested": "None; no actualsecretrotation/deletion.",
+    "requestedAt": "2026-12-01T17:07:44.562Z",
+    "notification": "Codexasyncquestiontool; noexternalpushnotificationclaimed"
+  },
+  {
+    "status": "PENDING OWNER RESPONSE",
+    "response": null,
+    "responseAt": null,
+    "approvalScope": null,
+    "implementationStatus": "Dependentbusinesschoice notimplemented; independentengineering continues",
+    "tests": [],
+    "commit": null,
+    "id": "ODR-003",
+    "workstream": "Payrollcalendar",
+    "requirements": [
+      "F2",
+      "F1"
+    ],
+    "question": "For a non-leapFebruary, what approvednominalpaymentdate ruleshouldreplace themissing29th, whichyears/timezonearein scope, andwhoapprovesthefrozenholidaycalendar?",
+    "findings": [
+      "CalendarhelperfailclosedfornonleapFebruary",
+      "Technical2000–2200bound lacksbusinessapproval",
+      "No runtimecalendarcallerintegrationestablished"
+    ],
+    "existingPolicy": "Nominal29thwithimmediatelyprecedingbusinessdayunderafrozenversionedcalendar; no nonleapFebruarysubstituteapproved. Officialcertificationrestrictionsremain.",
+    "options": [
+      "Keepunsupportedperiodsblockedpendingqualifiedpayrollsign-off",
+      "Owner/qualifiedreviewerprovidesexplicitFebruary,year,timezoneandcalendarpolicy"
+    ],
+    "recommendation": "Retainfailclosedbehavioruntilapprovedpolicyisprovided; preparescenariosandintegrationproposal.",
+    "consequences": "No inventedpaymentdayandnoofficialpayrollactivation. Runtimecalendarintegrationmustbindapprovedcalendar/version.",
+    "blockedActions": [
+      "Substitutepaymentdayimplementation",
+      "Claimingcalendarpolicycertified",
+      "Realpayroll/financialexecution"
+    ],
+    "independentWork": [
+      "Existingpolicyregressiontests",
+      "Frozenprovenanceandpermissionreview",
+      "Qualifiedreviewpackage"
+    ],
+    "operationalAuthorizationRequested": "None; financialactionsremainunauthorized.",
+    "requestedAt": "2026-12-01T17:07:44.562Z",
+    "notification": "Codexasyncquestiontool; noexternalpushnotificationclaimed"
+  }
+]

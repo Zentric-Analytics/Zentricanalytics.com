@@ -60,7 +60,9 @@
     "required": "Design an explicit reconciled retry/new-intent UX for definitive nonacceptance; do not blindly rotate IDs after uncertain outcomes.",
     "tests": [
       "contact-action-focused:16pass",
-      "sql-contact-recovery:3pass"
+      "sql-contact-recovery:3pass",
+      "browser-contact-acceptance.json",
+      "sql-combined-remediation:20pass"
     ],
     "deployment": "Contact should not be described as full production acceptance until recovery and approved routing are resolved.",
     "acceptance": "Definitive failure followed by recovery succeeds through a documented user action without losing drafts; uncertain outcome cannot cause duplicate provider invocation.",
@@ -77,7 +79,7 @@
         "end": 48
       }
     ],
-    "status": "IMPLEMENTED — action and PostgreSQL tests pass; browser acceptance pending",
+    "status": "CORRECTED AND LOCAL ACCEPTANCE PASS — exact final revision review pending",
     "correction": "Explicit new-intent recovery only after definitiveFAILED/HELD; controlleddraft preserved; uncertain locked without automaticrotation.",
     "commit": null
   },
@@ -242,7 +244,10 @@
     "rootCause": "DOCX branch checks only two marker conditions; this was explicitly described as admission rather than full parsing.",
     "impact": "Malformed/arbitrary content can enter private recruitment storage under a DOCX label. No malware execution or scanner bypass is established by this probe; stronger checks improve the old metadata-only behavior.",
     "required": "Decide approved structural-validation requirements and independently verify quarantine/scanner/authorized-download behavior; do not label this proof of genuine or malware-free content.",
-    "tests": [],
+    "tests": [
+      "docx-dotnet-fixtures:45pass",
+      "combined-offline-second:3259pass"
+    ],
     "deployment": "Known bounded-validation limitation plus external storage/scanner acceptance gap, not evidence that the entire storage system is compromised.",
     "acceptance": "Document the approved admission contract; malicious/truncated fixtures and operational scan/download tests meet it without claiming signature checks prove malware safety.",
     "provenance": "New validator limitation, with preexisting metadata-only baseline less strict.",
@@ -258,8 +263,8 @@
         "end": 181
       }
     ],
-    "status": "OPEN — independently reproduced in previous verification; source unchanged",
-    "correction": null,
+    "status": "CORRECTED AND LOCAL ACCEPTANCE PASS — exact final revision review pending",
+    "correction": "Bounded ZIP/CRC/OPC/XML admission, exact pinned parser, real .NET ZIP/XML fixtures; explicitly not antivirus",
     "commit": null
   },
   {
@@ -285,12 +290,16 @@
     "rootCause": "Seed is a point-in-time MAX; old organization counters and new global counter advance independently.",
     "impact": "Mixed-version application requests fail; concurrent seed/writes can make the new counter stale. No overwrite or lost identifier demonstrated.",
     "required": "Quiesce all reference writers during seed/cutover; rehearse rollback with old-counter reconciliation or retain new allocator. Do not rewrite identifiers.",
-    "tests": [],
+    "tests": [
+      "sql-populated-cutover-first:1pass",
+      "sql-combined-remediation:20pass",
+      "cutover-manifest-focused:19pass"
+    ],
     "deployment": "Known and acknowledged prior release risk; not newly discovered code regression. Blocks unquiesced rolling rollout.",
     "acceptance": "All writers inventoried, fenced and switched; no simultaneous legacy/global allocation and preserved existing references under rollback rehearsal.",
     "provenance": "New allocator architecture; previous report already warned about quiesced writers.",
-    "status": "OPEN — independently reproduced in previous verification; source unchanged",
-    "correction": null,
+    "status": "CORRECTED AND LOCAL ACCEPTANCE PASS — exact final revision review pending",
+    "correction": "Read-only pre-migration numeric text capacity check and declared legacy-writer fence; full populated69-to72 rehearsal. Historical SQL unchanged; actual live cutover and production lock acceptance remain gated.",
     "commit": null
   },
   {
@@ -311,12 +320,16 @@
     "rootCause": "Unbounded numeric string suffix is cast to signedBIGINT without preflight range admission.",
     "impact": "Deployment can stop between files. No partially created third-file table persisted in observed driver/server; no general claim about every PostgreSQL/Prisma version.",
     "required": "Inventory formatted suffix ranges before release, resolve anomalies through authorized policy, rehearse failed-ledger recovery; never blindly retry or edit historical migration checksums.",
-    "tests": [],
+    "tests": [
+      "sql-populated-cutover-first:1pass",
+      "sql-combined-remediation:20pass",
+      "cutover-manifest-focused:19pass"
+    ],
     "deployment": "Conditional malformed-history hazard; not evidence current live data contains this suffix.",
     "acceptance": "Approved historical inventory has no overflow; failure leaves known ledger/catalog state and runtime rollout remains blocked until safe recovery.",
     "provenance": "New seed SQL; pathological valid-format history is synthetic, not observed production data.",
-    "status": "OPEN — independently reproduced in previous verification; source unchanged",
-    "correction": null,
+    "status": "CORRECTED AND LOCAL ACCEPTANCE PASS — exact final revision review pending",
+    "correction": "Read-only pre-migration numeric text capacity check and declared legacy-writer fence; full populated69-to72 rehearsal. Historical SQL unchanged; actual live cutover and production lock acceptance remain gated.",
     "commit": null
   },
   {

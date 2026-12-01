@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { contactInput, deliverContactEnquiry } from '@/lib/contact-enquiry';
-import { sealHrCredential } from '@/lib/hr/auth/crypto';
+import { sealContactPayload } from '@/lib/contact-crypto';
 import { sendHiringEmail } from '@/lib/email';
 
 const contactSchema = contactInput;
@@ -13,6 +13,8 @@ const contactSchema = contactInput;
 export type ContactFormState = {
   status: 'idle' | 'success' | 'error';
   message: string;
+  recovery?: 'same-intent' | 'new-intent' | 'reconcile';
+  requestId?: string;
   fieldErrors?: Partial<Record<keyof z.infer<typeof contactSchema>, string>>;
 };
 
@@ -37,13 +39,14 @@ export async function submitContactEnquiry(_previousState: ContactFormState, for
     };
   }
 
-  const failure: ContactFormState = { status: 'error', message: 'We could not confirm delivery of your enquiry. Please contact us directly if you need assistance.' };
+  const failure: ContactFormState = { status: 'error', message: 'Delivery is unconfirmed. Do not send this enquiry again while its outcome is unknown. Please contact us directly if you need assistance.', recovery: 'reconcile' };
   const id = z.string().uuid().safeParse(formData.get('requestId'));
   if (!id.success || formData.get('website')) return failure;
+  failure.requestId = id.data;
   // No invented company destination. Configuration and schema rollout must be
   // separately approved; simulation is never reported as successful delivery.
   const destination = process.env.CONTACT_ENQUIRY_TO;
-  if (!destination) return failure;
+  if (!destination) return { status: 'error', message: 'Enquiry delivery is currently unavailable. Your draft has been preserved; please contact us directly.', recovery: 'same-intent', requestId: id.data };
   try {
     const h = await headers();
     const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
@@ -51,13 +54,15 @@ export async function submitContactEnquiry(_previousState: ContactFormState, for
       checkRateLimit({ scope: 'contact-ip', key: ip, limit: 5, windowMs: 15 * 60_000 }),
       checkRateLimit({ scope: 'contact-email', key: parsed.data.workEmail, limit: 5, windowMs: 60 * 60_000 }),
     ]);
-    if (limits.some(limit => !limit.allowed)) return { status: 'error', message: 'Please wait before submitting another enquiry.' };
+    if (limits.some(limit => !limit.allowed)) return { status: 'error', message: 'Please wait before submitting another enquiry.', recovery: 'same-intent', requestId: id.data };
     const status = await deliverContactEnquiry({ store: {
       create: data => prisma.contactEnquiry.create({ data }),
       findUnique: input => prisma.contactEnquiry.findUnique(input),
       update: input => prisma.contactEnquiry.update(input),
-    }, seal: sealHrCredential, send: sendHiringEmail }, id.data, parsed.data, destination);
-    return status === 'ACCEPTED' ? { status: 'success', message: 'Your enquiry was accepted for delivery. Thank you for contacting us.' } : failure;
+    }, seal: sealContactPayload, send: sendHiringEmail }, id.data, parsed.data, destination);
+    if (status === 'ACCEPTED') return { status: 'success', message: 'Your enquiry was accepted for delivery. Thank you for contacting us.', requestId: id.data };
+    if (status === 'FAILED' || status === 'HELD') return { status: 'error', message: 'This attempt was not accepted for delivery. Your draft is preserved. You can explicitly start a new attempt, or contact us directly.', recovery: 'new-intent', requestId: id.data };
+    return failure;
   } catch {
     console.error('Contact enquiry processing failed');
     return failure;

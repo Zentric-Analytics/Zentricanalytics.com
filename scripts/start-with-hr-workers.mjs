@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
 import { runWorkerSweep } from "./hr-worker-sweep.mjs";
 
 const port = process.env.PORT || "3000";
@@ -6,13 +7,15 @@ const intervalMs = Math.max(5_000, Number(process.env.HR_WORKER_INTERVAL_MS) || 
 const initialDelayMs = Math.max(1_000, Number(process.env.HR_WORKER_INITIAL_DELAY_MS) || 10_000);
 const baseUrl = `http://127.0.0.1:${port}`;
 
-const server = spawn(process.platform === "win32" ? "npx.cmd" : "npx", ["next", "start"], {
+const require = createRequire(import.meta.url);
+const server = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "start"], {
   stdio: "inherit",
   env: process.env,
 });
 
 let running = false;
 let stopped = false;
+const shutdownController = new AbortController();
 
 async function invoke(path, secret) {
   if (!secret) {
@@ -22,7 +25,7 @@ async function invoke(path, secret) {
   const response = await fetch(`${baseUrl}${path}`, {
     method: "POST",
     headers: { authorization: `Bearer ${secret}` },
-    signal: AbortSignal.timeout(Math.min(intervalMs, 25_000)),
+    signal: AbortSignal.any([shutdownController.signal, AbortSignal.timeout(Math.min(intervalMs, 25_000))]),
   });
   if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}`);
 }
@@ -42,7 +45,10 @@ async function tick() {
       ["/api/internal/hr/performance", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/compensation", process.env.ORGANIZATION_WORKER_SECRET],
     ], invoke, () => stopped);
-    for (const result of results) if (!result.ok) console.error(`[hr-worker] ${result.path} failed; independent jobs continued.`);
+    for (const result of results) {
+      if (result.skipped) console.warn(`[hr-worker] ${result.path} skipped: required secret is not configured; no work performed.`);
+      else if (!result.ok) console.error(`[hr-worker] ${result.path} failed; independent jobs continued.`);
+    }
   } catch (error) {
     console.error(`[hr-worker] ${error instanceof Error ? error.message : "worker invocation failed"}`);
   } finally {
@@ -59,12 +65,18 @@ const interval = setInterval(() => {
 
 function shutdown(signal) {
   stopped = true;
+  shutdownController.abort();
   clearTimeout(initialTimer);
   clearInterval(interval);
   if (!server.killed) server.kill(signal);
 }
 
 for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => shutdown(signal));
+server.on("error", () => {
+  shutdown("SIGTERM");
+  console.error("[hr-worker] application server failed to start; worker scheduling stopped.");
+  process.exitCode = 1;
+});
 server.on("exit", (code, signal) => {
   stopped = true;
   clearTimeout(initialTimer);

@@ -40,6 +40,9 @@ export function ContactForm() {
   useEffect(() => { if (state.status !== 'idle') feedbackRef.current?.focus(); }, [state]);
   const inputClass = 'input mt-2';
   const labelClass = 'text-sm font-semibold text-ink transition-colors duration-200 ease-out';
+  const needsNewIntent = state.recovery === 'new-intent' && state.requestId === requestId;
+  const newIntentReady = state.recovery === 'new-intent' && Boolean(state.requestId) && state.requestId !== requestId;
+  const uncertain = state.recovery === 'reconcile';
 
   return (
     <form onSubmit={event => {
@@ -60,11 +63,12 @@ export function ContactForm() {
         <div className="md:col-span-2"><FieldError id="message-error" message={state.fieldErrors?.message} /></div>
       </div>
       <p className="mt-5 text-sm leading-6 text-text-muted">By submitting this form, you agree that Zentric Analytics may contact you regarding your enquiry. Your information will be handled responsibly and will not be sold.</p>
-      <button type="submit" disabled={isPending || !requestId || state.status === 'success'} className="btn zentric-primary-cta group mt-6 min-w-[10rem] w-full justify-center sm:w-auto">
+      <button type="submit" disabled={isPending || !requestId || state.status === 'success' || needsNewIntent || uncertain} className="btn zentric-primary-cta group mt-6 min-w-[10rem] w-full justify-center sm:w-auto">
         <span>{isPending ? 'Sending...' : 'Send Enquiry'}</span>{isPending ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <ArrowRight aria-hidden="true" className="size-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5" />}
       </button>
       <div ref={feedbackRef} tabIndex={-1} className="mt-5" aria-live="polite" aria-busy={isPending}>
-        {state.status !== 'idle' ? <p className={`rounded-2xl border p-4 text-sm font-semibold transition-[opacity,border-color,background-color,color] duration-200 ease-out ${state.status === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'}`}>{state.message}</p> : null}
+        {state.status !== 'idle' ? <p className={`rounded-2xl border p-4 text-sm font-semibold transition-[opacity,border-color,background-color,color] duration-200 ease-out ${state.status === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'}`}>{newIntentReady ? 'A new attempt is ready. Your draft is preserved; review it and select Send Enquiry when you are ready.' : state.message}</p> : null}
+        {needsNewIntent ? <button type="button" disabled={isPending} className="btn btn-secondary mt-3" onClick={() => { setRequestId(crypto.randomUUID()); feedbackRef.current?.focus(); }}>Start a new attempt</button> : null}
       </div>
     </form>
   );

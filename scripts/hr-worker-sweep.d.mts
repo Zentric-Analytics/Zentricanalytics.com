@@ -1,1 +1,1 @@
-export function runWorkerSweep(jobs: Array<[string, string | undefined]>, invoke: (path: string, secret: string | undefined) => Promise<void>, shouldStop?: () => boolean): Promise<Array<{ path: string; ok: boolean }>>;
+export function runWorkerSweep(jobs: Array<[string, string | undefined]>, invoke: (path: string, secret: string | undefined) => Promise<void>, shouldStop?: () => boolean): Promise<Array<{ path: string; ok: boolean; skipped?: boolean }>>;

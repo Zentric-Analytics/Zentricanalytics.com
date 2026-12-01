@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { detectDocumentContentType, validateHrDocumentFile } from './hr/documents/validation';
+import { assertDocxContainer } from './docx-admission';
 
 const formats: Record<string, { type: string; aliases: string[] }> = {
   pdf: { type: 'application/pdf', aliases: [] },
@@ -19,7 +20,7 @@ export class PrivateUploadContentError extends Error {
 }
 const mismatch = () => new PrivateUploadContentError();
 
-/** Admission checks only: signatures/container markers do not replace malware scanning. */
+/** Admission checks only: bounded DOCX structure/signatures do not replace malware scanning. */
 export function assertPrivateUploadContent(file: Pick<File, 'name' | 'type' | 'size'>, bytes: Uint8Array, maxBytes: number) {
   const extension = path.extname(file.name).slice(1).toLowerCase();
   const format = formats[extension];
@@ -37,7 +38,8 @@ export function assertPrivateUploadContent(file: Pick<File, 'name' | 'type' | 's
     return;
   }
   if (extension === 'docx') {
-    if (!buffer.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04])) || !buffer.includes(Buffer.from('[Content_Types].xml'))) throw mismatch();
+    try { assertDocxContainer(buffer); }
+    catch { throw new PrivateUploadContentError('The DOCX container is invalid or exceeds safe structural limits.'); }
     return;
   }
   if (buffer.length < 20 || buffer.toString('ascii', 0, 4) !== 'RIFF' || buffer.toString('ascii', 8, 12) !== 'WEBP' || buffer.readUInt32LE(4) + 8 !== buffer.length) throw mismatch();

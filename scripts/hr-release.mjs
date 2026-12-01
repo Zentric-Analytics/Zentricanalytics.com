@@ -4,6 +4,7 @@ import { reconcileHrRolePermissions, runHrBootstrap } from "./hr-bootstrap-lib.m
 import { hrEnvironmentChecks, runHrPreflight } from "./hr-preflight-lib.mjs";
 import { readReleaseMigrations, verifyReleaseMigrationLedger } from "./hr-migration-ledger.mjs";
 import { acceptsArchivedRestoreForRelease } from "./hr-backup-policy.mjs";
+import { verifyRecruitmentReleaseSafety } from "./hr-recruitment-release.mjs";
 
 const report = (message) => console.info(message);
 const releaseOptions = { allowArchivedRestoreForRelease: true };
@@ -17,10 +18,16 @@ if (acceptsArchivedRestoreForRelease(process.env)) {
   report("PASS owner-approved production release accepted the archived restore drill dated 2026-08-02.");
 }
 
-const ledgerClient = new PrismaClient();
+// Runtime keeps DATABASE_URL. Only the bounded migration subprocess receives
+// the separately approved DDL connection, when configured.
+const migrationUrl = process.env.MIGRATION_DATABASE_URL;
+const ledgerClient = new PrismaClient(migrationUrl ? { datasources: { db: { url: migrationUrl } } } : undefined);
+const runtimeBindingClient = new PrismaClient();
 try {
   await verifyReleaseMigrationLedger(ledgerClient, await readReleaseMigrations(), configuration.appEnv);
   report("PASS release migration ledger is compatible with the candidate.");
+  const recruitment = await verifyRecruitmentReleaseSafety(ledgerClient, process.env, runtimeBindingClient);
+  report(`PASS recruitment numeric history and release prerequisites checked. Pending cutover: ${recruitment.pendingCutover}.`);
 } catch (error) {
   const message = error instanceof Error && /^Release [\w .]+$/.test(error.message)
     ? error.message : "Read-only release migration ledger verification failed.";
@@ -28,11 +35,12 @@ try {
   process.exitCode = 1;
 } finally {
   await ledgerClient.$disconnect();
+  await runtimeBindingClient.$disconnect();
 }
 if (process.exitCode) process.exit(process.exitCode);
 
 const executable = process.platform === "win32" ? "yarn.cmd" : "yarn";
-const migration = spawnSync(executable, ["prisma", "migrate", "deploy"], { stdio: "inherit", shell: false });
+const migration = spawnSync(executable, ["prisma", "migrate", "deploy"], { stdio: "inherit", shell: false, env: { ...process.env, ...(migrationUrl ? { DATABASE_URL: migrationUrl } : {}) } });
 if (migration.error || migration.status !== 0) {
   console.error("BLOCKED Prisma migration deployment failed.");
   process.exit(1);
