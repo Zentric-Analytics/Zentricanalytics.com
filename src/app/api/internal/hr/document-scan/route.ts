@@ -7,6 +7,7 @@ import { assertExactScanTarget, GuardDutyS3MalwareScanner, type MalwareScanResul
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
 import { hrObjectStorage, type PrivateObjectLocation } from "@/lib/hr/storage";
 import { permitsSyntheticScanCallback, assertManagedScannerConfiguration } from '@/lib/hr/documents/scan-callback-policy';
+import { recordApplicantScan } from '@/lib/hr/documents/applicant-scan';
 
 const genericInput = z.object({
   versionId: z.string().cuid(), status: z.enum(["CLEAN", "QUARANTINED", "FAILED"]),
@@ -28,6 +29,8 @@ export async function POST(request: Request) {
     } else {
       assertManagedScannerConfiguration();
       result = new GuardDutyS3MalwareScanner().parseResult(payload);
+      const applicantRecorded = await recordApplicantScan(result);
+      if (applicantRecorded !== null) return NextResponse.json({ accepted: true, alreadyRecorded: !applicantRecorded }, { headers: { 'Cache-Control': 'no-store' } });
       const matched = await prisma.hrEmployeeDocumentVersion.findFirst({ where: { storageBucket: result.location.bucket, storageKey: result.location.key, storageVersionId: result.location.versionId } });
       if (!matched) throw new Error("No immutable document version matches this scan result.");
       versionId = matched.id;

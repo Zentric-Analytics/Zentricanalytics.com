@@ -4,6 +4,7 @@ import { requireRecruitmentRead, canReadRecruitmentSensitive } from "@/lib/hr/re
 import { prisma } from "@/lib/prisma";
 import {
   privateUploadDiagnostic,
+  ApplicantDocumentBlockedError,
   readPrivateUpload,
   sanitizeDownloadFilename,
 } from "@/lib/storage";
@@ -86,7 +87,7 @@ export async function GET(
   });
   diagnostic.uploadedDocumentFound = Boolean(document);
   if (!document) return safeResponse("Document not found", 404, diagnostic);
-  if (document.applicantDocuments.some((link) => link.submission.stage.stageOrder >= 6) && !(await canReadRecruitmentSensitive(applicationId))) {
+  if ((/^Stage 6\b/i.test(document.kind) || document.applicantDocuments.some((link) => link.submission.stage.stageOrder >= 6)) && !(await canReadRecruitmentSensitive(applicationId))) {
     return safeResponse('Sensitive onboarding documents require assigned HR or sensitive-document permission.', 403, diagnostic);
   }
 
@@ -107,9 +108,13 @@ export async function GET(
 
   let file;
   try {
-    file = await readPrivateUpload(document.storageKey, document.provider);
+    file = await readPrivateUpload(document.storageKey, document.provider, document);
     diagnostic.privateUploadReadSucceeded = true;
   } catch (error) {
+    if (error instanceof ApplicantDocumentBlockedError) {
+      await prisma.auditLog.create({ data: { applicationId, actorType: "admin", actorRef: adminSession.email, action: "Applicant document download blocked", metadata: { documentId: document.id, reason: "QUARANTINE_OR_SCAN_VERIFICATION" } } });
+      return safeResponse("Document remains quarantined until its malware scan is verified.", 423, diagnostic, error.name);
+    }
     const errorName = error instanceof Error ? error.name : "Error";
     const storageStatus = await privateUploadDiagnostic(document.storageKey, document.provider);
     console.warn("adminUploadedDocumentStorageUnavailable", {
@@ -161,7 +166,9 @@ export async function GET(
       "Content-Type": document.mimeType || "application/octet-stream",
       "Content-Length": String(file.sizeBytes),
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${filename}"`,
-      "Cache-Control": "no-store",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
     },
   });
 }

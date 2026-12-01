@@ -682,7 +682,7 @@ describe("production hardening helpers", () => {
     ).toBe(true);
   });
 
-  it("saves, reads, checks, and deletes local-private uploads through one safe helper", async () => {
+  it("quarantines local-private development uploads and blocks unverified reads", async () => {
     const previousRoot = process.env.PRIVATE_UPLOAD_ROOT;
     const previousProvider = process.env.PRIVATE_OBJECT_STORAGE_PROVIDER;
     const root = await mkdtemp(path.join(os.tmpdir(), "zentric-private-"));
@@ -699,8 +699,9 @@ describe("production hardening helpers", () => {
       expect(upload.storageKey).toContain("ZA-APP-2026-00001");
       expect(upload.storageKey).not.toContain("..");
       expect(await privateUploadExists(upload.storageKey, upload.provider)).toBe(true);
-      const stored = await readPrivateUpload(upload.storageKey, upload.provider);
-      expect(stored.sizeBytes).toBe(document.size);
+      expect(upload.scanStatus).toBe("PENDING");
+      expect(upload.checksum).toMatch(/^[a-f0-9]{64}$/);
+      await expect(readPrivateUpload(upload.storageKey, upload.provider, upload)).rejects.toThrow("quarantined");
       await deletePrivateUpload(upload.storageKey, upload.provider);
       expect(await privateUploadExists(upload.storageKey, upload.provider)).toBe(false);
     } finally {
@@ -766,7 +767,7 @@ describe("production hardening helpers", () => {
       const upload = await savePrivateUpload(await privatePdfFile("cv.pdf"), "app-1");
       await unlink(resolvePrivateUploadPath(upload.storageKey));
       expect(await privateUploadExists(upload.storageKey, upload.provider)).toBe(false);
-      await expect(readPrivateUpload(upload.storageKey, upload.provider)).rejects.toMatchObject({ code: "ENOENT" });
+      await expect(readPrivateUpload(upload.storageKey, upload.provider)).rejects.toThrow("quarantined");
     } finally {
       if (previousRoot === undefined) delete process.env.PRIVATE_UPLOAD_ROOT;
       else process.env.PRIVATE_UPLOAD_ROOT = previousRoot;
@@ -782,7 +783,7 @@ describe("production hardening helpers", () => {
       action.indexOf("tx.uploadedDocument.create"),
     );
     expect(action).toContain("savedUploads.push(upload)");
-    expect(action).toContain("deletePrivateUpload(upload.storageKey, upload.provider)");
+    expect(action).toContain("deletePrivateUpload(upload.storageKey, upload.provider, upload)");
   });
 
   it("redirects after the Stage 1 cleanup try/catch so successful uploads are not deleted", () => {
@@ -795,18 +796,18 @@ describe("production hardening helpers", () => {
     expect(catchEnd).toBeGreaterThan(catchStart);
     expect(successRedirect).toBeGreaterThan(catchEnd);
     expect(action.slice(catchStart, catchEnd)).toContain("if (!metadataCommitted)");
-    expect(action.slice(catchStart, catchEnd)).toContain("deletePrivateUpload(upload.storageKey, upload.provider)");
+    expect(action.slice(catchStart, catchEnd)).toContain("deletePrivateUpload(upload.storageKey, upload.provider, upload)");
     expect(action.slice(catchStart, catchEnd)).not.toContain("redirect(`/apply?submitted=");
   });
 
-  it("requires an explicit private upload root for local production or staging uploads", () => {
+  it("rejects local storage in production or staging even with a configured root", () => {
     const previousRoot = process.env.PRIVATE_UPLOAD_ROOT;
     const previousAppEnv = process.env.APP_ENV;
     delete process.env.PRIVATE_UPLOAD_ROOT;
     process.env.APP_ENV = "staging";
     try {
       expect(() => assertPrivateUploadStorageConfigured()).toThrow(PrivateUploadStorageConfigurationError);
-      expect(() => assertPrivateUploadStorageConfigured()).toThrow("PRIVATE_UPLOAD_ROOT must be configured");
+      expect(() => assertPrivateUploadStorageConfigured()).toThrow("require versioned AWS S3");
     } finally {
       if (previousRoot === undefined) delete process.env.PRIVATE_UPLOAD_ROOT;
       else process.env.PRIVATE_UPLOAD_ROOT = previousRoot;
@@ -818,6 +819,7 @@ describe("production hardening helpers", () => {
   it("accepts complete S3-compatible configuration for applicant uploads", () => {
     const keys = [
       "PRIVATE_OBJECT_STORAGE_PROVIDER",
+      "OBJECT_STORAGE_PROVIDER",
       "OBJECT_STORAGE_ENDPOINT",
       "OBJECT_STORAGE_BUCKET",
       "OBJECT_STORAGE_REGION",
@@ -827,6 +829,7 @@ describe("production hardening helpers", () => {
     const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
     Object.assign(process.env, {
       PRIVATE_OBJECT_STORAGE_PROVIDER: "s3-compatible",
+      OBJECT_STORAGE_PROVIDER: "s3-compatible",
       OBJECT_STORAGE_ENDPOINT: "https://storage.staging.example",
       OBJECT_STORAGE_BUCKET: "unit3-staging",
       OBJECT_STORAGE_REGION: "auto",
@@ -837,9 +840,9 @@ describe("production hardening helpers", () => {
       expect(selectedStorageProvider()).toBe("s3-compatible");
       expect(() => assertPrivateUploadStorageConfigured()).not.toThrow();
       const source = readFileSync("src/lib/storage.ts", "utf8");
-      expect(source).toContain("await storage.put(key, bytes");
+      expect(source).toContain("await storage.quarantineUpload(key, bytes");
       expect(source).toContain("return hrObjectStorage().exists(storageKey)");
-      expect(source).toContain("await hrObjectStorage().delete(storageKey)");
+      expect(source).toContain("await hrObjectStorage().deleteVersion(applicantObjectLocation");
     } finally {
       for (const key of keys) {
         if (previous[key] === undefined) delete process.env[key];

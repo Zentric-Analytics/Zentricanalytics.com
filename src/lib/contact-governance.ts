@@ -52,7 +52,7 @@ export async function listContactRetentionReviews() {
   }));
 }
 
-export async function handleContactEnquiry(input: { id: string; expectedVersion: number; action: 'CLOSE' | 'REOPEN' | 'REVIEW' | 'PLACE_HOLD' | 'PLACE_INVESTIGATION' | 'CLASSIFY'; reasonRef: string; jurisdictionCode?: string }) {
+export async function handleContactEnquiry(input: { id: string; expectedVersion: number; action: 'CLOSE' | 'REOPEN' | 'REVIEW' | 'PLACE_HOLD' | 'PLACE_INVESTIGATION' | 'CLASSIFY'; reasonRef: string; jurisdictionCode?: string; purposeCompleted?: boolean }) {
   reference.parse(input.reasonRef);
   const capability = input.action === 'CLASSIFY' ? 'PRIVACY_REVIEW' : ['PLACE_HOLD', 'PLACE_INVESTIGATION'].includes(input.action) ? 'LEGAL' : 'SUPPORT';
   return authorized(capability, async (tx, actor, now) => {
@@ -62,6 +62,7 @@ export async function handleContactEnquiry(input: { id: string; expectedVersion:
     switch (input.action) {
       case 'CLOSE':
         if (row.lifecycleState !== 'ACTIVE') throw denied();
+        if (input.purposeCompleted !== true) throw new Error('CONTACT_PURPOSE_COMPLETION_REQUIRED');
         Object.assign(data, { lifecycleState: 'CLOSED', closedAt: now, lastHandledAt: now, reviewedAt: now, nextReviewAt: null }); break;
       case 'REOPEN':
         if (row.lifecycleState !== 'CLOSED') throw denied();
@@ -75,7 +76,7 @@ export async function handleContactEnquiry(input: { id: string; expectedVersion:
       default: throw denied();
     }
     const updated = await tx.contactEnquiry.update({ where: { id: row.id }, data });
-    await audit(tx, actor, row.id, input.action.toLowerCase(), { reasonRef: input.reasonRef, previousVersion: row.governanceVersion, version: updated.governanceVersion, jurisdictionCode: updated.jurisdictionCode });
+    await audit(tx, actor, row.id, input.action.toLowerCase(), { purposeCompleted: input.action === 'CLOSE' ? true : null, reasonRef: input.reasonRef, previousVersion: row.governanceVersion, version: updated.governanceVersion, jurisdictionCode: updated.jurisdictionCode });
     return { id: row.id, version: updated.governanceVersion, lifecycleState: updated.lifecycleState, nextReviewAt: updated.nextReviewAt };
   });
 }
@@ -117,6 +118,7 @@ export async function approveContactDecision(id: string, phase: 'LEGAL' | 'INDEP
 type PolicyProposal = { jurisdictionCode: string; timezone: string; version: number; months: number; anchor: 'PURPOSE_COMPLETION' | 'LATER_HANDLING'; legalBasisRef: string; professionalVerificationRef: string; exceptionRef?: string; effectiveFrom: Date };
 export async function reviewContactRetentionPolicy(input: PolicyProposal) {
   jurisdiction.parse(input.jurisdictionCode); reference.parse(input.legalBasisRef); reference.parse(input.professionalVerificationRef);
+  if (/^NG(?:-|$)/.test(input.jurisdictionCode) && input.timezone !== 'Africa/Lagos') throw new Error('CONTACT_NIGERIA_TIMEZONE_REQUIRED');
   z.number().int().min(1).max(120).parse(input.months); z.number().int().positive().parse(input.version);
   z.enum(['PURPOSE_COMPLETION', 'LATER_HANDLING']).parse(input.anchor); z.date().parse(input.effectiveFrom);
   z.string().min(3).max(80).parse(input.timezone); new Intl.DateTimeFormat('en-CA', { timeZone: input.timezone }).format(new Date());

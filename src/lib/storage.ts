@@ -1,8 +1,11 @@
+import { createHash } from "node:crypto";
 import { constants } from "node:fs";
-import { access, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { access, mkdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   hrObjectStorage,
+  hrStorageProvider,
+  type PrivateObjectLocation,
   s3CompatibleStorageConfigured,
   validateStorageKey,
 } from "./hr/storage";
@@ -113,22 +116,22 @@ export function privateUploadRoot() {
 
 export function assertPrivateUploadStorageConfigured() {
   const provider = selectedStorageProvider();
-  if (provider === S3_COMPATIBLE_PROVIDER) {
-    if (!s3CompatibleStorageConfigured()) {
+  if ([S3_COMPATIBLE_PROVIDER, "aws-s3"].includes(provider)) {
+    if (provider !== hrStorageProvider() || !s3CompatibleStorageConfigured()) {
       throw new PrivateUploadStorageConfigurationError(
         "S3-compatible private upload storage configuration is incomplete.",
       );
     }
+    if (isProductionLikeRuntime() && (provider !== "aws-s3" || process.env.MALWARE_SCANNER_PROVIDER !== "aws-guardduty-s3" || !/^\d{12}$/.test(process.env.AWS_ACCOUNT_ID ?? ""))) throw new PrivateUploadStorageConfigurationError("Managed applicant scanning configuration is incomplete.");
     return;
   }
   assertLocalPrivateProvider(provider, "object storage");
   if (
     provider === LOCAL_PRIVATE_PROVIDER &&
-    isProductionLikeRuntime() &&
-    !process.env.PRIVATE_UPLOAD_ROOT
+    isProductionLikeRuntime()
   ) {
     throw new PrivateUploadStorageConfigurationError(
-      "PRIVATE_UPLOAD_ROOT must be configured for local-private uploads in production/staging. Local .private-uploads storage is not safe on ephemeral hosting.",
+      "Production/staging applicant uploads require versioned AWS S3 and managed malware scanning.",
     );
   }
 }
@@ -136,7 +139,7 @@ export function assertPrivateUploadStorageConfigured() {
 export async function ensurePrivateUploadStorageWritable() {
   assertPrivateUploadStorageConfigured();
   const provider = selectedStorageProvider();
-  if (provider === S3_COMPATIBLE_PROVIDER) return;
+  if ([S3_COMPATIBLE_PROVIDER, "aws-s3"].includes(provider)) return;
   assertLocalPrivateProvider(provider, "write");
   const root = privateUploadRoot();
   try {
@@ -176,17 +179,21 @@ export async function savePrivateUpload(file: File, applicationId: string) {
   await ensurePrivateUploadStorageWritable();
   const safeApplicationId = sanitizeStorageSegment(applicationId);
   const safeName = sanitizeStorageSegment(file.name);
-  const key = path.posix.join(safeApplicationId, `${randomToken(12)}-${safeName}`);
-  if (provider === S3_COMPATIBLE_PROVIDER) {
+  const key = path.posix.join("quarantine", "applicants", safeApplicationId, `${randomToken(24)}-${safeName}`);
+  const checksum = createHash("sha256").update(bytes).digest("hex");
+  if ([S3_COMPATIBLE_PROVIDER, "aws-s3"].includes(provider)) {
     validateStorageKey(key);
     const storage = hrObjectStorage();
-    await storage.put(key, bytes, file.type || "application/octet-stream");
-    const metadata = await storage.head(key);
-    if (metadata.sizeBytes !== bytes.length) {
-      await storage.delete(key).catch(() => undefined);
-      throw new Error("Private upload write verification failed.");
+    const location = await storage.quarantineUpload(key, bytes, file.type || "application/octet-stream", checksum);
+    try {
+      if (provider === "aws-s3" && (!location.versionId || location.versionId === "null" || !location.eTag || !location.bucket)) throw new Error("Immutable applicant object version is required.");
+      const metadata = await storage.headVersion(location);
+      if (metadata.sizeBytes !== bytes.length || metadata.checksum !== checksum || (provider === "aws-s3" && (metadata.versionId !== location.versionId || metadata.eTag !== location.eTag))) throw new Error("Private upload write verification failed.");
+    } catch (error) {
+      if (location.versionId && location.versionId !== "null") await storage.deleteVersion(location).catch(() => undefined);
+      throw error;
     }
-    return { storageKey: key, provider, restricted: true };
+    return { storageKey: key, provider, restricted: true, storageBucket: location.bucket ?? null, storageVersionId: location.versionId ?? null, storageEtag: location.eTag ?? null, checksum, scanStatus: "PENDING" as const };
   }
   const fullPath = resolvePrivateUploadPath(key);
   await mkdir(path.dirname(fullPath), { recursive: true });
@@ -210,15 +217,18 @@ export async function savePrivateUpload(file: File, applicationId: string) {
     storageKey: key,
     provider: LOCAL_PRIVATE_PROVIDER,
     restricted: true,
+    storageBucket: null, storageVersionId: null, storageEtag: null, checksum, scanStatus: "PENDING" as const,
   };
 }
 
 export async function deletePrivateUpload(
   storageKey: string,
   provider = LOCAL_PRIVATE_PROVIDER,
+  upload?: ApplicantUploadCustody,
 ) {
-  if (provider === S3_COMPATIBLE_PROVIDER) {
-    await hrObjectStorage().delete(storageKey);
+  if ([S3_COMPATIBLE_PROVIDER, "aws-s3"].includes(provider)) {
+    if (!upload) throw new Error("Immutable upload custody required for cleanup.");
+    await hrObjectStorage().deleteVersion(applicantObjectLocation({ ...upload, provider, storageKey }));
     return;
   }
   assertLocalPrivateProvider(provider, "delete");
@@ -228,22 +238,33 @@ export async function deletePrivateUpload(
 export async function readPrivateUpload(
   storageKey: string,
   provider = LOCAL_PRIVATE_PROVIDER,
+  custody?: ApplicantUploadCustody,
 ) {
-  if (provider === S3_COMPATIBLE_PROVIDER) {
-    const storage = hrObjectStorage();
-    const [buffer, metadata] = await Promise.all([
-      storage.get(storageKey),
-      storage.head(storageKey),
-    ]);
-    return { buffer, metadata, sizeBytes: metadata.sizeBytes };
-  }
-  assertLocalPrivateProvider(provider, "read");
-  const fullPath = resolvePrivateUploadPath(storageKey);
-  const [buffer, metadata] = await Promise.all([
-    readFile(fullPath),
-    stat(fullPath),
-  ]);
-  return { buffer, metadata, sizeBytes: metadata.size };
+  if (!custody || custody.scanStatus !== "CLEAN" || !custody.releasedAt || !custody.scanCompletedAt || custody.scanProvider !== "aws-guardduty-s3" || !custody.providerScanEventId || custody.providerScanStatus !== "NO_THREATS_FOUND" || provider !== "aws-s3" || provider !== hrStorageProvider()) throw new ApplicantDocumentBlockedError();
+  const location = applicantObjectLocation({ ...custody, provider, storageKey });
+  const storage = hrObjectStorage();
+  const metadata = await storage.headVersion(location);
+  if (metadata.scanStatus !== "NO_THREATS_FOUND" || metadata.versionId !== location.versionId || metadata.eTag !== location.eTag || metadata.checksum !== location.checksum) throw new ApplicantDocumentBlockedError();
+  const buffer = await storage.getAuthorized(location);
+  if (buffer.length !== metadata.sizeBytes || createHash("sha256").update(buffer).digest("hex") !== location.checksum) throw new ApplicantDocumentBlockedError();
+  return { buffer, metadata, sizeBytes: buffer.length };
+}
+
+export type ApplicantUploadCustody = {
+  storageBucket?: string | null; storageVersionId?: string | null; storageEtag?: string | null;
+  checksum?: string | null; scanStatus?: string; scanCompletedAt?: Date | null;
+  scanProvider?: string | null; providerScanEventId?: string | null; providerScanStatus?: string | null; releasedAt?: Date | null;
+};
+export function applicantObjectLocation(upload: ApplicantUploadCustody & { provider: string; storageKey: string }): PrivateObjectLocation {
+  if (!upload.checksum || !/^[a-f0-9]{64}$/.test(upload.checksum)) throw new ApplicantDocumentBlockedError();
+  if (upload.provider === "aws-s3" && (!upload.storageBucket || !upload.storageVersionId || upload.storageVersionId === "null" || !upload.storageEtag)) throw new ApplicantDocumentBlockedError();
+  return { provider: upload.provider, key: validateStorageKey(upload.storageKey), bucket: upload.storageBucket ?? undefined, versionId: upload.storageVersionId ?? undefined, eTag: upload.storageEtag ?? undefined, checksum: upload.checksum };
+}
+export class ApplicantDocumentBlockedError extends Error {
+  constructor() { super("Applicant document is quarantined or scan verification is unavailable."); this.name = "ApplicantDocumentBlockedError"; }
+}
+export function applicantUploadMetadata(upload: Awaited<ReturnType<typeof savePrivateUpload>>) {
+  return { storageKey: upload.storageKey, provider: upload.provider, restricted: true, storageBucket: upload.storageBucket, storageVersionId: upload.storageVersionId, storageEtag: upload.storageEtag, checksum: upload.checksum, scanStatus: upload.scanStatus };
 }
 
 export function sanitizeDownloadFilename(name: string) {
@@ -258,7 +279,7 @@ export async function privateUploadExists(
   storageKey: string,
   provider = LOCAL_PRIVATE_PROVIDER,
 ) {
-  if (provider === S3_COMPATIBLE_PROVIDER) {
+  if ([S3_COMPATIBLE_PROVIDER, "aws-s3"].includes(provider)) {
     return hrObjectStorage().exists(storageKey);
   }
   if (provider !== LOCAL_PRIVATE_PROVIDER) return false;
@@ -311,7 +332,7 @@ export async function privateUploadDiagnostic(
       fileExists = false;
     }
   }
-  if (storageKeyPresent && provider === S3_COMPATIBLE_PROVIDER) {
+  if (storageKeyPresent && [S3_COMPATIBLE_PROVIDER, "aws-s3"].includes(provider)) {
     try {
       const metadata = await hrObjectStorage().head(storageKey!);
       fileExists = true;

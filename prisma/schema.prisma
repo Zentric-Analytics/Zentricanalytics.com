@@ -226,8 +226,20 @@ model UploadedDocument {
   provider           String              @default("local-private")
   storageKey         String
   restricted         Boolean             @default(true)
+  storageBucket      String?
+  storageVersionId   String?
+  storageEtag        String?
+  checksum           String?
+  scanStatus         String              @default("PENDING")
+  scanCompletedAt    DateTime?
+  scanProvider       String?
+  providerScanEventId String?
+  providerScanStatus String?
+  releasedAt         DateTime?
   createdAt          DateTime            @default(now())
   applicantDocuments ApplicantDocument[]
+
+  @@index([storageBucket, storageKey, storageVersionId])
 }
 
 model ApplicantDocument {

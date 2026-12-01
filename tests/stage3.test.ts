@@ -98,7 +98,7 @@ describe("Stage 3 screening/interview/assessment source checks", () => {
     expect(detail).toContain("AdminDocumentActions");
     expect(actions).toContain("Stage 3 Assessment Upload");
     expect(actions).toContain(
-      "deletePrivateUpload(item.storageKey, item.provider)",
+      "deletePrivateUpload(item.storageKey, item.provider, item)",
     );
     expect(storage).not.toContain("console.log");
   });

@@ -77,7 +77,7 @@ export async function submitStage1Application(_previousState: Stage1FormState, f
         const stage1 = await tx.hiringStage.findFirstOrThrow({ where: { applicationId: application.id, stageOrder: 1 } });
         await tx.hiringStage.update({ where: { id: stage1.id }, data: { submittedAt: new Date(), status: 'Under Review' } });
         const submission = await tx.stageSubmission.create({ data: { stageId: stage1.id, version: 1, status: 'Under Review', payload: data, submittedAt: new Date() } });
-        const doc = await tx.uploadedDocument.create({ data: { applicationId: application.id, kind: 'Stage 1 CV', fileName: file.name, mimeType: file.type || 'application/octet-stream', sizeBytes: file.size, storageKey: upload!.storageKey, provider: upload!.provider, restricted: true } });
+        const doc = await tx.uploadedDocument.create({ data: { applicationId: application.id, kind: 'Stage 1 CV', fileName: file.name, mimeType: file.type || 'application/octet-stream', sizeBytes: file.size, ...upload, restricted: true } });
         await tx.applicantDocument.create({ data: { submissionId: submission.id, uploadedDocumentId: doc.id } });
         await tx.electronicSignature.create({ data: { submissionId: submission.id, typedName: data.signatureName, confirmed: true, ipHash, userAgent: h.get('user-agent') } });
         await tx.auditLog.create({ data: { applicationId: application.id, actorType: 'applicant', actorRef: data.email.toLowerCase(), action: 'Application submitted', metadata: { applicationId: applicationPublicId } } });
@@ -105,7 +105,7 @@ export async function submitStage1Application(_previousState: Stage1FormState, f
     submittedApplicationId = publicReference;
   } catch (error) {
     if (!metadataCommitted) {
-      await Promise.all(savedUploads.map((upload) => deletePrivateUpload(upload.storageKey, upload.provider)));
+      await Promise.all(savedUploads.map((upload) => deletePrivateUpload(upload.storageKey, upload.provider, upload)));
     }
     if (error instanceof PrivateUploadContentError) {
       return { ok: false, message: 'Please select a valid document and submit again.', values: preserveValues(formData), fieldErrors: { cv: error.message } };

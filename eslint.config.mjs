@@ -25,6 +25,10 @@ export default [
     },
   },
   {
+    files: ["docs/engineering/missions/**/reproduction-harness/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
+  {
     files: ["tests/**/*.{ts,tsx}"],
     rules: {
       "no-unreachable": "off",

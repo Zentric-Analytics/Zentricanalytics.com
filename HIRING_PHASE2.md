@@ -1,3 +1,5 @@
+> December 1, 2026 owner-continuation amendment: production/staging applicant uploads now require versioned AWS S3 and verified GuardDuty scanning. The historical local-private/persistent-volume instructions below no longer satisfy applicant download security. See the current Level 2 K/M reports; no live migration or provider change is authorized by this document.
+
 # Hiring Phase 2 backend foundation
 
 This branch targets staging only: https://staging.zentricanalytics.com. Do not merge or deploy to production until the staged workflow is tested and approved.

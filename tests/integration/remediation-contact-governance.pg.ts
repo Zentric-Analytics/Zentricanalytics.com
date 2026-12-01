@@ -57,7 +57,7 @@ it('accepts an evidence-backed owner policy decision through authorized internal
 
 it('denies missing capability, foreign tenants and missing MFA even for an existing administrator', async () => {
   const f = await fixture();
-  const close = () => handleContactEnquiry({ id: f.row.id, expectedVersion: 0, action: 'CLOSE', reasonRef: 'synthetic:close' });
+  const close = () => handleContactEnquiry({ id: f.row.id, expectedVersion: 0, action: 'CLOSE', purposeCompleted: true, reasonRef: 'synthetic:close' });
   await expect(close()).rejects.toThrow('CONTACT_GOVERNANCE_DENIED');
   const role = await prisma.hrRole.create({ data: { organizationId: f.org.id, key: 'ADMIN', name: 'Synthetic administrator without Legal delegation' } });
   await prisma.hrUserRole.create({ data: { userId: f.people.noGrant, roleId: role.id } });
@@ -71,7 +71,8 @@ it('denies missing capability, foreign tenants and missing MFA even for an exist
 
 it('records close/reopen/review atomically with30day reviews and rejects stale versions', async () => {
   const f = await fixture(); await as(f.people.support);
-  await handleContactEnquiry({ id: f.row.id, expectedVersion: 0, action: 'CLOSE', reasonRef: 'synthetic:resolved' });
+  await expect(handleContactEnquiry({ id: f.row.id, expectedVersion: 0, action: 'CLOSE', reasonRef: 'synthetic:no-purpose-attestation' })).rejects.toThrow('CONTACT_PURPOSE_COMPLETION_REQUIRED');
+  await handleContactEnquiry({ id: f.row.id, expectedVersion: 0, action: 'CLOSE', purposeCompleted: true, reasonRef: 'synthetic:resolved' });
   await expect(handleContactEnquiry({ id: f.row.id, expectedVersion: 0, action: 'REOPEN', reasonRef: 'synthetic:stale' })).rejects.toThrow('STALE_OR_NOT_FOUND');
   await handleContactEnquiry({ id: f.row.id, expectedVersion: 1, action: 'REOPEN', reasonRef: 'synthetic:reopen' });
   await handleContactEnquiry({ id: f.row.id, expectedVersion: 2, action: 'REVIEW', reasonRef: 'synthetic:periodic-review' });
@@ -162,7 +163,7 @@ it('rolls back lifecycle changes if the audit append fails', async () => {
   await prisma.$executeRawUnsafe(`CREATE FUNCTION "${name}"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic governance audit fault'; END $$`);
   try {
     await prisma.$executeRawUnsafe(`CREATE TRIGGER "${name}" BEFORE INSERT ON "HrAuditEvent" FOR EACH ROW WHEN (NEW."entityId"='${f.row.id}' AND NEW.action='contact.close') EXECUTE FUNCTION "${name}"()`);
-    await expect(handleContactEnquiry({ id: f.row.id, expectedVersion: 0, action: 'CLOSE', reasonRef: 'synthetic:fault' })).rejects.toThrow('synthetic governance audit fault');
+    await expect(handleContactEnquiry({ id: f.row.id, expectedVersion: 0, action: 'CLOSE', purposeCompleted: true, reasonRef: 'synthetic:fault' })).rejects.toThrow('synthetic governance audit fault');
     expect((await prisma.contactEnquiry.findUniqueOrThrow({ where: { id: f.row.id } })).lifecycleState).toBe('ACTIVE');
     expect((await prisma.contactEnquiry.findUniqueOrThrow({ where: { id: f.row.id } })).governanceVersion).toBe(0);
   } finally {

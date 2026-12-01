@@ -25,6 +25,7 @@ import {
 import {
   deletePrivateUpload,
   savePrivateUpload,
+  applicantUploadMetadata,
   validateCvFile,
   validateIdentityDocumentFile,
   validateOnboardingDocumentFile,
@@ -365,13 +366,7 @@ export async function submitStage2(formData: FormData) {
   )
     redirect(portalUrl({ stage: "2", error: "stage2_not_open" }));
 
-  const saved: Array<{
-    file: File;
-    kind: string;
-    storageKey: string;
-    provider: string;
-    restricted: boolean;
-  }> = [];
+  const saved: Array<{ file: File; kind: string } & Awaited<ReturnType<typeof savePrivateUpload>>> = [];
   try {
     for (const item of [
       { file: primaryIdFile!, kind: "Stage 2 Primary ID Document" },
@@ -405,9 +400,7 @@ export async function submitStage2(formData: FormData) {
             fileName: item.file.name,
             mimeType: item.file.type || "application/octet-stream",
             sizeBytes: item.file.size,
-            provider: item.provider,
-            storageKey: item.storageKey,
-            restricted: item.restricted,
+            ...applicantUploadMetadata(item),
           },
         });
         await tx.applicantDocument.create({
@@ -449,7 +442,7 @@ export async function submitStage2(formData: FormData) {
     });
   } catch (error) {
     await Promise.all(
-      saved.map((item) => deletePrivateUpload(item.storageKey, item.provider)),
+      saved.map((item) => deletePrivateUpload(item.storageKey, item.provider, item)),
     );
     console.info("stage2SubmissionFailure", {
       applicationFound: true,
@@ -518,13 +511,7 @@ export async function submitStage3(formData: FormData) {
     redirect(
       portalUrl({ stage: "3", error: "stage3_upload_required" }),
     );
-  const saved: Array<{
-    file: File;
-    kind: string;
-    storageKey: string;
-    provider: string;
-    restricted: boolean;
-  }> = [];
+  const saved: Array<{ file: File; kind: string } & Awaited<ReturnType<typeof savePrivateUpload>>> = [];
   try {
     if (upload && upload.size > 0) {
       diagnostics.uploadAttempted = true;
@@ -532,9 +519,7 @@ export async function submitStage3(formData: FormData) {
       saved.push({
         file: upload,
         kind: "Stage 3 Assessment Upload",
-        storageKey: stored.storageKey,
-        provider: stored.provider,
-        restricted: stored.restricted,
+        ...stored,
       });
       diagnostics.uploadSaved = true;
     }
@@ -559,9 +544,7 @@ export async function submitStage3(formData: FormData) {
             fileName: item.file.name,
             mimeType: item.file.type || "application/octet-stream",
             sizeBytes: item.file.size,
-            provider: item.provider,
-            storageKey: item.storageKey,
-            restricted: item.restricted,
+            ...applicantUploadMetadata(item),
           },
         });
         await tx.applicantDocument.create({
@@ -596,7 +579,7 @@ export async function submitStage3(formData: FormData) {
     console.info("candidateStage3SubmitDiagnostics", diagnostics);
   } catch (error) {
     await Promise.all(
-      saved.map((item) => deletePrivateUpload(item.storageKey, item.provider)),
+      saved.map((item) => deletePrivateUpload(item.storageKey, item.provider, item)),
     );
     diagnostics.redirectStatus = "error";
     diagnostics.errorName =
@@ -865,9 +848,7 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
           fileName: file.name,
           mimeType: file.type,
           sizeBytes: file.size,
-          provider: stored.provider,
-          storageKey: stored.storageKey,
-          restricted: true,
+          ...applicantUploadMetadata(stored),
         },
       });
       const claimed = await tx.hrRecruitmentDocumentReview.updateMany({
@@ -897,7 +878,7 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
       });
     });
   } catch {
-    if (saved) await deletePrivateUpload(saved.storageKey, saved.provider);
+    if (saved) await deletePrivateUpload(saved.storageKey, saved.provider, saved);
     redirect(portalUrl({ error: "replacement_submit_failed" }));
   }
   redirect(portalUrl({ success: "replacement_submitted" }));
@@ -963,7 +944,7 @@ export async function submitStage6(formData: FormData) {
   const stage6 = application.stages.find((stage) => stage.stageOrder === 6);
   if (stage5?.status !== "Approved") redirect(portalUrl({ stage: "6", error: "stage6_stage5_required" }));
   if (!stage6 || !["Available", "In Progress", "Correction Requested"].includes(stage6.status)) redirect(portalUrl({ stage: "6", error: "stage6_not_open" }));
-  const saved: Array<{ file: File; kind: string; storageKey: string; provider: string; restricted: boolean }> = [];
+  const saved: Array<{ file: File; kind: string } & Awaited<ReturnType<typeof savePrivateUpload>>> = [];
   try {
     for (const item of uploads) {
       const stored = await savePrivateUpload(item.file!, application.id);
@@ -974,7 +955,7 @@ export async function submitStage6(formData: FormData) {
       const version = await nextSubmissionVersion(tx, stage6.id);
       const submission = await tx.stageSubmission.create({ data: { stageId: stage6.id, version, payload: toStage6SubmissionPayload(parsed.data), status: "Under Review", submittedAt: new Date() } });
       for (const item of saved) {
-        const uploaded = await tx.uploadedDocument.create({ data: { applicationId: application.id, kind: item.kind, fileName: item.file.name, mimeType: item.file.type || "application/octet-stream", sizeBytes: item.file.size, provider: item.provider, storageKey: item.storageKey, restricted: item.restricted } });
+        const uploaded = await tx.uploadedDocument.create({ data: { applicationId: application.id, kind: item.kind, fileName: item.file.name, mimeType: item.file.type || "application/octet-stream", sizeBytes: item.file.size, ...applicantUploadMetadata(item) } });
         await tx.applicantDocument.create({ data: { submissionId: submission.id, uploadedDocumentId: uploaded.id, status: "Submitted" } });
       }
       await tx.electronicSignature.create({ data: { submissionId: submission.id, typedName: parsed.data.signatureName, confirmed: true, ipHash: sha256(h.get("x-forwarded-for") ?? "unknown"), userAgent: (h.get("user-agent") ?? "unknown").slice(0, 500) } });
@@ -984,7 +965,7 @@ export async function submitStage6(formData: FormData) {
       await notifyRecruitmentStageSubmitted(tx, { applicationId: application.id, stage: 6, submissionId: submission.id });
     });
   } catch (error) {
-    await Promise.all(saved.map((item) => deletePrivateUpload(item.storageKey, item.provider)));
+    await Promise.all(saved.map((item) => deletePrivateUpload(item.storageKey, item.provider, item)));
     await prisma.auditLog.create({ data: { applicationId: application.id, actorType: "system", action: "Stage 6 upload failure cleanup", metadata: { filesCleaned: saved.length, errorName: error instanceof Error ? error.name : "UnknownError" } } }).catch(() => undefined);
     console.info("candidateStage6SubmitDiagnostics", { sessionValid: true, dbWriteSucceeded: false, filesCleaned: saved.length, errorName: error instanceof Error ? error.name : "UnknownError" });
     redirect(portalUrl({ stage: "6", error: "stage6_submit_failed" }));
