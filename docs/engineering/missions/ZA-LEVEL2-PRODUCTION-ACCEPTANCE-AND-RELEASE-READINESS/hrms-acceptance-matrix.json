@@ -30,14 +30,7 @@
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
     "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-009"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -76,13 +69,7 @@
     ],
     "findings": [
       "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-010"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -122,13 +109,7 @@
     ],
     "findings": [
       "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-002"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -167,13 +148,7 @@
     ],
     "findings": [
       "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-010"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -210,16 +185,7 @@
       "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
-    "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
-    ],
+    "findings": [],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
@@ -257,13 +223,9 @@
     ],
     "findings": [
       "L2-BR-001",
-      "L2-BR-002",
       "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
       "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-010"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -301,14 +263,7 @@
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
     "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-009"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -346,13 +301,7 @@
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
     "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
       "L2-BR-009",
-      "L2-BR-010",
       "L2-BR-011"
     ],
     "remainingUserAcceptance": [
@@ -391,14 +340,8 @@
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
     "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
       "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-009"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -436,14 +379,7 @@
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
     "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-010"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -481,14 +417,7 @@
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
     "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-008"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -526,14 +455,7 @@
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
     "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-010"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -571,14 +493,7 @@
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
     "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-010"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -616,14 +531,7 @@
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
     "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-010"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -661,14 +569,7 @@
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
     "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-006"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -706,14 +607,7 @@
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
     "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-007"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -750,16 +644,7 @@
       "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
-    "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
-    ],
+    "findings": [],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
@@ -796,14 +681,7 @@
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
     "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
+      "L2-BR-009"
     ],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
@@ -840,16 +718,7 @@
       "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
-    "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
-    ],
+    "findings": [],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
@@ -885,16 +754,7 @@
       "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
-    "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
-    ],
+    "findings": [],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
@@ -930,16 +790,7 @@
       "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
       "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
     ],
-    "findings": [
-      "L2-BR-001",
-      "L2-BR-002",
-      "L2-BR-004",
-      "L2-BR-007",
-      "L2-BR-008",
-      "L2-BR-009",
-      "L2-BR-010",
-      "L2-BR-011"
-    ],
+    "findings": [],
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"

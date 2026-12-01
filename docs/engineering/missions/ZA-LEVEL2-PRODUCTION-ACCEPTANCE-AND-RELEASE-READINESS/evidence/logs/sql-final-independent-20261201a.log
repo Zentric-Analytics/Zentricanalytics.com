@@ -1,0 +1,151 @@
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.postgres.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mC:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com[39m
+
+ [32m✓[39m tests/integration/remediation-cutover.pg.ts [2m([22m[2m1 test[22m[2m)[22m[33m 8037[2mms[22m[39m
+   [33m[2m✓[22m[39m rehearses a full populated69-to72 upgrade, effective writer fence, safe runtime grants and overflow failure state [33m 8036[2mms[22m[39m
+ [32m✓[39m tests/integration/level2-operational-workflows.pg.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 1845[2mms[22m[39m
+   [33m[2m✓[22m[39m completes asset issue, receipt and return, rejecting invalid dates, foreign ownership and repeated return without extra events [33m 318[2mms[22m[39m
+   [33m[2m✓[22m[39m records exactly one receipt audit for simultaneous and repeated acknowledgements [33m 389[2mms[22m[39m
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  subject: [32m'Onboarding stage available: APL-2026-000008'[39m,
+  applicationId: [32m'cm***kx'[39m,
+  template: [32m'stage-6-unlocked'[39m,
+  senderCategory: [32m'hr'[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery status {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  applicationId: [32m'cm***kx'[39m,
+  template: [32m'stage-6-unlocked'[39m,
+  providerMessageId: [90mundefined[39m,
+  failureReason: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  subject: [32m'Next acknowledgement stage available: APL-2026-000008'[39m,
+  applicationId: [32m'cm***kx'[39m,
+  template: [32m'stage-7-unlocked'[39m,
+  senderCategory: [32m'hr'[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery status {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  applicationId: [32m'cm***kx'[39m,
+  template: [32m'stage-7-unlocked'[39m,
+  providerMessageId: [90mundefined[39m,
+  failureReason: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  subject: [32m'Final HR review available: APL-2026-000008'[39m,
+  applicationId: [32m'cm***kx'[39m,
+  template: [32m'stage-8-unlocked'[39m,
+  senderCategory: [32m'hr'[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery status {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  applicationId: [32m'cm***kx'[39m,
+  template: [32m'stage-8-unlocked'[39m,
+  providerMessageId: [90mundefined[39m,
+  failureReason: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  subject: [32m'Hiring workflow complete: APL-2026-000008'[39m,
+  applicationId: [32m'cm***kx'[39m,
+  template: [32m'hiring-workflow-completed'[39m,
+  senderCategory: [32m'hr'[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery status {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  applicationId: [32m'cm***kx'[39m,
+  template: [32m'hiring-workflow-completed'[39m,
+  providerMessageId: [90mundefined[39m,
+  failureReason: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mPASS synthetic PostgreSQL recruitment journey: real session/role revocation, intake retry, eight stage approvals, concurrent offer acceptance, preserved document links, one employee/conversion, invitation single use, MFA gate and idempotent activation. Signed candidate submissions and file metadata are explicit synthetic fixtures; browser upload/scanner/provider operations are not covered.
+
+ [32m✓[39m tests/integration/recruitment-journey.pg.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1978[2mms[22m[39m
+   [33m[2m✓[22m[39m connects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates [33m 1697[2mms[22m[39m
+ [32m✓[39m tests/integration/level2-admin-module-reads.pg.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 1462[2mms[22m[39m
+ [32m✓[39m tests/integration/remediation-contact-governance.pg.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 1126[2mms[22m[39m
+ [32m✓[39m tests/integration/level2-assignment-intervals.pg.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1034[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps present occupancy until a future transfer actually takes effect [33m 301[2mms[22m[39m
+ [32m✓[39m tests/integration/remediation-authority-leave.pg.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 760[2mms[22m[39m
+ [32m✓[39m tests/integration/level2-employee-profile.pg.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 584[2mms[22m[39m
+ [32m✓[39m tests/integration/remediation-payroll-calendar.pg.ts [2m([22m[2m1 test[22m[2m)[22m[33m 379[2mms[22m[39m
+   [33m[2m✓[22m[39m persists approved country-specific periods, separates Nigeria exceptions, binds actual run creation and retains certification gates [33m 368[2mms[22m[39m
+ [32m✓[39m tests/integration/remediation-contact.pg.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 214[2mms[22m[39m
+ [32m✓[39m tests/integration/level2-departments.pg.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 353[2mms[22m[39m
+ [32m✓[39m tests/integration/remediation-documents.pg.ts [2m([22m[2m1 test[22m[2m)[22m[32m 197[2mms[22m[39m
+[90mstdout[2m | tests/integration/direct-mail.pg.ts[2m > [22m[2mcommits real notification and audit intent before synthetic provider acceptance
+[22m[39mHiring email delivery status {
+  provider: [32m'resend'[39m,
+  status: [32m'sent'[39m,
+  to: [32m'sy***@example.test'[39m,
+  applicationId: [32m'cm***32'[39m,
+  template: [32m'application-received'[39m,
+  providerMessageId: [32m'synthetic-accepted'[39m,
+  failureReason: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/direct-mail.pg.ts[2m > [22m[2mretains dispatching intent and returns uncertainty when PostgreSQL rejects an accepted outcome
+[22m[39mHiring email delivery status {
+  provider: [32m'resend'[39m,
+  status: [32m'sent'[39m,
+  to: [32m'sy***@example.test'[39m,
+  applicationId: [32m'cm***a4'[39m,
+  template: [32m'application-received'[39m,
+  providerMessageId: [32m'synthetic-accepted'[39m,
+  failureReason: [90mundefined[39m
+}
+
+[90mstderr[2m | tests/integration/direct-mail.pg.ts[2m > [22m[2mretains dispatching intent and returns uncertainty when PostgreSQL rejects an accepted outcome
+[22m[39mEmail outcome persistence requires reconciliation { notificationId: [32m'573c4757-9d86-42c3-bf05-432d125f9ada'[39m }
+
+ [32m✓[39m tests/integration/direct-mail.pg.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 173[2mms[22m[39m
+ [32m✓[39m tests/integration/remediation-inventory.pg.ts [2m([22m[2m1 test[22m[2m)[22m[32m 149[2mms[22m[39m
+ [32m✓[39m tests/integration/level2-scanner-policy.pg.ts [2m([22m[2m1 test[22m[2m)[22m[32m 104[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m15 passed[39m[22m[90m (15)[39m
+[2m      Tests [22m [1m[32m85 passed[39m[22m[90m (85)[39m
+[2m   Start at [22m 12:38:59
+[2m   Duration [22m 27.22s[2m (transform 2.28s, setup 0ms, import 6.02s, tests 18.39s, environment 1ms)[22m
+
+
+EXIT_CODE=0

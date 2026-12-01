@@ -2,7 +2,7 @@
   {
     "id": "L2-BR-001",
     "severity": "medium",
-    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope",
     "source": "Fresh baseline review",
     "path": "src/app/hr/admin/assignments/actions.ts",
     "problem": "Future employee transfer marks old rowENDED immediately; capacity/reconciliation/end paths onlyACTIVE, which can release current occupancy and prevent governed end of a still-effective placement",
@@ -24,7 +24,7 @@
   {
     "id": "L2-BR-002",
     "severity": "medium",
-    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope",
     "requirements": [
       "G2"
     ],
@@ -40,7 +40,7 @@
   {
     "id": "L2-BR-003",
     "severity": "high(registry); moderate(upstream)",
-    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope",
     "requirements": [
       "H1",
       "H2",
@@ -64,7 +64,7 @@
       "G1",
       "G2"
     ],
-    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope",
     "problem": "Date-only HR inputs display one day early on a host in America/Los_Angeles; employee profile and directory also selected future or expired assignments as current",
     "proof": "Actual browser: submitted2026-12-06 end rendered12/5; hire2026-01-01 rendered12/31/2025; profile displayed Synthetic future position before its start",
     "rootCause": "Host-local toLocaleDateString plus status-only current-placement selection/fallback to history",
@@ -83,7 +83,7 @@
       "B2",
       "H2"
     ],
-    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope",
     "problem": "Nonproduction backup preflight reports success for absent retention or future restore timestamp",
     "proof": "backup-missing-retention-reproduction and backup-future-restore-reproduction both exit0/PASS before correction",
     "rootCause": "NaN retention compares false against minimum; age test lacked future bound; whitespace environment could bypass production branch",
@@ -100,7 +100,7 @@
       "E1",
       "E2"
     ],
-    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope",
     "problem": "A correctly authenticated generic scanner callback can release an S3 version on staging without managed object provenance when provider is unset",
     "proof": "sql-scanner-generic-reproduction expected409, received200 on a synthetic S3 document; no real S3 call or document",
     "rootCause": "Generic denial required exact production plus configured GuardDuty; absent configuration and staging passed the shortcut",
@@ -122,7 +122,7 @@
     "rootCause": "Read acknowledgedAt=null followed by unconditional update; existing immutable custody trigger safely rejects the competing rewrite",
     "proof": "sql-operational-workflow-corrected-fixture: concurrent second request fails with Asset assignment custody history is immutable; no duplicate audit or custody corruption demonstrated",
     "correction": "Tenant- and owner-scoped conditional update; already acknowledged active receipt is an idempotent no-op; audit only for winning update",
-    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope",
     "tests": [
       "sql-operational-workflows-fixed:5 passed, including concurrent receipt and repeat ownership denial"
     ],
@@ -139,7 +139,7 @@
     "rootCause": "Optimistic update and audit append were separate transactions",
     "proof": "sql-operational-workflow-corrected-fixture: injected audit failure leaves team INACTIVE/version incremented; expected ACTIVE",
     "correction": "Keep existing optimistic version check and audit in one transaction",
-    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope",
     "tests": [
       "sql-operational-workflows-fixed:5 passed, including audit rollback and successful retry/stale version rejection"
     ],
@@ -160,7 +160,7 @@
       "sql-effective-readers-and-clock:6 actual PostgreSQL tests passed",
       "sql-admin-module-reads-corrected-projection:21 server-page/role/read checks passed"
     ],
-    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope",
     "limits": "No claim that every workforce writer has been accepted; scheduled successor/re-hire/capacity paths remain under investigation"
   },
   {
@@ -178,7 +178,7 @@
       "sql-capacity-writers-regression:15 files/83 actual PostgreSQL tests passed; includes blocked overlapping rehire and valid reuse at exact end",
       "capacity-writers-offline:6 failures from incomplete mocks/obsolete source-string contracts preserved; corrected fixtures pending full rerun"
     ],
-    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope",
     "limits": "No live placements changed; no SQL rewrite; caller serializable transactions remain required"
   },
   {
@@ -195,7 +195,7 @@
     "tests": [
       "sql-timesheet-placement-fixed:7 actual PostgreSQL tests passed; additional period-boundary/invalid minutes/foreign cases added for final regression"
     ],
-    "status": "Implemented and controlled regression passed; fresh independent final review pending",
+    "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope",
     "limits": "No payroll execution, attendance policy change or historical sheet rewrite"
   }
 ]

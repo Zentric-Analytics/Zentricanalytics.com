@@ -1,0 +1,23 @@
+{
+  "checkedAt": "2026-12-01T20:50:41.153Z",
+  "commands": [
+    {
+      "command": "git fetch origin feature/hrms-email-queue-safety dev main",
+      "exitCode": 1,
+      "result": "Failed to connect to github.com:443 after21102ms; no fresh refs obtained"
+    },
+    {
+      "command": "gh api repos/Zentric-Analytics/Zentricanalytics.com/actions/workflows --jq .total_count",
+      "exitCode": 1,
+      "result": "TCP443 connection to api.github.com timed out; no workflow count obtained"
+    },
+    {
+      "command": "gh api repos/Zentric-Analytics/Zentricanalytics.com/hooks --jq length",
+      "exitCode": 1,
+      "result": "TCP443 connection to api.github.com timed out; no hooks count obtained"
+    }
+  ],
+  "connectorLimit": "Workflow collection rejected; hooks not exposed by approved connector capability",
+  "publicationPerformed": false,
+  "decision": "Do not infer safe publication from stale historical hooks/CI observations. Preserve local dedicated-branch commits and create a verified local Git bundle; off-machine custody remains an owner/operator task."
+}
