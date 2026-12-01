@@ -32,5 +32,174 @@
     "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
     "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/baseline-types.log",
     "sourceFingerprint": "ad65612affb2baf6d0510c32f5d4164a5c322cce348fd97d2c148d37f9d46d64"
+  },
+  {
+    "at": "2026-12-01T16:47:05.239Z",
+    "label": "restore-focused",
+    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "tests/mission-restore-target.test.ts"
+    ],
+    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+    "result": "PASS",
+    "logSha256": "8132226a82f1c995535e97dbf8301206a7d9b0919ec1bf7695db6355836d2e31",
+    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/restore-focused.log",
+    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
+  },
+  {
+    "at": "2026-12-01T16:50:05.969Z",
+    "label": "first-corrections-final-types",
+    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/typescript/bin/tsc",
+      "--noEmit",
+      "--incremental",
+      "false"
+    ],
+    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+    "result": "PASS",
+    "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/first-corrections-final-types.log",
+    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
+  },
+  {
+    "at": "2026-12-01T16:50:05.915Z",
+    "label": "first-corrections-lint",
+    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/eslint/bin/eslint.js",
+      ".",
+      "--max-warnings=0"
+    ],
+    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+    "result": "PASS",
+    "logSha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/first-corrections-lint.log",
+    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
+  },
+  {
+    "at": "2026-12-01T16:49:36.132Z",
+    "label": "corrections-offline-first",
+    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--reporter=dot"
+    ],
+    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+    "result": "PASS",
+    "logSha256": "93fbc8602712c4ba640820b6dcc93a7511a4e96c986cc55d706c026b5c2aa0f7",
+    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/corrections-offline-first.log",
+    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
+  },
+  {
+    "at": "2026-12-01T16:47:38.618Z",
+    "label": "sql-initial-migrations",
+    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/prisma/build/index.js",
+      "migrate",
+      "deploy"
+    ],
+    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+    "result": "PASS",
+    "logSha256": "8ab8757c11e793a79c775e873e8ee7f1a6afd545cb07e851f1f8cdf832d3a0c6",
+    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/sql-initial-migrations.log",
+    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
+  },
+  {
+    "at": "2026-12-01T16:49:03.090Z",
+    "label": "sql-authority-leave-first",
+    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--config",
+      "vitest.postgres.config.ts",
+      "tests/integration/remediation-authority-leave.pg.ts"
+    ],
+    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+    "result": "FAIL — retained; date audit defect diagnosed and corrected",
+    "logSha256": "1d5130eabd0845401f55e42bb0afffd569d430b4c605d549965c5709f4f9dc01",
+    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/sql-authority-leave-first.log",
+    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
+  },
+  {
+    "at": "2026-12-01T16:49:36.124Z",
+    "label": "sql-authority-leave-date-fix",
+    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--config",
+      "vitest.postgres.config.ts",
+      "tests/integration/remediation-authority-leave.pg.ts"
+    ],
+    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+    "result": "PASS",
+    "logSha256": "55b84c9bd1e593e546961fc20728261b0f2d349908ef849ad2ad8557c264025b",
+    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/sql-authority-leave-date-fix.log",
+    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
+  },
+  {
+    "at": "2026-12-01T16:50:05.931Z",
+    "label": "sql-first-corrections-integration",
+    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--config",
+      "vitest.postgres.config.ts"
+    ],
+    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+    "result": "PASS",
+    "logSha256": "311f25250e27f9f75c80ddad9a7df1aae1cd8261e92d10cedece09578bb5a11d",
+    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/sql-first-corrections-integration.log",
+    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
+  },
+  {
+    "at": "2026-12-01T16:51:45.769Z",
+    "label": "contact-action-focused",
+    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "tests/remediation-contact-action.test.ts",
+      "tests/mission-contact.test.ts"
+    ],
+    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+    "result": "PASS",
+    "logSha256": "1cdbb6dba9ec017c254fd68592976a363e4597d16a903c1158933728f59a6607",
+    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/contact-action-focused.log",
+    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
+  },
+  {
+    "at": "2026-12-01T16:51:45.784Z",
+    "label": "sql-contact-recovery",
+    "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--config",
+      "vitest.postgres.config.ts",
+      "tests/integration/remediation-contact.pg.ts"
+    ],
+    "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+    "result": "PASS",
+    "logSha256": "822a7b9889248d72a5a3295bb2d7979a6f29668e7919d41446b60f2d4fcdc538",
+    "secureLocalReference": "remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/sql-contact-recovery.log",
+    "scope": "Synthetic/no liveprovider orsharedDB; see exactcommand andtechnicaldecisions."
   }
 ]

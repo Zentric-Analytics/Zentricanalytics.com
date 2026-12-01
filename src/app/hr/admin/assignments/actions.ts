@@ -6,7 +6,7 @@ import { appendHrAudit } from "@/lib/hr/audit";
 import { assignmentInput, wouldCreateSupervisorCycle } from "@/lib/hr/core/invariants";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { reconcilePositionOccupancy } from "@/lib/hr/organization/position-commands";
-import { unexpiredAssignmentAt } from "@/lib/hr/supervisors/scope";
+import { activeAssignmentAt, unexpiredAssignmentAt } from "@/lib/hr/supervisors/scope";
 
 export async function createEmployeeAssignmentAction(formData: FormData) {
   const auth = await requirePermission("assignment.create");
@@ -111,11 +111,12 @@ export async function endSupervisorAssignmentAction(formData: FormData) {
   const auth = await requirePermission("supervisor.revoke");
   const id = z.string().cuid().parse(formData.get("id"));
   const reason = z.string().trim().min(3).max(500).parse(formData.get("reason"));
-  const assignment = await prisma.hrSupervisorAssignment.findFirstOrThrow({ where: { id, organizationId: auth.user.organizationId, status: "ACTIVE" } });
-  const effectiveTo = new Date();
   await prisma.$transaction(async (tx) => {
+    const effectiveTo = new Date();
+    const assignment = await tx.hrSupervisorAssignment.findFirst({ where: { id, organizationId: auth.user.organizationId, ...activeAssignmentAt(effectiveTo) } });
+    if (!assignment) throw new Error("This supervisor assignment has no current authority to revoke; reload its schedule.");
     await tx.hrSupervisorAssignment.update({ where: { id }, data: { status: "ENDED", effectiveTo, endedAt: effectiveTo, endedByUserId: auth.user.id, endReason: reason } });
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrSupervisorAssignment", entityId: id, action: "hr.supervisor.assignment.ended", previousValues: { status: assignment.status }, newValues: { status: "ENDED", effectiveTo }, reason });
-  });
+    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrSupervisorAssignment", entityId: id, action: "hr.supervisor.assignment.ended", previousValues: { status: assignment.status, effectiveTo: assignment.effectiveTo }, newValues: { status: "ENDED", effectiveTo }, reason });
+  }, { isolationLevel: "Serializable" });
   revalidatePath("/hr/admin/assignments");
 }

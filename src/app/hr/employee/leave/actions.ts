@@ -11,7 +11,7 @@ import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { hrObjectStorage, hrStorageProvider } from "@/lib/hr/storage";
 import { activeSupervisorForEmployee } from "@/lib/hr/supervisors/scope";
 import { validateHrDocumentFile } from "@/lib/hr/documents/validation";
-import { calculateUnit5Segments } from "@/lib/hr/leave/unit5";
+import { calculateUnit5Segments, withUnit5SerializableRetry } from "@/lib/hr/leave/unit5";
 import { transitionUnit5Request } from "@/lib/hr/leave/unit5-accounting";
 import { startConfiguredLeaveWorkflow } from "@/lib/hr/leave/unit5-workflow";
 
@@ -165,21 +165,26 @@ export async function withdrawLeaveRequestAction(formData: FormData) {
   const auth = await requirePermission("leave.request");
   if (!auth.user.employee) throw new Error("An employee profile is required.");
   const requestId = z.string().cuid().parse(formData.get("requestId"));
-  const unit5Version = await prisma.hrLeaveRequestVersion.findFirst({ where: { requestId, organizationId: auth.user.organizationId, employeeId: auth.user.employee.id }, orderBy: { version: "desc" } });
-  if (unit5Version) {
-    await transitionUnit5Request({ organizationId: auth.user.organizationId, requestVersionId: unit5Version.id, from: "UNDER_REVIEW", to: "WITHDRAWN", actorUserId: auth.user.id, idempotencyKey: `unit5-withdrawn:${unit5Version.id}` });
-    await prisma.$transaction(async (tx) => {
-      const request = await tx.hrLeaveRequest.findFirstOrThrow({ where: { id: requestId, employeeId: auth.user.employee!.id, status: "PENDING" } });
+  await withUnit5SerializableRetry(() => prisma.$transaction(async (tx) => {
+    const request = await tx.hrLeaveRequest.findFirstOrThrow({ where: { id: requestId, organizationId: auth.user.organizationId, employeeId: auth.user.employee!.id } });
+    const unit5Version = await tx.hrLeaveRequestVersion.findFirst({ where: { requestId, organizationId: auth.user.organizationId, employeeId: auth.user.employee!.id }, orderBy: { version: "desc" }, include: { transitions: { orderBy: leaveTransitionOrder, take: 2 } } });
+    if (request.status === "WITHDRAWN") {
+      if (unit5Version && currentLeaveStatus(unit5Version.transitions, unit5Version.lifecycleStatus) !== "WITHDRAWN") throw new Error("The leave representations disagree; an authorized historical reconciliation is required.");
+      return;
+    }
+    if (request.status !== "PENDING") throw new Error("Only a pending leave request may be withdrawn; reload its latest decision.");
+    if (unit5Version) {
+      if (currentLeaveStatus(unit5Version.transitions, unit5Version.lifecycleStatus) !== "UNDER_REVIEW") throw new Error("The leave representations disagree or the request has already been decided; reload or request authorized reconciliation.");
+      await transitionUnit5Request({ organizationId: auth.user.organizationId, requestVersionId: unit5Version.id, from: "UNDER_REVIEW", to: "WITHDRAWN", actorUserId: auth.user.id, idempotencyKey: `unit5-withdrawn:${unit5Version.id}` }, tx);
       await tx.hrLeaveRequest.update({ where: { id: request.id }, data: { status: "WITHDRAWN", cancelledAt: new Date(), currentReviewerId: null } });
       await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrLeaveRequest", entityId: request.id, action: "hr.leave.request.withdrawn", previousValues: { status: request.status }, newValues: { status: "WITHDRAWN", reservationModel: "UNIT5_NO_SUBMISSION_RESERVATION" }, correlationId: unit5Version.correlationId });
-    }, { isolationLevel: "Serializable" });
-  } else await prisma.$transaction(async (tx) => {
-    const request = await tx.hrLeaveRequest.findFirstOrThrow({ where: { id: requestId, employeeId: auth.user.employee!.id, status: "PENDING" } });
-    await tx.hrLeaveRequest.update({ where: { id: request.id }, data: { status: "WITHDRAWN", cancelledAt: new Date(), currentReviewerId: null } });
-    await tx.hrLeaveBalance.update({ where: { id: request.balanceId }, data: { reserved: { decrement: request.amount } } });
-    await tx.hrLeaveLedger.create({ data: { balanceId: request.balanceId, requestId: request.id, type: "REQUEST_RELEASED", amount: request.amount, effectiveAt: new Date(), reason: "Employee withdrew pending request", actorUserId: auth.user.id, idempotencyKey: `leave-withdrawn:${request.id}` } });
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrLeaveRequest", entityId: request.id, action: "hr.leave.request.withdrawn", previousValues: { status: request.status }, newValues: { status: "WITHDRAWN" } });
-  }, { isolationLevel: "Serializable" });
+    } else {
+      await tx.hrLeaveRequest.update({ where: { id: request.id }, data: { status: "WITHDRAWN", cancelledAt: new Date(), currentReviewerId: null } });
+      await tx.hrLeaveBalance.update({ where: { id: request.balanceId }, data: { reserved: { decrement: request.amount } } });
+      await tx.hrLeaveLedger.create({ data: { balanceId: request.balanceId, requestId: request.id, type: "REQUEST_RELEASED", amount: request.amount, effectiveAt: new Date(), reason: "Employee withdrew pending request", actorUserId: auth.user.id, idempotencyKey: `leave-withdrawn:${request.id}` } });
+      await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrLeaveRequest", entityId: request.id, action: "hr.leave.request.withdrawn", previousValues: { status: request.status }, newValues: { status: "WITHDRAWN" } });
+    }
+  }, { isolationLevel: "Serializable" }));
   revalidatePath("/hr/employee/leave");
   revalidatePath("/hr/supervisor/leave");
   revalidatePath("/hr/admin/leave");

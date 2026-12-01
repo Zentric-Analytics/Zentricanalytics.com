@@ -4,6 +4,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 const sensitivePattern = /password|token|secret|bank|accountnumber|salary|identity|identifier|passport|nationalid|pension|taxid|documentcontent/i;
 
 function sanitize(value: unknown): unknown {
+  if (value instanceof Date) return value.toISOString();
   if (Array.isArray(value)) return value.map(sanitize);
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, sensitivePattern.test(key) ? "[REDACTED]" : sanitize(child)]));
   return value;

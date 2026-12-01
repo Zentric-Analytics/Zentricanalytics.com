@@ -1,1 +1,38 @@
-[]
+[
+  {
+    "id": "TD-001",
+    "record": "technical-decisions.md",
+    "authorization": "Owner remediationmission; technical choices, no liveactions",
+    "status": "Implemented; relevantlocalchecks pass"
+  },
+  {
+    "id": "TD-002",
+    "record": "technical-decisions.md",
+    "authorization": "Owner remediationmission; technical choices, no liveactions",
+    "status": "Implemented; browserpending"
+  },
+  {
+    "id": "TD-003",
+    "record": "technical-decisions.md",
+    "authorization": "Owner remediationmission; technical choices, no liveactions",
+    "status": "Implemented; relevantlocalchecks pass"
+  },
+  {
+    "id": "TD-004",
+    "record": "technical-decisions.md",
+    "authorization": "Owner remediationmission; technical choices, no liveactions",
+    "status": "Implemented; relevantlocalchecks pass"
+  },
+  {
+    "id": "TD-005",
+    "record": "technical-decisions.md",
+    "authorization": "Owner remediationmission; technical choices, no liveactions",
+    "status": "Implemented; relevantlocalchecks pass"
+  },
+  {
+    "id": "TD-009",
+    "record": "technical-decisions.md",
+    "authorization": "Owner remediationmission; technical choices, no liveactions",
+    "status": "Implemented; relevantlocalchecks pass"
+  }
+]

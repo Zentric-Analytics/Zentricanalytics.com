@@ -17,7 +17,9 @@
     "rootCause": "WHATWG hostname/port/path comparison is used as the entire driver identity; Prisma socket host query semantics are omitted.",
     "impact": "The restore-only isolation assertion can admit the source/shared database. Current drill itself is read-only, so no destructive live mutation is demonstrated.",
     "required": "Separately implement driver-aware connection parsing/default-deny of overrides and alias/identity verification; retain secret-redacted errors. Do not make a shared connection to prove this.",
-    "tests": [],
+    "tests": [
+      "restore-focused:36pass"
+    ],
     "deployment": "Blocks relying on this guard as proof of an isolated restore. URL declaration is not infrastructure attestation.",
     "acceptance": "Socket-host override, repeated host fields, aliases, malformed URLs and valid separate fixtures produce explicit safe results before client creation.",
     "provenance": "Introduced in the new guard.",
@@ -29,8 +31,8 @@
         "end": 6
       }
     ],
-    "status": "OPEN — independently reproduced in previous verification; source unchanged",
-    "correction": null,
+    "status": "CORRECTED AND LOCAL REGRESSIONS PASS — final exact-revision review pending",
+    "correction": "Default-deny routing/unknown/repeated query arguments, malformed URLs; normalize known aliases; guard remains before Prisma construction.",
     "commit": null
   },
   {
@@ -56,7 +58,10 @@
     "rootCause": "Every persisted state is terminal for one UUID, but the UI creates only one UUID per mount and has no state-aware new-intent action.",
     "impact": "A user can be stuck after a real failed attempt until manually reloading the page and re-entering retained data. Safe uncertainty handling is correct, but genuine failure recovery is incomplete.",
     "required": "Design an explicit reconciled retry/new-intent UX for definitive nonacceptance; do not blindly rotate IDs after uncertain outcomes.",
-    "tests": [],
+    "tests": [
+      "contact-action-focused:16pass",
+      "sql-contact-recovery:3pass"
+    ],
     "deployment": "Contact should not be described as full production acceptance until recovery and approved routing are resolved.",
     "acceptance": "Definitive failure followed by recovery succeeds through a documented user action without losing drafts; uncertain outcome cannot cause duplicate provider invocation.",
     "provenance": "Introduced contact service/form behavior.",
@@ -72,8 +77,8 @@
         "end": 48
       }
     ],
-    "status": "OPEN — independently reproduced in previous verification; source unchanged",
-    "correction": null,
+    "status": "IMPLEMENTED — action and PostgreSQL tests pass; browser acceptance pending",
+    "correction": "Explicit new-intent recovery only after definitiveFAILED/HELD; controlleddraft preserved; uncertain locked without automaticrotation.",
     "commit": null
   },
   {
@@ -99,7 +104,10 @@
     "rootCause": "The new effective-interval model was applied to readers without updating the revocation writer status predicate.",
     "impact": "Targeted supervisor access/review authority can persist until cutover despite an authorized attempted revocation. Disabling the entire account is a different, broader operation and is not a correction to this workflow.",
     "required": "Separately update current-authority revocation/read-write transaction checks and future schedule interactions. Preserve the original scheduled/history rows and append audit evidence.",
-    "tests": [],
+    "tests": [
+      "sql-authority-leave-date-fix:8pass",
+      "sql-first-corrections-integration:15pass"
+    ],
     "deployment": "Release blocker for effective-dated supervisor changes and sensitive downstream team/report access.",
     "acceptance": "Schedule future replacement, revoke currently effective prior assignment now, prove immediate access denial and preserved future/history behavior; test concurrent revoke/reassignment.",
     "provenance": "New ENDED-with-future-end authority exposes an unchanged ACTIVE-only revocation writer.",
@@ -115,8 +123,8 @@
         "end": 118
       }
     ],
-    "status": "OPEN — independently reproduced in previous verification; source unchanged",
-    "correction": null,
+    "status": "CORRECTED AND LOCAL REGRESSIONS PASS — final exact-revision review pending",
+    "correction": "Serializable transaction uses current effective-date predicate, ends authority now and audits original end boundary; future replacement retained.",
     "commit": null
   },
   {
@@ -142,7 +150,10 @@
     "rootCause": "canAccessEmployee adds target-org/role filters but does not validate user.employee.organizationId as session does.",
     "impact": "Incomplete malformed-link hardening in a helper. Source search found no current production caller of canAccessEmployee/canManageEmployee beyond their definitions; no externally reachable exploit is established.",
     "required": "Separately validate the employee organization and tenant consistency of supervisor relations; retain valid same-tenant controls.",
-    "tests": [],
+    "tests": [
+      "sql-authority-leave-date-fix:8pass",
+      "sql-first-corrections-integration:15pass"
+    ],
     "deployment": "Defensive authorization consistency gap; lower severity because malformed records and an actual calling path are prerequisites.",
     "acceptance": "Foreign employee plus malformed supervisor assignment is denied while legitimate own-tenant supervisor access remains allowed.",
     "provenance": "Residual/preexisting helper behavior, not a newly demonstrated cross-tenant target-read bypass.",
@@ -158,8 +169,8 @@
         "end": 65
       }
     ],
-    "status": "OPEN — independently reproduced in previous verification; source unchanged",
-    "correction": null,
+    "status": "CORRECTED AND LOCAL REGRESSIONS PASS — final exact-revision review pending",
+    "correction": "Employee-derived self/supervisor authority requires own organization; broad own-tenant grants remain scoped.",
     "commit": null
   },
   {
@@ -185,7 +196,10 @@
     "rootCause": "withdrawLeaveRequestAction still calls transitionUnit5Request before opening its own transaction, despite the helper now accepting a caller transaction.",
     "impact": "Split leave state after a DB/audit failure; subsequent reads/workflows can disagree. The withdrawal UI is intentionally hidden for governed versions, but the exported server action still contains this path.",
     "required": "Separately correct or explicitly disable this server-action path under approved policy; preserve existing evidence and add rollback/race coverage.",
-    "tests": [],
+    "tests": [
+      "sql-authority-leave-date-fix:8pass",
+      "sql-first-corrections-integration:15pass"
+    ],
     "deployment": "Preexisting adjacent consistency gap, not regression from the new append-order migration. Must be reflected in finalization rather than claiming blanket leave atomicity.",
     "acceptance": "Downstream failure leaves both representations unchanged; successful/repeated withdrawal and competing approval are coherent and audited.",
     "provenance": "Present in original baseline; uncovered while tracing changed callers and new transaction API.",
@@ -201,8 +215,8 @@
         "end": 29
       }
     ],
-    "status": "OPEN — independently reproduced in previous verification; source unchanged",
-    "correction": null,
+    "status": "CORRECTED AND LOCAL REGRESSIONS PASS — final exact-revision review pending",
+    "correction": "Whole withdrawal inside shared Serializable transaction with bounded conflict retries, consistent repeat no-op and historical mismatch refusal.",
     "commit": null
   },
   {
@@ -304,5 +318,20 @@
     "status": "OPEN — independently reproduced in previous verification; source unchanged",
     "correction": null,
     "commit": null
+  },
+  {
+    "id": "NR-001",
+    "workstream": 6,
+    "severity": "medium",
+    "classification": "VERIFIED DEFECT",
+    "status": "CORRECTED AND LOCAL REGRESSIONS PASS — final review pending",
+    "rootCause": "Audit sanitizer enumeratedDate objects intoemptyobjects.",
+    "evidence": "sql-authority-leave-first.log expectedISO priorboundary but observed{}.",
+    "correction": "Date.toISOString beforeordinaryobject traversal; existing sensitivekeyredaction retained; invaliddates reject.",
+    "tests": [
+      "hrms-audit-boundary:4tests",
+      "actualPGrevocation boundary passes"
+    ],
+    "historicalData": "No oldaudit rewriting."
   }
 ]
