@@ -44,5 +44,19 @@
     "remoteSha": "e478f78e1f8346919a7a765f8c51eb371ce80917",
     "verification": "Feature publication checked via git ls-remote after push; subsequent same-branch history retains checkpoint",
     "integration": "See final integration receipt"
+  },
+  {
+    "at": "2026-12-01T18:47:01.200Z",
+    "sha": "4d0ec9e8ff3c5d0b4faf0970c5977c0dfb0797b1",
+    "remoteSha": "4d0ec9e8ff3c5d0b4faf0970c5977c0dfb0797b1",
+    "branch": "dev",
+    "action": "Owner-authorized no-force fast-forward from feature to dev",
+    "sourceReviewedCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
+    "tree": "0f842bf266f4fe1a27eb736202efa4f6189fdf24",
+    "sourceContent": "Unchanged reviewed e478 runtime; containing Git commit includes final records",
+    "mainUnchanged": "b984207bd656d03f38b88f91b9026d76da82d450",
+    "pr": "No PR required by repository workflow; direct fast-forward on unprotected dev. No force/merge rewrite/branch switch.",
+    "sideEffectEvidence": "evidence/pre-integration-bindings.json; devweb/devcron autoDeployoff, previews off; Actions0/hooks0",
+    "receiptPublication": "This receipt is published in a subsequent documentation-only commit; its containing Git object identifies final dev head without recursive embedded hash"
   }
 ]

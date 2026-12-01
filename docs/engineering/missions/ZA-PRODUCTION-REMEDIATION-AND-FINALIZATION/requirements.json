@@ -724,7 +724,7 @@
     "riskIfPremature": "Partialreleasewithoutrecovery or blind uncertainreplay.",
     "acceptanceEvidence": "Measuredrehearsal, row/ledgerchecks, health/security/queuealerts and postrelease acceptance with explicit rollback limits.",
     "recommendedOrder": 10,
-    "status": "VERIFIED CANDIDATE; SAFE DEV INTEGRATION NEXT",
+    "status": "VERIFIED CANDIDATE INTEGRATED INTO DEV; DEPLOYMENT/OPERATIONS PENDING",
     "implementation": [
       "Candidate build, migration/recovery and operational monitoring plans; feature commits pushed and remote checked; safe dev integration requires refreshed no-auto-deploy evidence."
     ],

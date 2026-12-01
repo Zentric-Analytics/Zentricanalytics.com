@@ -5,6 +5,6 @@
   "originalEvidenceFiles": 136,
   "originalEvidenceUnchanged": true,
   "originalVerificationManifestSha256": "6af8fa71d2660998454fdfc59d2b72ced2f5f952e7b6c1c952b93c5d3915756c",
-  "manifestRecheck": "See final-integrity-receipt.json for exact original manifest path and checksum",
+  "manifestRecheck": "evidence/final-integrity-receipt.json: exact original artifact-manifest.json hash matches; fresh reviewer independently checked all originals",
   "noOldGeneratorsRerun": true
 }

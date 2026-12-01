@@ -33,7 +33,8 @@
     ],
     "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Default-deny routing/unknown/repeated query arguments, malformed URLs; normalize known aliases; guard remains before Prisma construction.",
-    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
+    "commit": "52896610cb394efe56c4a5aee699d569a0b3bbd7",
+    "sourceReviewedCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-002",
@@ -81,7 +82,8 @@
     ],
     "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Explicit new-intent recovery only after definitiveFAILED/HELD; controlleddraft preserved; uncertain locked without automaticrotation.",
-    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
+    "commit": "c670ec37e64ea4f42fbca59e5b61b3402a9641aa",
+    "sourceReviewedCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-003",
@@ -127,7 +129,8 @@
     ],
     "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Serializable transaction uses current effective-date predicate, ends authority now and audits original end boundary; future replacement retained.",
-    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
+    "commit": "52896610cb394efe56c4a5aee699d569a0b3bbd7",
+    "sourceReviewedCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-004",
@@ -173,7 +176,8 @@
     ],
     "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Employee-derived self/supervisor authority requires own organization; broad own-tenant grants remain scoped.",
-    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
+    "commit": "52896610cb394efe56c4a5aee699d569a0b3bbd7",
+    "sourceReviewedCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-005",
@@ -219,7 +223,8 @@
     ],
     "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Whole withdrawal inside shared Serializable transaction with bounded conflict retries, consistent repeat no-op and historical mismatch refusal.",
-    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
+    "commit": "52896610cb394efe56c4a5aee699d569a0b3bbd7",
+    "sourceReviewedCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-006",
@@ -265,7 +270,8 @@
     ],
     "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Bounded ZIP/CRC/OPC/XML admission, exact pinned parser, real .NET ZIP/XML fixtures; explicitly not antivirus",
-    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
+    "commit": "c670ec37e64ea4f42fbca59e5b61b3402a9641aa",
+    "sourceReviewedCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-007",
@@ -300,7 +306,8 @@
     "provenance": "New allocator architecture; previous report already warned about quiesced writers.",
     "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Read-only pre-migration numeric text capacity check and declared legacy-writer fence; full populated69-to72 rehearsal. Historical SQL unchanged; actual live cutover and production lock acceptance remain gated.",
-    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
+    "commit": "c670ec37e64ea4f42fbca59e5b61b3402a9641aa",
+    "sourceReviewedCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "IV-008",
@@ -330,7 +337,8 @@
     "provenance": "New seed SQL; pathological valid-format history is synthetic, not observed production data.",
     "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
     "correction": "Read-only pre-migration numeric text capacity check and declared legacy-writer fence; full populated69-to72 rehearsal. Historical SQL unchanged; actual live cutover and production lock acceptance remain gated.",
-    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
+    "commit": "c670ec37e64ea4f42fbca59e5b61b3402a9641aa",
+    "sourceReviewedCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "NR-001",
@@ -345,7 +353,9 @@
       "hrms-audit-boundary:4tests",
       "actualPGrevocation boundary passes"
     ],
-    "historicalData": "No oldaudit rewriting."
+    "historicalData": "No oldaudit rewriting.",
+    "commit": "52896610cb394efe56c4a5aee699d569a0b3bbd7",
+    "sourceReviewedCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "NR-002",
@@ -356,7 +366,9 @@
     "tests": [
       "worker-launcher-runtime:8pass"
     ],
-    "limits": "Injected child/fetch adapters; not real worker activation"
+    "limits": "Injected child/fetch adapters; not real worker activation",
+    "commit": "c670ec37e64ea4f42fbca59e5b61b3402a9641aa",
+    "sourceReviewedCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "NR-003",
@@ -368,12 +380,6 @@
       "dependency-audit.jsonl:46affectedpaths; 2critical,18high,24moderate,2low",
       "dependency-audit-final.jsonl:0allseverity",
       "final-offline:3299pass",
-      "v6productionbuild:pass",
-      "dependency-audit-final.jsonl:0allseverity",
-      "final-offline:3299pass",
-      "v6productionbuild:pass",
-      "dependency-audit-final.jsonl:0allseverity",
-      "final-offline:3299pass",
       "v6productionbuild:pass"
     ],
     "primarySources": [
@@ -381,7 +387,9 @@
       "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
       "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5"
     ],
-    "limits": "Registry path counts do not demonstrate exploitable deployment; no deployment authorized"
+    "limits": "Registry path counts do not demonstrate exploitable deployment; no deployment authorized",
+    "commit": "df719cc844d101f55bf3e0560b560258c049e490",
+    "sourceReviewedCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   },
   {
     "id": "NR-004",
@@ -393,6 +401,8 @@
       "sql-final-governance:actual mismatched jurisdiction rejection"
     ],
     "status": "CORRECTED AND FRESH SOURCE REVIEWED — bounded local acceptance passes; operational limits retained",
-    "limits": "No deployed cross-country financial effect demonstrated"
+    "limits": "No deployed cross-country financial effect demonstrated",
+    "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
+    "sourceReviewedCommit": "e478f78e1f8346919a7a765f8c51eb371ce80917"
   }
 ]
