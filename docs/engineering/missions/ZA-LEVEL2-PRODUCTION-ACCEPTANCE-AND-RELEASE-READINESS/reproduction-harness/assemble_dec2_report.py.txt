@@ -185,6 +185,12 @@ else:
     heading('J. Final independent verification - pending', 0, True, True)
     para('This draft does not yet include the separate final reviewer result. Do not infer final technical acceptance.')
 
+heading('Final exact publication and operational effect receipt', 0, True, True)
+publication_receipt = BASE / 'level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/dec2-report-publication-receipt.json'
+if publication_receipt.exists():
+    fields(json.loads(publication_receipt.read_text(encoding='utf-8')))
+else:
+    para('Final receipt not yet available; do not infer source publication from this draft.')
 heading('Full persisted personal-data field inventory', 0, True, True)
 inventory = read('personal-data-inventory.json')
 fields({'scope': inventory['scope'], 'launch': inventory['launch'], 'coverage': inventory['coverage'], 'operationalGaps': inventory['operationalGaps']})
@@ -252,6 +258,10 @@ for p in sources:
     name, data = p.relative_to(SOURCE).as_posix(), p.read_bytes()
     writer.add_attachment(name, data)
     inputs.append({'name': name, 'sha256': hashlib.sha256(data).hexdigest(), 'bytes': len(data)})
+if publication_receipt.exists():
+    data = publication_receipt.read_bytes()
+    writer.add_attachment('dec2-final-publication-receipt.json', data)
+    inputs.append({'name': 'dec2-final-publication-receipt.json', 'sha256': hashlib.sha256(data).hexdigest(), 'bytes': len(data)})
 if prior.exists():
     # Include every historical page so the owner need not open another report.
     writer.append(str(prior), outline_item='Historical original complete report (dated evidence)')

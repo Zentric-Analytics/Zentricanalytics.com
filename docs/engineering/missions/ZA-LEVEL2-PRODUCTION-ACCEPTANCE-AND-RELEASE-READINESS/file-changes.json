@@ -11722,7 +11722,7 @@
     "identifiedProblem": "December2 exact publication, security corrections, evidence and remaining gates require one traceable record.",
     "rootCause": "New continuation evidence and final review after the prior checkpoint.",
     "proposedCorrection": "Persist dated reports/evidence or meaningful regression; preserve previous artifacts and actual failures.",
-    "actualImplementation": "December2 update: Dated non-secret evidence/report/register updated; original outputs preserved.",
+    "actualImplementation": "New December2 single-PDF assembler preserves historicaloriginalpages, renderscurrentP/Q/R/S/Tfirst, allrequirements/modules/field/perfileregisters andtests; embeds nonsecretmissionevidence and final postpublicationreceipt withoutselfreferentialGit/PDFhashes.",
     "expectedBehavior": "Owner/engineer can reconstruct current evidence versus historical checkpoint without inferring live acceptance.",
     "securityImplications": "Synthetic/non-secret evidence; no credentials/live subject records or operational activation.",
     "databaseImplications": "No shared migration or live-record change.",
