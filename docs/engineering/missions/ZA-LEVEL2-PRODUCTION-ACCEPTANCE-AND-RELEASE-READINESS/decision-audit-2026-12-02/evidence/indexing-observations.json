@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-02T12:11:26.374Z",
+  "results": [
+    {
+      "url": "https://staging.zentricanalytics.com/robots.txt",
+      "status": 200,
+      "xRobotsTag": null,
+      "robotsText": "User-Agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /track/portal/\nDisallow: /track/verify/\n\nSitemap: https://zentricanalytics.com/sitemap.xml\n",
+      "robotsMeta": null,
+      "canonical": null
+    },
+    {
+      "url": "https://staging.zentricanalytics.com/",
+      "status": 200,
+      "xRobotsTag": null,
+      "robotsText": null,
+      "robotsMeta": null,
+      "canonical": "https://zentricanalytics.com"
+    },
+    {
+      "url": "https://www.zentricanalytics.com/robots.txt",
+      "status": 200,
+      "xRobotsTag": null,
+      "robotsText": "User-Agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /track/portal/\nDisallow: /track/verify/\n\nSitemap: https://zentricanalytics.com/sitemap.xml\n",
+      "robotsMeta": null,
+      "canonical": null
+    }
+  ],
+  "limits": "Public GETonly; crawlerbehavior notproof ofsearchengineindexstate; no authenticatedcontent."
+}

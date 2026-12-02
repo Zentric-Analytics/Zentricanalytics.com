@@ -1,0 +1,56 @@
+{
+  "at": "2026-12-02T12:11:01.958Z",
+  "readOnly": true,
+  "results": [
+    {
+      "url": "https://zentricanalytics.com/",
+      "status": 301,
+      "location": "https://www.zentricanalytics.com/",
+      "canonical": null,
+      "robots": null
+    },
+    {
+      "url": "https://www.zentricanalytics.com/",
+      "status": 200,
+      "location": null,
+      "canonical": "https://zentricanalytics.com",
+      "robots": null
+    },
+    {
+      "url": "https://www.zentricanalytics.com/about",
+      "status": 200,
+      "location": null,
+      "canonical": "https://zentricanalytics.com/about",
+      "robots": null
+    },
+    {
+      "url": "https://www.zentricanalytics.com/contact",
+      "status": 200,
+      "location": null,
+      "canonical": "https://zentricanalytics.com/contact",
+      "robots": null
+    },
+    {
+      "url": "https://www.zentricanalytics.com/robots.txt",
+      "status": 200,
+      "location": null,
+      "canonical": null,
+      "robots": null
+    },
+    {
+      "url": "https://www.zentricanalytics.com/sitemap.xml",
+      "status": 200,
+      "location": null,
+      "canonical": null,
+      "robots": null
+    },
+    {
+      "url": "https://staging.zentricanalytics.com/robots.txt",
+      "status": 200,
+      "location": null,
+      "canonical": null,
+      "robots": null
+    }
+  ],
+  "limits": "Current deployed public metadata only; not candidatebrowser/accessibility proof. No forms submitted or authenticatedrecords read."
+}

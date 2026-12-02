@@ -1,0 +1,2571 @@
+[
+  {
+    "blockerId": "B01",
+    "originalWorkstreamAndRequirement": "W1: B2/H2",
+    "affectedSubsystem": "Provider recovery",
+    "verifiedCurrentState": "August restore declarations are stale. The local 77-migration, 287-table restore passed; it is not provider PITR evidence.",
+    "evidenceAndSourceReferences": [
+      "E10",
+      "E39",
+      "E03"
+    ],
+    "unresolvedIssue": "Current provider recovery, archive and key custody remain unverified.",
+    "findingType": "unverified requirement",
+    "classification": "external dependency",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Verify the actual recovery window and perform an approved isolated drill.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Provider recovery"
+    ],
+    "severityAndPriority": {
+      "severity": "critical",
+      "priority": "P0",
+      "rank": 1
+    },
+    "dependentDecisionsOrTasks": [
+      "Q10",
+      "Q13"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Provider evidence and matching contents, constraints, functions and grants; measured recovery meets the approved RPO/RTO.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "4-8 hours plus provider wait",
+      "guarantee": false,
+      "criticalPath": true,
+      "externalWait": "Unknown; provider/authority availability can exceed48h"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Provider/authority or authorized operator supplies evidence; owner decides company policy where lawful",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B02",
+    "originalWorkstreamAndRequirement": "W1: B2/H2",
+    "affectedSubsystem": "Business recovery objectives",
+    "verifiedCurrentState": "Retention declarations do not establish business data-loss or outage tolerance.",
+    "evidenceAndSourceReferences": [
+      "E10",
+      "E03"
+    ],
+    "unresolvedIssue": "Recovery objectives, staffing, budget and window require company selection.",
+    "findingType": "confirmed blocker",
+    "classification": "owner decision",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "Q10: What maximum data-loss/outage targets, operational window and budget may the final readiness work use?",
+    "recommendedAnswerOrApproach": "Set realistic targets, then validate them through the provider drill.",
+    "alternativesAndConsequences": [
+      "Set targets/resources and scoped caps (recommended)",
+      "Provide different risk/cost targets with rationale"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Business recovery objectives"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 2
+    },
+    "dependentDecisionsOrTasks": [
+      "B01"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q10 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Recorded owner targets and resources, with a passing drill or an explicit unmet requirement.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "0.5-1 hours policy review",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q10"
+    }
+  },
+  {
+    "blockerId": "B03",
+    "originalWorkstreamAndRequirement": "W1: B1/A2",
+    "affectedSubsystem": "Runtime DB least privilege",
+    "verifiedCurrentState": "Both observed runtime roles can create roles/databases and public-schema objects.",
+    "evidenceAndSourceReferences": [
+      "E10",
+      "E33"
+    ],
+    "unresolvedIssue": "Restricted runtime and migration identities are not operationally established.",
+    "findingType": "confirmed blocker",
+    "classification": "operational authorization",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "Q13: Do you authorize a bounded recovery/least-privilege preparation window on the named staging resources?",
+    "recommendedAnswerOrApproach": "Prepare exact least-privilege roles and inspect inherited ownership before changing anything.",
+    "alternativesAndConsequences": [
+      "Approve the completed staging-only packet after its technical fields are filled",
+      "Defer shared operations; engineering preparation can continue"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Runtime DB least privilege"
+    ],
+    "severityAndPriority": {
+      "severity": "critical",
+      "priority": "P0",
+      "rank": 3
+    },
+    "dependentDecisionsOrTasks": [
+      "B01",
+      "Q02"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q13 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Named staging database and separately approved isolated recovery target only. No production restoration/DDL, public ingress expansion, private-data export or historical rewrite. Unfilled technical target fields keep the operation non-executable.",
+    "objectiveCompletionAndAcceptanceCriteria": "Approved roles/grants and connected-identity proof; negative DDL, schema and incompatible-counter tests pass.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "2-5 hours",
+      "guarantee": false,
+      "criticalPath": true,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q13"
+    }
+  },
+  {
+    "blockerId": "B04",
+    "originalWorkstreamAndRequirement": "W1: A1/A2/H2",
+    "affectedSubsystem": "Migration and writer cutover",
+    "verifiedCurrentState": "Candidate source has 77 migrations; both hosts have 69 successful migrations. The isolated upgrade passed.",
+    "evidenceAndSourceReferences": [
+      "E03",
+      "E11",
+      "E33"
+    ],
+    "unresolvedIssue": "Actual writer, cron, session, lock and cutover acceptance remains missing.",
+    "findingType": "confirmed blocker",
+    "classification": "operational authorization",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "Q14: Do you authorize the precisely frozen staging candidate, eight listed migrations and fenced synthetic acceptance procedure?",
+    "recommendedAnswerOrApproach": "Fence incompatible writers and verify the exact ledger and eight approved migration hashes.",
+    "alternativesAndConsequences": [
+      "Approve the exact prepared staging packet once prerequisites pass",
+      "Approve preparation but reserve final exact-candidate authorization",
+      "Defer staging changes"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Migration and writer cutover"
+    ],
+    "severityAndPriority": {
+      "severity": "critical",
+      "priority": "P0",
+      "rank": 4
+    },
+    "dependentDecisionsOrTasks": [
+      "B01",
+      "B03",
+      "Q14"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q14 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Service srv-d8s6ovvavr4c73fctksg and database zentric_analytics_staging. The eight listed migrations only; no unknown future schema blanket approval, real payroll/mail/erasure activation or production action.",
+    "objectiveCompletionAndAcceptanceCriteria": "Target identity, backup, grants and fence pass; migration preserves historical records, counters and custody.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-6 hours",
+      "guarantee": false,
+      "criticalPath": true,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q14"
+    }
+  },
+  {
+    "blockerId": "B05",
+    "originalWorkstreamAndRequirement": "W1: A4/A3",
+    "affectedSubsystem": "Catalog and historical evidence",
+    "verifiedCurrentState": "Known staging checksum compatibility and local SQL-only constraints are preserved.",
+    "evidenceAndSourceReferences": [
+      "E10",
+      "E11",
+      "E31"
+    ],
+    "unresolvedIssue": "Migration counts do not prove the full hosted catalog or absence of ambiguous leave history.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Inspect actual catalog and ambiguous-record counts without rewriting them.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Catalog and historical evidence"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 5
+    },
+    "dependentDecisionsOrTasks": [],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "No unexplained drift; actual ambiguity counts and any necessary record-specific reconciliation are documented.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "2-4 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B06",
+    "originalWorkstreamAndRequirement": "W5: E1/E2",
+    "affectedSubsystem": "AWS application binding",
+    "verifiedCurrentState": "Staging private provider is s3-compatible and production private provider is local-private; shared storage is aws-s3.",
+    "evidenceAndSourceReferences": [
+      "E10",
+      "E03"
+    ],
+    "unresolvedIssue": "The candidate correctly refuses these mismatched bindings.",
+    "findingType": "confirmed blocker",
+    "classification": "operational authorization",
+    "existingOwnerDecision": "Nigeria/internal launch, existing AWS reuse, private quarantine and verified clean authorized access are approved. Preserve historical records.",
+    "exactQuestionRequiringAnswer": "Q14: Do you authorize the precisely frozen staging candidate, eight listed migrations and fenced synthetic acceptance procedure?",
+    "recommendedAnswerOrApproach": "Align only approved target settings and obtain signed read-only provider evidence.",
+    "alternativesAndConsequences": [
+      "Approve the exact prepared staging packet once prerequisites pass",
+      "Approve preparation but reserve final exact-candidate authorization",
+      "Defer staging changes"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "AWS application binding"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 6
+    },
+    "dependentDecisionsOrTasks": [
+      "B42"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q14 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Service srv-d8s6ovvavr4c73fctksg and database zentric_analytics_staging. The eight listed migrations only; no unknown future schema blanket approval, real payroll/mail/erasure activation or production action.",
+    "objectiveCompletionAndAcceptanceCriteria": "Exact account, bucket, region and adapter binding verified; wrong bindings fail closed.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "1-2 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q14"
+    }
+  },
+  {
+    "blockerId": "B07",
+    "originalWorkstreamAndRequirement": "W5: E1/E2",
+    "affectedSubsystem": "Scanner trust and tag custody",
+    "verifiedCurrentState": "Existing GuardDuty plans and limited application IAM were observed; proposed tag-based protection is unapplied.",
+    "evidenceAndSourceReferences": [
+      "E10",
+      "E03",
+      "E01"
+    ],
+    "unresolvedIssue": "Scanner trust and all effective tag/read permissions require fresh inspection.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Nigeria/internal launch, existing AWS reuse, private quarantine and verified clean authorized access are approved. Preserve historical records.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Inspect real role/trust/policies and prepare a precise compatible policy diff.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Scanner trust and tag custody"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 7
+    },
+    "dependentDecisionsOrTasks": [
+      "B49"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Verified scanner binding and policy simulation, followed by authorized positive/negative acceptance tests.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "2-4 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B08",
+    "originalWorkstreamAndRequirement": "W5: E2",
+    "affectedSubsystem": "Exact-version cleanup",
+    "verifiedCurrentState": "Staging lacks DeleteObjectVersion; cleanup is exact-version and best effort.",
+    "evidenceAndSourceReferences": [
+      "E10",
+      "E03"
+    ],
+    "unresolvedIssue": "A governed cleanup identity or narrowly scoped grant is needed for staging orphan handling.",
+    "findingType": "confirmed blocker",
+    "classification": "operational authorization",
+    "existingOwnerDecision": "Nigeria/internal launch, existing AWS reuse, private quarantine and verified clean authorized access are approved. Preserve historical records.",
+    "exactQuestionRequiringAnswer": "Q15: Do you authorize the completed staging-only IAM/tag-policy and bounded scanner test packet?",
+    "recommendedAnswerOrApproach": "Use short-lived operator cleanup or a reviewed quarantine-prefix exact-version grant.",
+    "alternativesAndConsequences": [
+      "Approve the completed packet and explicitly selected subtests",
+      "Approve bounded uploads/scans only; defer IAM, faults and notifications",
+      "Defer all paid/provider writes"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Exact-version cleanup"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 8
+    },
+    "dependentDecisionsOrTasks": [
+      "B07",
+      "B09"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q15 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Account 976090824866; existing staging HR bucket in us-east-2 only. No production policy/upload, wildcard access, live-prefix deletion or unapproved notification. No executable policy with an unverified role ARN.",
+    "objectiveCompletionAndAcceptanceCriteria": "Manifest-listed synthetic versions cleaned; wrong/null versions and live-prefix deletion denied.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "1-2 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q15"
+    }
+  },
+  {
+    "blockerId": "B09",
+    "originalWorkstreamAndRequirement": "W5: E1/E2/G2",
+    "affectedSubsystem": "Real scanner acceptance",
+    "verifiedCurrentState": "Synthetic upload, callback, integrity and quarantine tests passed independently.",
+    "evidenceAndSourceReferences": [
+      "E01",
+      "E03",
+      "E04"
+    ],
+    "unresolvedIssue": "Actual managed-provider scan acceptance has not been performed.",
+    "findingType": "confirmed blocker",
+    "classification": "operational authorization",
+    "existingOwnerDecision": "Nigeria/internal launch, existing AWS reuse, private quarantine and verified clean authorized access are approved. Preserve historical records.",
+    "exactQuestionRequiringAnswer": "Q15: Do you authorize the completed staging-only IAM/tag-policy and bounded scanner test packet?",
+    "recommendedAnswerOrApproach": "Use the bounded six-object staging procedure after prerequisites and approval.",
+    "alternativesAndConsequences": [
+      "Approve the completed packet and explicitly selected subtests",
+      "Approve bounded uploads/scans only; defer IAM, faults and notifications",
+      "Defer all paid/provider writes"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Real scanner acceptance"
+    ],
+    "severityAndPriority": {
+      "severity": "critical",
+      "priority": "P0",
+      "rank": 9
+    },
+    "dependentDecisionsOrTasks": [
+      "B01",
+      "B06",
+      "B07",
+      "B42"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q15 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Account 976090824866; existing staging HR bucket in us-east-2 only. No production policy/upload, wildcard access, live-prefix deletion or unapproved notification. No executable policy with an unverified role ARN.",
+    "objectiveCompletionAndAcceptanceCriteria": "Exact version/tag/callback/hash chain passes; infected, unsupported and failed scans remain blocked; spend stays within cap.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-6 hours plus scan wait",
+      "guarantee": false,
+      "criticalPath": true,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q15"
+    }
+  },
+  {
+    "blockerId": "B10",
+    "originalWorkstreamAndRequirement": "W1: E2/D3/H2",
+    "affectedSubsystem": "Monitoring retry/DLQ/SNS",
+    "verifiedCurrentState": "Two Ohio staging alarms were OK; encrypted DLQs were empty. Notification delivery was not tested.",
+    "evidenceAndSourceReferences": [
+      "E10",
+      "E03"
+    ],
+    "unresolvedIssue": "Callback retry, DLQ, alarm and SNS receipt need real evidence; production monitoring requires inventory.",
+    "findingType": "unverified requirement",
+    "classification": "external dependency",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Inventory first, then perform only separately approved faults and notifications.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Monitoring retry/DLQ/SNS"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 10
+    },
+    "dependentDecisionsOrTasks": [
+      "Q02",
+      "Q15"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Measured retry/DLQ/alert receipt and safe recovery, with a named observer and no unapproved queue operations.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "2-4 hours plus notification wait",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "Unknown; provider/authority availability can exceed48h"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Provider/authority or authorized operator supplies evidence; owner decides company policy where lawful",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B11",
+    "originalWorkstreamAndRequirement": "W6: B1/D3/H2",
+    "affectedSubsystem": "Accountable users and operations",
+    "verifiedCurrentState": "Role and MFA controls passed in fixtures; actual sensitive-operation users are not designated.",
+    "evidenceAndSourceReferences": [
+      "E07",
+      "E08",
+      "E26"
+    ],
+    "unresolvedIssue": "User grants and incompatible approvals need real accountable identities.",
+    "findingType": "confirmed blocker",
+    "classification": "owner decision",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "Q02: Which existing authenticated users will perform, independently approve and monitor the sensitive operations?",
+    "recommendedAnswerOrApproach": "Map existing users to least-privilege responsibilities.",
+    "alternativesAndConsequences": [
+      "Map existing users to needed capabilities (recommended)",
+      "Keep unstaffed capabilities disabled until suitable users exist"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Accountable users and operations"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 11
+    },
+    "dependentDecisionsOrTasks": [
+      "Q17"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q02 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Tenant, MFA, expiry, delegation and no-self-approval checks pass for approved users.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "1-3 hours configuration after facts",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q02"
+    }
+  },
+  {
+    "blockerId": "B12",
+    "originalWorkstreamAndRequirement": "W2: D1",
+    "affectedSubsystem": "Provider and mailbox delivery",
+    "verifiedCurrentState": "Sender categories are known; the historical GoDaddy filtering issue has no fresh resolution evidence.",
+    "evidenceAndSourceReferences": [
+      "E23",
+      "E24",
+      "E45"
+    ],
+    "unresolvedIssue": "Provider acceptance or a database DELIVERED state does not prove inbox placement.",
+    "findingType": "unverified requirement",
+    "classification": "external dependency",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Verify domain alignment and use approved inbox tests; prepare metadata-only support escalation.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Provider and mailbox delivery"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 12
+    },
+    "dependentDecisionsOrTasks": [
+      "Q12",
+      "Q16"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Authentication and actual inbox evidence pass without weakening spam, spoofing or quarantine controls.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "2-4 hours plus provider wait",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "Unknown; provider/authority availability can exceed48h"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Provider/authority or authorized operator supplies evidence; owner decides company policy where lawful",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B13",
+    "originalWorkstreamAndRequirement": "W2: C3/D1",
+    "affectedSubsystem": "Controlled actual email test",
+    "verifiedCurrentState": "No current bounded real-mail test authorization exists.",
+    "evidenceAndSourceReferences": [
+      "E23",
+      "E24",
+      "E27"
+    ],
+    "unresolvedIssue": "Routing approval alone does not permit provider invocation.",
+    "findingType": "confirmed blocker",
+    "classification": "operational authorization",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "Q16: Do you authorize up to eight synthetic provider invocations to the approved test inboxes for contact and sender-category acceptance?",
+    "recommendedAnswerOrApproach": "Use the named recipients, templates and maximum eight invocations, with other dispatch isolated.",
+    "alternativesAndConsequences": [
+      "Approve the completed bounded test",
+      "Approve fewer named templates/recipients",
+      "Defer real mail; retain the delivery gate"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Controlled actual email test"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 13
+    },
+    "dependentDecisionsOrTasks": [
+      "B12",
+      "Q12",
+      "B42"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q16 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Resend calls only to explicit test recipients. No campaigns, bulk historical releases, private-message forwarding, DNS/filter weakening or perpetual worker activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Correct sender, Reply-To, authentication, durable evidence and receipt; no extra send or uncertain replay.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "1-3 hours plus inbox observation",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q16"
+    }
+  },
+  {
+    "blockerId": "B14",
+    "originalWorkstreamAndRequirement": "W2: D2",
+    "affectedSubsystem": "Held/legacy/uncertain queue inventory",
+    "verifiedCurrentState": "The snapshot returned only DELIVERED groups: 24 production and 102 staging rows.",
+    "evidenceAndSourceReferences": [
+      "E45",
+      "E06",
+      "E24"
+    ],
+    "unresolvedIssue": "Historical reconciliation concerns do not establish a current held-message backlog.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Inspect immutable attempts and legacy versions read-only; escalate only actual anomalies.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Held/legacy/uncertain queue inventory"
+    ],
+    "severityAndPriority": {
+      "severity": "medium",
+      "priority": "P2",
+      "rank": 14
+    },
+    "dependentDecisionsOrTasks": [
+      "B12"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Dated anomaly/correlation report and governed disposition; no invented replay approval requirement.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "1-2 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B15",
+    "originalWorkstreamAndRequirement": "W2: D3/H2",
+    "affectedSubsystem": "Worker topology and isolation",
+    "verifiedCurrentState": "Normal startup schedules nine endpoints, and an existing staging email cron is active.",
+    "evidenceAndSourceReferences": [
+      "E25",
+      "E24",
+      "E03"
+    ],
+    "unresolvedIssue": "Job admission, overlap, restart and in-flight shutdown need actual operational proof.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Inventory exact effects and use supported isolation; never rely on a nonexistent master flag.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Worker topology and isolation"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 15
+    },
+    "dependentDecisionsOrTasks": [
+      "Q17",
+      "B42"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Only selected jobs run; retries, shutdown, monitoring and independent failures behave as approved.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-6 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B16",
+    "originalWorkstreamAndRequirement": "W4: B3/C1/C2",
+    "affectedSubsystem": "Contact runtime provision",
+    "verifiedCurrentState": "Contact routing is approved and default-off. The new contact tables are absent from current hosted schemas.",
+    "evidenceAndSourceReferences": [
+      "E27",
+      "E26",
+      "E10",
+      "E35"
+    ],
+    "unresolvedIssue": "Keys, organization, authority and routing bindings have not been provisioned.",
+    "findingType": "confirmed blocker",
+    "classification": "operational authorization",
+    "existingOwnerDecision": "Contact routing, conditional lawful retention, Lagos purpose-completion anchor and 30-day reviews are approved. Existing live deletion and real sends remain unauthorized.",
+    "exactQuestionRequiringAnswer": "Q17: Which narrowly specified shared policy/configuration and scheduled jobs may be enabled after acceptance?",
+    "recommendedAnswerOrApproach": "Provision only approved references after migration, keeping abuse and no-repeat safeguards.",
+    "alternativesAndConsequences": [
+      "Approve selected staging provisioning and jobs after acceptance",
+      "Provision policies but keep schedulers and erasure disabled",
+      "Defer all shared provisioning"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Contact runtime provision"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 16
+    },
+    "dependentDecisionsOrTasks": [
+      "B04",
+      "Q02",
+      "Q09"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q17 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Named staging bindings and selected jobs only. Production key rotation, broad scheduler activation and existing live-record erasure need separate exact evidence and authorization.",
+    "objectiveCompletionAndAcceptanceCriteria": "Encryption/recovery, destination and permission checks pass; real sends remain separately controlled.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "2-4 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q17"
+    }
+  },
+  {
+    "blockerId": "B17",
+    "originalWorkstreamAndRequirement": "W4: B3/B2",
+    "affectedSubsystem": "Retention and backup-category conflict",
+    "verifiedCurrentState": "Contact timing is approved, while a full-database 15-year archive retention is declared.",
+    "evidenceAndSourceReferences": [
+      "E05",
+      "E10",
+      "E26"
+    ],
+    "unresolvedIssue": "Other categories and backup exceptions need a justified schedule.",
+    "findingType": "confirmed blocker",
+    "classification": "owner decision",
+    "existingOwnerDecision": "Contact routing, conditional lawful retention, Lagos purpose-completion anchor and 30-day reviews are approved. Existing live deletion and real sends remain unauthorized.",
+    "exactQuestionRequiringAnswer": "Q09: Which category-specific retention schedule and recovery-key custodians apply beyond the already approved contact policy?",
+    "recommendedAnswerOrApproach": "Map categories to lawful purposes and define restricted restoration and expired-data handling.",
+    "alternativesAndConsequences": [
+      "Approve a justified category schedule and controlled archive/recovery model (recommended)",
+      "Retain affected data under a documented lawful exception pending schedule resolution; no arbitrary indefinite default"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Retention and backup-category conflict"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 17
+    },
+    "dependentDecisionsOrTasks": [
+      "B01",
+      "Q07",
+      "Q08"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q09 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Approved category schedule, holds, archive exceptions and key custody; no automatic live deletion.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-6 hours plus evidence wait",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q09"
+    }
+  },
+  {
+    "blockerId": "B18",
+    "originalWorkstreamAndRequirement": "W4: B3/C1",
+    "affectedSubsystem": "Processing scale/registration",
+    "verifiedCurrentState": "Nigeria/internal launch is approved; company-wide scale, sector and registration facts remain unknown.",
+    "evidenceAndSourceReferences": [
+      "E02",
+      "E05",
+      "E08"
+    ],
+    "unresolvedIssue": "Conditional NDPC obligations cannot be determined from application row counts.",
+    "findingType": "confirmed blocker",
+    "classification": "owner decision",
+    "existingOwnerDecision": "Contact routing, conditional lawful retention, Lagos purpose-completion anchor and 30-day reviews are approved. Existing live deletion and real sends remain unauthorized.",
+    "exactQuestionRequiringAnswer": "Q07: What company-wide processing and registration facts apply to the Nigeria-only internal launch?",
+    "recommendedAnswerOrApproach": "Apply current primary requirements to supplied company facts.",
+    "alternativesAndConsequences": [
+      "Provide facts and existing regulatory evidence references (recommended)",
+      "State unknown facts and responsible person/date to resolve them"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Processing scale/registration"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 18
+    },
+    "dependentDecisionsOrTasks": [
+      "Q01"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q07 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Evidence-backed classification and registration finding, with only substantiated appointment or filing duties.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "1-3 hours plus company evidence",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q07"
+    }
+  },
+  {
+    "blockerId": "B19",
+    "originalWorkstreamAndRequirement": "W4: B3/C1",
+    "affectedSubsystem": "US transfers and processors",
+    "verifiedCurrentState": "US Oregon and Ohio processing locations were observed.",
+    "evidenceAndSourceReferences": [
+      "E05",
+      "E10"
+    ],
+    "unresolvedIssue": "Actual processor terms, subprocessors and transfer justification remain incomplete.",
+    "findingType": "confirmed blocker",
+    "classification": "owner decision",
+    "existingOwnerDecision": "Contact routing, conditional lawful retention, Lagos purpose-completion anchor and 30-day reviews are approved. Existing live deletion and real sends remain unauthorized.",
+    "exactQuestionRequiringAnswer": "Q08: Which actual business purposes and provider agreements support sensitive collection and US processing?",
+    "recommendedAnswerOrApproach": "Assess the real contracts under NDPA transfer requirements.",
+    "alternativesAndConsequences": [
+      "Accept purpose/minimization recommendations with actual agreement references (recommended)",
+      "Provide different justified necessity/timing with evidence"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "US transfers and processors"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 19
+    },
+    "dependentDecisionsOrTasks": [
+      "B18"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q08 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Recorded accepted protection/transfer assessment and provider-purpose-retention mapping.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-6 hours plus contract wait",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q08"
+    }
+  },
+  {
+    "blockerId": "B20",
+    "originalWorkstreamAndRequirement": "W5: E1/E2/C1/G2",
+    "affectedSubsystem": "Identity and notices",
+    "verifiedCurrentState": "Stage 2 requires one primary ID with NIN among the alternatives; Stage 6 NIN is optional.",
+    "evidenceAndSourceReferences": [
+      "E05",
+      "E31"
+    ],
+    "unresolvedIssue": "Collection timing, necessity and employee/third-party notices need company facts.",
+    "findingType": "confirmed blocker",
+    "classification": "owner decision",
+    "existingOwnerDecision": "Nigeria/internal launch, existing AWS reuse, private quarantine and verified clean authorized access are approved. Preserve historical records.",
+    "exactQuestionRequiringAnswer": "Q08: Which actual business purposes and provider agreements support sensitive collection and US processing?",
+    "recommendedAnswerOrApproach": "Prefer necessary minimum collection and appropriate collection-point notices.",
+    "alternativesAndConsequences": [
+      "Accept purpose/minimization recommendations with actual agreement references (recommended)",
+      "Provide different justified necessity/timing with evidence"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Identity and notices"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 20
+    },
+    "dependentDecisionsOrTasks": [
+      "Q09",
+      "B19"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q08 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Approved purpose, basis, alternatives, timing and notices; access and minimization tests pass.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-5 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q08"
+    }
+  },
+  {
+    "blockerId": "B21",
+    "originalWorkstreamAndRequirement": "W4: B3/H2",
+    "affectedSubsystem": "Rights and incident operating evidence",
+    "verifiedCurrentState": "Technical audit/security controls exist; actual rights and breach procedures are not verified.",
+    "evidenceAndSourceReferences": [
+      "E05",
+      "E26",
+      "E07"
+    ],
+    "unresolvedIssue": "Operational response ownership and safeguards need evidence.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Contact routing, conditional lawful retention, Lagos purpose-completion anchor and 30-day reviews are approved. Existing live deletion and real sends remain unauthorized.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Review existing procedures and prepare a minimal rights/incident tabletop.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Rights and incident operating evidence"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 21
+    },
+    "dependentDecisionsOrTasks": [
+      "Q02",
+      "Q07",
+      "Q08",
+      "Q09"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Named channels, proportionate identity checks, applicable deadlines and safe response evidence.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "2-4 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B22",
+    "originalWorkstreamAndRequirement": "W3: F1/F2/F3",
+    "affectedSubsystem": "Actual employing entity",
+    "verifiedCurrentState": "Production has one entity row without registered-name, registration or tax fields, and no pay groups/rule versions.",
+    "evidenceAndSourceReferences": [
+      "E45",
+      "E31",
+      "E22"
+    ],
+    "unresolvedIssue": "Actual employer and statutory identifiers are not bound operationally.",
+    "findingType": "confirmed blocker",
+    "classification": "owner decision",
+    "existingOwnerDecision": "Nigeria-only calendar, February 28, Lagos and 2026-2035 are approved. ODR-007 preserves owner authority and mandatory technical safeguards. Historical checksum correction is closed; .10 engineering decisions do not certify payroll.",
+    "exactQuestionRequiringAnswer": "Q01: Which registered entity employs the launch workforce, and which existing registration records establish its authority?",
+    "recommendedAnswerOrApproach": "Use restricted corporate evidence for the previously identified Nigerian employer.",
+    "alternativesAndConsequences": [
+      "Supply existing corporate/registration evidence references (recommended)",
+      "Report specific registrations not yet obtained; affected operations stay blocked"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Source/version/applicability matrix and independent deterministic calculations; owner supplies facts/policy, not invented statutory formula. Preserve certification and separation of duties.",
+    "affectedOperationalAreas": [
+      "payroll",
+      "security",
+      "financial",
+      "staging",
+      "production"
+    ],
+    "severityAndPriority": {
+      "severity": "critical",
+      "priority": "P0",
+      "rank": 22
+    },
+    "dependentDecisionsOrTasks": [
+      "Q03",
+      "Q04"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q01 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Verified employer and authority references bound to approved records without exposing identifiers.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "1-3 hours after company evidence",
+      "guarantee": false,
+      "criticalPath": true,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q01"
+    }
+  },
+  {
+    "blockerId": "B23",
+    "originalWorkstreamAndRequirement": "W3: F2",
+    "affectedSubsystem": "Paygroups, periods and holiday versions",
+    "verifiedCurrentState": "Nigeria years, timezone and February rule are approved. Template entity/group/holiday bindings remain empty.",
+    "evidenceAndSourceReferences": [
+      "E20",
+      "E21",
+      "E22",
+      "E45"
+    ],
+    "unresolvedIssue": "Actual population, period and approved holiday versions are missing.",
+    "findingType": "confirmed blocker",
+    "classification": "owner decision",
+    "existingOwnerDecision": "Nigeria-only calendar, February 28, Lagos and 2026-2035 are approved. ODR-007 preserves owner authority and mandatory technical safeguards. Historical checksum correction is closed; .10 engineering decisions do not certify payroll.",
+    "exactQuestionRequiringAnswer": "Q03: What actual payroll population and first payroll periods must the certified successor support?",
+    "recommendedAnswerOrApproach": "Bind real approved groups and published holiday versions; do not invent future movable dates.",
+    "alternativesAndConsequences": [
+      "Supply all actual launch scenarios and required periods (recommended)",
+      "Supply an explicitly narrower rollout while acknowledging that broader mission acceptance remains incomplete"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Source/version/applicability matrix and independent deterministic calculations; owner supplies facts/policy, not invented statutory formula. Preserve certification and separation of duties.",
+    "affectedOperationalAreas": [
+      "payroll",
+      "security",
+      "financial",
+      "staging",
+      "production"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 23
+    },
+    "dependentDecisionsOrTasks": [
+      "B22",
+      "Q06"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q03 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Distinct authorized calendar approval, persisted provenance and cross-jurisdiction isolation pass.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "2-4 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q03"
+    }
+  },
+  {
+    "blockerId": "B24",
+    "originalWorkstreamAndRequirement": "W3: F1/G1/G2",
+    "affectedSubsystem": "Salary and company payroll conventions",
+    "verifiedCurrentState": "Candidate numeric and precision tests exist; company pay conventions are not fully bound.",
+    "evidenceAndSourceReferences": [
+      "E13",
+      "E14",
+      "E16",
+      "E17"
+    ],
+    "unresolvedIssue": "Salary composition, proration, overtime and correction conventions need approved policy.",
+    "findingType": "confirmed blocker",
+    "classification": "owner decision",
+    "existingOwnerDecision": "Nigeria-only calendar, February 28, Lagos and 2026-2035 are approved. ODR-007 preserves owner authority and mandatory technical safeguards. Historical checksum correction is closed; .10 engineering decisions do not certify payroll.",
+    "exactQuestionRequiringAnswer": "Q05: Which existing approved pay policy governs salary composition, proration, overtime, discretionary components and correction handling?",
+    "recommendedAnswerOrApproach": "Use actual contracts and versioned conventions, separating salary proration from PAYE annualization.",
+    "alternativesAndConsequences": [
+      "Provide existing approved policies/contracts (recommended)",
+      "Accept specified proposed defaults only where lawful, with explicit exceptions",
+      "Keep affected scenarios held pending a policy"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Source/version/applicability matrix and independent deterministic calculations; owner supplies facts/policy, not invented statutory formula. Preserve certification and separation of duties.",
+    "affectedOperationalAreas": [
+      "payroll",
+      "security",
+      "financial",
+      "staging",
+      "production"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 24
+    },
+    "dependentDecisionsOrTasks": [
+      "Q03",
+      "Q04"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q05 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Boundary, joiner/leaver, leave/time, YTD, retro and rounding cases reconcile gross to net.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "4-8 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q05"
+    }
+  },
+  {
+    "blockerId": "B25",
+    "originalWorkstreamAndRequirement": "W3: F1/F3",
+    "affectedSubsystem": "Statutory coverage facts",
+    "verifiedCurrentState": "Pension and relief calculations hold when population or evidence is missing.",
+    "evidenceAndSourceReferences": [
+      "E13",
+      "E16",
+      "E41"
+    ],
+    "unresolvedIssue": "Worker residence, coverage and scheme facts determine applicability.",
+    "findingType": "confirmed blocker",
+    "classification": "owner decision",
+    "existingOwnerDecision": "Nigeria-only calendar, February 28, Lagos and 2026-2035 are approved. ODR-007 preserves owner authority and mandatory technical safeguards. Historical checksum correction is closed; .10 engineering decisions do not certify payroll.",
+    "exactQuestionRequiringAnswer": "Q04: Which company and employee facts determine pension, housing, health and other statutory coverage?",
+    "recommendedAnswerOrApproach": "Research formulas and apply them to verified facts, retaining targeted holds for unknowns.",
+    "alternativesAndConsequences": [
+      "Provide evidence references for applicable schemes/populations (recommended)",
+      "Identify unknown facts and retain affected holds"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Source/version/applicability matrix and independent deterministic calculations; owner supplies facts/policy, not invented statutory formula. Preserve certification and separation of duties.",
+    "affectedOperationalAreas": [
+      "payroll",
+      "security",
+      "financial",
+      "staging",
+      "production"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 25
+    },
+    "dependentDecisionsOrTasks": [
+      "B22",
+      "Q03"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q04 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Covered, exempt and unknown populations have evidence-backed, versioned outcomes.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-6 hours plus evidence wait",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q04"
+    }
+  },
+  {
+    "blockerId": "B26",
+    "originalWorkstreamAndRequirement": "W3: F1/F3",
+    "affectedSubsystem": "Pension/NHF/health/ITF/NSITF and relief adapters",
+    "verifiedCurrentState": "Candidate .10 contains six relief types and pension evidence controls, not complete statutory operational acceptance.",
+    "evidenceAndSourceReferences": [
+      "E13",
+      "E16",
+      "E17",
+      "E41"
+    ],
+    "unresolvedIssue": "Scheme-specific bases, remittance evidence and employer contributions need source-backed adapters.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Nigeria-only calendar, February 28, Lagos and 2026-2035 are approved. ODR-007 preserves owner authority and mandatory technical safeguards. Historical checksum correction is closed; .10 engineering decisions do not certify payroll.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Research current pension, tax, housing, health, ITF and compensation obligations without asking the owner to invent rates.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Source/version/applicability matrix and independent deterministic calculations; owner supplies facts/policy, not invented statutory formula. Preserve certification and separation of duties.",
+    "affectedOperationalAreas": [
+      "payroll",
+      "security",
+      "financial",
+      "staging",
+      "production"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 26
+    },
+    "dependentDecisionsOrTasks": [
+      "B25",
+      "Q05"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Annotated authority, applicability and independent numeric cases; employer costs are not incorrectly deducted from employee net pay.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "6-12 hours plus external clarification",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B27",
+    "originalWorkstreamAndRequirement": "W3: F1",
+    "affectedSubsystem": "Authority version and source pinpoints",
+    "verifiedCurrentState": "The inspected state-hosted Tax Act places individual bands in section 58/Fourth Schedule; the older matrix cites Eleventh Schedule.",
+    "evidenceAndSourceReferences": [
+      "E16",
+      "E41",
+      "E17"
+    ],
+    "unresolvedIssue": "Source version/pinpoint discrepancies and missing complete authority must be reconciled.",
+    "findingType": "confirmed blocker",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Nigeria-only calendar, February 28, Lagos and 2026-2035 are approved. ODR-007 preserves owner authority and mandatory technical safeguards. Historical checksum correction is closed; .10 engineering decisions do not certify payroll.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Authenticate current text and issue correct successor bindings while preserving sealed history.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Source/version/applicability matrix and independent deterministic calculations; owner supplies facts/policy, not invented statutory formula. Preserve certification and separation of duties.",
+    "affectedOperationalAreas": [
+      "payroll",
+      "security",
+      "financial",
+      "staging",
+      "production"
+    ],
+    "severityAndPriority": {
+      "severity": "critical",
+      "priority": "P0",
+      "rank": 27
+    },
+    "dependentDecisionsOrTasks": [
+      "Q01",
+      "Q04"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Consistent source hashes, effective dates, pinpoints and monitoring; no unsupported statute-version choice.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-8 hours plus authority wait",
+      "guarantee": false,
+      "criticalPath": true,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B28",
+    "originalWorkstreamAndRequirement": "W3: F1/F3",
+    "affectedSubsystem": "Annualization, irregular pay and exemptions",
+    "verifiedCurrentState": "Minimum-wage, partial-year, bonus, refund and prior-employer cases retain holds; some fixtures only prove those holds.",
+    "evidenceAndSourceReferences": [
+      "E16",
+      "E17",
+      "E38",
+      "E41"
+    ],
+    "unresolvedIssue": "All required launch cases need executable methods and evidence.",
+    "findingType": "unverified requirement",
+    "classification": "external dependency",
+    "existingOwnerDecision": "Nigeria-only calendar, February 28, Lagos and 2026-2035 are approved. ODR-007 preserves owner authority and mandatory technical safeguards. Historical checksum correction is closed; .10 engineering decisions do not certify payroll.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Research authority procedures and derive independent worked cases; seek clarification only for a precise remaining ambiguity.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Source/version/applicability matrix and independent deterministic calculations; owner supplies facts/policy, not invented statutory formula. Preserve certification and separation of duties.",
+    "affectedOperationalAreas": [
+      "payroll",
+      "security",
+      "financial",
+      "staging",
+      "production"
+    ],
+    "severityAndPriority": {
+      "severity": "critical",
+      "priority": "P0",
+      "rank": 28
+    },
+    "dependentDecisionsOrTasks": [
+      "B24",
+      "B25",
+      "B27"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Every required case passes or remains explicitly unaccepted; a blank example form is not treated as a numeric oracle.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "8-16 hours plus authority wait",
+      "guarantee": false,
+      "criticalPath": true,
+      "externalWait": "Unknown; provider/authority availability can exceed48h"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Provider/authority or authorized operator supplies evidence; owner decides company policy where lawful",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B29",
+    "originalWorkstreamAndRequirement": "W3: F1/G2",
+    "affectedSubsystem": "Certified successor runtime integration",
+    "verifiedCurrentState": "Candidate .10 functions are test-referenced. The authoritative service dispatches through .8 before its generic fallback.",
+    "evidenceAndSourceReferences": [
+      "E13",
+      "E14",
+      "E15",
+      "E37",
+      "E38"
+    ],
+    "unresolvedIssue": "Candidate function tests do not prove a certified successor is integrated into the runtime.",
+    "findingType": "confirmed blocker",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Nigeria-only calendar, February 28, Lagos and 2026-2035 are approved. ODR-007 preserves owner authority and mandatory technical safeguards. Historical checksum correction is closed; .10 engineering decisions do not certify payroll.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Create a new immutable successor with explicit manifest and service dispatch, preserving old guards.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Source/version/applicability matrix and independent deterministic calculations; owner supplies facts/policy, not invented statutory formula. Preserve certification and separation of duties.",
+    "affectedOperationalAreas": [
+      "payroll",
+      "security",
+      "financial",
+      "staging",
+      "production"
+    ],
+    "severityAndPriority": {
+      "severity": "critical",
+      "priority": "P0",
+      "rank": 29
+    },
+    "dependentDecisionsOrTasks": [
+      "B23",
+      "B24",
+      "B26",
+      "B27",
+      "B28"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Version-bound frozen inputs run end to end; numeric, PG, concurrency and security tests pass; old uncertified official use still fails.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "8-16 hours",
+      "guarantee": false,
+      "criticalPath": true,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B30",
+    "originalWorkstreamAndRequirement": "W3: F1/F3",
+    "affectedSubsystem": "Evidence-backed certification",
+    "verifiedCurrentState": "Candidates .9/.10 remain NOT_CERTIFIED, and neither hosted DB has jurisdiction-rule versions.",
+    "evidenceAndSourceReferences": [
+      "E08",
+      "E13",
+      "E15",
+      "E16"
+    ],
+    "unresolvedIssue": "Owner policy acceptance is not completed technical certification.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Nigeria-only calendar, February 28, Lagos and 2026-2035 are approved. ODR-007 preserves owner authority and mandatory technical safeguards. Historical checksum correction is closed; .10 engineering decisions do not certify payroll.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Prepare exact rule, source, engine, configuration and test evidence with distinct authenticated approval.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Source/version/applicability matrix and independent deterministic calculations; owner supplies facts/policy, not invented statutory formula. Preserve certification and separation of duties.",
+    "affectedOperationalAreas": [
+      "payroll",
+      "security",
+      "financial",
+      "staging",
+      "production"
+    ],
+    "severityAndPriority": {
+      "severity": "critical",
+      "priority": "P0",
+      "rank": 30
+    },
+    "dependentDecisionsOrTasks": [
+      "B29",
+      "Q02",
+      "Q18"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Required rules, reconciliation and independent review accepted; immutable successor certified; actual activation separately approved.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-6 hours after completed successor",
+      "guarantee": false,
+      "criticalPath": true,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B31",
+    "originalWorkstreamAndRequirement": "W3: F3",
+    "affectedSubsystem": "Bank destinations, accounting and filing readiness",
+    "verifiedCurrentState": "Verified destinations, export and simulation controls exist; real provider/filing format acceptance is missing.",
+    "evidenceAndSourceReferences": [
+      "E14",
+      "E15",
+      "E17"
+    ],
+    "unresolvedIssue": "Financial readiness needs actual applicable formats and governed evidence, not an unnecessary real transfer.",
+    "findingType": "unverified requirement",
+    "classification": "external dependency",
+    "existingOwnerDecision": "Nigeria-only calendar, February 28, Lagos and 2026-2035 are approved. ODR-007 preserves owner authority and mandatory technical safeguards. Historical checksum correction is closed; .10 engineering decisions do not certify payroll.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Verify selected bank/RTA requirements or the actual manual process, without inventing a new provider or Unit 10 scope.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Source/version/applicability matrix and independent deterministic calculations; owner supplies facts/policy, not invented statutory formula. Preserve certification and separation of duties.",
+    "affectedOperationalAreas": [
+      "payroll",
+      "security",
+      "financial",
+      "staging",
+      "production"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 31
+    },
+    "dependentDecisionsOrTasks": [
+      "B30",
+      "Q01",
+      "Q02",
+      "Q04"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Certified results reconcile through private payslip, accounting, liability and statutory simulation; no real payment or filing required merely for readiness.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "4-8 hours plus provider wait",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "Unknown; provider/authority availability can exceed48h"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Provider/authority or authorized operator supplies evidence; owner decides company policy where lawful",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B32",
+    "originalWorkstreamAndRequirement": "W5: G2/E1/E2",
+    "affectedSubsystem": "Actual candidate-to-employee acceptance",
+    "verifiedCurrentState": "The isolated eight-stage journey and duplicate-conversion controls passed.",
+    "evidenceAndSourceReferences": [
+      "E07",
+      "E04",
+      "E40"
+    ],
+    "unresolvedIssue": "The exact final staging journey with real document and controlled invite dependencies is unverified.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Nigeria/internal launch, existing AWS reuse, private quarantine and verified clean authorized access are approved. Preserve historical records.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Reuse existing cases for provider-bound staged intake, offer, onboarding and conversion.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Actual candidate-to-employee acceptance"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 32
+    },
+    "dependentDecisionsOrTasks": [
+      "B09",
+      "B13",
+      "B42"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "One correctly linked employee, preserved history, revoked-role denial, idempotence and safe invitation behavior.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-6 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B33",
+    "originalWorkstreamAndRequirement": "W5: E2/G2",
+    "affectedSubsystem": "Legacy applicant and private-document custody",
+    "verifiedCurrentState": "Legacy uploads remain pending without automatic version/checksum certification.",
+    "evidenceAndSourceReferences": [
+      "E01",
+      "E11",
+      "E02"
+    ],
+    "unresolvedIssue": "Actual legacy custody and lawful re-upload handling require acceptance.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Nigeria/internal launch, existing AWS reuse, private quarantine and verified clean authorized access are approved. Preserve historical records.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Inventory first; retain private blocked objects and prepare a governed provenance or re-upload process.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Legacy applicant and private-document custody"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 33
+    },
+    "dependentDecisionsOrTasks": [
+      "Q08",
+      "Q09",
+      "B09"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Every actual legacy class has a reviewable access/retention plan; live changes use an exact separately approved manifest.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "2-4 hours plus user availability",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B34",
+    "originalWorkstreamAndRequirement": "W6: G1/G2",
+    "affectedSubsystem": "Company HR configuration",
+    "verifiedCurrentState": "Twenty-one modules exist with bounded tests, but actual handbook-derived configuration is not fully accepted.",
+    "evidenceAndSourceReferences": [
+      "E07",
+      "E31"
+    ],
+    "unresolvedIssue": "Company policy cannot be inferred from synthetic fixtures.",
+    "findingType": "confirmed blocker",
+    "classification": "owner decision",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "Q06: Which approved handbook and organization records should populate the existing HRMS?",
+    "recommendedAnswerOrApproach": "Reuse approved structures and handbook records; fill only genuine configuration gaps.",
+    "alternativesAndConsequences": [
+      "Use existing approved handbook/configuration records (recommended)",
+      "Supply selected missing policies explicitly; other areas remain unconfigured"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Company HR configuration"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 34
+    },
+    "dependentDecisionsOrTasks": [
+      "Q02"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q06 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Versioned policy, permission, effective-date and audit evidence passes cross-module acceptance.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "4-8 hours after facts",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q06"
+    }
+  },
+  {
+    "blockerId": "B35",
+    "originalWorkstreamAndRequirement": "W6: G1/G2",
+    "affectedSubsystem": "21-module operational acceptance",
+    "verifiedCurrentState": "Navigation to all 21 modules and representative mutation/negative tests passed previously.",
+    "evidenceAndSourceReferences": [
+      "E07",
+      "E34",
+      "E40"
+    ],
+    "unresolvedIssue": "Actual configured-service acceptance does not cover every meaningful UI workflow.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Use the complete module crosswalk and risk-based administrator/employee/approval cases.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "21-module operational acceptance"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 35
+    },
+    "dependentDecisionsOrTasks": [
+      "B34",
+      "B42"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "All 21 modules receive explicit pass/gap verdicts linked to exact source and policy versions.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "6-12 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B36",
+    "originalWorkstreamAndRequirement": "W6: A3/G1",
+    "affectedSubsystem": "Historical leave ambiguity",
+    "verifiedCurrentState": "New leave events receive ordering tokens; old ambiguity is intentionally preserved.",
+    "evidenceAndSourceReferences": [
+      "E06",
+      "E11",
+      "E40"
+    ],
+    "unresolvedIssue": "The actual affected hosted-record count is not established.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Inspect counts first; close with evidence if zero, otherwise prepare record-specific lineage and reconciliation.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Historical leave ambiguity"
+    ],
+    "severityAndPriority": {
+      "severity": "medium",
+      "priority": "P2",
+      "rank": 36
+    },
+    "dependentDecisionsOrTasks": [
+      "B05",
+      "Q06"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Original records preserved; only necessary, approved new reconciliation evidence is added.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "1-3 hours plus any record review",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B37",
+    "originalWorkstreamAndRequirement": "W7: OriginalW7/G2/H1",
+    "affectedSubsystem": "Public UX and accessibility",
+    "verifiedCurrentState": "Prior mobile/desktop samples, focus/menu checks and source indexing tests passed.",
+    "evidenceAndSourceReferences": [
+      "E30",
+      "E34",
+      "E35",
+      "E44"
+    ],
+    "unresolvedIssue": "Fresh exact-candidate public accessibility, responsiveness and error/link coverage remains bounded.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Reuse the design and run targeted route, viewport, keyboard, zoom, form and automated accessibility checks.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Public UX and accessibility"
+    ],
+    "severityAndPriority": {
+      "severity": "medium",
+      "priority": "P2",
+      "rank": 37
+    },
+    "dependentDecisionsOrTasks": [
+      "B42"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "No high-impact focus, label, overflow or navigation regression; no unsupported full-WCAG certification claim.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-6 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B38",
+    "originalWorkstreamAndRequirement": "W7: OriginalW7/H2",
+    "affectedSubsystem": "Canonical host contradiction",
+    "verifiedCurrentState": "Apex redirects to www, while live and candidate pages retain route-correct apex canonicals.",
+    "evidenceAndSourceReferences": [
+      "E28",
+      "E29",
+      "E42",
+      "E44"
+    ],
+    "unresolvedIssue": "The intended official host must be reconciled with current serving behavior.",
+    "findingType": "confirmed blocker",
+    "classification": "owner decision",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "Q11: Should the official public URL follow the working www host or deliberately restore apex-host serving?",
+    "recommendedAnswerOrApproach": "Record the host-policy choice, then align SEO or hosting without breaking runtime identity bindings.",
+    "alternativesAndConsequences": [
+      "Align publicSEO to currentwwwserving (recommended)",
+      "Preserveapexcanonical and authorize a separately reviewed hosting/redirect alignment"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Canonical host contradiction"
+    ],
+    "severityAndPriority": {
+      "severity": "medium",
+      "priority": "P2",
+      "rank": 38
+    },
+    "dependentDecisionsOrTasks": [
+      "Q14",
+      "Q18"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q11 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "One consistent approved host across redirects, canonical, OpenGraph, sitemap and robots links.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "1-3 hours plus hosting change wait",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q11"
+    }
+  },
+  {
+    "blockerId": "B39",
+    "originalWorkstreamAndRequirement": "W7: OriginalW7/B1/H2",
+    "affectedSubsystem": "Staging indexing exposure",
+    "verifiedCurrentState": "Staging currently allows crawling and serves a root page without noindex metadata/header.",
+    "evidenceAndSourceReferences": [
+      "E28",
+      "E30",
+      "E43"
+    ],
+    "unresolvedIssue": "Canonical links alone do not establish staging non-indexing.",
+    "findingType": "confirmed blocker",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Prepare trusted-environment noindex and appropriate crawl controls while retaining authentication.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Staging indexing exposure"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 39
+    },
+    "dependentDecisionsOrTasks": [
+      "B42"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Staging indexing controls verified; production SEO and private authorization remain correct.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "1-3 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B40",
+    "originalWorkstreamAndRequirement": "W7: OriginalW7/C1",
+    "affectedSubsystem": "Public content deployment gap",
+    "verifiedCurrentState": "An old live footer still presents a placeholder; the candidate already uses approved contact routing.",
+    "evidenceAndSourceReferences": [
+      "E27",
+      "E42",
+      "E01"
+    ],
+    "unresolvedIssue": "This is a delivery/acceptance gap, not a new address decision.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Verify the existing correction in the approved release.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Public content deployment gap"
+    ],
+    "severityAndPriority": {
+      "severity": "medium",
+      "priority": "P2",
+      "rank": 40
+    },
+    "dependentDecisionsOrTasks": [
+      "B42"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Released content matches approved source with no placeholder or invented company claim.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "0.5-1 hours after deploy",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B41",
+    "originalWorkstreamAndRequirement": "W8: H1",
+    "affectedSubsystem": "Exact-candidate regression and review",
+    "verifiedCurrentState": "The unchanged runtime has passing offline/PG/types/lint/build evidence and independent reviews.",
+    "evidenceAndSourceReferences": [
+      "E01",
+      "E04",
+      "E12",
+      "E40"
+    ],
+    "unresolvedIssue": "Future corrections and successor payroll code need their own exact-freeze verification.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Preserve old evidence and rerun only applicable checks after new changes, including independent consequential-change review.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Exact-candidate regression and review"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 41
+    },
+    "dependentDecisionsOrTasks": [
+      "B29",
+      "B35",
+      "B37",
+      "B39"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Exact code, build, tests and register agree; no unresolved unaccepted critical/high regression.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-6 hours after changes",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B42",
+    "originalWorkstreamAndRequirement": "W8: H2/A1/D3",
+    "affectedSubsystem": "Shared staging release",
+    "verifiedCurrentState": "Staging runs old code; auto-deploy is off, health path blank, and its pre-deploy/start commands have effects.",
+    "evidenceAndSourceReferences": [
+      "E03",
+      "E10",
+      "E32",
+      "E25"
+    ],
+    "unresolvedIssue": "A complete exact-target recovery, configuration and writer-isolation packet is required.",
+    "findingType": "confirmed blocker",
+    "classification": "operational authorization",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "Q14: Do you authorize the precisely frozen staging candidate, eight listed migrations and fenced synthetic acceptance procedure?",
+    "recommendedAnswerOrApproach": "Deploy only the authorized freeze after prerequisite admission, keeping unaccepted operations off.",
+    "alternativesAndConsequences": [
+      "Approve the exact prepared staging packet once prerequisites pass",
+      "Approve preparation but reserve final exact-candidate authorization",
+      "Defer staging changes"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Shared staging release"
+    ],
+    "severityAndPriority": {
+      "severity": "critical",
+      "priority": "P0",
+      "rank": 42
+    },
+    "dependentDecisionsOrTasks": [
+      "B01",
+      "B03",
+      "B04",
+      "Q13"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q14 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Service srv-d8s6ovvavr4c73fctksg and database zentric_analytics_staging. The eight listed migrations only; no unknown future schema blanket approval, real payroll/mail/erasure activation or production action.",
+    "objectiveCompletionAndAcceptanceCriteria": "Healthy readiness, approved migrations/configuration and subsequent full-workstream acceptance; provider writes separately authorized.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "2-4 hours excluding prerequisites",
+      "guarantee": false,
+      "criticalPath": true,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q14"
+    }
+  },
+  {
+    "blockerId": "B43",
+    "originalWorkstreamAndRequirement": "W8: H2",
+    "affectedSubsystem": "Main promotion and archive cron trigger",
+    "verifiedCurrentState": "Main is unchanged; the production archive cron auto-deploys from main.",
+    "evidenceAndSourceReferences": [
+      "E03",
+      "E10"
+    ],
+    "unresolvedIssue": "Main publication can have external effects before the web service is deployed.",
+    "findingType": "confirmed blocker",
+    "classification": "operational authorization",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "Q18: Will you reserve a final exact production-release review after all mandatory evidence is complete?",
+    "recommendedAnswerOrApproach": "Review and authorize every current trigger with exact source promotion.",
+    "alternativesAndConsequences": [
+      "Reserve the final evidence-backed checkpoint (recommended)",
+      "Defer production; acknowledge only specifically completed components"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Main promotion and archive cron trigger"
+    ],
+    "severityAndPriority": {
+      "severity": "critical",
+      "priority": "P0",
+      "rank": 43
+    },
+    "dependentDecisionsOrTasks": [
+      "B41",
+      "B42",
+      "B30",
+      "Q18"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q18 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Not executable today: final freeze and acceptance do not exist. No main push, production deployment/DDL, payment, filing or live erasure follows from this questionnaire. Real transactions are not needed merely to prove software readiness.",
+    "objectiveCompletionAndAcceptanceCriteria": "Accepted commit/tree/ancestry and trigger-impact proof; no silent main push.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "0.5-2 hours final checkpoint",
+      "guarantee": false,
+      "criticalPath": true,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q18"
+    }
+  },
+  {
+    "blockerId": "B44",
+    "originalWorkstreamAndRequirement": "W8: H2",
+    "affectedSubsystem": "Production go/no-go and rollout",
+    "verifiedCurrentState": "Production approval and several mandatory acceptance records do not exist.",
+    "evidenceAndSourceReferences": [
+      "E01",
+      "E02",
+      "E03"
+    ],
+    "unresolvedIssue": "Passing tests or publishing dev cannot complete the whole mission.",
+    "findingType": "confirmed blocker",
+    "classification": "operational authorization",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "Q18: Will you reserve a final exact production-release review after all mandatory evidence is complete?",
+    "recommendedAnswerOrApproach": "Require the complete production go/no-go packet and exact operational authorization.",
+    "alternativesAndConsequences": [
+      "Reserve the final evidence-backed checkpoint (recommended)",
+      "Defer production; acknowledge only specifically completed components"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Production go/no-go and rollout"
+    ],
+    "severityAndPriority": {
+      "severity": "critical",
+      "priority": "P0",
+      "rank": 44
+    },
+    "dependentDecisionsOrTasks": [
+      "B30",
+      "B31",
+      "B42",
+      "B43",
+      "B46",
+      "B50"
+    ],
+    "engineeringWorkUnlocked": "The exact follow-on work is in Q18 and the linked operation record. Begin only within the definitive post-answer scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Not executable today: final freeze and acceptance do not exist. No main push, production deployment/DDL, payment, filing or live erasure follows from this questionnaire. Real transactions are not needed merely to prove software readiness.",
+    "objectiveCompletionAndAcceptanceCriteria": "All mandatory scope accepted and approved release verified, or a truthful NO-GO with explicit gaps.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "2-4 hours plus owner availability",
+      "guarantee": false,
+      "criticalPath": true,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Owner",
+      "questionId": "Q18"
+    }
+  },
+  {
+    "blockerId": "B45",
+    "originalWorkstreamAndRequirement": "W1: B2/B3/H2",
+    "affectedSubsystem": "Rollback and privacy-safe restoration",
+    "verifiedCurrentState": "Local recovery matched table contents and functions, with two equivalent AND-format exceptions.",
+    "evidenceAndSourceReferences": [
+      "E03",
+      "E39",
+      "E01"
+    ],
+    "unresolvedIssue": "Live grants, private objects, post-backup events and privacy-safe restoration are not proved.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Prepare a compatible forward-fix and recovery/rebind plan; do not blindly restore an older app that bypasses quarantine.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Rollback and privacy-safe restoration"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 45
+    },
+    "dependentDecisionsOrTasks": [
+      "B01",
+      "B17",
+      "B09"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Matched recovery points, protected objects and permissions, event reconciliation and retention restrictions survive the drill.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-6 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B46",
+    "originalWorkstreamAndRequirement": "W8: H1/H2",
+    "affectedSubsystem": "Whole-mission coverage and acceptance",
+    "verifiedCurrentState": "The original scope includes eight workstreams, 22 requirements and 21 modules.",
+    "evidenceAndSourceReferences": [
+      "E06",
+      "E07",
+      "E36",
+      "E40"
+    ],
+    "unresolvedIssue": "The shorter Level 2 gate list alone is not a full completion crosswalk.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Use this package as the execution ledger and retain every mandatory criterion.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Whole-mission coverage and acceptance"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 46
+    },
+    "dependentDecisionsOrTasks": [
+      "B41"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Every original criterion maps to actual evidence or a specific open gap; no reopened closed finding or hidden omission.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "1-3 hours bookkeeping after execution",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B47",
+    "originalWorkstreamAndRequirement": "W8: H1/B1",
+    "affectedSubsystem": "Dependency/security evidence freshness",
+    "verifiedCurrentState": "The lockfile and earlier security checks passed, but advisories and provider state can change.",
+    "evidenceAndSourceReferences": [
+      "E01",
+      "E40"
+    ],
+    "unresolvedIssue": "Final release admission needs relevant current evidence.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Check current primary advisories and target configuration at the new freeze; fix only demonstrated in-scope issues.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "Dependency/security evidence freshness"
+    ],
+    "severityAndPriority": {
+      "severity": "medium",
+      "priority": "P2",
+      "rank": 47
+    },
+    "dependentDecisionsOrTasks": [
+      "B41"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Dated security and dependency admission with passing relevant regressions and no weakened checks.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "1-3 hours at final freeze",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B48",
+    "originalWorkstreamAndRequirement": "W3: F1/F3",
+    "affectedSubsystem": "Certification governance wording versus actual law",
+    "verifiedCurrentState": "Historical templates require professional reviews; later ODR-007 removes unsupported blanket demands.",
+    "evidenceAndSourceReferences": [
+      "E08",
+      "E15",
+      "E16",
+      "E17"
+    ],
+    "unresolvedIssue": "Current successor governance must honor owner authority while retaining real certification and separation of duties.",
+    "findingType": "risk or unverified acceptance requirement",
+    "classification": "engineering responsibility",
+    "existingOwnerDecision": "Nigeria-only calendar, February 28, Lagos and 2026-2035 are approved. ODR-007 preserves owner authority and mandatory technical safeguards. Historical checksum correction is closed; .10 engineering decisions do not certify payroll.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Preserve old artifacts and issue the correct current governance mapping; require outside certification only where a specific applicable duty is demonstrated.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Source/version/applicability matrix and independent deterministic calculations; owner supplies facts/policy, not invented statutory formula. Preserve certification and separation of duties.",
+    "affectedOperationalAreas": [
+      "payroll",
+      "security",
+      "financial",
+      "staging",
+      "production"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 48
+    },
+    "dependentDecisionsOrTasks": [
+      "B27",
+      "B30"
+    ],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "No unnecessary title/committee gate, no candidate flag flip, and complete technical evidence/approval safeguards.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "1-3 hours",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "May wait on referenced facts or scoped operations"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Codex after definitive execution scope",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B49",
+    "originalWorkstreamAndRequirement": "W1: E2/B1",
+    "affectedSubsystem": "AWS read-access session",
+    "verifiedCurrentState": "The AWS console explicitly reported that its authenticated session had ended.",
+    "evidenceAndSourceReferences": [
+      "E10",
+      "E03"
+    ],
+    "unresolvedIssue": "Fresh role/trust inspection is blocked by session access, not missing owner policy.",
+    "findingType": "unverified requirement",
+    "classification": "external dependency",
+    "existingOwnerDecision": "Preserve the approved Nigeria/internal scope, existing architecture, history and owner final authority. Current assignment permits audit/documentation only.",
+    "exactQuestionRequiringAnswer": "No new owner question. Codex/provider investigation or acceptance evidence is required; do not convert it into a business-policy approval.",
+    "recommendedAnswerOrApproach": "Restore normal authorized authentication and let Codex inspect the exact ARNs/policies.",
+    "alternativesAndConsequences": [
+      "Complete targeted evidence and required correction; or keep affected feature blocked. Prior tests are not live acceptance."
+    ],
+    "legalOrTechnicalEvidenceRequirement": "Exact target/configuration/evidence and objective negative/recovery tests; statutory applicability where relevant is in legal-research.json.",
+    "affectedOperationalAreas": [
+      "staging",
+      "production",
+      "AWS read-access session"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 49
+    },
+    "dependentDecisionsOrTasks": [],
+    "engineeringWorkUnlocked": "Codex investigates/corrects/verifies this technical item in the definitive post-answer engineering scope; no new business question is invented.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "Any resulting shared configuration/DDL/deployment/provider write or send requires its separate authorization record; no implied activation.",
+    "objectiveCompletionAndAcceptanceCriteria": "Fresh read-only evidence or an explicit access gap; no credentials in chat or permission expansion.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "Authentication/provider-dependent",
+      "guarantee": false,
+      "criticalPath": false,
+      "externalWait": "Unknown; provider/authority availability can exceed48h"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; audit prepared; no execution approval inferred",
+      "accountable": "Provider/authority or authorized operator supplies evidence; owner decides company policy where lawful",
+      "questionId": null
+    }
+  },
+  {
+    "blockerId": "B50",
+    "originalWorkstreamAndRequirement": "W4: B1/B3; original W5/W6 privacy security",
+    "affectedSubsystem": "DPIA and legally specified privacy vetting",
+    "verifiedCurrentState": "US provider processing is observed. L14 identifies a concrete DPIA vetting requirement; no current company DPIA/vetting evidence was established.",
+    "evidenceAndSourceReferences": [
+      "E05",
+      "E10",
+      "E47"
+    ],
+    "unresolvedIssue": "Applicable DPIA evidence and legally specified qualified vetting remain absent. Other registration/CAR obligations depend on Q07 classification facts.",
+    "findingType": "confirmed blocker",
+    "classification": "external dependency",
+    "existingOwnerDecision": "ODR-007 permits only specifically demonstrated professional obligations. The L09/L14 provisions substantiate targeted exceptions; company policy still belongs to the owner.",
+    "exactQuestionRequiringAnswer": "Q07: Supply existing privacy assessment/qualified-capacity evidence or identify missing capacity for a bounded future proposal.",
+    "recommendedAnswerOrApproach": "Codex prepares applicability and DPIA work. Use the legally required qualified vetting/channel only where the cited duty applies; verify credentials, scope and any Commission exception.",
+    "alternativesAndConsequences": [
+      "Use existing qualified capacity with documented authority",
+      "If absent, obtain a bounded option/cost proposal; no automatic paid engagement",
+      "Keep affected acceptance blocked; do not mislabel owner consent as statutory vetting"
+    ],
+    "legalOrTechnicalEvidenceRequirement": "L09 NDPA section 28/32; L14 GAID Articles 28(3)(o)/28(4), 10(14), 11/14. See legal-research.json for exact distinctions and retrieval limitations.",
+    "affectedOperationalAreas": [
+      "privacy",
+      "security",
+      "recruitment",
+      "HRMS",
+      "contact",
+      "production"
+    ],
+    "severityAndPriority": {
+      "severity": "high",
+      "priority": "P1",
+      "rank": 50
+    },
+    "dependentDecisionsOrTasks": [
+      "Q07",
+      "Q08"
+    ],
+    "engineeringWorkUnlocked": "Prepare company-specific DPIA and evidence; coordinate specifically required vetting under the later authorized scope.",
+    "existingImplementationAuthority": "Present assignment authorizes read-only audit/documentation only. Earlier engineering authority is recorded but implementation resumes only after this mandatory stop and definitive owner answer/execution scope.",
+    "separateOperationalApproval": "No paid reviewer, contract, filing or fee authorized. Exact scope, provider, terms, cost and action require the owner decision if needed.",
+    "objectiveCompletionAndAcceptanceCriteria": "Current company-specific DPIA and required qualified vetting evidence; classification/CAR route documented where applicable; no unsupported universal approval gate.",
+    "estimatedComplexityAndCriticalPath": {
+      "estimate": "3-8 engineer hours plus qualified-capacity wait",
+      "guarantee": false,
+      "criticalPath": true,
+      "externalWait": "Unknown; existing records or qualified capacity availability"
+    },
+    "statusAndAccountableDecisionMaker": {
+      "status": "Open; primary provisions identified; no paid engagement or filing",
+      "accountable": "Codex prepares; owner selects company response; legally specified qualified role supplies required vetting",
+      "questionId": "Q07"
+    }
+  }
+]

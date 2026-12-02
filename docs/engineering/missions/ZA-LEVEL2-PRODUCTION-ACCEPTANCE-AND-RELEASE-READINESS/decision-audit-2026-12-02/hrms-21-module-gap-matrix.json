@@ -1,0 +1,696 @@
+[
+  {
+    "module": "Dashboard",
+    "source": [
+      "src/app/hr/admin/dashboard/page.tsx"
+    ],
+    "controlledWorkflow": "Read actual tenant-bound summary projection; populated fixture and authenticated browser navigation",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "Actualpassword+MFAadmin navigation to dashboard; synthetic4users/noemployees",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Organization",
+    "source": [
+      "src/app/hr/admin/organization/page.tsx"
+    ],
+    "controlledWorkflow": "PG legal-entity create, invalid code/duplicate and forged tenant rejection",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Departments",
+    "source": [
+      "src/app/hr/admin/departments/page.tsx"
+    ],
+    "controlledWorkflow": "Actual browser invalid input, duplicate feedback/draft preservation and successful creation; 5 PG normalization/auth/MFA/tenant/concurrency/audit-failure cases",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "Baselinevalidcreatepassed,invalid/duplicategenericboundaryreproduced",
+        "Fixedcandidate1invalid/duplicatefieldfeedback+focus+draftpreservation; correctedcodeL2-HRcreatedanddraftpersisted",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Positions",
+    "source": [
+      "src/app/hr/admin/positions/page.tsx"
+    ],
+    "controlledWorkflow": "PG effective occupancy, occupied/reserved close/archive denial and concurrent capacity protection; actual full create/approval UI with real job-profile/default dimensions remains owner UAT",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Users",
+    "source": [
+      "src/app/hr/admin/users/page.tsx"
+    ],
+    "controlledWorkflow": "PG self/foreign suspension denial, eligible suspend/reactivate and audit checks; recruitment journey single-use invitation and MFA",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Assignments",
+    "source": [
+      "src/app/hr/admin/assignments/page.tsx"
+    ],
+    "controlledWorkflow": "8 PG effective placement/reservation/rehire/capacity/archival/end/race/audit cases; actual browser preclosed end and supervisor revocation",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Leave",
+    "source": [
+      "src/app/hr/admin/leave/page.tsx"
+    ],
+    "controlledWorkflow": "PG type/policy creation, invalid fields/foreign type/duplicate-date rejection; prior authority/ambiguity/audit-rollback cases rerun",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Time and attendance",
+    "source": [
+      "src/app/hr/admin/time/page.tsx"
+    ],
+    "controlledWorkflow": "PG current preclosed clock capture/replay and invalid tenant/expiry; effective timesheet and invalid/cross-boundary period checks",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Employees",
+    "source": [
+      "src/app/hr/admin/employees/page.tsx"
+    ],
+    "controlledWorkflow": "PG effective profile rendering, self-only contact update/protected-field and foreign identity rejection; actual employee self-update and reload",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Employment lifecycle",
+    "source": [
+      "src/app/hr/admin/employment-lifecycle/page.tsx"
+    ],
+    "controlledWorkflow": "PG probation create, invalid periods/foreign employees and idempotent repeat; rehire interval/capacity checks",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Hiring teams",
+    "source": [
+      "src/app/hr/admin/hiring-teams/page.tsx"
+    ],
+    "controlledWorkflow": "PG membership configure/repeat/revoke, invalid/foreign membership and deactivation audit fault/rollback",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Vacancies",
+    "source": [
+      "src/app/hr/admin/vacancies/page.tsx"
+    ],
+    "controlledWorkflow": "PG recruitment journey includes vacancy-scoped access and accepted-position capacity contracts",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Recruitment",
+    "source": [
+      "src/app/hr/admin/recruitment/page.tsx"
+    ],
+    "controlledWorkflow": "PG eight-stage journey, role revocation, offer acceptance race, one conversion/employee, document lineage and activation guards",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Recruitment stages",
+    "source": [
+      "src/app/hr/recruitment/page.tsx"
+    ],
+    "controlledWorkflow": "PG eight stage approvals and assignment-scoped authorization; authenticated workspace intentionally accessible without admin role",
+    "priorEvidence": {
+      "roles": [
+        "Authenticated user; recruitment stages filter user vacancy scope, security permits enrollment"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Documents",
+    "source": [
+      "src/app/hr/admin/documents/page.tsx"
+    ],
+    "controlledWorkflow": "PG quarantine/CLEAN/download and generic shared callback refusal; actual managed provider remains untested",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Assets",
+    "source": [
+      "src/app/hr/admin/assets/page.tsx"
+    ],
+    "controlledWorkflow": "PG issue/receipt/return, invalid dates/foreign ownership, concurrent/repeated acknowledgement, immutable custody and audit checks",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Workflows",
+    "source": [
+      "src/app/hr/admin/workflows/page.tsx"
+    ],
+    "controlledWorkflow": "PG publish/start/ALL approval by distinct eligible users, invalid context/foreign employee/approver denial, duplicate start and approval protection",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Reports",
+    "source": [
+      "src/app/hr/admin/reports/page.tsx"
+    ],
+    "controlledWorkflow": "PG effective current department/headcount CSV, foreign exclusion and export audits",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Audits",
+    "source": [
+      "src/app/hr/admin/audit/page.tsx"
+    ],
+    "controlledWorkflow": "Read immutable real fixture audit projection; sensitive business writes fault-injected and audited in the related module tests",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Settings",
+    "source": [
+      "src/app/hr/admin/settings/page.tsx"
+    ],
+    "controlledWorkflow": "PG tenant-bound settings update, invalid email, repeated upsert and audits",
+    "priorEvidence": {
+      "roles": [
+        "Actual requirePermission/requireAnyPermission enforced; PG HR_ADMIN fixture grants catalog permissions and unprivileged EMPLOYEE denied"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  },
+  {
+    "module": "Security",
+    "source": [
+      "src/app/hr/security/page.tsx"
+    ],
+    "controlledWorkflow": "Actual password plus TOTP login for admin/employee; MFA and revoked-role/tenant failures in real sessions",
+    "priorEvidence": {
+      "roles": [
+        "Authenticated user; recruitment stages filter user vacancy scope, security permits enrollment"
+      ],
+      "tenantIsolation": [
+        "All21 server projections exclude seeded foreign department, position, user, employee, asset, hiring-team and audit sentinels where rendered; this is bounded fixture coverage, not every possible entity/path"
+      ],
+      "repeatRecovery": [
+        "Repeat/fault cases listed explicitly in valid operations; no claim that every write permutation is tested"
+      ],
+      "browser": [
+        "ActualMFAadminGETnavigationonbuildcandidate1; renderedwithoutgenericerror/403 innewsyntheticcanonicaltenant",
+        "Actual admin password/MFA navigation:21 module screens rendered; browser evidence is separate from server-component projection tests"
+      ]
+    },
+    "remaining": [
+      "Owner business acceptance in actual configured service after separately authorized deployment",
+      "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
+    ],
+    "auditDisposition": "Preserve completed bounded tests. Configure actual approved companyfacts and run exactcandidate staged acceptance; navigation isnot proof of every mutation.",
+    "ownerQuestion": "Q02/Q06 where policyfacts missing; no21separateapprovalquestions",
+    "relatedBlockers": [
+      "B34",
+      "B35",
+      "B42"
+    ]
+  }
+]

@@ -1,0 +1,516 @@
+{
+  "baseline": "b23026b6072d4301e89ac4f45425e6a76afc2717",
+  "decisions": [
+    {
+      "id": "ODR-001",
+      "subject": "Contact routing",
+      "decision": "To support@zentricanalytics.com; From noreply@zentricanalytics.com; validated visitor Reply-To. Configuration approval only; real sends remain separately controlled.",
+      "reask": false,
+      "evidence": [
+        "E08",
+        "E09",
+        "E01"
+      ]
+    },
+    {
+      "id": "ODR-002/005",
+      "subject": "Contact retention supersession",
+      "decision": "The proposed 12 months is superseded wherever law conflicts. Use Nigeria's conditional six-month rule after original-purpose completion where applicable, with justified exceptions and legal holds. No existing live-record erasure approved.",
+      "reask": false,
+      "evidence": [
+        "E08",
+        "E09",
+        "E01"
+      ]
+    },
+    {
+      "id": "ODR-003",
+      "subject": "Nigeria payroll calendar",
+      "decision": "Nigeria only: Africa/Lagos; February 28 every year, including leap years, weekends and holidays, with no date adjustment. Bank settlement is separate. PAYROLL_ADMIN approves holiday exceptions with separation of duties and audit.",
+      "reask": false,
+      "evidence": [
+        "E08",
+        "E09",
+        "E01"
+      ]
+    },
+    {
+      "id": "ODR-004",
+      "subject": "Contact governance",
+      "decision": "Review active enquiries at least every 30 days. Authorized support may close/reopen with audit. Legal/Privacy controls holds; release and exceptional deletion need the approved independent control. No self-approval.",
+      "reask": false,
+      "evidence": [
+        "E08",
+        "E09",
+        "E01"
+      ]
+    },
+    {
+      "id": "ODR-006",
+      "subject": "Year bounds",
+      "decision": "Nigerian payroll years 2026-2035 only. Governed configuration can extend the bounds without source-code changes. Other jurisdictions require independent policy. No payroll or payment execution authority.",
+      "reask": false,
+      "evidence": [
+        "E08",
+        "E09",
+        "E01"
+      ]
+    },
+    {
+      "id": "ODR-007",
+      "subject": "Owner final authority",
+      "decision": "Owner makes company decisions where law permits. Remove unsupported blanket external DPO, lawyer or payroll-professional approval requirements. Preserve specifically demonstrated legal appointments and technical certification, permissions and separation of duties.",
+      "reask": false,
+      "evidence": [
+        "E08",
+        "E09",
+        "E01"
+      ]
+    },
+    {
+      "id": "ODR-008",
+      "subject": "Launch and contact anchor",
+      "decision": "Nigeria-only launch and internal company HRMS. Preserve future international architecture without activating other countries or external commercial tenants. Contact timing uses Lagos and starts only after resolution and confirmation the original purpose ended.",
+      "reask": false,
+      "evidence": [
+        "E08",
+        "E09",
+        "E01"
+      ]
+    },
+    {
+      "id": "ODR-009",
+      "subject": "Existing AWS and applicant security",
+      "decision": "Reuse appropriate existing AWS S3/GuardDuty resources. Private documents remain quarantined until verified clean, authorized and auditable. No paid activation, IAM change or deployment authority implied.",
+      "reask": false,
+      "evidence": [
+        "E08",
+        "E09",
+        "E01"
+      ]
+    },
+    {
+      "id": "HIST-2026.10",
+      "subject": "Historical evidence discrepancy closure",
+      "decision": "Owner accepted a versioned correction of exactly two 2026.2/.3 historical checksum claims. Original bytes were not recovered; this is not payroll certification. The old discrepancy is closed and not asked again.",
+      "reask": false,
+      "evidence": [
+        "E18",
+        "E19"
+      ]
+    },
+    {
+      "id": "PAY-2026.10",
+      "subject": "2026.10 engineering decisions",
+      "decision": "Accepted PAYE bands, six relief types, benefits-in-kind and pension evidence controls remain engineering decisions. The candidate remains NOT_CERTIFIED; official-use and missing-case holds remain.",
+      "reask": false,
+      "evidence": [
+        "E13",
+        "E17",
+        "E38"
+      ]
+    },
+    {
+      "id": "SENDERS-UNIT3",
+      "subject": "Established HR email identities",
+      "decision": "Existing careers, offers, HR and accounts sender categories and approved support/security Reply-To rules are retained. Do not ask the owner to choose them again; recipient tests and real delivery remain separate.",
+      "reask": false,
+      "evidence": [
+        "E23"
+      ]
+    },
+    {
+      "id": "HISTORY/BRANCH",
+      "subject": "History and engineering accountability",
+      "decision": "Preserve company records, applied migration history, versioned evidence and completed tests. Codex performs engineering and verification; the owner retains final company and operational decisions.",
+      "reask": false,
+      "evidence": [
+        "E47",
+        "E48"
+      ]
+    }
+  ],
+  "additionalAcceptedRecords": [
+    {
+      "id": "HIST-2026.10",
+      "decision": "Two historicalchecksumclaims formallysuperseded; originalsnotrecovered; no payrollcertification",
+      "evidence": [
+        "E18",
+        "E19"
+      ],
+      "reask": false
+    },
+    {
+      "id": "PAY-2026.10",
+      "decision": "Owneracceptedengineering PAYEbands/reliefs/BIK/pensionevidencecontrols; remainsNOT_CERTIFIED",
+      "evidence": [
+        "E13",
+        "E17",
+        "E38"
+      ],
+      "reask": false
+    },
+    {
+      "id": "SENDERS-UNIT3",
+      "decision": "careers/offers/hr/accounts sendercategories andsupportsecurityReply-To; no need toselectthem again",
+      "evidence": [
+        "E23"
+      ],
+      "reask": false
+    }
+  ],
+  "supersessionRules": [
+    "ODR005 supersedes conflicting12months; conditionalNGsixmonths only",
+    "ODR006 suppliesNG2026-2035; donotreaskyearscope",
+    "ODR007 removes unsupportedblanketexternalprofessionalapproval; technicalcertification/SOD stillrequired",
+    "ODR008 suppliesNigeria/internal/Lagos/purposecompletion; unknowncompanyfacts remain",
+    "HIST2026.10 supersedes earlierhistoricalevidenceexceptionblocker; no newapprovalasked",
+    "ODR010-013 in priorregister were unanswered requests, not approved decisions; replaced by consolidatedQ01-Q18 mappings"
+  ],
+  "historicalRecords": [
+    {
+      "status": "BUSINESS POLICY APPROVED — operational activation excluded",
+      "response": {
+        "destination": "support@zentricanalytics.com",
+        "from": "noreply@zentricanalytics.com",
+        "replyTo": "Validated website visitor email",
+        "scope": "Routing configuration only; no real sends or live delivery activation"
+      },
+      "responseAt": "2026-12-01T17:31:31.904Z",
+      "approvalScope": "Routing configuration only; no real sends or live delivery activation",
+      "implementationStatus": "Implemented and locally/fresh-source verified at e478f78e1f8346919a7a765f8c51eb371ce80917; no live activation",
+      "tests": [
+        "remediation-contact-routing",
+        "remediation-contact-action",
+        "final-browser-receipt.json"
+      ],
+      "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
+      "id": "ODR-001",
+      "workstream": "Contact",
+      "requirements": [
+        "C1",
+        "C3"
+      ],
+      "question": "Which exact destination, From and Reply-To addresses are approved for general website enquiries?",
+      "findings": [
+        "IV-002",
+        "CONTACT_ENQUIRY_TO/FROM notlisted inserviceenvironmentpages"
+      ],
+      "existingPolicy": "Explicitapprovedroutingrequired. Verifiedsenderdomainzentricanalytics.com. Careersmailboxmustnotbeinferred asgeneralrouting.",
+      "options": [
+        "Keepdeliverydisableduntilowner suppliesapprovedaddresses",
+        "Ownernominatesexistingmonitoredinbox/sender/replyTo; verifycontrolledacceptance separately"
+      ],
+      "recommendation": "Keepdefaultroutingdisabled; obtainexactmonitoredaddresses, thenprepareconfigurationproposal.",
+      "consequences": "No actualenquirydeliverycanbeaccepteduntilrouting,migrationandprovideracceptancearesatisfied.",
+      "blockedActions": [
+        "Livecontactrouting",
+        "Controlledprovideracceptancetest"
+      ],
+      "independentWork": [
+        "RetryUI/PGconcurrency",
+        "Receiptkeylifecycleengineering",
+        "Default-denyconfiguration/tests"
+      ],
+      "operationalAuthorizationRequested": "None atthisstage; liveconfiguration/sendrequiresseparateexplicitapproval.",
+      "requestedAt": "2026-12-01T17:07:44.562Z",
+      "notification": "Codexasyncquestiontool; noexternalpushnotificationclaimed",
+      "responseSource": "Owner chat reply to async ODR questions"
+    },
+    {
+      "status": "HISTORICAL OWNER DIRECTION — superseded where law conflicts by ODR005",
+      "response": {
+        "retention": "12 months after closure or last handling; keep active until resolved with periodic review",
+        "holds": "Legal hold/investigation prevents deletion until officially lifted",
+        "deletion": "Routine expiry may be automated; exceptional manual deletion needs authorized approval",
+        "scope": "Implementation/tests allowed; no activation on existing live records; applicable privacy conflicts must be flagged"
+      },
+      "responseAt": "2026-12-01T17:31:31.904Z",
+      "approvalScope": "Implementation/tests allowed; no activation on existing live records; applicable privacy conflicts must be flagged",
+      "implementationStatus": "Superseded by ODR005 where law conflicts; no universal12month default or live deletion",
+      "tests": [
+        "remediation-contact-retention",
+        "sql-final-governance:authenticated reviews/SOD/holds/audit/replay",
+        "final-browser-receipt.json:Support lifecycle"
+      ],
+      "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
+      "id": "ODR-002",
+      "workstream": "Contactprivacy",
+      "requirements": [
+        "B3"
+      ],
+      "question": "What retentionperiod, legalhold exceptions and approved deletionprocess apply to encrypted contactenquiries andtheirreceipts?",
+      "findings": [
+        "Payloadciphertextcurrentlyretainedwithoutretentionpolicy"
+      ],
+      "existingPolicy": "Nocontact-specificretentionduration establishedinrepository; historicaldata/auditsmustnotbesilentlydeleted.",
+      "options": [
+        "Keepautomaticdeletiondisabledpendingapprovedpolicy",
+        "Ownerprovidesspecificduration/exceptionsandapprovedpurge/reviewprocess"
+      ],
+      "recommendation": "Do not inventduration orpurgeexistingrecords; designversionedkeys, safeinventoryandapproval-gatedretention.",
+      "consequences": "No automaticdestructivepurge; over-retention remainsanexplicitproductiongate.",
+      "blockedActions": [
+        "Enablingautomaticretentiondeletion",
+        "Keyretirement thatwouldmakehistoryunreadable"
+      ],
+      "independentWork": [
+        "Versionedkeyenvelopeandrotationtests",
+        "Non-destructiveageinventory",
+        "Runbookwithholds/approvalboundaries"
+      ],
+      "operationalAuthorizationRequested": "None; no actualsecretrotation/deletion.",
+      "requestedAt": "2026-12-01T17:07:44.562Z",
+      "notification": "Codexasyncquestiontool; noexternalpushnotificationclaimed",
+      "responseSource": "Owner chat reply to async ODR questions",
+      "supersededBy": "ODR-005 wherever12months conflicts with applicable law; do not use global12month default"
+    },
+    {
+      "status": "APPROVED ENGINEERING DIRECTION — operational/professional acceptance pending",
+      "response": {
+        "february": "February28 every year including leap years, weekends and holidays; no movement",
+        "scope": "Implement/test only; no real payroll or bank transactions",
+        "remaining": "Supported year range, timezone and holiday-calendar approval authority remain separate questions"
+      },
+      "responseAt": "2026-12-01T17:31:31.904Z",
+      "approvalScope": "Implementation/tests only; no actual financial execution, live deletion, provider send or effective configuration activation",
+      "implementationStatus": "Implemented and locally/fresh-source verified at e478f78e1f8346919a7a765f8c51eb371ce80917; no live activation",
+      "tests": [
+        "remediation-calendar-jurisdiction",
+        "mission-payroll-calendar",
+        "sql-final-governance:governed calendar and run binding"
+      ],
+      "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
+      "id": "ODR-003",
+      "workstream": "Payrollcalendar",
+      "requirements": [
+        "F2",
+        "F1"
+      ],
+      "question": "For a non-leapFebruary, what approvednominalpaymentdate ruleshouldreplace themissing29th, whichyears/timezonearein scope, andwhoapprovesthefrozenholidaycalendar?",
+      "findings": [
+        "CalendarhelperfailclosedfornonleapFebruary",
+        "Technical2000–2200bound lacksbusinessapproval",
+        "No runtimecalendarcallerintegrationestablished"
+      ],
+      "existingPolicy": "Nominal29thwithimmediatelyprecedingbusinessdayunderafrozenversionedcalendar; no nonleapFebruarysubstituteapproved. Officialcertificationrestrictionsremain.",
+      "options": [
+        "Keepunsupportedperiodsblockedpendingqualifiedpayrollsign-off",
+        "Owner/qualifiedreviewerprovidesexplicitFebruary,year,timezoneandcalendarpolicy"
+      ],
+      "recommendation": "Retainfailclosedbehavioruntilapprovedpolicyisprovided; preparescenariosandintegrationproposal.",
+      "consequences": "No inventedpaymentdayandnoofficialpayrollactivation. Runtimecalendarintegrationmustbindapprovedcalendar/version.",
+      "blockedActions": [
+        "Substitutepaymentdayimplementation",
+        "Claimingcalendarpolicycertified",
+        "Realpayroll/financialexecution"
+      ],
+      "independentWork": [
+        "Existingpolicyregressiontests",
+        "Frozenprovenanceandpermissionreview",
+        "Qualifiedreviewpackage"
+      ],
+      "operationalAuthorizationRequested": "None; financialactionsremainunauthorized.",
+      "requestedAt": "2026-12-01T17:07:44.562Z",
+      "notification": "Codexasyncquestiontool; noexternalpushnotificationclaimed",
+      "responseSource": "Owner chat reply to async ODR questions",
+      "clarifications": [
+        {
+          "recordedAt": "2026-12-01T18:14:13.553Z",
+          "source": "Owner async response in current Codex chat; exact receipt timestamp not supplied by tool",
+          "title": "Final Clarification: Nigeria-Only Payroll Policy",
+          "rawResponse": "I confirm that all previously approved Nigerian payroll-calendar rules are strictly jurisdiction-specific.\n1. Nigeria only: Use Africa/Lagos, Nigerian public holidays, and the February 28 payment rule exclusively for Nigerian payroll.\n2. Other countries: Each country must use its own approved timezone, holiday calendar, payment schedule, and applicable payroll policies.\n3. Global HRMS architecture: Do not hardcode Nigerian rules into shared global payroll logic.\n4. Jurisdiction isolation: Resolve payroll calendars and policies using the appropriate legal entity, country/jurisdiction, and approved payroll configuration.\n5. Exception approvals: For Nigerian payroll, the existing PAYROLL_ADMIN role approves holiday-calendar exceptions, with separation of duties, appropriate permissions, and audit logging.\n6. Future expansion: The architecture must support additional countries without changing or disrupting Nigerian payroll behavior.\n7. Testing: Include cross-jurisdiction tests proving that Nigerian holidays, timezone and February payment rules do not affect other countries.\nImplement and document these requirements within the ongoing engineering mission. Preserve payroll certification safeguards and do not execute real payroll or financial transactions.\nContinue the mission."
+        }
+      ],
+      "remaining": "Production calendar year range must be explicit in approved configuration; no live range or calendar is provisioned"
+    },
+    {
+      "id": "ODR-004",
+      "status": "APPROVED ENGINEERING DIRECTION — operational/professional acceptance pending",
+      "response": null,
+      "responseAt": null,
+      "approvalScope": "Implementation/tests only; no actual financial execution, live deletion, provider send or effective configuration activation",
+      "implementationStatus": "Implemented and locally/fresh-source verified at e478f78e1f8346919a7a765f8c51eb371ce80917; no live activation",
+      "tests": [
+        "remediation-contact-retention",
+        "sql-final-governance:authenticated reviews/SOD/holds/audit/replay",
+        "final-browser-receipt.json:Support lifecycle"
+      ],
+      "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
+      "workstream": "Contact governance",
+      "requirements": [
+        "B3",
+        "C1"
+      ],
+      "question": "Review cadence and support/Legal/Privacy authorities",
+      "existingPolicy": "Earlier ODR002 policy, superseded where legally conflicting",
+      "options": [],
+      "recommendation": "Implement explicit controls, preserve existing records and keep live activation off",
+      "consequences": "No live deletion without separate authorization",
+      "blockedActions": [
+        "Live deletion",
+        "Designation/provisioning of real qualified reviewer and support capabilities"
+      ],
+      "independentWork": [
+        "Governance persistence/actions",
+        "Isolated tests",
+        "Provenance and audit"
+      ],
+      "operationalAuthorizationRequested": "None",
+      "requestedAt": null,
+      "clarifications": [
+        {
+          "recordedAt": "2026-12-01T18:14:13.553Z",
+          "source": "Owner async response in current Codex chat; exact receipt timestamp not supplied by tool",
+          "title": "Proposed Contact Retention Operations Policy",
+          "rawResponse": "I approve the following policy direction for Zentric Analytics, subject to confirming the appropriate existing roles and applicable privacy requirements:\n1. Active contact enquiries must be reviewed at least every 30 days.\n2. Authorized support personnel may close and reopen enquiries, with an audit record.\n3. Legal holds may only be placed or lifted by authorized Legal/Privacy personnel, with appropriate independent approval for releasing holds.\n4. Exceptional manual deletion requires documented approval from an authorized Legal/Privacy decision-maker and a separate authorized approver.\n5. The person requesting an exceptional deletion cannot approve their own request.\n6. Routine retention expiry should follow the previously approved 12-month policy.\n7. Every closure, reopening, legal hold, hold release and deletion decision must be recorded in an audit trail.\n8. Investigate existing Zentric Analytics roles and permissions before creating additional ones. Preserve organization isolation and least-privilege access.\n9. Implement and test the required engineering controls, but do not activate deletion of existing live records without my separate authorization.\nDocument everything and continue the engineering mission."
+        }
+      ],
+      "roleInvestigation": "16existingHrRoleKey values include no Support or Legal/Privacy role. Reuse existing HrUser/session/MFA with explicit contact capability grants; grant none outside fixtures. PAYROLL_COMPLIANCE_ADMIN is not general privacy authority."
+    },
+    {
+      "id": "ODR-005",
+      "status": "APPROVED ENGINEERING DIRECTION — operational/professional acceptance pending",
+      "response": null,
+      "responseAt": null,
+      "approvalScope": "Implementation/tests only; no actual financial execution, live deletion, provider send or effective configuration activation",
+      "implementationStatus": "Implemented and locally/fresh-source verified at e478f78e1f8346919a7a765f8c51eb371ce80917; no live activation",
+      "tests": [
+        "remediation-contact-retention",
+        "sql-final-governance:authenticated reviews/SOD/holds/audit/replay",
+        "final-browser-receipt.json:Support lifecycle"
+      ],
+      "commit": "e478f78e1f8346919a7a765f8c51eb371ce80917",
+      "workstream": "Contact governance",
+      "requirements": [
+        "B3",
+        "C1"
+      ],
+      "question": "Applicable legal basis and conflict with12month retention",
+      "existingPolicy": "Earlier ODR002 policy, superseded where legally conflicting",
+      "options": [],
+      "recommendation": "Implement explicit controls, preserve existing records and keep live activation off",
+      "consequences": "No live deletion without separate authorization",
+      "blockedActions": [
+        "Live deletion",
+        "Designation/provisioning of real qualified reviewer and support capabilities"
+      ],
+      "independentWork": [
+        "Governance persistence/actions",
+        "Isolated tests",
+        "Provenance and audit"
+      ],
+      "operationalAuthorizationRequested": "None",
+      "requestedAt": null,
+      "clarifications": [
+        {
+          "recordedAt": "2026-12-01T18:14:13.553Z",
+          "source": "Owner async response in current Codex chat; exact receipt timestamp not supplied by tool",
+          "title": "Owner-Approved Legal Compliance Decision",
+          "rawResponse": "As the owner of Zentric Analytics, I approve compliance with the applicable data-protection laws.\n1. Use the legally permitted retention period for contact enquiries in each applicable jurisdiction.\n2. For Nigeria, apply the six-month rule identified under NDPC GAID 2025 Article 49(3) where applicable, subject to verification by a qualified data-protection professional.\n3. Retain information longer only where a valid legal basis or permitted exception exists.\n4. The previously proposed 12-month retention period is superseded wherever it conflicts with applicable law.\n5. Use a qualified data-protection lawyer or Data Protection Officer to resolve unclear legal requirements.\n6. Document the applicable legal basis, retention period, exceptions and implementation.\n7. Implement and test the retention controls, but do not activate deletion of existing live records without my separate approval.\nContinue the engineering mission while preserving all privacy and security safeguards."
+        }
+      ]
+    },
+    {
+      "id": "ODR-006",
+      "decisionNeeded": "Nigerian payroll calendar year scope",
+      "why": "Actualapprovedyearscopeoutstanding; technical2000–2200notbusinessapproval",
+      "recommended": "Boundedrealplanningrange",
+      "exactApproval": "Nigeria-only calendar configuration policy; no payroll, payment or banking action",
+      "risks": "Unsupportedperiodsblockeduntilapproved; do notinventrange",
+      "blocked": "Realapprovedcalendarconfiguration",
+      "canContinue": "Allsource/fixture/browser/infrastructurereview",
+      "rollback": "Versionnewconfig; do notrewritefrozenperiods",
+      "status": "Approved configuration policy; shared provisioning not authorized",
+      "requestedAt": "2026-12-01T19:52:19.436Z",
+      "decision": {
+        "countryCode": "NG",
+        "minYear": 2026,
+        "maxYear": 2035,
+        "timezone": "Africa/Lagos",
+        "februaryPaymentDay": 28,
+        "extension": "Controlled authorized versioned configuration update; no source-code change",
+        "otherCountries": "Independent explicit approvals and configurations"
+      },
+      "remaining": "Bind actual legal entity/pay group and owner-approved authoritative holiday version through the governed configuration workflow; shared changes need separate authorization",
+      "answeredAt": "2026-12-01T20:30:28.389Z"
+    },
+    {
+      "id": "ODR-007",
+      "decisionNeeded": "Owner-directed company decision model and evidenced mandatory exceptions",
+      "why": "Owner makes company decisions; conditional statutory obligations must be substantiated, not assumed.",
+      "recommended": "Owner-approved, evidence-backed decisions; preserve necessary independent technical approvals and audit controls.",
+      "exactApproval": "Already received owner direction; no repeated approval requested",
+      "risks": "Unauthorizedlegaldecisionorfalsecertificationifassumed",
+      "blocked": "Only actual operational authority provisioning, certification evidence and explicitly gated live actions.",
+      "canContinue": "Controlimplementationandsynthetictests",
+      "rollback": "No livechangeproposed; futuregrantsrevocablewithaudit",
+      "status": "Owner direction approved; unsupported blanket professional approval gates removed",
+      "requestedAt": "2026-12-01T19:52:19.436Z",
+      "previousRequest": "Named external privacy/payroll reviewers and operational authority designations",
+      "decision": "Codex researches and recommends; owner approves company business, privacy, payroll, legal-compliance and operational decisions wherever law permits. External appointment/certification only when an applicable provision demonstrably requires it. Preserve mandatory security controls and separate live-action authorization.",
+      "remaining": "Processing facts determine conditional statutory applicability. Actual operator evidence, named authorized users, anti-self-approval, immutable rule certification and release authorization remain genuine dependencies.",
+      "statutoryReferences": [
+        "SB-001",
+        "SB-002",
+        "SB-003",
+        "SB-004"
+      ],
+      "answeredAt": "2026-12-01T20:30:28.389Z",
+      "historyBeforeLatestOwnerAnswers": {
+        "status": "Owner direction approved; unsupported blanket professional approval gates removed",
+        "remaining": "Processing facts determine conditional statutory applicability. Actual operator evidence, named authorized users, anti-self-approval, immutable rule certification and release authorization remain genuine dependencies."
+      }
+    },
+    {
+      "id": "ODR-008",
+      "decisionNeeded": "Processing-scope facts and contact-retention date policy",
+      "why": "Actual jurisdiction/designation facts determine conditional NDPA duties; payroll timezone approval does not automatically approve contact-retention timezone",
+      "recommended": "Owner confirms operating/target countries, client processor/controller activities, approximate Nigerian data-subject scale/categories and current NDPC designation/registration. For in-scope Nigerian general enquiries, approve Africa/Lagos calendar-month deadlines with purpose completion recorded only after the enquiry is resolved and no original handling purpose remains. Preserve approved six-month rule where applicable,30day active review and justified holds/exceptions.",
+      "alternatives": "Use another documented lawful timezone or a separately evidenced jurisdiction-specific rule; do not apply an unapproved global default",
+      "risks": "Wrong classification or anchor can cause unlawful retention/early deletion; owner approval cannot waive an applicable statutory duty",
+      "blocked": "No longer blocks repository inventory or contact-timezone implementation. Actual policy provisioning/live erasure remains separately gated.",
+      "canContinue": "All controlled engineering/review/reporting and safe publication when its unrelated checks are available",
+      "rollback": "Version policy; preserve prior decisions/records; no live change is proposed by this request",
+      "exactApproval": "Company processing facts and contact-date policy only. No live role/key/configuration mutation, existing-record deletion or statutory exemption.",
+      "status": "Owner answered launch scope/internal HRMS/contact timezone/anchor; unknown scale and registration explicitly retained",
+      "historyBeforeLatestOwnerAnswers": {
+        "status": "Presented for owner decision; no approval inferred",
+        "remaining": "Real jurisdiction/policy provisioning and deletion activation; no generic external lawyer is required"
+      },
+      "decision": {
+        "country": "NG only at launch",
+        "hrms": "Internal Zentric operations; no external commercial tenants",
+        "contactTimezone": "Africa/Lagos",
+        "contactAnchor": "Resolution and original purpose ended",
+        "inventory": "Investigate actual source/inputs/models/providers; preliminary categories not exhaustive",
+        "scale": "UNKNOWN",
+        "ndpcRegistration": "NOT VERIFIED"
+      },
+      "remaining": "Actual six-month processing scale, business-sector/designation applicability, registration evidence, category lawful bases/provider agreements and finalized lawful retention schedules.",
+      "answeredAt": "2026-12-02T00:04:43.367Z",
+      "ownerSource": "attachment/3a22f352-060a-426a-bfdf-ec9729c0f481/Pasted text.txt"
+    },
+    {
+      "id": "ODR-009",
+      "decisionNeeded": "Concrete applicant private-storage and managed-malware contract",
+      "why": "The current applicant upload path has structural admission but no complete managed quarantine/release contract",
+      "recommended": "Prefer reusing the existing private S3/GuardDuty design if the owner confirms account/region/data-location/custody/cost suitability and actual provider evidence. Require the immutable-version, quarantine, callback, fail/timeout, authorization, audit and recovery contract in reportD before implementation acceptance.",
+      "alternatives": "Another owner-selected private storage/managed scanner with a reviewed adapter and the same safety contract",
+      "risks": "Fees, storage jurisdiction, credential/IAM custody, incomplete malware coverage and premature document release must be assessed",
+      "blocked": "Paid activation/new resources/cloud access/configuration changes, real uploads/scans and live deployment remain unauthorized.",
+      "canContinue": "Existing bounded admission/access safeguards, current independent tests and all unrelated readiness work",
+      "rollback": "Keep applicant documents quarantined/unreleased; roll back adapter only with compatible private-object/version metadata; no data deletion or public access change",
+      "exactApproval": "Provider/contract direction for reviewable repository implementation only. Shared activation, credentials, IAM/bucket changes, fees and real uploads require a separate concrete operational packet.",
+      "status": "Repository implementation authorized after investigation; existing S3/GuardDuty reused; controlled verification passed",
+      "historyBeforeLatestOwnerAnswers": {
+        "status": "Presented for owner decision; no provider selection/activation inferred",
+        "remaining": "Provider-dependent applicant integration and actual managed upload/scan/download acceptance"
+      },
+      "decision": "Preserve existing Ohio private/versioned S3 and active quarantine-prefix GuardDuty plans/EventBridge callback; implement applicant custody and fail-closed access using that existing contract.",
+      "remaining": "Actual Render AWS binding/credential identity, IAM least privilege and staging cleanup scope, protected provider-tag custody, end-to-end provider acceptance/retry/recovery and owner-approved shared migration/deployment.",
+      "answeredAt": "2026-12-02T00:04:43.367Z",
+      "ownerSource": "attachment/3a22f352-060a-426a-bfdf-ec9729c0f481/Pasted text.txt"
+    }
+  ]
+}

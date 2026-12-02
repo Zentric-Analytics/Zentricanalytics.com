@@ -1,0 +1,299 @@
+[
+  {
+    "id": "PAY-01",
+    "topic": "Employer and registrations",
+    "ownerDecisionOrFacts": "Q01",
+    "blockers": [
+      "B22"
+    ],
+    "verifiedState": "Production: one entity row; registered name, registration number and tax fields unpopulated. This is not proof of missing company registration.",
+    "ownerSupplies": "Existing corporate and tax registration references, actual employing entity/state.",
+    "codexResearchAndAcceptance": "Verify documents; bind actual entity without inventing identifiers.",
+    "sources": "E45"
+  },
+  {
+    "id": "PAY-02",
+    "topic": "Population, groups and employee classifications",
+    "ownerDecisionOrFacts": "Q03",
+    "blockers": [
+      "B23"
+    ],
+    "verifiedState": "Both hosted environments have zero pay groups and jurisdiction versions.",
+    "ownerSupplies": "Actual supported workforce classifications, first periods, residence states and restricted roster reference.",
+    "codexResearchAndAcceptance": "Build all actual launch cases; no deadline-driven silent exclusions.",
+    "sources": "E45"
+  },
+  {
+    "id": "PAY-03",
+    "topic": "Salary basis and earnings components",
+    "ownerDecisionOrFacts": "Q05",
+    "blockers": [
+      "B24"
+    ],
+    "verifiedState": "Source supports frozen inputs; company salary composition is not established.",
+    "ownerSupplies": "Existing contracts, basic/housing/transport/allowance definitions.",
+    "codexResearchAndAcceptance": "Map effective-dated components and legal tax bases with Decimal reconciliation.",
+    "sources": "E14"
+  },
+  {
+    "id": "PAY-04",
+    "topic": "Effective dates and year scope",
+    "ownerDecisionOrFacts": "Already approved / Q03 for first periods",
+    "blockers": [
+      "B23"
+    ],
+    "verifiedState": "Nigeria 2026-2035; governed extension without source changes; no global hardcoding.",
+    "ownerSupplies": "Only first operational periods and actual entity/group bindings remain.",
+    "codexResearchAndAcceptance": "Boundary tests before/inside/after range, certification effective-date checks.",
+    "sources": "E22"
+  },
+  {
+    "id": "PAY-05",
+    "topic": "Payment calendar and holidays",
+    "ownerDecisionOrFacts": "Already approved",
+    "blockers": [
+      "B23"
+    ],
+    "verifiedState": "Nigeria: Lagos; February 28 every year, including weekends/holidays; other months retain nominal 29 preceding business day. PAYROLL_ADMIN exceptions with separation of duties.",
+    "ownerSupplies": "Actual published calendar version for needed periods and designated existing administrators.",
+    "codexResearchAndAcceptance": "Bind versioned holidays; never invent future variable holidays or shift February.",
+    "sources": "E20,E21,E22"
+  },
+  {
+    "id": "PAY-06",
+    "topic": "Attendance, unpaid leave, joiners and leavers",
+    "ownerDecisionOrFacts": "Q05/Q06",
+    "blockers": [
+      "B24",
+      "B28"
+    ],
+    "verifiedState": "Some candidate families prove holds; they do not supply complete annualization/proration support.",
+    "ownerSupplies": "Existing contract conventions and actual join/leave scenarios.",
+    "codexResearchAndAcceptance": "Implement source-backed partial-period cases and cross-module integration with locked inputs.",
+    "sources": "E13,E38"
+  },
+  {
+    "id": "PAY-07",
+    "topic": "Overtime and irregular compensation",
+    "ownerDecisionOrFacts": "Q05",
+    "blockers": [
+      "B24"
+    ],
+    "verifiedState": "Overtime quantities, eligibility, rates and caps are company inputs, subject to law.",
+    "ownerSupplies": "Policy references and approved bonus/allowance facts.",
+    "codexResearchAndAcceptance": "Implement lawful conventions and test corrections, negative amounts and caps.",
+    "sources": "E14"
+  },
+  {
+    "id": "PAY-08",
+    "topic": "PAYE bands and source authenticity",
+    "ownerDecisionOrFacts": "No formula question",
+    "blockers": [
+      "B27"
+    ],
+    "verifiedState": "Current official Gazette copy has section 58/Fourth Schedule; historical matrix cites Eleventh Schedule. .10 bands are accepted engineering decisions, not certified legal correctness.",
+    "ownerSupplies": "No repeated owner choice of tax formula.",
+    "codexResearchAndAcceptance": "Authenticate source/version, preserve old sealed evidence, correct pinpoints in successor and produce independent numeric oracles.",
+    "sources": "E13,E16,E41; L01,L02"
+  },
+  {
+    "id": "PAY-09",
+    "topic": "Reliefs and exemptions",
+    "ownerDecisionOrFacts": "Q04 facts only",
+    "blockers": [
+      "B27",
+      "B28"
+    ],
+    "verifiedState": "Six evidence-controlled relief types accepted in .10; coverage, eligibility and annual claims still require actual evidence.",
+    "ownerSupplies": "Applicable scheme/claim evidence procedures; no individual private amounts in this package.",
+    "codexResearchAndAcceptance": "Check NTA sections 28/30-32 and guidance; test claimed/unclaimed/invalid evidence cases.",
+    "sources": "E13,E17; L01,L02"
+  },
+  {
+    "id": "PAY-10",
+    "topic": "Benefits in kind",
+    "ownerDecisionOrFacts": "Q05 facts only",
+    "blockers": [
+      "B24",
+      "B27"
+    ],
+    "verifiedState": "Owner-accepted .10 controls cover benefits; actual values/types are company facts.",
+    "ownerSupplies": "Actual owned/hired assets and accommodation arrangements through restricted records.",
+    "codexResearchAndAcceptance": "Pin current JRB rules and calculate independent cases; no assumed exempt benefits.",
+    "sources": "E13; L02"
+  },
+  {
+    "id": "PAY-11",
+    "topic": "Minimum wage and partial-year PAYE",
+    "ownerDecisionOrFacts": "No invented owner formula",
+    "blockers": [
+      "B28"
+    ],
+    "verifiedState": "NGN70,000 enacted wage announcement is insufficient to settle every exemption and partial-year case.",
+    "ownerSupplies": "Population/employment facts under Q03/Q04.",
+    "codexResearchAndAcceptance": "Obtain complete governing text/applicability and resolve supported cases; hold unsupported cases.",
+    "sources": "E16,E38; L11"
+  },
+  {
+    "id": "PAY-12",
+    "topic": "Pension coverage and base",
+    "ownerDecisionOrFacts": "Q04 facts only",
+    "blockers": [
+      "B26",
+      "B27"
+    ],
+    "verifiedState": "Regulator guidance supports minimum 10% employer / 8% employee, with coverage and base mapping still needed.",
+    "ownerSupplies": "Actual eligible workforce, verified RSA/PFA procedures and registration references.",
+    "codexResearchAndAcceptance": "Check readable Act sections 2-4/11/current instruments; employer liabilities separate from net deductions.",
+    "sources": "E13; L03,L04"
+  },
+  {
+    "id": "PAY-13",
+    "topic": "NHF housing scheme",
+    "ownerDecisionOrFacts": "Q04 facts only",
+    "blockers": [
+      "B26",
+      "B27"
+    ],
+    "verifiedState": "Current FMBN FAQ says 2.5% gross; old basic-salary assumptions cannot silently govern.",
+    "ownerSupplies": "Actual membership/eligibility evidence.",
+    "codexResearchAndAcceptance": "Resolve enacted base/amendment and applicability before a statutory adapter is certified.",
+    "sources": "L08"
+  },
+  {
+    "id": "PAY-14",
+    "topic": "Health insurance",
+    "ownerDecisionOrFacts": "Q04 facts only",
+    "blockers": [
+      "B26"
+    ],
+    "verifiedState": "NHIA sections 31-32 involve applicable state scheme rules; no universal percentage assumed.",
+    "ownerSupplies": "Actual employee states and scheme/enrolment references.",
+    "codexResearchAndAcceptance": "Map applicable state scheme and test employer/employee obligations separately.",
+    "sources": "L07"
+  },
+  {
+    "id": "PAY-15",
+    "topic": "NSITF employee compensation",
+    "ownerDecisionOrFacts": "Q04 facts only",
+    "blockers": [
+      "B26"
+    ],
+    "verifiedState": "Regulator charter states minimum 1% monthly payroll; actual governing base/assessment needs verification.",
+    "ownerSupplies": "Employer registration and assessment references.",
+    "codexResearchAndAcceptance": "Map Act/current assessment and employer-only liability; no automatic employee deduction.",
+    "sources": "L06"
+  },
+  {
+    "id": "PAY-16",
+    "topic": "Industrial Training Fund",
+    "ownerDecisionOrFacts": "Q04 facts only",
+    "blockers": [
+      "B26"
+    ],
+    "verifiedState": "Act section 6 includes >=5 employees or smaller employers with >=NGN50m turnover; 1% annual payroll.",
+    "ownerSupplies": "Company-wide headcount/turnover and applicable contracting facts.",
+    "codexResearchAndAcceptance": "Determine applicability, period/base and reconciliation; no live remittance.",
+    "sources": "L05"
+  },
+  {
+    "id": "PAY-17",
+    "topic": "Prior-employer/YTD, retro and refunds",
+    "ownerDecisionOrFacts": "Q03/Q05 facts and correction policy",
+    "blockers": [
+      "B28"
+    ],
+    "verifiedState": "Existing hold fixtures do not implement all cases or decide refund/RTA handling.",
+    "ownerSupplies": "Actual cases, prior-income evidence availability and accountable escalation role.",
+    "codexResearchAndAcceptance": "Research JRB/RTA treatment, implement deterministic adapters and approved append-only corrections.",
+    "sources": "E13,E38; L02"
+  },
+  {
+    "id": "PAY-18",
+    "topic": "Net pay and reconciliation",
+    "ownerDecisionOrFacts": "Q05 policy for lawful nonstatutory priorities",
+    "blockers": [
+      "B29",
+      "B30"
+    ],
+    "verifiedState": "Frozen calculations/reconciliation have controlled tests; successor full coverage remains pending.",
+    "ownerSupplies": "Applicable deduction priorities and contract limits where discretionary.",
+    "codexResearchAndAcceptance": "Reconcile earnings, taxable base, tax, employee deductions, employer costs, net pay and residuals with independent values.",
+    "sources": "E14,E15,E40"
+  },
+  {
+    "id": "PAY-19",
+    "topic": "Employee bank destination governance",
+    "ownerDecisionOrFacts": "Q02/Q06",
+    "blockers": [
+      "B31"
+    ],
+    "verifiedState": "Private destination and approval safeguards exist; actual operator/verification procedure needs evidence.",
+    "ownerSupplies": "Existing account verification and change-approval procedure references; never bank details in report.",
+    "codexResearchAndAcceptance": "Test masked access, dual-control changes and output integrity using synthetic accounts.",
+    "sources": "E14,E31"
+  },
+  {
+    "id": "PAY-20",
+    "topic": "Payroll approvals and segregation of duties",
+    "ownerDecisionOrFacts": "Q02",
+    "blockers": [
+      "B11",
+      "B30"
+    ],
+    "verifiedState": "Owner final authority supersedes unsupported professional-title blockers; technical MFA/permissions/no-self-approval remain.",
+    "ownerSupplies": "Existing compatible preparer, separate approver and calendar operator user references.",
+    "codexResearchAndAcceptance": "Prove tenant, MFA, salary permissions, separation and denied self-certification/finalization.",
+    "sources": "E15,E08"
+  },
+  {
+    "id": "PAY-21",
+    "topic": "Audit, frozen versions and historical integrity",
+    "ownerDecisionOrFacts": "Already approved",
+    "blockers": [
+      "B30"
+    ],
+    "verifiedState": "2026.2/.3 historical claims formally superseded by owner correction; original bytes not recovered. Do not reopen the closed exception.",
+    "ownerSupplies": "No repeated historical approval.",
+    "codexResearchAndAcceptance": "Keep sealed history, input/rule hashes, effective dates, immutable audit and successor evidence chain.",
+    "sources": "E18,E19"
+  },
+  {
+    "id": "PAY-22",
+    "topic": "NOT_CERTIFIED successor and runtime integration",
+    "ownerDecisionOrFacts": "Engineering responsibility",
+    "blockers": [
+      "B29",
+      "B30"
+    ],
+    "verifiedState": "Official-use .10 always rejects; .10 appears only in tests and .9 engine is not dispatched by unit9-service.",
+    "ownerSupplies": "Business inputs above; no permission to flip certification flags.",
+    "codexResearchAndAcceptance": "Implement versioned successor dispatch, independent calculations, adversarial tests and evidence-backed governed certification.",
+    "sources": "E13,E14,E15,E37,E38"
+  },
+  {
+    "id": "PAY-23",
+    "topic": "Payment provider, accounting and statutory filing",
+    "ownerDecisionOrFacts": "Q01/Q02 for existing contract/workflow facts",
+    "blockers": [
+      "B31"
+    ],
+    "verifiedState": "Readiness evidence must distinguish internal batches/exports from actual bank settlement or authority acceptance.",
+    "ownerSupplies": "Existing provider contracts/output requirements and filing authority references, if applicable.",
+    "codexResearchAndAcceptance": "Verify synthetic export/ledger/reconciliation contracts. Real payment/filing is outside this audit and not required merely to test software.",
+    "sources": "E14,E31; L02"
+  },
+  {
+    "id": "PAY-24",
+    "topic": "Cross-jurisdiction isolation and global extensibility",
+    "ownerDecisionOrFacts": "Already approved",
+    "blockers": [
+      "B29",
+      "B30"
+    ],
+    "verifiedState": "Nigeria-only launch; future countries require their own approved policies, years, timezone and holidays.",
+    "ownerSupplies": "No new international rollout decision.",
+    "codexResearchAndAcceptance": "Cross-country negative tests prove Nigerian February/timezone/holidays do not leak; unsupported jurisdictions fail closed.",
+    "sources": "E20,E21,E22"
+  }
+]

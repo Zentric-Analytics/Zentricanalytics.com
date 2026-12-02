@@ -1,0 +1,39 @@
+{
+  "at": "2026-12-02T12:31:10.428Z",
+  "method": "Existing authenticated Render service shells; SET TRANSACTION READ ONLY; catalog/aggregate configuration only",
+  "production": {
+    "service": "srv-d8s89fbeo5us73e7ljk0",
+    "database": "zentric_analytics_43sq",
+    "legalEntityRows": 1,
+    "registeredNamePresent": 0,
+    "registrationNumberPresent": 0,
+    "taxIdentifierConfigured": 0,
+    "payGroups": 0,
+    "jurisdictionVersions": 0,
+    "outbox": [
+      {
+        "status": "DELIVERED",
+        "rows": 24
+      }
+    ]
+  },
+  "staging": {
+    "service": "srv-d8s6ovvavr4c73fctksg",
+    "database": "zentric_analytics_staging",
+    "legalEntityRows": 2,
+    "payGroups": 0,
+    "jurisdictionVersions": 0,
+    "outbox": [
+      {
+        "status": "DELIVERED",
+        "rows": 102
+      }
+    ]
+  },
+  "limits": [
+    "Counts are application records, not company registrations or business headcount. No actual registration number, tax identifier, payroll value, recipient or message body read.",
+    "DELIVERED is a DB enum state, not independently verified mailbox placement. No HELD/UNCERTAIN/PENDING status group returned at snapshot; do not invent a current replay backlog.",
+    "First shell query failed JS quoting before SQL; corrected command used fixed identifier quoting and read-only transactions. No shared writes.",
+    "Read-only service metadata refresh: both auto-deployoff/start yarnstart/predeploy yarnhr:release/blankhealthpath unchanged. Earlier AWS observations retained as dated evidence, not freshly repeated scans."
+  ]
+}

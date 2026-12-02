@@ -1,0 +1,10 @@
+{
+  "recordedAt": "2026-12-02T12:34:38.778Z",
+  "remote": "https://github.com/Zentric-Analytics/Zentricanalytics.com.git",
+  "branch": "feature/hrms-email-queue-safety",
+  "head": "b23026b6072d4301e89ac4f45425e6a76afc2717",
+  "dev": "b23026b6072d4301e89ac4f45425e6a76afc2717",
+  "main": "b984207bd656d03f38b88f91b9026d76da82d450",
+  "runtimeDiff": "",
+  "observation": "Read-only source identity; audit files are new documentation only. No deployment or live mutation."
+}

@@ -1,0 +1,205 @@
+{
+  "instructions": "Answer Q01-Q18 once. Use approved restricted evidence references for identifiers/accounts/credentials, never secrets or employee data in this file. Recommendations are proposals until accepted. Business answers do not activate operations. Conditional final release decisions require the exact frozen candidate and acceptance evidence, which do not yet exist.",
+  "baseline": "b23026b6072d4301e89ac4f45425e6a76afc2717",
+  "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+  "answers": {
+    "Q01": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q02": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q03": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q04": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q05": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q06": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q07": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q08": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q09": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q10": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q11": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q12": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q13": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q14": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q15": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q16": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q17": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    },
+    "Q18": {
+      "decision": "UNANSWERED",
+      "factsOrPolicyReferences": [],
+      "selectedOption": null,
+      "conditions": [],
+      "authorizedOperations": [],
+      "operator": null,
+      "window": null,
+      "spendCap": null,
+      "approvalReference": null
+    }
+  }
+}

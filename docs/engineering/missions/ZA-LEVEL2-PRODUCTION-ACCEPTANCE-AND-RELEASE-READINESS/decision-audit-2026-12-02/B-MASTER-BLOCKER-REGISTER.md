@@ -1,0 +1,54 @@
+# B. Master blocker register
+
+50 evidence-linked findings, each with 22 required fields. Not all are defects or owner decisions; risks and unverified acceptance are explicitly distinguished. Full records are in the PDF and master-blocker-register.json.
+
+- B01: Provider recovery | external dependency | unverified requirement
+- B02: Business recovery objectives | owner decision | confirmed blocker
+- B03: Runtime DB least privilege | operational authorization | confirmed blocker
+- B04: Migration and writer cutover | operational authorization | confirmed blocker
+- B05: Catalog and historical evidence | engineering responsibility | risk or unverified acceptance requirement
+- B06: AWS application binding | operational authorization | confirmed blocker
+- B07: Scanner trust and tag custody | engineering responsibility | risk or unverified acceptance requirement
+- B08: Exact-version cleanup | operational authorization | confirmed blocker
+- B09: Real scanner acceptance | operational authorization | confirmed blocker
+- B10: Monitoring retry/DLQ/SNS | external dependency | unverified requirement
+- B11: Accountable users and operations | owner decision | confirmed blocker
+- B12: Provider and mailbox delivery | external dependency | unverified requirement
+- B13: Controlled actual email test | operational authorization | confirmed blocker
+- B14: Held/legacy/uncertain queue inventory | engineering responsibility | risk or unverified acceptance requirement
+- B15: Worker topology and isolation | engineering responsibility | risk or unverified acceptance requirement
+- B16: Contact runtime provision | operational authorization | confirmed blocker
+- B17: Retention and backup-category conflict | owner decision | confirmed blocker
+- B18: Processing scale/registration | owner decision | confirmed blocker
+- B19: US transfers and processors | owner decision | confirmed blocker
+- B20: Identity and notices | owner decision | confirmed blocker
+- B21: Rights and incident operating evidence | engineering responsibility | risk or unverified acceptance requirement
+- B22: Actual employing entity | owner decision | confirmed blocker
+- B23: Paygroups, periods and holiday versions | owner decision | confirmed blocker
+- B24: Salary and company payroll conventions | owner decision | confirmed blocker
+- B25: Statutory coverage facts | owner decision | confirmed blocker
+- B26: Pension/NHF/health/ITF/NSITF and relief adapters | engineering responsibility | risk or unverified acceptance requirement
+- B27: Authority version and source pinpoints | engineering responsibility | confirmed blocker
+- B28: Annualization, irregular pay and exemptions | external dependency | unverified requirement
+- B29: Certified successor runtime integration | engineering responsibility | confirmed blocker
+- B30: Evidence-backed certification | engineering responsibility | risk or unverified acceptance requirement
+- B31: Bank destinations, accounting and filing readiness | external dependency | unverified requirement
+- B32: Actual candidate-to-employee acceptance | engineering responsibility | risk or unverified acceptance requirement
+- B33: Legacy applicant and private-document custody | engineering responsibility | risk or unverified acceptance requirement
+- B34: Company HR configuration | owner decision | confirmed blocker
+- B35: 21-module operational acceptance | engineering responsibility | risk or unverified acceptance requirement
+- B36: Historical leave ambiguity | engineering responsibility | risk or unverified acceptance requirement
+- B37: Public UX and accessibility | engineering responsibility | risk or unverified acceptance requirement
+- B38: Canonical host contradiction | owner decision | confirmed blocker
+- B39: Staging indexing exposure | engineering responsibility | confirmed blocker
+- B40: Public content deployment gap | engineering responsibility | risk or unverified acceptance requirement
+- B41: Exact-candidate regression and review | engineering responsibility | risk or unverified acceptance requirement
+- B42: Shared staging release | operational authorization | confirmed blocker
+- B43: Main promotion and archive cron trigger | operational authorization | confirmed blocker
+- B44: Production go/no-go and rollout | operational authorization | confirmed blocker
+- B45: Rollback and privacy-safe restoration | engineering responsibility | risk or unverified acceptance requirement
+- B46: Whole-mission coverage and acceptance | engineering responsibility | risk or unverified acceptance requirement
+- B47: Dependency/security evidence freshness | engineering responsibility | risk or unverified acceptance requirement
+- B48: Certification governance wording versus actual law | engineering responsibility | risk or unverified acceptance requirement
+- B49: AWS read-access session | external dependency | unverified requirement
+- B50: DPIA and legally specified privacy vetting | external dependency | confirmed blocker

@@ -1,0 +1,76 @@
+{
+  "targetHours": 48,
+  "clockStarts": "T0 only after consolidated answers, necessary access and completed exact operation packets are available; not during this audit.",
+  "guarantee": false,
+  "feasibility": "A guaranteed whole-mission deadline is not supported by current evidence. Payroll implementation, unresolved authoritative tax cases, missing company facts, stale provider recovery evidence and unproven real provider delivery can exceed 48 hours even if policy answers arrive immediately.",
+  "estimatedEffort": "Approximately 80-140 engineer/operator hours across overlapping tasks. This is a judgment estimate, not measured duration or a sum of independent register rows.",
+  "resourceAssumption": "A feasible compressed schedule requires independently staffed concurrent lanes and prompt owner/provider availability. No agents, unattended runs or operations are launched by this plan. Serial execution can exceed48hours.",
+  "criticalPath": [
+    "Q01-Q05: actual entity, population, applicability and company pay conventions",
+    "B27/B28: authenticate statutory sources and resolve required tax cases",
+    "B29: implement the governed successor and authoritative runtime dispatch",
+    "B30: independent numeric, reconciliation, authorization and certification evidence",
+    "In parallel, B50: complete specifically required privacy assessment/vetting evidence",
+    "In parallel, B01/B03: actual recovery and least-privilege runtime/migration roles",
+    "Q14-Q16: approved exact staging cutover and selected AWS/mail acceptance",
+    "B41: final source freeze, relevant regressions and every mandatory workstream verdict",
+    "Q18: exact production go/no-go, branch-trigger review and authorized rollout"
+  ],
+  "windows": [
+    {
+      "hours": "0-4",
+      "lanes": "Admission and factual validation",
+      "work": "Validate consolidated answers and restricted evidence. Refresh source identities and access. Complete exact operation packets, target IDs, caps, operators and recovery prerequisites. Missing facts do not become true through approval.",
+      "exit": "Executable scope or explicit NO-GO for missing prerequisites."
+    },
+    {
+      "hours": "4-16",
+      "lanes": "Concurrent payroll, infrastructure and HR/privacy/public preparation",
+      "work": "Authenticate payroll sources and applicability; build independent cases. Establish approved isolated recovery and restricted roles. Prepare inspected IAM/configuration diffs and company policy bindings. Correct confirmed staging indexing and approved host alignment; prepare HR fixtures.",
+      "exit": "Source, recovery and role admission plus focused correction evidence. Unresolved authority/provider waits invalidate this optimistic path."
+    },
+    {
+      "hours": "16-28",
+      "lanes": "Successor engineering and authorized staging acceptance",
+      "work": "Integrate the governed payroll successor with deterministic calculations. Only after source checks and exact Q14 approval, migrate/deploy staging and run synthetic recruitment, contact, HR21 and public workflows. Perform only separately selected Q15 scanner and Q16 mail tests.",
+      "exit": "All supported cases and module verdicts recorded; no unsupported candidate promoted and no provider failure concealed."
+    },
+    {
+      "hours": "28-40",
+      "lanes": "Independent verification, recovery and final regression",
+      "work": "Complete technical certification evidence. Run applicable source/diff, types, lint, build, PostgreSQL, security and browser checks at the final freeze. Validate private-object custody, roles, recovery targets and compatible rollback. Changes during acceptance require relevant retesting.",
+      "exit": "Every mandatory criterion has actual evidence, or record NO-GO. No unresolved critical/high release defect."
+    },
+    {
+      "hours": "40-44",
+      "lanes": "One final owner release checkpoint",
+      "work": "Present the exact source/tree, migrations, grants, configuration, provider evidence, policy bindings, selected jobs, recovery and rollback. Inspect main-triggered archive cron impact. Owner approves or rejects the exact production operation.",
+      "exit": "Explicit final authorization; silence and elapsed time are not approval."
+    },
+    {
+      "hours": "44-48",
+      "lanes": "Authorized rollout and monitoring, or truthful safe checkpoint",
+      "work": "Only if every prerequisite passes and Q18 is explicitly approved: perform the selected promotion/production operations and post-release monitoring. Otherwise preserve the fenced state and deliver completed evidence plus remaining gaps.",
+      "exit": "Whole mission accepted only with mandatory evidence and owner decision. Partial non-payroll completion remains labeled partial."
+    }
+  ],
+  "externalConditions": [
+    "Corporate registrations, restricted roster, contracts, handbook and authorized operators available at T0",
+    "Normal AWS account authentication restored without permission expansion",
+    "Provider recovery resources, real scan callback and notification evidence available within the window",
+    "Mailbox/provider resolution does not require an unbounded support turnaround",
+    "Required authoritative tax ambiguities resolved without invented formulas",
+    "Independent verification capacity and owner final review available",
+    "No new critical/high defect or migration lock/load incompatibility",
+    "Existing DPIA and required qualified vetting available, or bounded lawful completion of that specific duty; no universal external payroll certifier assumed."
+  ],
+  "maximumSafeAchievable": "If external conditions remain missing, complete approved engineering, preparation and independent non-payroll acceptance as far as authorized. Keep uncertified payroll, unaccepted provider delivery and unapproved production/live erasure disabled. Publish exact evidence and remaining gates. This is useful partial progress, not completion of the entire original mission.",
+  "notRequiredToProveReadiness": [
+    "Realbankpayment",
+    "Actualstatutoryfiling/remittance",
+    "Existingpersonalrecorddeletion",
+    "Unit10ornewcommercialHRMS/internationalactivation",
+    "FullWCAGcertificationwithoutspecifiedobligation"
+  ],
+  "mandatoryStop": "Present this audit and consolidated questions, then wait for the owner answers and definitive execution scope. Do not automatically begin implementation or operations."
+}

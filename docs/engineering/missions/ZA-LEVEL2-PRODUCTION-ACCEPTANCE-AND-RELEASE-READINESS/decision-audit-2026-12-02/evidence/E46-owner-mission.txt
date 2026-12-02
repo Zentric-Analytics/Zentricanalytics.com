@@ -1,0 +1,1010 @@
+# CODEX MASTER ENGINEERING MISSION
+# ZENTRIC ANALYTICS — PRODUCTION-GRADE STABILIZATION, IMPLEMENTATION, AND VERIFICATION
+
+## MISSION AUTHORIZATION
+
+You are assigned **one continuous, eight-workstream production engineering mission** for Zentric Analytics.
+
+Repository: `Zentric-Analytics/Zentricanalytics.com`
+
+Previously verified working branch: `feature/hrms-email-queue-safety`
+
+Previously verified commit: `7f52675a54302768fc45b737a58f39651a3ae03e`
+
+Verify the actual repository state before implementation. Do not assume the previous audit snapshot remains current.
+
+**The owner has explicitly authorized engineering implementation and testing across all eight workstreams defined below.**
+
+This is no longer a read-only audit.
+
+You have authority to investigate, design, implement, refactor relevant code, create or modify tests, validate corrections, document your work, and proceed independently through the authorized mission.
+
+Your objective is to transform the existing findings into properly implemented, reliable, maintainable, production-grade engineering outcomes.
+
+This is not authorization for unrestricted product development, production deployment, infrastructure mutation, or live financial operations.
+
+### Your responsibility
+
+Operate as a senior production engineering team responsible for the complete technical execution of this mission.
+
+Do not behave as though you have received eight separate tasks.
+
+Do not stop after completing one workstream and ask the owner to provide another prompt.
+
+Do not stop after implementing one correction merely to present a progress report.
+
+Do not repeatedly ask for instructions about ordinary engineering decisions that fall within this approved scope.
+
+**Investigate → implement → test → verify → document → advance.**
+
+Continue through all eight workstreams during the available execution, subject to the explicit safety and approval boundaries in this mission.
+
+You may choose appropriate engineering methods, implementation order within a workstream, test strategies, internal designs, and refactoring approaches.
+
+You must not invent business requirements, silently change product behavior, or weaken existing safeguards.
+
+---
+
+# PART I — MISSION OPERATING CONTRACT
+
+## 1. PRODUCTION-GRADE ENGINEERING IS MANDATORY
+
+Zentric Analytics is a production-grade business website and HR management platform.
+
+Its existing systems include recruitment, employee identity, organization management, workforce records, leave, attendance, performance, compensation, payroll, confidential documents, financial evidence, and notifications.
+
+Treat the entire application as a production system containing sensitive and interconnected business data.
+
+Every implementation must meet appropriate production engineering standards.
+
+This includes:
+
+- Functional correctness.
+- Secure authentication and authorization.
+- Organization and tenant isolation.
+- Confidentiality of employee and payroll information.
+- Accurate business logic.
+- Data integrity and historical preservation.
+- Reliable transactions.
+- Idempotency where appropriate.
+- Concurrency safety.
+- Clear validation and error handling.
+- Recoverable failure behavior.
+- Backward compatibility.
+- Appropriate accessibility.
+- Maintainable architecture.
+- Observability and diagnostics.
+- Safe configuration.
+- Deployment compatibility.
+- Thorough regression testing.
+
+Do not implement temporary shortcuts or cosmetic fixes that conceal underlying defects.
+
+Do not rewrite completed systems unnecessarily.
+
+Do not remove important validation merely to make a test pass.
+
+Do not introduce unnecessary dependencies, architectural complexity, or speculative functionality.
+
+Preserve established business behavior unless a correction is justified by source evidence and the approved requirements.
+
+**Every change must be suitable for a production application, even when it is developed and tested locally.**
+
+---
+
+## 2. YOU HAVE ENGINEERING AUTONOMY
+
+Within the eight authorized workstreams, you may independently:
+
+- Inspect all relevant source code and dependencies.
+- Diagnose confirmed defects and incomplete integrations.
+- Design appropriate technical corrections.
+- Implement verified fixes.
+- Improve relevant code structure.
+- Refactor where necessary to correct weaknesses.
+- Strengthen authorization and validation.
+- Improve error handling and reliability.
+- Add or revise automated tests.
+- Create regression coverage.
+- Improve relevant configuration and operational tooling.
+- Prepare backward-compatible database changes.
+- Build isolated test fixtures.
+- Run safe local tests and validations.
+- Correct defects introduced during implementation.
+- Produce technical documentation.
+- Prepare release-readiness evidence.
+
+You do not need separate owner approval for ordinary engineering choices within those boundaries.
+
+However, you must preserve the intended product requirements.
+
+If an implementation requires an unresolved owner decision, a new business rule, a third-party agreement, or a consequential live-system action, treat that particular action as blocked pending approval.
+
+Continue other independent work instead of stopping the entire mission.
+
+Engineering autonomy does not override existing repository protection rules, security controls, production restrictions, or external approval requirements.
+
+---
+
+## 3. VERIFY THE DEVELOPMENT BASELINE
+
+Before changing anything:
+
+1. Confirm the correct repository.
+2. Confirm the current branch and HEAD SHA.
+3. Confirm the configured remote and branch relationships.
+4. Examine the working tree.
+5. Identify preexisting local modifications.
+6. Read applicable repository instructions, particularly `AGENTS.md`.
+7. Identify deployment triggers associated with the branch.
+8. Inspect the relevant historical audit findings.
+9. Establish the test and build baseline where safely practical.
+10. Determine which existing work must be preserved.
+
+The prior audit recorded a clean checkout at:
+
+`7f52675a54302768fc45b737a58f39651a3ae03e`
+
+It also reported five existing remediations involving payroll MFA, salary permissions, applicant identity, employee invitations, and immutable email attempts.
+
+Treat those as previously implemented corrections requiring preservation and relevant regression verification—not as automatically unfinished work.
+
+The prior audit also reported historical Q03 Track B PostgreSQL verification in Missions 19 and 20.
+
+Do not unnecessarily repeat that historical work or misclassify it as never completed.
+
+Do not reset, overwrite, discard, or silently incorporate unrelated developer work.
+
+Use the current authorized development checkout in accordance with existing branch policy.
+
+Local implementation and isolated validation are authorized.
+
+Do not push, merge, open a pull request, trigger deployment, or modify protected branches unless those actions are separately authorized under the applicable repository policy.
+
+If the checkout is automatically connected to staging deployment, verify that relationship before any publication.
+
+---
+
+## 4. THE ENGINEERING EXECUTION LOOP
+
+Use this operating cycle for every task:
+
+**A. Inspect**
+
+Read the actual code in the affected subsystem and its dependencies.
+
+Understand current behavior, historical requirements, data contracts, tests, and operational implications.
+
+**B. Diagnose**
+
+Determine whether the reported problem remains present.
+
+Distinguish a confirmed defect from missing testing evidence, an outdated report, intentionally deferred functionality, or an external dependency.
+
+**C. Define acceptance**
+
+Identify the correct behavior supported by the existing requirements.
+
+Establish how completion will be verified.
+
+Do not invent a business policy when the source and approved requirements do not establish one.
+
+**D. Implement**
+
+Choose a sound production-grade solution.
+
+Apply the necessary code changes while preserving surrounding behavior and historical integrity.
+
+**E. Test**
+
+Run appropriate focused tests, negative tests, boundary tests, integration tests, and regression checks.
+
+Where practical, reproduce a confirmed failure before correcting it.
+
+**F. Verify**
+
+Confirm that the intended correction works and did not break dependent systems.
+
+Review the final diff for security, data safety, compatibility, and accidental changes.
+
+**G. Document**
+
+Record every changed file, the exact correction, rationale, impact, verification, and remaining limitations.
+
+**H. Advance**
+
+When engineering acceptance is established, move directly to the next task or workstream.
+
+Do not require a new prompt for ordinary continuation.
+
+If a task is blocked by an external decision, record the blocker and continue with another independent approved task.
+
+---
+
+# PART II — EIGHT AUTHORIZED WORKSTREAMS
+
+The following order establishes mission priority.
+
+Workstreams may have dependencies, and those dependencies must be respected.
+
+Do not perform a risky action merely to maintain numerical order.
+
+If an external approval blocks completion of one workstream, complete all safe independent engineering work, mark the remaining gate accurately, and proceed to the next executable workstream.
+
+## WORKSTREAM 1 — STAGING SECURITY, DATABASE SAFETY, BACKUPS, AND RECOVERY
+
+### Mission objective
+
+Establish production-grade source implementation and verification readiness for database security, staging configuration, migration compatibility, backups, recovery, and release safeguards.
+
+### Investigate
+
+Review the current implementations and operational evidence for:
+
+- Database ingress restrictions.
+- Database roles and permissions.
+- Application-to-database bindings.
+- Environment configuration.
+- Secret validation requirements.
+- Migration ordering and checksums.
+- Historical schema compatibility.
+- Database repair scripts.
+- Queue schema dependencies.
+- Backup policies.
+- Recovery procedures.
+- Isolated restoration.
+- Rollback compatibility.
+- Release preflight.
+- Operational monitoring relevant to recovery.
+
+Investigate previously identified configuration discrepancies, including staging secret-length guidance and environment-origin inconsistencies.
+
+Establish whether each issue remains present in the current source.
+
+### Engineering implementation
+
+Correct confirmed source-level security, configuration, validation, migration-tooling, recovery-tooling, and release-safety defects within the authorized scope.
+
+Prefer compatibility-preserving changes.
+
+Implement additional validation and regression coverage where needed.
+
+Prepare safe database migrations if genuinely necessary.
+
+Do not modify existing migration history or rewrite previously applied migration files.
+
+Do not alter the effective access policy of live infrastructure.
+
+### Required acceptance
+
+- Configuration instructions and validation requirements agree.
+- Release tooling rejects unsupported migration drift.
+- Database changes preserve existing records and historical integrity.
+- Backup and restoration tooling has appropriate isolated verification.
+- Unsafe recovery conditions fail closed.
+- Relevant regression tests pass.
+- Unverified effective infrastructure settings are explicitly documented.
+
+**No live database modification, production restoration, destructive migration, or infrastructure access-policy change is authorized.**
+
+---
+
+## WORKSTREAM 2 — EMAIL QUEUES, NOTIFICATIONS, AND DELIVERY RELIABILITY
+
+### Mission objective
+
+Establish a reliable, auditable, secure notification implementation that preserves delivery evidence and avoids unsafe duplicate messages.
+
+### Investigate
+
+Examine:
+
+- HR notification outbox.
+- Queue dispatch.
+- Worker execution.
+- Message leases and fencing.
+- Retry and timeout behavior.
+- Immutable attempt records.
+- Journal events.
+- Legacy unversioned records.
+- `HELD` messages.
+- Recipient allowlists.
+- Provider authorization boundaries.
+- Direct recruitment email sending.
+- Notification persistence.
+- Monitoring and delivery diagnostics.
+- Historical Q03 Missions 19 and 20.
+- Previously observed mailbox-placement failures.
+
+The earlier audit found that direct recruitment emails can reach the provider before associated local notification and audit records are persisted.
+
+Investigate the failure scenario and its actual consequences.
+
+### Engineering implementation
+
+Correct confirmed software consistency and delivery-safety defects.
+
+Strengthen transaction boundaries, durable evidence, retry protection, worker isolation, monitoring, and regression testing as appropriate.
+
+Preserve immutable historical evidence.
+
+Do not automatically release held messages.
+
+Do not replay uncertain outcomes.
+
+Do not invent a policy for old unversioned messages.
+
+### Required acceptance
+
+- Safe queue transitions.
+- Correct lease and concurrency behavior.
+- No unauthorized cross-tenant delivery.
+- No unsafe duplicate provider invocation.
+- Preserved immutable evidence.
+- Correct failure and recovery behavior.
+- Effective recipient restrictions in tested code.
+- Passing isolated PostgreSQL tests where available.
+- Clear separation between provider acceptance and actual mailbox delivery.
+
+**No live provider sends, worker activation, held-message release, or bulk legacy-message replay is authorized.**
+
+---
+
+## WORKSTREAM 3 — PAYROLL CERTIFICATION ENGINEERING AND FINANCIAL INTEGRATION READINESS
+
+### Mission objective
+
+Complete authorized engineering corrections and verification preparation for the existing payroll system while preserving official-use restrictions.
+
+### Investigate
+
+Review:
+
+- Legacy payroll interactions.
+- Unit 9 source calculations.
+- Payroll inputs and frozen snapshots.
+- Payroll rule versions.
+- Nigeria candidate-series packages.
+- Effective-date handling.
+- Earnings and deductions.
+- Minimum-wage treatment.
+- Pension and statutory calculation logic.
+- Approval boundaries.
+- MFA and salary permissions.
+- Payroll reconciliation.
+- Private payslips.
+- Financial batch records.
+- Accounting outputs.
+- Remittance and filing states.
+- Existing professional certification requirements.
+
+### Engineering implementation
+
+Correct confirmed engineering defects supported by approved requirements.
+
+Strengthen deterministic calculations, version binding, authorization, reconciliation, audit trails, error handling, and automated regression coverage.
+
+Prepare independent calculation fixtures and evidence packages.
+
+Preserve the existing official-use safeguards.
+
+Do not invent tax rates, statutory rules, banking contracts, or financial approval policies.
+
+Where a calculation depends on professional interpretation or unavailable authoritative evidence, document the unresolved requirement.
+
+### Required acceptance
+
+- Deterministic calculations for supported cases.
+- Correct frozen-input and version integrity.
+- Strong payroll access restrictions.
+- Passing reconciliation and historical-integrity tests.
+- Negative testing for unauthorized finalization.
+- Documented certification evidence and unresolved professional review requirements.
+- Preserved restrictions on official payroll activation.
+
+**No live payroll execution, payment initiation, financial settlement, statutory filing, official certification declaration, or removal of certification gates is authorized.**
+
+---
+
+## WORKSTREAM 4 — PUBLIC WEBSITE CONTACT SYSTEM
+
+### Mission objective
+
+Correct the existing enquiry-submission defect and establish a production-grade contact workflow.
+
+### Investigate
+
+Review:
+
+- Contact page.
+- Contact form.
+- Server action.
+- Input validation.
+- Abuse prevention.
+- Email/provider infrastructure.
+- Current contact addresses.
+- Public response promises.
+- Error and success feedback.
+- Logging and monitoring.
+
+The previous audit reported that otherwise-valid enquiries always return an error.
+
+Verify the defect in the current source and appropriate isolated tests.
+
+### Engineering implementation
+
+Implement an appropriate reliable submission flow using existing approved infrastructure and established requirements.
+
+Preserve spam and abuse protections.
+
+Avoid exposing internal email or provider credentials.
+
+Provide correct user feedback and safe error behavior.
+
+Add tests for success, invalid input, provider failure, repeated requests, and other material edge cases.
+
+Do not invent an official company contact address or unsupported service-level promise.
+
+If the destination is not approved, implement and verify all independently testable functionality with a test-owned destination and record the production configuration as pending.
+
+### Required acceptance
+
+- Valid enquiries succeed in isolated acceptance tests.
+- Invalid submissions are rejected.
+- Failures produce appropriate user feedback.
+- Sensitive information is protected.
+- Delivery evidence is reliable.
+- Public copy is internally consistent where approved information exists.
+- Real production routing remains gated on approved details and authorization.
+
+**No unapproved live email destination or external send is authorized.**
+
+---
+
+## WORKSTREAM 5 — RECRUITMENT-TO-EMPLOYMENT RELIABILITY
+
+### Mission objective
+
+Ensure the established recruitment and candidate-to-employee workflow operates correctly and securely across the implemented stages.
+
+### Investigate
+
+Review the complete journey:
+
+- Vacancy eligibility.
+- Application intake.
+- Applicant identity preservation.
+- Candidate access codes.
+- Candidate sessions.
+- Stage progression.
+- Interviews.
+- Assessments.
+- Offers.
+- Agreements.
+- Document uploads and review.
+- Onboarding.
+- Final HR approval.
+- Employee conversion.
+- Employee invitation and activation.
+- Historical recruitment records.
+- Hiring-team and organizational permissions.
+
+### Engineering implementation
+
+Correct confirmed defects and incomplete approved integrations.
+
+Preserve candidate identity history and application evidence.
+
+Protect organization boundaries and restricted information.
+
+Strengthen failure recovery, concurrency controls, and state consistency where necessary.
+
+Do not silently repair, delete, purge, or rewrite historical recruitment records.
+
+Preserve intentionally disabled permanent deletion unless separately approved.
+
+### Required acceptance
+
+- A complete synthetic candidate-to-employee journey passes.
+- Authorization is verified across relevant roles.
+- Application and document records remain correctly linked.
+- State transitions are consistent.
+- Duplicate and concurrent operations are safely handled.
+- Historical evidence is preserved.
+- Existing recruitment regressions pass.
+
+Use isolated or explicitly authorized test environments only.
+
+---
+
+## WORKSTREAM 6 — HR ADMINISTRATION AND WORKFORCE SYSTEMS
+
+### Mission objective
+
+Establish reliable, secure integration across the implemented HR administration and workforce modules.
+
+### Investigate
+
+Include all relevant administrative features:
+
+- HR dashboard.
+- Organization.
+- Departments.
+- Positions.
+- Users.
+- Assignments.
+- Employees.
+- Employment lifecycle.
+- Hiring teams.
+- Leave.
+- Time and attendance.
+- Performance.
+- Compensation.
+- Documents.
+- Assets.
+- Workflows.
+- Reports.
+- Audits.
+- Settings.
+- Security.
+- Approvals and delegation.
+
+Trace the dependencies among these modules.
+
+Pay particular attention to organization scoping, effective-dated records, data integrity, permissions, lifecycle transitions, and downstream effects.
+
+### Engineering implementation
+
+Fix confirmed source-level defects and approved integration gaps.
+
+Improve validation, authorization, transaction integrity, error handling, and user feedback where necessary.
+
+Preserve existing workforce records and historical decisions.
+
+Do not introduce automatic promotion, AI-based employment decisions, advanced compensation programs, or other intentionally deferred business functionality.
+
+### Required acceptance
+
+- Relevant HR administrator workflows pass isolated integration tests.
+- Department and position creation follow validated business rules.
+- Employee and assignment operations preserve historical integrity.
+- Role and organization restrictions are enforced.
+- Leave, time, performance, and compensation interactions remain consistent.
+- Relevant reports respect permissions.
+- Cross-module regression suites pass.
+- Documented gaps requiring actual operational evidence remain explicitly identified.
+
+---
+
+## WORKSTREAM 7 — WEBSITE QUALITY, ACCESSIBILITY, RESPONSIVENESS, AND SEO
+
+### Mission objective
+
+Bring the approved public website implementation to production-quality standards without introducing unapproved redesigns or content.
+
+### Investigate
+
+Review:
+
+- Public page layouts.
+- Navigation.
+- Responsive design.
+- Mobile interactions.
+- Forms.
+- Keyboard accessibility.
+- Focus management.
+- Validation feedback.
+- Loading and error states.
+- Page metadata.
+- Canonical domains.
+- Sitemap.
+- Robots configuration.
+- Indexing rules.
+- Structured data where applicable.
+- Existing design and content decisions.
+
+### Engineering implementation
+
+Correct confirmed functional, accessibility, responsive, and technical SEO defects.
+
+Improve page behavior while preserving approved design direction.
+
+Do not revive historically reverted redesigns or invent company credentials, testimonials, case studies, or biographies.
+
+Do not alter canonical-host policy without establishing the approved domain behavior.
+
+### Required acceptance
+
+- Relevant page and component tests pass.
+- Keyboard and form interactions work.
+- Responsive behavior is verified where browser tooling is available.
+- Approved metadata and indexing behavior are consistent.
+- Public accessibility defects have regression coverage where practical.
+- No unapproved content or redesign is introduced.
+
+---
+
+## WORKSTREAM 8 — FULL VALIDATION, QUALITY GATES, AND RELEASE READINESS
+
+### Mission objective
+
+Integrate and verify all authorized engineering changes and prepare a comprehensive production-readiness assessment.
+
+### Investigate and execute
+
+Review the cumulative changes from Workstreams 1–7.
+
+Run the applicable:
+
+- TypeScript validation.
+- Unit tests.
+- Integration tests.
+- Security regressions.
+- Access-control tests.
+- Database compatibility tests.
+- Concurrency tests.
+- Recovery tests.
+- Build checks.
+- Lint checks.
+- Relevant browser acceptance tests.
+- Git diff and whitespace checks.
+
+Investigate the historically reported 18 repository-wide ESLint errors in the archived Q03 harness.
+
+Correct legitimate in-scope quality defects without altering historical evidence or weakening quality gates.
+
+Verify that all existing protected behavior remains intact.
+
+### Required acceptance
+
+- All applicable required checks pass, or remaining failures are explicitly documented and correctly classified.
+- The cumulative changes do not introduce unresolved regressions.
+- Database and migration safety evidence is retained.
+- Security and authorization boundaries remain effective.
+- Relevant business workflows have adequate test evidence.
+- Every change is represented in the engineering change register.
+- Current release blockers are clearly identified.
+- The production-readiness conclusion is supported by actual evidence.
+
+**Passing tests is not authorization to deploy.**
+
+Do not merge into `main`, promote to production, or perform external operational activation.
+
+Prepare the verified release candidate and recommendations for a separate owner decision.
+
+---
+
+# PART III — COMPLETE ENGINEERING CHANGE ACCOUNTABILITY
+
+## 5. EVERY CHANGE MUST BE EXPLAINED
+
+The owner requires full visibility into every change made throughout this mission.
+
+No changed file may be omitted from the cumulative change register.
+
+Record every added, modified, renamed, or deleted file.
+
+For each file, document:
+
+1. Exact file path.
+2. Workstream and task responsible for the change.
+3. Original behavior.
+4. Updated behavior.
+5. Specific code or configuration changed.
+6. Why the change was necessary.
+7. Supporting defect, requirement, or technical finding.
+8. Important design decisions.
+9. Alternatives considered where relevant.
+10. Dependencies and affected systems.
+11. Database or API impact.
+12. Security implications.
+13. Compatibility implications.
+14. Tests added or changed.
+15. Actual validation results.
+16. Remaining risks.
+17. Rollback or recovery considerations.
+18. Commit identifier or exact change reference where available.
+
+Small changes are not exempt.
+
+Related small edits may share a common engineering explanation, but each file must remain individually traceable.
+
+Do not claim that a modification was tested unless the corresponding test actually ran.
+
+Do not claim an issue was fixed without verifying the correction.
+
+Maintain an append-only change history so that later corrections do not erase earlier decisions or implementation attempts.
+
+Reconcile the cumulative register against Git diffs before reporting completion.
+
+If a file appears in the final diff without a corresponding register entry, the mission documentation is incomplete.
+
+---
+
+## 6. DATABASE PROTECTION RULES
+
+Database safety is a non-negotiable requirement.
+
+Before any database-related source change:
+
+- Inspect affected Prisma models and relationships.
+- Review existing SQL migrations.
+- Determine which historical migrations may already be applied.
+- Identify affected production and staging contracts.
+- Analyze reads, writes, transactions, indexes, and constraints.
+- Evaluate compatibility with existing records.
+- Evaluate concurrency and recovery implications.
+
+Prefer additive and backward-compatible migrations.
+
+Never rewrite existing applied migrations to disguise schema drift.
+
+Never remove existing records merely to make a migration succeed.
+
+Never delete or alter immutable payroll, recruitment, audit, notification, or financial evidence.
+
+Never silently change organization ownership, foreign keys, historical effective dates, or business status.
+
+Run migration experiments against isolated databases.
+
+Use synthetic or explicitly authorized sanitized fixtures.
+
+Do not aim local test commands at production or staging database URLs.
+
+Before executing any potentially destructive command, verify the target identity and expected effects.
+
+Do not run destructive SQL, schema resets, database truncation, history rewriting, or uncontrolled data repair against shared or live environments.
+
+If a safe migration requires operational execution outside the permitted scope, prepare the migration and its evidence, mark actual rollout as pending authorization, and continue other engineering work.
+
+**Do not sacrifice data integrity to complete the mission faster.**
+
+---
+
+## 7. TESTING AND QUALITY INTEGRITY
+
+Every material behavioral change requires appropriate verification.
+
+Testing must cover both intended success and meaningful failure conditions.
+
+Use regression tests to protect existing functionality.
+
+For security-sensitive areas, include denial and cross-organization cases.
+
+For database-sensitive areas, include concurrency, rollback, idempotency, or recovery cases where relevant.
+
+For asynchronous processing, include duplicate, stale, timeout, uncertain-outcome, and retry scenarios.
+
+For user interfaces, include validation, accessibility, loading, and error cases as appropriate.
+
+Do not:
+
+- Delete failing tests to manufacture success.
+- Replace meaningful assertions with trivial assertions.
+- Mock away the behavior being validated.
+- Disable authorization checks.
+- Suppress meaningful errors.
+- Hide skipped tests.
+- Falsify outputs.
+- Claim a build or test passed without running it.
+
+When tests fail, investigate whether the failure is caused by your implementation, a preexisting defect, an environment dependency, or an obsolete test expectation.
+
+Correct issues within the authorized scope.
+
+Record unresolved failures honestly.
+
+---
+
+# PART IV — MISSION CONTINUITY AND COMPLETION
+
+## 8. THIS IS ONE MISSION, NOT EIGHT PROMPTS
+
+You are responsible for progressing through the complete mission without requiring the owner to copy your report into ChatGPT and obtain a new assignment after each workstream.
+
+After completing the authorized engineering scope of Workstream 1, proceed to Workstream 2.
+
+Continue through Workstreams 3, 4, 5, 6, 7, and 8.
+
+If a workstream contains an external blocker, document it and continue the next safe independent work.
+
+Do not stop merely because:
+
+- One defect has been fixed.
+- One test suite passes.
+- One workstream is finished.
+- A milestone report has been created.
+- A database operation requires separate approval.
+- An external provider decision is pending.
+- A production deployment is not yet authorized.
+
+The mission is complete only when all authorized engineering work has been completed and the remaining external or approval-gated items are accurately documented.
+
+Do not describe an approval-blocked item as complete.
+
+Do not conceal unfinished engineering work behind an external blocker.
+
+Use your available execution capacity to make substantive technical progress.
+
+When an execution session reaches an actual boundary, preserve a precise continuation record.
+
+A session ending does not mean the engineering mission has succeeded.
+
+---
+
+## 9. PERSISTENT MISSION STATE
+
+Maintain one durable mission record containing:
+
+- Mission identifier.
+- Baseline commit.
+- Current working branch and commit.
+- Workstream status.
+- Completed engineering tasks.
+- Active tasks.
+- Blocked tasks.
+- Approval dependencies.
+- Changed-file register.
+- Test and build results.
+- Known regressions.
+- Database safety evidence.
+- Verification artifacts.
+- Exact next executable action.
+
+The mission record must support continuation without reconstructing previous work from conversational summaries.
+
+If it is maintained outside the repository, ensure the location is durable and accessible to the next execution session.
+
+If repository-tracked documentation is necessary for reliable continuation, limit it to mission records and do not overwrite historical evidence.
+
+Document all mission-file changes like any other modification.
+
+Use meaningful, verified checkpoints.
+
+Do not repeatedly regenerate the master plan.
+
+Do not restart completed engineering work without evidence that it must be revisited.
+
+---
+
+## 10. HANDLING BLOCKERS WITHOUT LOSING MOMENTUM
+
+When a blocker occurs:
+
+**Technical defect within scope:** Investigate and correct it.
+
+**Preexisting regression within scope:** Correct it where appropriate and document the relationship.
+
+**Unavailable external service:** Preserve evidence and continue work that can be verified independently.
+
+**Missing owner decision:** Record the exact decision required; do not invent an answer.
+
+**Missing professional certification:** Preserve the certification gate and complete the authorized supporting engineering.
+
+**Unsafe database action:** Do not execute it; prepare a safe proposal and continue.
+
+**Unavailable production evidence:** Report it as unverified, not failed or passed.
+
+**Execution environment limit:** Preserve the mission state and report the actual interruption.
+
+Do not convert a blocker into permission to bypass existing safety controls.
+
+---
+
+## 11. FINAL DELIVERABLES
+
+When all authorized engineering work has been completed, deliver:
+
+### A. Master engineering mission report
+
+Explain the work performed across all eight workstreams, with actual outcomes and remaining limitations.
+
+### B. Complete engineering change register
+
+Account for every added, modified, renamed, and deleted file.
+
+### C. Workstream implementation reports
+
+Provide a detailed record of the implementation, rationale, tests, acceptance, and unresolved dependencies for each workstream.
+
+### D. Technical findings reconciliation
+
+Reconcile previously reported findings with current source and verified outcomes.
+
+Distinguish fixed, already resolved, not reproducible, deferred, blocked, and still outstanding conditions.
+
+### E. Database and migration safety report
+
+Explain every schema-related change, compatibility concern, isolated validation, recovery requirement, and unexecuted operational step.
+
+### F. Security and authorization verification report
+
+Document the implemented boundaries, tests and remaining effective-environment checks.
+
+### G. Test and build evidence
+
+Provide the exact commands, environments, results, failures, skips, and relevant artifacts.
+
+### H. Production-readiness assessment
+
+Identify what is ready for an authorized release review and what remains blocked.
+
+Do not claim full production readiness solely because local source checks pass.
+
+### I. Owner-facing plain-language report
+
+Explain clearly:
+
+- Everything that was corrected.
+- Every important implementation decision.
+- Every affected system.
+- Every file changed.
+- Why each change was necessary.
+- What was tested.
+- What passed.
+- What remains unverified.
+- What remains blocked.
+- What requires the owner's approval.
+- What would be necessary for a separately authorized production release.
+
+The owner must be able to understand exactly what Codex has done without reconstructing the work from scattered logs or prior chat messages.
+
+---
+
+## 12. FINAL COMPLETION STANDARD
+
+Before declaring completion:
+
+1. Reconcile all eight workstreams with their approved objectives.
+2. Verify that all safe, authorized engineering work has been completed or accurately identified as unresolved.
+3. Verify all final changed files are documented.
+4. Verify tests and build evidence against the exact final source revision.
+5. Review database and security implications.
+6. Confirm that no unauthorized operational actions occurred.
+7. Confirm no existing work was silently lost.
+8. Identify all remaining owner approvals, external dependencies, and release blockers.
+9. Produce the comprehensive engineering and owner reports.
+
+Use the status:
+
+**ENGINEERING MISSION COMPLETE — AUTHORIZED SCOPE VERIFIED; EXTERNAL GATES LISTED**
+
+only when every authorized engineering task has genuinely satisfied its acceptance criteria.
+
+Otherwise use:
+
+**ENGINEERING MISSION IN PROGRESS — AUTHORIZED WORK REMAINS**
+
+and preserve the precise continuation state.
+
+Do not declare completion merely because all eight workstream headings have been addressed.
+
+Do not call an unresolved defect complete.
+
+Do not claim production certification or deployment approval without evidence and authorization.
+
+---
+
+# FINAL EXECUTION ORDER
+
+You now have authorization to carry out this entire eight-workstream engineering mission within the boundaries defined above.
+
+Begin with Workstream 1.
+
+Inspect the existing source, establish the current implementation truth, correct confirmed weaknesses using production-grade engineering methods, execute rigorous validation, document every file change, and continue to the next authorized workstream.
+
+Do not treat each workstream as a separate assignment.
+
+Do not stop to ask for another prompt after ordinary milestones.
+
+Maintain complete documentation and a durable continuation state.
+
+Preserve database integrity, security boundaries, existing business requirements, and historical evidence.
+
+Exercise sound engineering judgment within the approved scope.
+
+Do not perform unauthorized production or financial operations.
+
+**Your assignment is to accomplish the complete authorized engineering mission—not merely prepare a plan, produce a partial report, or complete one isolated task.**
+
+Begin execution now.

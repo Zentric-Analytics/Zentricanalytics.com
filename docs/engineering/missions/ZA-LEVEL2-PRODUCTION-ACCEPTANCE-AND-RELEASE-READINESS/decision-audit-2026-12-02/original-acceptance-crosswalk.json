@@ -1,0 +1,1250 @@
+[
+  {
+    "id": "W1-AC01",
+    "workstream": 1,
+    "originalAcceptanceCriterion": "Configuration instructions and validation requirements agree.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B01",
+      "B03",
+      "B04",
+      "B05",
+      "B45"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W1-AC02",
+    "workstream": 1,
+    "originalAcceptanceCriterion": "Release tooling rejects unsupported migration drift.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B01",
+      "B03",
+      "B04",
+      "B05",
+      "B45"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W1-AC03",
+    "workstream": 1,
+    "originalAcceptanceCriterion": "Database changes preserve existing records and historical integrity.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B01",
+      "B03",
+      "B04",
+      "B05",
+      "B45"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W1-AC04",
+    "workstream": 1,
+    "originalAcceptanceCriterion": "Backup and restoration tooling has appropriate isolated verification.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B01",
+      "B03",
+      "B04",
+      "B05",
+      "B45"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W1-AC05",
+    "workstream": 1,
+    "originalAcceptanceCriterion": "Unsafe recovery conditions fail closed.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B01",
+      "B03",
+      "B04",
+      "B05",
+      "B45"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W1-AC06",
+    "workstream": 1,
+    "originalAcceptanceCriterion": "Relevant regression tests pass.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B01",
+      "B03",
+      "B04",
+      "B05",
+      "B45"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W1-AC07",
+    "workstream": 1,
+    "originalAcceptanceCriterion": "Unverified effective infrastructure settings are explicitly documented.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B01",
+      "B03",
+      "B04",
+      "B05",
+      "B45"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W2-AC01",
+    "workstream": 2,
+    "originalAcceptanceCriterion": "Safe queue transitions.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B12",
+      "B13",
+      "B14",
+      "B15"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W2-AC02",
+    "workstream": 2,
+    "originalAcceptanceCriterion": "Correct lease and concurrency behavior.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B12",
+      "B13",
+      "B14",
+      "B15"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W2-AC03",
+    "workstream": 2,
+    "originalAcceptanceCriterion": "No unauthorized cross-tenant delivery.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B12",
+      "B13",
+      "B14",
+      "B15"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W2-AC04",
+    "workstream": 2,
+    "originalAcceptanceCriterion": "No unsafe duplicate provider invocation.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B12",
+      "B13",
+      "B14",
+      "B15"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W2-AC05",
+    "workstream": 2,
+    "originalAcceptanceCriterion": "Preserved immutable evidence.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B12",
+      "B13",
+      "B14",
+      "B15"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W2-AC06",
+    "workstream": 2,
+    "originalAcceptanceCriterion": "Correct failure and recovery behavior.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B12",
+      "B13",
+      "B14",
+      "B15"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W2-AC07",
+    "workstream": 2,
+    "originalAcceptanceCriterion": "Effective recipient restrictions in tested code.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B12",
+      "B13",
+      "B14",
+      "B15"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W2-AC08",
+    "workstream": 2,
+    "originalAcceptanceCriterion": "Passing isolated PostgreSQL tests where available.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B12",
+      "B13",
+      "B14",
+      "B15"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W2-AC09",
+    "workstream": 2,
+    "originalAcceptanceCriterion": "Clear separation between provider acceptance and actual mailbox delivery.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B12",
+      "B13",
+      "B14",
+      "B15"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W3-AC01",
+    "workstream": 3,
+    "originalAcceptanceCriterion": "Deterministic calculations for supported cases.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E13",
+      "E14",
+      "E15",
+      "E18",
+      "E19",
+      "E38",
+      "E40"
+    ],
+    "currentGaps": [
+      "B22",
+      "B23",
+      "B24",
+      "B25",
+      "B26",
+      "B27",
+      "B28",
+      "B29",
+      "B30",
+      "B31"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W3-AC02",
+    "workstream": 3,
+    "originalAcceptanceCriterion": "Correct frozen-input and version integrity.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E13",
+      "E14",
+      "E15",
+      "E18",
+      "E19",
+      "E38",
+      "E40"
+    ],
+    "currentGaps": [
+      "B22",
+      "B23",
+      "B24",
+      "B25",
+      "B26",
+      "B27",
+      "B28",
+      "B29",
+      "B30",
+      "B31"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W3-AC03",
+    "workstream": 3,
+    "originalAcceptanceCriterion": "Strong payroll access restrictions.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E13",
+      "E14",
+      "E15",
+      "E18",
+      "E19",
+      "E38",
+      "E40"
+    ],
+    "currentGaps": [
+      "B22",
+      "B23",
+      "B24",
+      "B25",
+      "B26",
+      "B27",
+      "B28",
+      "B29",
+      "B30",
+      "B31"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W3-AC04",
+    "workstream": 3,
+    "originalAcceptanceCriterion": "Passing reconciliation and historical-integrity tests.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E13",
+      "E14",
+      "E15",
+      "E18",
+      "E19",
+      "E38",
+      "E40"
+    ],
+    "currentGaps": [
+      "B22",
+      "B23",
+      "B24",
+      "B25",
+      "B26",
+      "B27",
+      "B28",
+      "B29",
+      "B30",
+      "B31"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W3-AC05",
+    "workstream": 3,
+    "originalAcceptanceCriterion": "Negative testing for unauthorized finalization.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E13",
+      "E14",
+      "E15",
+      "E18",
+      "E19",
+      "E38",
+      "E40"
+    ],
+    "currentGaps": [
+      "B22",
+      "B23",
+      "B24",
+      "B25",
+      "B26",
+      "B27",
+      "B28",
+      "B29",
+      "B30",
+      "B31"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W3-AC06",
+    "workstream": 3,
+    "originalAcceptanceCriterion": "Documented certification evidence and unresolved professional review requirements.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E13",
+      "E14",
+      "E15",
+      "E18",
+      "E19",
+      "E38",
+      "E40"
+    ],
+    "currentGaps": [
+      "B22",
+      "B23",
+      "B24",
+      "B25",
+      "B26",
+      "B27",
+      "B28",
+      "B29",
+      "B30",
+      "B31"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W3-AC07",
+    "workstream": 3,
+    "originalAcceptanceCriterion": "Preserved restrictions on official payroll activation.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E13",
+      "E14",
+      "E15",
+      "E18",
+      "E19",
+      "E38",
+      "E40"
+    ],
+    "currentGaps": [
+      "B22",
+      "B23",
+      "B24",
+      "B25",
+      "B26",
+      "B27",
+      "B28",
+      "B29",
+      "B30",
+      "B31"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W4-AC01",
+    "workstream": 4,
+    "originalAcceptanceCriterion": "Valid enquiries succeed in isolated acceptance tests.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B16",
+      "B17",
+      "B18",
+      "B19",
+      "B20",
+      "B21"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W4-AC02",
+    "workstream": 4,
+    "originalAcceptanceCriterion": "Invalid submissions are rejected.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B16",
+      "B17",
+      "B18",
+      "B19",
+      "B20",
+      "B21"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W4-AC03",
+    "workstream": 4,
+    "originalAcceptanceCriterion": "Failures produce appropriate user feedback.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B16",
+      "B17",
+      "B18",
+      "B19",
+      "B20",
+      "B21"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W4-AC04",
+    "workstream": 4,
+    "originalAcceptanceCriterion": "Sensitive information is protected.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B16",
+      "B17",
+      "B18",
+      "B19",
+      "B20",
+      "B21"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W4-AC05",
+    "workstream": 4,
+    "originalAcceptanceCriterion": "Delivery evidence is reliable.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B16",
+      "B17",
+      "B18",
+      "B19",
+      "B20",
+      "B21"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W4-AC06",
+    "workstream": 4,
+    "originalAcceptanceCriterion": "Public copy is internally consistent where approved information exists.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B16",
+      "B17",
+      "B18",
+      "B19",
+      "B20",
+      "B21"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W4-AC07",
+    "workstream": 4,
+    "originalAcceptanceCriterion": "Real production routing remains gated on approved details and authorization.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B16",
+      "B17",
+      "B18",
+      "B19",
+      "B20",
+      "B21"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W5-AC01",
+    "workstream": 5,
+    "originalAcceptanceCriterion": "A complete synthetic candidate-to-employee journey passes.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B07",
+      "B08",
+      "B09",
+      "B32",
+      "B33"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W5-AC02",
+    "workstream": 5,
+    "originalAcceptanceCriterion": "Authorization is verified across relevant roles.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B07",
+      "B08",
+      "B09",
+      "B32",
+      "B33"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W5-AC03",
+    "workstream": 5,
+    "originalAcceptanceCriterion": "Application and document records remain correctly linked.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B07",
+      "B08",
+      "B09",
+      "B32",
+      "B33"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W5-AC04",
+    "workstream": 5,
+    "originalAcceptanceCriterion": "State transitions are consistent.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B07",
+      "B08",
+      "B09",
+      "B32",
+      "B33"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W5-AC05",
+    "workstream": 5,
+    "originalAcceptanceCriterion": "Duplicate and concurrent operations are safely handled.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B07",
+      "B08",
+      "B09",
+      "B32",
+      "B33"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W5-AC06",
+    "workstream": 5,
+    "originalAcceptanceCriterion": "Historical evidence is preserved.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B07",
+      "B08",
+      "B09",
+      "B32",
+      "B33"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W5-AC07",
+    "workstream": 5,
+    "originalAcceptanceCriterion": "Existing recruitment regressions pass.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B07",
+      "B08",
+      "B09",
+      "B32",
+      "B33"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W6-AC01",
+    "workstream": 6,
+    "originalAcceptanceCriterion": "Relevant HR administrator workflows pass isolated integration tests.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E07",
+      "E34",
+      "E40"
+    ],
+    "currentGaps": [
+      "B11",
+      "B34",
+      "B35",
+      "B36"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W6-AC02",
+    "workstream": 6,
+    "originalAcceptanceCriterion": "Department and position creation follow validated business rules.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E07",
+      "E34",
+      "E40"
+    ],
+    "currentGaps": [
+      "B11",
+      "B34",
+      "B35",
+      "B36"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W6-AC03",
+    "workstream": 6,
+    "originalAcceptanceCriterion": "Employee and assignment operations preserve historical integrity.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E07",
+      "E34",
+      "E40"
+    ],
+    "currentGaps": [
+      "B11",
+      "B34",
+      "B35",
+      "B36"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W6-AC04",
+    "workstream": 6,
+    "originalAcceptanceCriterion": "Role and organization restrictions are enforced.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E07",
+      "E34",
+      "E40"
+    ],
+    "currentGaps": [
+      "B11",
+      "B34",
+      "B35",
+      "B36"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W6-AC05",
+    "workstream": 6,
+    "originalAcceptanceCriterion": "Leave, time, performance, and compensation interactions remain consistent.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E07",
+      "E34",
+      "E40"
+    ],
+    "currentGaps": [
+      "B11",
+      "B34",
+      "B35",
+      "B36"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W6-AC06",
+    "workstream": 6,
+    "originalAcceptanceCriterion": "Relevant reports respect permissions.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E07",
+      "E34",
+      "E40"
+    ],
+    "currentGaps": [
+      "B11",
+      "B34",
+      "B35",
+      "B36"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W6-AC07",
+    "workstream": 6,
+    "originalAcceptanceCriterion": "Cross-module regression suites pass.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E07",
+      "E34",
+      "E40"
+    ],
+    "currentGaps": [
+      "B11",
+      "B34",
+      "B35",
+      "B36"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W6-AC08",
+    "workstream": 6,
+    "originalAcceptanceCriterion": "Documented gaps requiring actual operational evidence remain explicitly identified.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E07",
+      "E34",
+      "E40"
+    ],
+    "currentGaps": [
+      "B11",
+      "B34",
+      "B35",
+      "B36"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W7-AC01",
+    "workstream": 7,
+    "originalAcceptanceCriterion": "Relevant page and component tests pass.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E28",
+      "E29",
+      "E34",
+      "E42",
+      "E43",
+      "E44"
+    ],
+    "currentGaps": [
+      "B37",
+      "B38",
+      "B39",
+      "B40"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W7-AC02",
+    "workstream": 7,
+    "originalAcceptanceCriterion": "Keyboard and form interactions work.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E28",
+      "E29",
+      "E34",
+      "E42",
+      "E43",
+      "E44"
+    ],
+    "currentGaps": [
+      "B37",
+      "B38",
+      "B39",
+      "B40"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W7-AC03",
+    "workstream": 7,
+    "originalAcceptanceCriterion": "Responsive behavior is verified where browser tooling is available.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E28",
+      "E29",
+      "E34",
+      "E42",
+      "E43",
+      "E44"
+    ],
+    "currentGaps": [
+      "B37",
+      "B38",
+      "B39",
+      "B40"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W7-AC04",
+    "workstream": 7,
+    "originalAcceptanceCriterion": "Approved metadata and indexing behavior are consistent.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E28",
+      "E29",
+      "E34",
+      "E42",
+      "E43",
+      "E44"
+    ],
+    "currentGaps": [
+      "B37",
+      "B38",
+      "B39",
+      "B40"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W7-AC05",
+    "workstream": 7,
+    "originalAcceptanceCriterion": "Public accessibility defects have regression coverage where practical.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E28",
+      "E29",
+      "E34",
+      "E42",
+      "E43",
+      "E44"
+    ],
+    "currentGaps": [
+      "B37",
+      "B38",
+      "B39",
+      "B40"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W7-AC06",
+    "workstream": 7,
+    "originalAcceptanceCriterion": "No unapproved content or redesign is introduced.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E28",
+      "E29",
+      "E34",
+      "E42",
+      "E43",
+      "E44"
+    ],
+    "currentGaps": [
+      "B37",
+      "B38",
+      "B39",
+      "B40"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W8-AC01",
+    "workstream": 8,
+    "originalAcceptanceCriterion": "All applicable required checks pass, or remaining failures are explicitly documented and correctly classified.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B41",
+      "B42",
+      "B43",
+      "B44",
+      "B45",
+      "B46",
+      "B47",
+      "B48"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W8-AC02",
+    "workstream": 8,
+    "originalAcceptanceCriterion": "The cumulative changes do not introduce unresolved regressions.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B41",
+      "B42",
+      "B43",
+      "B44",
+      "B45",
+      "B46",
+      "B47",
+      "B48"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W8-AC03",
+    "workstream": 8,
+    "originalAcceptanceCriterion": "Database and migration safety evidence is retained.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B41",
+      "B42",
+      "B43",
+      "B44",
+      "B45",
+      "B46",
+      "B47",
+      "B48"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W8-AC04",
+    "workstream": 8,
+    "originalAcceptanceCriterion": "Security and authorization boundaries remain effective.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B41",
+      "B42",
+      "B43",
+      "B44",
+      "B45",
+      "B46",
+      "B47",
+      "B48"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W8-AC05",
+    "workstream": 8,
+    "originalAcceptanceCriterion": "Relevant business workflows have adequate test evidence.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B41",
+      "B42",
+      "B43",
+      "B44",
+      "B45",
+      "B46",
+      "B47",
+      "B48"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W8-AC06",
+    "workstream": 8,
+    "originalAcceptanceCriterion": "Every change is represented in the engineering change register.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B41",
+      "B42",
+      "B43",
+      "B44",
+      "B45",
+      "B46",
+      "B47",
+      "B48"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W8-AC07",
+    "workstream": 8,
+    "originalAcceptanceCriterion": "Current release blockers are clearly identified.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B41",
+      "B42",
+      "B43",
+      "B44",
+      "B45",
+      "B46",
+      "B47",
+      "B48"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  },
+  {
+    "id": "W8-AC08",
+    "workstream": 8,
+    "originalAcceptanceCriterion": "The production-readiness conclusion is supported by actual evidence.",
+    "scopeEvidence": "E46",
+    "implementedAndVerifiedEvidence": [
+      "E01",
+      "E03",
+      "E04",
+      "E40"
+    ],
+    "currentGaps": [
+      "B41",
+      "B42",
+      "B43",
+      "B44",
+      "B45",
+      "B46",
+      "B47",
+      "B48"
+    ],
+    "status": "Prior controlled implementation/checks preserved; exact remaining business/provider/staging/release acceptance is detailed in referenced blockers; not reopened as an unproven new defect."
+  }
+]

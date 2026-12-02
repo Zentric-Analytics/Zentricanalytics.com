@@ -1,0 +1,576 @@
+{
+  "default": "NOT AUTHORIZED. Unfilled technical packets are not executable approvals. Codex prepares exact resource identifiers/diffs/hashes; owner supplies business choice, scope, operator, window and caps. All estimates and caps below are proposals.",
+  "groups": [
+    {
+      "id": "Q13",
+      "title": "Recovery and database-role operations",
+      "kind": "operational authorization",
+      "question": "Do you authorize a bounded recovery/least-privilege preparation window on the named staging resources?",
+      "whatCodexFound": "Both runtime database users have excessive role/database creation privileges. Provider recovery and operational grant evidence remain incomplete.",
+      "whyItMatters": "Shared role changes and recovery resources affect availability, confidentiality and cost.",
+      "recommendation": "Authorize staging recovery and role preparation only after Codex supplies the exact target, restricted-role/grant manifest, isolated restore plan and rollback. Preserve data, history and network isolation.",
+      "ownerMustSupply": "Operator, window, cost cap/currency, permitted isolated recovery resource and retention, and approval of the prepared operation. Codex identifies role names, SQL, technical targets and evidence; you do not design them.",
+      "choices": [
+        "Approve the completed staging-only packet after its technical fields are filled",
+        "Defer shared operations; engineering preparation can continue"
+      ],
+      "afterAnswer": "Verify actual backup/PITR custody, perform only approved isolated recovery, and establish tested least-privilege bindings.",
+      "authorizationScope": "Named staging database and separately approved isolated recovery target only. No production restoration/DDL, public ingress expansion, private-data export or historical rewrite. Unfilled technical target fields keep the operation non-executable.",
+      "status": "UNANSWERED; no authority inferred",
+      "answerRule": "May accept recommendation with required factual fields; use secure references for sensitive records, not secrets in chat."
+    },
+    {
+      "id": "Q14",
+      "title": "Staging release and synthetic acceptance",
+      "kind": "operational authorization",
+      "question": "Do you authorize the precisely frozen staging candidate, eight listed migrations and fenced synthetic acceptance procedure?",
+      "whatCodexFound": "The reviewed b23026b candidate contains eight migrations not on the hosted databases. Its pre-deploy command writes to the database, and its normal start command schedules nine jobs.",
+      "whyItMatters": "A staging deployment is an operational change. Backups, role separation and writer/cron fencing must precede it.",
+      "recommendation": "Use the exact R packet, restricted runtime, fresh recovery evidence, explicit writer/session fence, aligned AWS provider and readiness health path. Start Next directly for fenced acceptance; keep real mail, payroll, erasure and unaccepted jobs off.",
+      "ownerMustSupply": "Operator/window and acceptance or deferral of the completed staging packet. Codex supplies exact candidate/tree, migration hashes, configuration diff, backup receipt, test population and rollback. Material later code/schema changes require a new exact freeze checkpoint.",
+      "choices": [
+        "Approve the exact prepared staging packet once prerequisites pass",
+        "Approve preparation but reserve final exact-candidate authorization",
+        "Defer staging changes"
+      ],
+      "afterAnswer": "Deploy only the authorized freeze and run all eight workstreams through staged acceptance. AWS and mail provider writes still need their separate scopes.",
+      "authorizationScope": "Service srv-d8s6ovvavr4c73fctksg and database zentric_analytics_staging. The eight listed migrations only; no unknown future schema blanket approval, real payroll/mail/erasure activation or production action.",
+      "status": "UNANSWERED; no authority inferred",
+      "answerRule": "May accept recommendation with required factual fields; use secure references for sensitive records, not secrets in chat."
+    },
+    {
+      "id": "Q15",
+      "title": "AWS hardening and scanner acceptance",
+      "kind": "operational authorization",
+      "question": "Do you authorize the completed staging-only IAM/tag-policy and bounded scanner test packet?",
+      "whatCodexFound": "Application provider bindings conflict; staging lacks exact-version cleanup permission. Scanner trust, protected tag/read policy and actual callback/DLQ/notification behavior still need evidence. The AWS console session expired during this audit.",
+      "whyItMatters": "IAM changes and provider writes alter security and can incur charges. Missing session access is an engineering/access dependency, not an owner policy decision.",
+      "recommendation": "Reuse the existing Ohio resources. Codex must restore normal authorized read access, verify the scanner role/trust and prepare exact policy diffs before mutation. Test at most six synthetic objects of at most 1 MiB each. EICAR, callback fault injection, notification and cleanup are separately selectable.",
+      "ownerMustSupply": "Approve or defer the completed staging-only operation; set operator/window, spend cap/currency, allowed fixture types, notification destinations and cleanup boundaries. Codex supplies ARNs, policy JSON and rollback steps.",
+      "choices": [
+        "Approve the completed packet and explicitly selected subtests",
+        "Approve bounded uploads/scans only; defer IAM, faults and notifications",
+        "Defer all paid/provider writes"
+      ],
+      "afterAnswer": "Prove real quarantine, clean-tag custody, exact download integrity, failures, retries, monitoring and exact synthetic-version cleanup within the selected scope.",
+      "authorizationScope": "Account 976090824866; existing staging HR bucket in us-east-2 only. No production policy/upload, wildcard access, live-prefix deletion or unapproved notification. No executable policy with an unverified role ARN.",
+      "status": "UNANSWERED; no authority inferred",
+      "answerRule": "May accept recommendation with required factual fields; use secure references for sensitive records, not secrets in chat."
+    },
+    {
+      "id": "Q16",
+      "title": "Bounded real mail acceptance",
+      "kind": "operational authorization",
+      "question": "Do you authorize up to eight synthetic provider invocations to the approved test inboxes for contact and sender-category acceptance?",
+      "whatCodexFound": "No current controlled mailbox acceptance test exists. Routing approval did not authorize real sends.",
+      "whyItMatters": "Provider acceptance and authenticated inbox receipt are different evidence.",
+      "recommendation": "Authorize at most eight synthetic provider invocations for contact and the four established sender categories, plus selected recovery cases. Isolate other dispatch, use approved test accounts and redact any test links or tokens.",
+      "ownerMustSupply": "Exact Q12 recipients, permitted template set, invocation limit, window/operator and cost cap. Explicitly authorize any metadata-only support message recipient and purpose; otherwise only a draft is prepared.",
+      "choices": [
+        "Approve the completed bounded test",
+        "Approve fewer named templates/recipients",
+        "Defer real mail; retain the delivery gate"
+      ],
+      "afterAnswer": "Verify From/Reply-To, recipient restrictions, durable delivery evidence, authentication and inbox receipt, with no extra or uncertain replay.",
+      "authorizationScope": "Resend calls only to explicit test recipients. No campaigns, bulk historical releases, private-message forwarding, DNS/filter weakening or perpetual worker activation.",
+      "status": "UNANSWERED; no authority inferred",
+      "answerRule": "May accept recommendation with required factual fields; use secure references for sensitive records, not secrets in chat."
+    },
+    {
+      "id": "Q17",
+      "title": "Shared policy provisioning and worker activation boundaries",
+      "kind": "operational authorization",
+      "question": "Which narrowly specified shared policy/configuration and scheduled jobs may be enabled after acceptance?",
+      "whatCodexFound": "Actual user grants, contact key/policy bindings and payroll calendar bindings are not yet provisioned. The bundled scheduler can invoke nine business jobs.",
+      "whyItMatters": "Enabling a start command can cause business transitions even if outgoing email is held.",
+      "recommendation": "Provision only the agreed user capabilities and versioned policies. Test selected staging jobs individually against synthetic records. Keep unaccepted jobs, real payroll and existing-record erasure disabled. Production job activation belongs in the final release packet.",
+      "ownerMustSupply": "Select or defer the prepared provisioning/job manifest, operator/window and permitted synthetic population. Codex supplies exact grants, key references, policy versions, endpoints, schedules, monitoring and rollback.",
+      "choices": [
+        "Approve selected staging provisioning and jobs after acceptance",
+        "Provision policies but keep schedulers and erasure disabled",
+        "Defer all shared provisioning"
+      ],
+      "afterAnswer": "Apply approved bindings and verify audit, MFA, separation of duties, retries, restart and in-flight shutdown. Retention policy acceptance does not erase existing live records.",
+      "authorizationScope": "Named staging bindings and selected jobs only. Production key rotation, broad scheduler activation and existing live-record erasure need separate exact evidence and authorization.",
+      "status": "UNANSWERED; no authority inferred",
+      "answerRule": "May accept recommendation with required factual fields; use secure references for sensitive records, not secrets in chat."
+    },
+    {
+      "id": "Q18",
+      "title": "Final production decision checkpoint",
+      "kind": "operational authorization",
+      "question": "Will you reserve a final exact production-release review after all mandatory evidence is complete?",
+      "whatCodexFound": "Main and deployed production remain b984. An archive cron follows main with auto-deploy enabled. Final payroll certification and provider acceptance evidence do not yet exist.",
+      "whyItMatters": "Approval of unknown future code cannot substitute for an evidence-backed exact production release.",
+      "recommendation": "Reserve one coordinated final go/no-go checkpoint with the final source/tree, migrations/grants, staging evidence, recovery, accepted policies, worker/mail settings and rollback. Independent non-payroll work can finish first, but that is not completion of the entire mission.",
+      "ownerMustSupply": "Final review availability and, once frozen, approval or rejection of the exact release packet, operator/window/caps and selected production operations. Current answers do not approve a production change.",
+      "choices": [
+        "Reserve the final evidence-backed checkpoint (recommended)",
+        "Defer production; acknowledge only specifically completed components"
+      ],
+      "afterAnswer": "After exact approval only, promote and execute the approved operations, then verify the release. Otherwise deliver a truthful NO-GO and stop.",
+      "authorizationScope": "Not executable today: final freeze and acceptance do not exist. No main push, production deployment/DDL, payment, filing or live erasure follows from this questionnaire. Real transactions are not needed merely to prove software readiness.",
+      "status": "UNANSWERED; no authority inferred",
+      "answerRule": "May accept recommendation with required factual fields; use secure references for sensitive records, not secrets in chat."
+    }
+  ],
+  "operations": [
+    {
+      "id": "OP01",
+      "question": "Q13",
+      "operation": "Isolated provider recovery drill",
+      "target": "Render srv-d8s6ovvavr4c73fctksg / zentric_analytics_staging plus explicitly named isolated restore target",
+      "actions": "Read actual provider recovery window; create/restore only approved isolated target and verify key/contents/catalog/roles.",
+      "preconditionsAndExactPacket": "Q10 objectives; exact snapshot/PITR time, target ID, access, data minimization, capacity cap and disposal date.",
+      "rollbackAndIrreversibility": "Isolate failed target; preserve evidence; destroy only approved temporary target after verification; restoration is not rollback of production.",
+      "blockers": [
+        "B01"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP02",
+      "question": "Q13",
+      "operation": "Staging runtime/migrator privilege separation",
+      "target": "Render srv-d8s6ovvavr4c73fctksg / zentric_analytics_staging",
+      "actions": "Apply reviewed exact roles/grants and connection binding; verify inherited privileges and runtime negative DDL.",
+      "preconditionsAndExactPacket": "OP01 evidence; operator/window; exact SQL, ownership/inheritance diff, secure connection references and known-good binding.",
+      "rollbackAndIrreversibility": "Restore compatible prior binding only if safe; protect evidence; broad prior grants are not an acceptable steady state.",
+      "blockers": [
+        "B03"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP03",
+      "question": "Q14",
+      "operation": "Writer, session and cron fence",
+      "target": "Render srv-d8s6ovvavr4c73fctksg / zentric_analytics_staging",
+      "actions": "Stop only listed incompatible writers/selected cron jobs; drain/reconcile in-flight work and prove legacy counter writes denied.",
+      "preconditionsAndExactPacket": "Exact writer/session/cron inventory and owner-selected maintenance window. Existing staging email cron is already active.",
+      "rollbackAndIrreversibility": "Restore only compatible writers after admission; do not restart old incompatible writer against migrated counters.",
+      "blockers": [
+        "B04",
+        "B15"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP04",
+      "question": "Q14",
+      "operation": "Eight pending staging migrations",
+      "target": "Render srv-d8s6ovvavr4c73fctksg / zentric_analytics_staging",
+      "actions": "Apply only exact source migration hashes against verified 69-migration target; preserve known historical checksum variant.",
+      "preconditionsAndExactPacket": "OP01-03; target ledger/catalog/load/lock inventory; signed eight-file manifest and source freeze.",
+      "rollbackAndIrreversibility": "Do not rewrite applied migrations or blindly down-migrate; use reviewed forward correction or isolated restore/safe compatible rollback with no lost evidence.",
+      "blockers": [
+        "B04",
+        "B05"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP05",
+      "question": "Q14",
+      "operation": "Staging application deployment and health binding",
+      "target": "Render srv-d8s6ovvavr4c73fctksg / zentric_analytics_staging",
+      "actions": "Deploy exact reviewed candidate; align aws-s3 adapter; use verified health endpoint and direct Next start with selected jobs isolated.",
+      "preconditionsAndExactPacket": "Frozen commit/tree and configuration diff, OP04 checks, runtime grants, mail/payroll/deletion off and all relevant source checks.",
+      "rollbackAndIrreversibility": "Deploy only compatible last-known-good runtime; preDeploy yarn hr:release is a mutation and must not run outside OP04 authority.",
+      "blockers": [
+        "B06",
+        "B42"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP06",
+      "question": "Q14",
+      "operation": "Synthetic staging business acceptance",
+      "target": "Render srv-d8s6ovvavr4c73fctksg / zentric_analytics_staging / approved synthetic tenant",
+      "actions": "Exercise recruitment-to-employee, contact, HR21 and public workflows with synthetic records; no real provider calls unless separately approved.",
+      "preconditionsAndExactPacket": "Exact fixture IDs/cleanup scope, role/MFA/tenant proof, job isolation and failure/race/audit cases.",
+      "rollbackAndIrreversibility": "Stop test admission; preserve immutable evidence; delete only listed synthetic fixtures if explicitly approved, never business records.",
+      "blockers": [
+        "B32",
+        "B35",
+        "B37"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP07",
+      "question": "Q15",
+      "operation": "AWS IAM trust/tag/read protection",
+      "target": "AWS account 976090824866 / Ohio staging bucket zentric-staging-hr-documents-976090824866-us-east-2",
+      "actions": "Merge only inspected least-privilege JSON diffs preserving scanner access/tag custody and app fail-closed reads.",
+      "preconditionsAndExactPacket": "Fresh authenticated read evidence B49; actual ARNs/trust and inherited policies supplied by Codex; simulation and compatible runtime admission.",
+      "rollbackAndIrreversibility": "Restore exact compatible previous policy if tests fail; public/object exposure forbidden; record versioned policy before/after.",
+      "blockers": [
+        "B07",
+        "B09"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP08",
+      "question": "Q15",
+      "operation": "Bounded exact-version synthetic cleanup",
+      "target": "Same staging bucket / exact owner-approved synthetic prefix and object versions",
+      "actions": "Use selected short-lived cleanup identity or narrowly scoped DeleteObjectVersion permission; delete only manifest versions.",
+      "preconditionsAndExactPacket": "Exact identity/prefix/version list, max scope, operator/window and audit receipt; no null/wrong version permitted.",
+      "rollbackAndIrreversibility": "Object-version deletion is irreversible; preserve synthetic fixture hashes and receipt. No live data or bulk cleanup.",
+      "blockers": [
+        "B08"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP09",
+      "question": "Q15",
+      "operation": "Paid managed-scanner acceptance",
+      "target": "Same staging bucket / exact synthetic prefix",
+      "actions": "At most six synthetic objects, each <=1MiB; selected harmless clean/unsupported fixtures and EICAR only if explicitly approved.",
+      "preconditionsAndExactPacket": "OP05/07; actual scan plan/callback, owner budget/currency cap and window; no real applicant file.",
+      "rollbackAndIrreversibility": "Stop further uploads at cap/failure; retain quarantine and evidence, clean up only under OP08; provider fees cannot be reversed.",
+      "blockers": [
+        "B09"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP10",
+      "question": "Q15",
+      "operation": "Callback/retry/DLQ/alarm/SNS proof",
+      "target": "Exact staging callback, SQS/DLQ/alarms/SNS destination manifest",
+      "actions": "Perform only selected bounded faults and notification tests; correlate scan version, retries, DLQ and receipt.",
+      "preconditionsAndExactPacket": "Owner selects fault/notification scope and destination; Codex supplies exact resource IDs, revert steps, count and duration caps.",
+      "rollbackAndIrreversibility": "Remove injected fault; verify healthy state and exact message disposition; no unapproved polling/redrive or production alarms.",
+      "blockers": [
+        "B10"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP11",
+      "question": "Q16",
+      "operation": "Real email acceptance",
+      "target": "Resend / exact Q12 controlled test recipients and template list",
+      "actions": "At most eight synthetic provider invocations (or lower approved cap); isolate every unrelated dispatcher and record invocation/receipt evidence.",
+      "preconditionsAndExactPacket": "OP05; exact sender/recipient/template manifest, count/cost/window, receipt observer and link-safety restrictions.",
+      "rollbackAndIrreversibility": "Stop dispatcher; mail already sent cannot be recalled. Never replay uncertain outcomes; capture redacted headers only.",
+      "blockers": [
+        "B12",
+        "B13"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP12",
+      "question": "Q16",
+      "operation": "Optional provider support communication",
+      "target": "Explicitly approved support address/case and purpose",
+      "actions": "Send only a separately approved metadata-only support message if owner selects this option.",
+      "preconditionsAndExactPacket": "Exact recipient, reviewed message body, permitted metadata and explicit communication instruction; Q12 facts alone do not authorize sending.",
+      "rollbackAndIrreversibility": "No recall guarantee; preserve approved communication evidence, do not forward private reset links or bodies.",
+      "blockers": [
+        "B12"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP13",
+      "question": "Q17",
+      "operation": "Shared policy, key and capability provisioning",
+      "target": "Render srv-d8s6ovvavr4c73fctksg / zentric_analytics_staging / actual approved organization",
+      "actions": "Bind actual entity/group/calendar/contact policies, encrypted key references and existing user capabilities; record immutable versions.",
+      "preconditionsAndExactPacket": "Q01-09 facts; exact row/config/grant diff supplied by Codex; migrations, least privilege, backup/key recovery, separation and owner operator/window.",
+      "rollbackAndIrreversibility": "Revert only compatible binding versions; preserve encrypted records, key history and approvals; no existing-record deletion.",
+      "blockers": [
+        "B11",
+        "B16",
+        "B17",
+        "B23"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP14",
+      "question": "Q17",
+      "operation": "Selected worker/job activation",
+      "target": "Render srv-d8s6ovvavr4c73fctksg / zentric_analytics_staging / explicitly selected job IDs",
+      "actions": "Activate only listed jobs after isolated overlap/restart/shutdown tests and current queue reconciliation.",
+      "preconditionsAndExactPacket": "Exact cron/job effects/durations, admission controls, provider permissions and approved monitoring/stop procedure; no guessed master-disable flag.",
+      "rollbackAndIrreversibility": "Stop selected admission, drain/fence in-flight effects, reconcile immutable attempts; stop alone cannot undo a provider call.",
+      "blockers": [
+        "B14",
+        "B15"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP15",
+      "question": "Q18",
+      "operation": "Promotion or Git action with deployment trigger",
+      "target": "Exact future frozen feature/dev/main identities and inspected triggers",
+      "actions": "Only the precise reviewed merge/ref update explicitly selected in the final packet; no blanket future merge authority.",
+      "preconditionsAndExactPacket": "All applicable checks, reviewed diff, rollback, branch/CI/Render trigger inventory; owner accepts exact commit/window. Current main is not authorized.",
+      "rollbackAndIrreversibility": "Normal safe follow-up or revert under review; no force-push/history rewrite; triggered deployment/cron may already have effects.",
+      "blockers": [
+        "B43"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP16",
+      "question": "Q18",
+      "operation": "Production DB, IAM and configuration cutover",
+      "target": "Render srv-d8s89fbeo5us73e7ljk0 / zentric_analytics_43sq / explicitly enumerated production AWS resources",
+      "actions": "Apply only individually approved production role, writer, migration, bucket/provider, key and configuration changes in final exact manifest.",
+      "preconditionsAndExactPacket": "Fresh production recovery proof; staging acceptance; actual production catalog/ledger/roles; eight hashes if still applicable; separate runtime/migrator; exact IAM/config diffs and operator/window.",
+      "rollbackAndIrreversibility": "Preflight abort before incompatible writes; reviewed compatible runtime fallback or forward recovery; preserve all records; no generic staged permission carries over.",
+      "blockers": [
+        "B03",
+        "B04",
+        "B06",
+        "B44"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP17",
+      "question": "Q18",
+      "operation": "Production deployment, smoke tests and monitoring",
+      "target": "Render srv-d8s89fbeo5us73e7ljk0 / zentric_analytics_43sq",
+      "actions": "Deploy exact candidate, run only approved synthetic smoke tests, activate selected compatible jobs and verify health/auth/tenant/monitoring/recovery.",
+      "preconditionsAndExactPacket": "OP16 admission; source freeze, required payroll certification for entire-mission verdict, all mandatory evidence, monitored go/no-go and exact rollback thresholds.",
+      "rollbackAndIrreversibility": "Stop on any failed threshold; safe runtime rollback only when schema/writer compatibility proven; do not declare entire mission complete with mandatory gaps.",
+      "blockers": [
+        "B44",
+        "B45"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP18",
+      "question": "Separate future exact approval",
+      "operation": "Existing live-record erasure or legal-hold release",
+      "target": "Not authorized or necessary merely to demonstrate readiness",
+      "actions": "Any actual deletion/hold release must be a separate record-specific lawful decision with required independent approval, inventory, backup/key consequences and audit.",
+      "preconditionsAndExactPacket": "No authorization in Q17 or this package. Preserve existing holds and record-specific duties; no broad automatic retention activation.",
+      "rollbackAndIrreversibility": "Deletion may be irreversible and backups complicate recovery; approval must acknowledge exact records and category consequences.",
+      "blockers": [
+        "B17"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP19",
+      "question": "Separate future exact approval",
+      "operation": "Real payroll, banking or statutory filing",
+      "target": "Not authorized; synthetic readiness and certified software evidence remain separate",
+      "actions": "Actual pay run, bank instruction, settlement or filing would require individually enumerated entity/period/output/amount/destination and approved financial controls.",
+      "preconditionsAndExactPacket": "No funds movement/real filing needed for audit. No official-use flag bypass, no fabricated provider contract, no new country or Unit10 invented.",
+      "rollbackAndIrreversibility": "Financial/filing effects may be irreversible; separate reconciliation, evidence and correction procedures required.",
+      "blockers": [
+        "B30",
+        "B31"
+      ],
+      "status": "Not authorized; exact packet and prerequisites pending",
+      "ownerApprovalFields": [
+        "selected scope",
+        "operator",
+        "window and timezone",
+        "cost cap and currency",
+        "exact packet hash",
+        "conditions",
+        "approval reference"
+      ]
+    },
+    {
+      "id": "OP20",
+      "question": "Q07 plus separate exact approval if procurement/filing is needed",
+      "operation": "Legally required privacy engagement or filing",
+      "target": "Actual company / qualified DPO or licensed DPCO / NDPC only where applicable",
+      "actions": "No action authorized. Prepare exact scope/options/cost and existing-evidence alternatives; execute only after explicit selection.",
+      "preconditionsAndExactPacket": "L09/L14/L15 applicability, qualification verification, precise deliverables/recipient/terms/fees and owner selection; no payment or contract implied.",
+      "rollbackAndIrreversibility": "Contracts, fees and filings can create obligations and disclose company information; no automatic withdrawal guarantee.",
+      "blockers": [
+        "B50"
+      ],
+      "status": "Not authorized; existing-capacity facts first",
+      "ownerApprovalFields": [
+        "existing evidence or selected option",
+        "scope",
+        "qualified provider",
+        "terms",
+        "cap/currency",
+        "window",
+        "filing recipient",
+        "approval reference"
+      ]
+    }
+  ]
+}

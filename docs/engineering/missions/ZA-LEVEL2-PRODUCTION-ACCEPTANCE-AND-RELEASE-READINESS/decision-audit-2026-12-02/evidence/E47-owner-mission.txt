@@ -1,0 +1,435 @@
+# ZENTRIC ANALYTICS — MASTER OWNER-DECISION AND PRODUCTION-READINESS BLOCKER AUDIT
+
+## Mission: Prepare the Entire Approved Production-Readiness Mission for a Targeted 48-Hour Final Execution
+
+### 1. Mission objective
+
+Codex, you are continuing the existing Zentric Analytics production engineering mission.
+
+The owner has established a new execution objective:
+
+**Complete the entire approved Zentric Analytics production-readiness mission within a maximum target of 48 hours, following consolidation of the outstanding owner decisions and necessary authorizations.**
+
+This objective covers the complete original production-readiness scope, not merely Level 2.
+
+The owner does not want continued interruptions caused by questions that could have been researched, identified, consolidated, and resolved before final execution.
+
+Your immediate assignment is therefore to perform a comprehensive, evidence-backed investigation of **every outstanding owner-controlled blocker, required business decision, operational authorization, and unresolved dependency** affecting completion of the entire approved mission.
+
+You must deliver one authoritative decision package that the owner can answer in a single coordinated review.
+
+**This assignment is an audit and decision-preparation mission. It does not authorize deployment, live database changes, paid provider activity, real emails, payroll execution, or production promotion.**
+
+### 2. Preserve the complete original scope
+
+Do not narrow your investigation to the latest Level 2 checkpoint.
+
+Cover all eight original engineering workstreams:
+
+1. Infrastructure security, databases, backups, restoration, disaster recovery, and hosting.
+2. Email systems, notifications, delivery queues, workers, and monitoring.
+3. Nigerian payroll, compensation dependencies, statutory calculations, certifications, and financial readiness.
+4. Website contact enquiries, delivery, privacy, and retention.
+5. Recruitment, applicant processing, onboarding, document security, and recruitment-to-employment integration.
+6. HRMS administration, organizational structure, workforce management, permissions, and employee operations.
+7. Public website functionality, accessibility, search engine optimization, responsiveness, and production-quality experience.
+8. Automated testing, independent verification, staging acceptance, deployment, rollback, monitoring, and final production readiness.
+
+Include cross-workstream dependencies.
+
+Do not assume a requirement has been completed merely because a previous report mentioned that code exists or a local test passed.
+
+At the same time, do not reopen completed work without evidence of an unresolved requirement or defect.
+
+### 3. Establish the authoritative mission baseline
+
+Begin by studying the most recent consolidated engineering report:
+
+**Zentric Analytics — Level 2 December 2 Consolidated Report**
+
+The report identifies the latest runtime source:
+
+`e5b3bb3a573880a33d3a1e962454a84b93fc2b09`
+
+It also records subsequent documentation revisions, GitHub publication, and the remaining eight operational acceptance gates.
+
+Verify the current repository state rather than assuming these historical identifiers remain the latest.
+
+Examine the relevant source-controlled evidence, including:
+
+- Existing engineering mission instructions.
+- Original eight-workstream scope and acceptance requirements.
+- The 22-requirement accountability register.
+- All 21 HRMS administration module acceptance records.
+- Existing owner-decision records.
+- Historical and current technical findings.
+- Database and migration evidence.
+- Security and privacy records.
+- Payroll configuration and certification records.
+- AWS and Render operational observations.
+- Deployment and rollback plans.
+- Existing source tests, independent reviews, and documented failures.
+- Current GitHub feature, `dev`, and `main` branch identities.
+
+Pay particular attention to the December 2 report's current sections P, Q, R, S, and T.
+
+Earlier sections contain historical findings that may have been superseded. Reconcile these accurately.
+
+Preserve the existing engineering history and all established owner decisions.
+
+### 4. Identify every genuinely unresolved blocker
+
+Perform a comprehensive blocker investigation using the repository, decision registers, report findings, and available authorized read-only evidence.
+
+Identify:
+
+**A. Owner business decisions**
+
+Questions concerning actual company policy, operating model, legal entity, business scope, organizational authority, employee operations, payroll policy, and other decisions that only the owner can approve.
+
+**B. Owner-controlled operational authorizations**
+
+Precisely defined actions involving shared staging or production databases, AWS permissions, paid services, email delivery, migrations, worker activation, data retention/deletion, payroll, deployment, and production release.
+
+**C. Engineering blockers**
+
+Technical issues that Codex should diagnose and correct independently under existing engineering authorization.
+
+**D. External dependencies**
+
+Issues requiring actual provider evidence, missing credentials or access, outside service availability, applicable legal obligations, or facts that cannot be established from the repository.
+
+**E. Unverified acceptance requirements**
+
+Requirements where implementation appears complete but the necessary operational, security, business, or end-to-end evidence is missing.
+
+Your investigation must distinguish these categories.
+
+Do not classify ordinary technical engineering problems as owner questions.
+
+Do not treat every unknown as an owner approval requirement.
+
+### 5. Reconcile all previously approved decisions
+
+Build an authoritative register of decisions that the owner has already made.
+
+At minimum, preserve and verify the following known directions:
+
+- Initial launch is Nigeria-only.
+- HRMS is initially for Zentric Analytics' internal company operations.
+- The architecture should preserve future international extensibility without prematurely activating other countries.
+- Approved Nigerian contact timing uses `Africa/Lagos`.
+- Contact purpose completion requires resolution and confirmation that the original purpose has ended.
+- Existing AWS infrastructure should be reused when appropriate rather than unnecessarily replaced.
+- Private applicant documents require managed security scanning and verified clean status before authorized access.
+- Historical database records and migration integrity must be preserved.
+- Codex is responsible for engineering implementation and testing.
+- The owner retains final business and operational decision authority.
+- Real payroll, banking, live deletion, shared migrations, paid cloud activation, and deployments require the applicable explicit authorization.
+
+Also recover the approved payroll-year and payment-calendar decisions, contact routing decisions, and any other accepted owner records from the actual mission evidence.
+
+Do not ask the owner to repeat decisions that are already established unless:
+
+1. Existing decisions genuinely contradict one another.
+2. A decision is ambiguous in a way that materially affects implementation.
+3. New verified evidence shows that the prior decision requires revision.
+4. An explicitly separate operational authorization remains necessary.
+
+When clarification is unavoidable, show the prior decision, the new evidence, the precise conflict, and the proposed resolution.
+
+### 6. Perform a complete payroll decision audit
+
+Payroll must receive detailed attention because it is a major remaining readiness dependency.
+
+Investigate all unresolved payroll questions, including:
+
+- Actual Nigerian employing legal entity.
+- Employer registration and relevant statutory identifiers.
+- Payroll groups and employee classifications.
+- Salary calculation policies.
+- Effective-date handling.
+- Pay schedules and payment dates.
+- Approved Nigerian payroll calendar.
+- Public holiday sources and controlled holiday exceptions.
+- Applicable income-tax calculations.
+- Pension obligations and configurations.
+- Applicable statutory deductions and contributions.
+- Tax reliefs and exemptions.
+- Bonuses, allowances, benefits, and other compensation components.
+- Net-pay calculations and reconciliation.
+- Employee bank destination governance.
+- Payroll approvals and segregation of duties.
+- Payroll evidence, auditability, and certification.
+- Payment-provider and statutory-filing dependencies.
+- Payroll integration with attendance, leave, compensation, and employment lifecycle.
+- Any existing `NOT_CERTIFIED` candidates and the requirements for producing properly certified successor rules.
+
+Determine which answers already exist, which can be established from authoritative sources, which require owner decisions, and which require separate technical or statutory verification.
+
+Do not ask the owner to invent statutory formulas that Codex can research.
+
+Produce evidence-backed recommendations and show where statutory applicability or interpretation genuinely remains uncertain.
+
+Do not bypass certification controls or declare payroll legally correct without sufficient evidence.
+
+### 7. Perform the equivalent investigation across every other workstream
+
+Apply the same depth of decision analysis to all other areas.
+
+For example:
+
+**Infrastructure and databases:** Identify precise backup/recovery, permission, migration, writer-cutover, service-binding, hosting, and deployment dependencies.
+
+**AWS and security:** Identify exact IAM, scanner, callback, storage, monitoring, cleanup, and provider-test decisions.
+
+**Email:** Determine sender identities, recipient policies, provider configuration, testing authority, worker operations, retries, and message-reconciliation requirements.
+
+**Privacy:** Identify regulatory facts, processing purposes, lawful bases, data minimization, international transfers, notices, retention, approval authorities, and subject-rights requirements.
+
+**Recruitment:** Investigate applicant identity requirements, hiring policies, onboarding, document custody, data retention, legacy records, and integration with employee creation.
+
+**HRMS:** Identify business-policy dependencies for departments, positions, users, assignments, leave, attendance, employment lifecycle, hiring teams, assets, security, workflows, and administration.
+
+**Public website:** Determine whether original SEO, accessibility, responsiveness, content, and functionality acceptance requirements remain unresolved, undocumented, or genuinely complete.
+
+**Release readiness:** Investigate staging and production prerequisites, regression coverage, recovery evidence, operational monitoring, rollback requirements, and deployment-trigger risks.
+
+Do not assume the latest Level 2 eight-gate list exhausts all unresolved requirements in the original production-readiness scope.
+
+### 8. Required master decision register
+
+Create a single **Master Owner Decision and Production-Readiness Blocker Register**.
+
+For every finding, record:
+
+1. Unique blocker ID.
+2. Original workstream and requirement.
+3. Affected subsystem.
+4. Exact verified current state.
+5. Evidence and source references.
+6. Description of the unresolved issue.
+7. Whether this is a confirmed blocker, a risk, or an unverified requirement.
+8. Classification: owner decision, operational authorization, engineering responsibility, or external dependency.
+9. Existing owner decision, if any.
+10. Exact question requiring an answer.
+11. Recommended production-grade answer or approach.
+12. Alternative options and their consequences.
+13. Whether a legal or technical evidence requirement applies.
+14. Whether the blocker affects staging, production, payroll, security, or another operational area.
+15. Severity and priority.
+16. Other decisions or tasks dependent on it.
+17. Exact engineering work unlocked by the answer.
+18. Existing authority to implement that work.
+19. Any separately required operational approval.
+20. Objective completion and acceptance criteria.
+21. Estimated complexity and critical-path relevance, clearly labeled as estimates rather than guarantees.
+22. Current status and accountable decision-maker.
+
+Use explicit evidence references.
+
+Do not invent answers, source files, providers, regulatory registrations, permissions, or completed operational tests.
+
+### 9. Reduce unnecessary questions
+
+The owner wants to answer all genuine blockers together, not respond to hundreds of redundant questions.
+
+Before finalizing the questionnaire:
+
+- Remove duplicate questions.
+- Merge questions that have the same underlying business decision.
+- Exclude decisions already approved and still applicable.
+- Exclude issues Codex can resolve independently.
+- Separate questions about business policy from authorization for an actual external operation.
+- Identify questions that can be answered through verified read-only investigation.
+- Distinguish essential launch blockers from optional enhancements.
+- Identify where a recommended default can be accepted without a lengthy discussion.
+
+A question must not be included merely because an earlier report used the phrase "owner approval pending."
+
+Verify that the decision genuinely remains necessary.
+
+### 10. Prioritize the decisions that unlock the most work
+
+The owner's objective is rapid, disciplined completion of the entire production-readiness mission.
+
+Rank unresolved decisions by:
+
+1. Their importance to safe production operation.
+2. The amount of engineering work they unlock.
+3. Their effect on the critical path.
+4. Dependencies affecting other workstreams.
+5. Security, privacy, database, and financial risk.
+6. Whether the decision can be made immediately from available evidence.
+
+Identify which decisions should be answered first so that subsequent engineering work can proceed in parallel wherever safe.
+
+Do not assume every subsystem must wait for payroll certification if its independent acceptance can proceed without enabling uncertified payroll operations.
+
+### 11. Build an owner-friendly questionnaire
+
+Produce one consolidated questionnaire in plain English.
+
+For each question, explain:
+
+**What Codex found:** A short explanation of the actual situation.
+
+**Why it matters:** What remains blocked.
+
+**Codex's recommendation:** The preferred production-grade approach and justification.
+
+**Available choices:** Clearly differentiated options where appropriate.
+
+**What the owner must supply:** The exact fact, selection, authority, or approval required.
+
+**What happens after the answer:** The implementation and verification work Codex can perform.
+
+Make the questionnaire understandable to a business owner who is not expected to personally design the software architecture.
+
+Group related decisions logically.
+
+Do not overwhelm the owner with unnecessary low-level implementation choices.
+
+Where a statutory or legal obligation may apply, distinguish mandatory legal requirements from optional professional advice and ordinary business discretion.
+
+### 12. Prepare the final 48-hour execution dependency plan
+
+After identifying the complete blocker inventory, prepare a proposed execution plan aimed at finishing the entire approved production-readiness mission within the owner's 48-hour target.
+
+This plan must:
+
+- Cover the original eight workstreams.
+- Include all remaining technical and operational acceptance requirements.
+- Identify the critical path.
+- Identify work that can proceed independently or concurrently.
+- Prioritize high-risk and release-blocking defects.
+- Show dependencies between owner answers, engineering changes, tests, migrations, infrastructure verification, staging acceptance, and production readiness.
+- Identify external conditions that may prevent completion within the target.
+- Distinguish estimates from guaranteed results.
+- Preserve explicit authorization boundaries.
+
+Do not reduce the scope solely to make the deadline appear achievable.
+
+Do not claim the entire mission is complete if mandatory acceptance criteria remain unsatisfied.
+
+If the 48-hour target is infeasible under current evidence, explain precisely why, identify the critical blockers, and present the maximum safe achievable scope.
+
+### 13. Continuous engineering expectations after owner answers
+
+The owner intends to provide one consolidated authoritative answer package following this audit.
+
+Prepare the dependency register so that those answers can be used directly in subsequent engineering execution without repeated clarification.
+
+For each question, define exactly what future authorized implementation work it unlocks.
+
+Codex should then be able to:
+
+- Resume from the verified current repository state.
+- Preserve all previously completed work.
+- Implement approved decisions.
+- Correct defects.
+- Run necessary automated and integration tests.
+- Maintain security and database integrity.
+- Independently review consequential changes.
+- Document all meaningful changes.
+- Verify acceptance requirements.
+- Continue to the next eligible workstream without routine interruptions.
+
+However, this future execution is subject to the owner supplying the required decisions and any specifically scoped operational authorizations.
+
+Do not treat the present audit assignment as authorization for that subsequent execution.
+
+### 14. Safety and execution boundaries
+
+For this assignment:
+
+**Authorized:**
+- Read-only repository and infrastructure investigation.
+- Reviewing existing engineering reports and evidence.
+- Examining current configurations without exposing secrets.
+- Researching relevant technical and statutory requirements.
+- Comparing existing decisions against current source behavior.
+- Preparing decision registers, recommendations, questionnaires, and execution plans.
+- Creating or updating audit documentation without changing application behavior.
+
+**Not authorized:**
+- Production deployment.
+- Staging deployment or shared-service mutations.
+- Shared database migrations or data rewriting.
+- AWS IAM, bucket-policy, scanner, or paid-service changes.
+- Real email transmission.
+- Payroll execution, banking transactions, or statutory filings.
+- Live deletion or retention-policy activation.
+- Main-branch promotion.
+- Destructive Git operations.
+- Any action that changes live business operations without separately established authority.
+
+Preserve company data confidentiality throughout.
+
+Never expose credentials, private employee information, applicant documents, or financial secrets in the report.
+
+### 15. Required final deliverables
+
+Produce the following coordinated outputs:
+
+**Deliverable A — Executive Blocker Summary**
+
+An accessible summary of what remains unfinished across the entire approved mission.
+
+**Deliverable B — Master Blocker Register**
+
+A complete evidence-linked record of unresolved requirements and dependencies.
+
+**Deliverable C — Consolidated Owner Questionnaire**
+
+The full set of genuine owner questions, organized by priority and ready to answer.
+
+**Deliverable D — Existing Decision Register**
+
+All previously approved and still-applicable owner decisions, so they are not requested again.
+
+**Deliverable E — Engineering-Only Work Register**
+
+Everything Codex can and should resolve without new business decisions.
+
+**Deliverable F — Operational Authorization Register**
+
+Every separately controlled staging, provider, database, deployment, financial, or production action requiring exact approval.
+
+**Deliverable G — Proposed 48-Hour Completion Plan**
+
+A dependency-aware execution plan spanning the original eight workstreams, including the critical path, test and acceptance criteria, operational sequencing, and any remaining uncertainties.
+
+**Deliverable H — Mission Completion Gap Analysis**
+
+An exact comparison of the original approved production-readiness scope against what has been implemented, what has been verified, what is incomplete, and what genuinely remains necessary.
+
+Provide an owner-friendly PDF report and machine-readable records where appropriate. Keep all records traceable to the source evidence.
+
+### 16. Mandatory stopping point
+
+After completing this comprehensive decision-readiness audit, **present the consolidated findings and questions to the owner**.
+
+Do not independently choose unresolved business policies.
+
+Do not begin the separately authorized staging or production operations.
+
+Do not automatically launch another unrestricted engineering phase.
+
+The owner will review and answer the consolidated questions, after which a definitive execution scope and approval package can be established.
+
+### Final directive
+
+Your immediate objective is to eliminate uncertainty and unnecessary owner-decision interruptions across the **entire Zentric Analytics production-readiness mission**.
+
+This is not just a Level 2 audit.
+
+This is not just a payroll investigation.
+
+This is not a request to restart engineering work that has already passed verification.
+
+Use the existing substantial engineering evidence, investigate all remaining dependencies, and produce one authoritative and comprehensive decision package.
+
+**The owner must be able to answer the resulting questions once, provide the required authorizations at the appropriate level, and enable Codex to make substantial continuous progress toward completing the entire approved production-readiness mission within the 48-hour target.**
+
+Proceed with the full blocker and owner-decision audit.

@@ -1,0 +1,294 @@
+{
+  "scope": "New audit documentation only. Historical 427-file register unchanged. Manifest excludes itself to avoid a circular digest.",
+  "baseline": "b23026b6072d4301e89ac4f45425e6a76afc2717",
+  "files": [
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/A-EXECUTIVE-BLOCKER-SUMMARY.md",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "4476b5f7425504889477e3c74e701cfc55c60b82a2e90d240bc0a1e7d843af27"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/B-MASTER-BLOCKER-REGISTER.md",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "7b0e7c674d03df8f579fbb61282323bccc86c342b13a996cc50ec47270087e58"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/C-CONSOLIDATED-OWNER-QUESTIONNAIRE.md",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "b9ca40d50a07c81feafc1032f4877f3aa4ce4e6651c644517215cee4f85b3fe6"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/D-EXISTING-DECISION-REGISTER.md",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "7f7535df3dc6feeae584c91397204b68f8c8bbb7a2a1e757070e3c35d644a04f"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/E-ENGINEERING-ONLY-WORK.md",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "8febfdadcd31b7b3c67cb0e4ee5ac72fe7fee41a9b28b006dfea7046cadbafa2"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/F-OPERATIONAL-AUTHORIZATIONS.md",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "624f25de36ca5fa7dbe65b4b1ab24dd580893c7e8bfa1b6e1a86dabf7ed0ba45"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/G-PROPOSED-48-HOUR-PLAN.md",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "d772c12617e21159216d596f0ebdad00a1ecea0e9a69fa26b0915cc3715885ec"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/H-MISSION-COMPLETION-GAP-ANALYSIS.md",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "5c92f6e9e08807ad15973599f0d3cd59a9b630a2f008682626bd654cc9e6c016"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/PAYROLL-DECISION-AUDIT.md",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "c30d1e6be634b0e5324b2daea490b55d7c02f61e141d1d880e34d03073f1b188"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/README.md",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "c007b45ee1d108f06482683dbbcff9c7717fc7bf682b747aab8fad40f5a42b11"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/audit-baseline.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "0c6ce77fa1064bf1c4c5ee812c4f6024c37634105580ac4d88f73cd08fd49bc0"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/audit-validation.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "fbfb9ad6c1492f6a2a527abd3608b839fd3612c9180edb6d2415d1bb0896e68a"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/engineering-only-work.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "6f0a35ee5b8e4eba9fcfca203550ccc22cfca14298e86ee49f0e031644408cb0"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/evidence-index.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "884c3c7f597f9c496f38e64e10fe6b13ff1c5a050edb3f9c0cacfe58fc8df2df"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/evidence/E46-owner-mission.txt",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "1ccdebe2300b39b386aefcbbed198e4494939a85b0b9590d6925719015b19133"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/evidence/E47-owner-mission.txt",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "be788d6ef6598a1052f04fd5e0b9e737a168882b89117d89208ef6e879effc45"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/evidence/candidate-static-metadata.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "0ec5d95b832f9ce877cbf75656cc549140d4b857c7aafa3684472ccae28c1126"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/evidence/indexing-observations.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "41c5a30294e9ff7ced0084e657f72cffe64dceeaa2512a689f354f2ed41e7602"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/evidence/live-aggregate-observations.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "4528a0513c75612f548542e024fb9ca4c20cb3cdd55725b40eb3795ecd861aff"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/evidence/public-http-observations.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "26975bb422c06809c311ab2b35d6293640aa9a5cbba0aff5d88c17340b57f09d"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/evidence/source-identity.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "6bcad258af0c5e3119744d738119b77ab0d545a4e396c3c80ca3f2ad6aea1a02"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/execution-plan-48h.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "7257baa288b9e9329d44707be91d63fc2635909d26a46d170b4b8c992cab4a99"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/existing-owner-decisions.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "e36d16361d1b81c338e96e9d7167da008a271cf065b7db687a1cb1a9cc334687"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/hrms-21-module-gap-matrix.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "cb924db382148ca2932f63b224011bcec222238fd544da4ae5758022c9a28973"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/legal-research.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "7cbc0a375560a113b0598b4a6a31d9eb950d85be6898688b759417a113ccde4d"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/master-blocker-register.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "012d47d9c34f06c22be6c3d6e30ca4048feb353c8e1e7ac9f5e70c3111ff32a3"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/operational-authorizations.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "c9a1c25e5d42c56b2eb5fa21ab9bf130f05e0d52ea529cbc307868b17155fec2"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/original-acceptance-crosswalk.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "5073ddb7e406001edd6e8c22f086579760e3e48b7edbad10aa451dbc6f39c114"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/owner-answer-template.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "681f3ef534052a5ed6c3a14c01b78d1b04f2d8c568dfff2ab37597d05afb02d9"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/owner-questionnaire.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "f6614f8558b40a07b79d78a4364f925e7fc3881d6efb492b8647d704419f2c14"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/payroll-decision-audit.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "34df1ce877630a4cde28f1b5d03201d40289fa728808356ccc9b54d721d97154"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/requirements-gap-matrix.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "f8f3e9e8b8960b0d899170caa03a4bea5bb2148db0a3be9b52135103753f6a67"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/tools/README.md",
+      "change": "added",
+      "purpose": "Document artifact reproduction; no application behavior",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "b0fb94c78117af3fc87532acd2bb5fd68d1aa2b54f7c3062c0113d4f672fff3d"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/tools/render-audit.py",
+      "change": "added",
+      "purpose": "Document artifact reproduction; no application behavior",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "55e5e26fd4b77e9c9b56e45907d3ed45d3bb24dba2c09e7379c2d4e422bd6b54"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/tools/visual-qa.py",
+      "change": "added",
+      "purpose": "Document artifact reproduction; no application behavior",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "a3ba90304c36dfb399222ab825fd6e9f6bccf2117fe14950bb4dd607f408d313"
+    },
+    {
+      "path": "docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/decision-audit-2026-12-02/workstream-gap-analysis.json",
+      "change": "added",
+      "purpose": "Read-only mission audit, decision/authorization preparation or supporting evidence",
+      "behaviorImpact": "None; documentation only",
+      "verification": "JSON structure, source hashes, prerequisite/coverage validation and rendered PDF review as applicable",
+      "sha256": "128974e7c388ce530a0bf2f5e12e9ffdd505648298e43a20309df416cb6c8a8d"
+    }
+  ]
+}
