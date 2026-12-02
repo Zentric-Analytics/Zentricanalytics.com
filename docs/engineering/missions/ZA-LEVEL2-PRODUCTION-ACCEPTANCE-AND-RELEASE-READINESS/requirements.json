@@ -1045,15 +1045,16 @@
       "operational-evidence.json"
     ],
     "knownRisks": [
-      "Git access now works; workflows0/hooks0 and Zentric dev service autodeployoff observed. Safe publication requires immediate ancestry/CI/hooks/service recheck; no live migration/deployment/main promotion authorized."
+      "Fresh Git transport and API write reachability are blocked; two fetch attempts and fallback exact-object POST failed. API reads verified feature/dev baseline, workflows0/hooks0 and no dev autodeploy; no refs updated. Live release remains separately unauthorized."
     ],
     "requiredAdditionalEngineering": "Approved applicant quarantine/version/scan/download and contact purpose-completion code now implemented and independently tested. Actual provider/runtime/authority/legal facts and explicit operational approvals remain; see M gates.",
     "approvalRequired": [
-      "Git access now works; workflows0/hooks0 and Zentric dev service autodeployoff observed. Safe publication requires immediate ancestry/CI/hooks/service recheck; no live migration/deployment/main promotion authorized."
+      "No additional approval for already authorized safe feature/dev delivery; actual connectivity and immediate prepublication checks required.",
+      "Explicit owner authorization for live operations/main promotion."
     ],
     "ownerDecision": "Mission authorization; ODR-007",
     "responsibleApprovalRole": "Owner is final company decision authority; authorized operators execute specifically approved actions",
-    "blockingDependencies": "Git access now works; workflows0/hooks0 and Zentric dev service autodeployoff observed. Safe publication requires immediate ancestry/CI/hooks/service recheck; no live migration/deployment/main promotion authorized.",
+    "blockingDependencies": "Fresh Git transport and API write reachability are blocked; two fetch attempts and fallback exact-object POST failed. API reads verified feature/dev baseline, workflows0/hooks0 and no dev autodeploy; no refs updated. Live release remains separately unauthorized.",
     "finalAcceptanceCriteria": "Evidence-linked source and controlled checks plus actual operational facts and the owner decision described above; no acceptance inferred from tests alone",
     "evidenceAndCommits": [
       "5bc4d25baea9e609bda6768f77481de2d10230e4",

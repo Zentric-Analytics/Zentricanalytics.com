@@ -1,5 +1,13 @@
 # Owner continuation delivery
 
-Source a99cc5ab268efdf555e93b5a141e1a5fa89b45e5 is frozen and independently verified. Git transport to github.com:443 still fails; GitHub API confirms feature/dev89375fc and mainb984207. Workflows0/hooks0; all Zentric dev bindings auto-deployoff. Production archive cron follows main with auto-deployon; main is untouched. Exact Git-object API transfer is being investigated; no remote ref change has occurred. Final delivery receipt records actual outcome and SHA rather than assuming fetch exit status.
+## Source and publication outcome
+Runtime/test source a99cc5ab268efdf555e93b5a141e1a5fa89b45e5 was frozen and independently verified. Current final documentation revision is recorded by the PDF/source-bundle receipt. Source and all320 changed paths remain committed on the sole authorized feature branch. No branch/worktree was created or discarded.
 
-A new consolidated PDF edition will include current reports, full source-field inventory, all20-field file records, embedded evidence and every page of the historical original report. Historical PDFs/bundles are preserved. Final output hashes/pages/source identity are recorded after assembly outside Git to avoid self-referential hashes.
+Git transport github.com:443 failed on two refreshed fetch attempts. API read checks confirmed feature/dev89375fc834001dcf7cc0205961ba9bff6561a69a and mainb984207bd656d03f38b88f91b9026d76da82d450; dev compare identical. Workflows0/hooks0; Zentric dev web/cron auto-deployoff and previews disabled. Production archive cron follows main with auto-deployon. No push or dev/main update occurred.
+
+A fallback attempted exact Git-object transfer using GitHub Git database API, with mandatory blob/tree/commit SHA equality before any ref mutation. Its first parallel blob POSTs failed on api.github.com:443; no object transfer was verified and refsChanged remains false. The connector commit tool cannot preserve supplied original author/committer metadata, so it was not substituted to rewrite the candidate history. Restore actual Git/API-write reachability and rerun exact ancestry, CI/hooks and binding checks before publication; no new business approval is needed for already authorized safe feature/dev delivery.
+
+## Single report and recovery
+The new consolidated PDF includes current reports, the complete data-field inventory, all20-field file records, embedded non-secret evidence and every page of the historical original report. Earlier PDFs/bundles remain unchanged. A full-history Git bundle and final delivery receipt are placed in Downloads. They are local recovery copies, not proof of off-machine backup. Final output SHA/page/source identities are recorded after assembly outside Git to avoid self-referential hashes.
+
+All live provider/migration/deployment/email/payroll/deletion gates in M remain closed. This report is not an authorization or claim of production operations.
