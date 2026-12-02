@@ -92,6 +92,9 @@ def fields(value, small=True):
             para('<b>' + esc(label(k)) + ':</b> ' + inline(scalar(v)), 'SmallZA' if small else 'BodyZA', True)
 def markdown(path):
     lines = path.read_text(encoding='utf-8-sig').splitlines()
+    notice = None
+    if lines and lines[0].startswith('> Current owner-continuation'):
+        notice = lines.pop(0)[2:]
     buffer = []
     def flush():
         if buffer:
@@ -101,11 +104,17 @@ def markdown(path):
         if line.startswith('# '):
             flush()
             heading(line[2:], 0, True, True)
+            if notice:
+                para(notice, 'SmallZA')
+                notice = None
         elif line.startswith('## '):
             flush()
             heading(line[3:], 1, False)
         elif not line.strip():
             flush()
+        elif re.match(r'^(?:[0-9]+[.] |GATE-[0-9]+ )', line):
+            flush()
+            para(line)
         elif line.startswith('- '):
             flush()
             para('- ' + line[2:])
