@@ -1,0 +1,50 @@
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mC:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com[39m
+
+ [32m✓[39m tests/stage3.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/owner-applicant-storage.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+[90mstdout[2m | tests/hiring.test.ts[2m > [22m[2mproduction hardening helpers[2m > [22m[2mquarantines local-private development uploads and blocks unverified reads
+[22m[39mprivateUploadSaveDiagnostic {
+  applicationId: [32m'ZA-APP-2026-00001'[39m,
+  provider: [32m'local-private'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  privateUploadRootConfigured: [33mtrue[39m,
+  fileExistsAfterSave: [33mtrue[39m,
+  diskSizeBytes: [33m583[39m,
+  databaseMetadataSizeBytes: [33m583[39m
+}
+
+[90mstdout[2m | tests/hiring.test.ts[2m > [22m[2mproduction hardening helpers[2m > [22m[2mreports diagnostics for available and missing private upload files
+[22m[39mprivateUploadSaveDiagnostic {
+  applicationId: [32m'app-1'[39m,
+  provider: [32m'local-private'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  privateUploadRootConfigured: [33mtrue[39m,
+  fileExistsAfterSave: [33mtrue[39m,
+  diskSizeBytes: [33m583[39m,
+  databaseMetadataSizeBytes: [33m583[39m
+}
+
+[90mstdout[2m | tests/hiring.test.ts[2m > [22m[2mproduction hardening helpers[2m > [22m[2mreports a controlled missing-file condition for orphaned upload metadata
+[22m[39mprivateUploadSaveDiagnostic {
+  applicationId: [32m'app-1'[39m,
+  provider: [32m'local-private'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  privateUploadRootConfigured: [33mtrue[39m,
+  fileExistsAfterSave: [33mtrue[39m,
+  diskSizeBytes: [33m583[39m,
+  databaseMetadataSizeBytes: [33m583[39m
+}
+
+ [32m✓[39m tests/hiring.test.ts [2m([22m[2m52 tests[22m[2m)[22m[33m 663[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m79 passed[39m[22m[90m (79)[39m
+[2m   Start at [22m 15:52:27
+[2m   Duration [22m 1.23s[2m (transform 233ms, setup 0ms, import 687ms, tests 685ms, environment 0ms)[22m
+
+
+EXIT_CODE=0

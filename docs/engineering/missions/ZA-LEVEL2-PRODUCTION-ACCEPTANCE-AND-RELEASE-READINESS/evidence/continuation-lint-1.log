@@ -1,0 +1,66 @@
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\backup-preflight-repro.cjs
+  1:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:49  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\build.cjs
+  1:10  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:34  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:63  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\database.cjs
+  1:10   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:34   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:62   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:88   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:122  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\deny-network.cjs
+  3:271  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  4:1    error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  4:53   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  4:128  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\extend-browser-fixtures.cjs
+  1:10  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:34  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:89  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\recover-fixture.cjs
+  1:10  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:34  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:62  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:97  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  2:78  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\run.cjs
+  1:10  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:34  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:63  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\seed-browser.cjs
+  1:10   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:34   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:71   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:125  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\server-candidate.cjs
+  1:12   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  4:132  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\verify-browser-evidence.cjs
+  1:10  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:34  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:89  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\verify-final-integrity.cjs
+  1:10   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:29   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:52   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:73   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  1:278  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+✖ 39 problems (39 errors, 0 warnings)
+
+
+EXIT_CODE=1

@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-01T23:53:57.681Z",
+  "label": "sql-continuation-applicant-1",
+  "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "vitest.postgres.config.ts",
+    "tests/integration/owner-applicant-quarantine.pg.ts",
+    "tests/integration/remediation-contact-governance.pg.ts"
+  ],
+  "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+}

@@ -1,0 +1,479 @@
+{
+  "at": "2026-12-02T00:01:35.274Z",
+  "sourceHead": "a99cc5ab268efdf555e93b5a141e1a5fa89b45e5",
+  "migrations": [
+    {
+      "name": "20260622000000_phase2_backend",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260622010000_phase2_1_stage1_form_quality",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260622030000_production_hardening",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260622040000_application_soft_delete",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260622050000_stage3_metadata",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260623000000_stage4_offer",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260625000000_stage5_employment_agreement",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260729000000_hrms_secure_foundation",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730000000_hrms_core_hr",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730010000_hrms_leave_management",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730020000_hrms_payroll",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730030000_hrms_documents_assets",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730040000_hrms_onboarding_offboarding",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730050000_hrms_workflow_engine",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730060000_hrms_reports_analytics",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730070000_hrms_production_hardening",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730080000_hrms_blueprint_completion",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730100000_hrms_employee_provisioning",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730110000_hrms_organization_management",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730120000_hrms_organization_default_backfill",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730130000_hrms_organization_permissions",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730140000_hrms_primary_admin_deletion_governance",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730141000_hrms_primary_admin_deletion_fields",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730150000_hrms_organization_history_tables",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730160000_hrms_position_dimension_reconciliation",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260730170000_hrms_primary_admin_physical_deletion",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260731000000_hrms_recruitment_hiring_teams",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260731010000_hrms_recruitment_vacancies",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260731020000_hrms_recruitment_lifecycle",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260801000000_hrms_document_provider_abstractions",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260809090000_hrms_unit4_workforce_foundation",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260809103000_hrms_unit4_employment_lifecycles",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260809190000_document_clean_release_invariant",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260810153000_hrms_unit4_auditor_role",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260810153100_hrms_unit4_auditor_role_seed",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260810190000_hr_password_reset_otp",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260811090000_hrms_unit5_leave_foundation",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260811120000_hrms_unit5_ledger_direction",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260811130000_hrms_unit5_carryover_projection",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260811160000_hrms_unit6_time_attendance_foundation",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260812170000_hrms_unit7_performance_career_foundation",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260812175500_hrms_unit7_permission_backfill",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260812181000_hrms_unit7_calibration_finalization_audit",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260813193000_hrms_unit8_compensation_foundation",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260813194500_hrms_unit8_compensation_permissions",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260813195500_hrms_unit8_compensation_trigger_scope",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260813200000_hrms_unit8_compensation_trigger_record_guards",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260813201500_hrms_unit8_promotion_decision_guard",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260813203000_hrms_unit8_manager_compensation_scope",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260813224000_hrms_unit8_role_permission_alignment",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260814020000_hrms_unit8_role_permission_grant_remediation",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260814110000_hrms_unit9_payroll_foundation",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260814120000_hrms_unit9_financial_evidence",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260814143000_hrms_unit9_authoritative_attempt_lineage",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260815053000_hrms_unit9_ng_2026_2_evidence",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260815064500_hrms_unit9_ng_2026_2_overlap_guards",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260815073000_hrms_unit9_ng_2026_2_immutability",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260815081500_hrms_unit9_ng_2026_2_statutory_amendments",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260824120000_hrms_unit9_ng_limited_launch_controls",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260824143000_hrms_unit9_limited_launch_permission_backfill",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260825080000_hrms_unit9_ng_2026_5_minimum_wage_governance",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260825120000_hrms_unit9_ng_2026_6_income_binding",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260825160000_hrms_unit9_ng_2026_7_annualization",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260906000000_reviewed_recruitment_ownership",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260909010000_activation_status_history",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20260921150000_candidate_submission_versions",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20261029000100_email_queue_held_enum",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20261029000200_email_queue_safety_contract",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20261123000100_reconcile_legacy_job_defaults",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20261130000100_contact_enquiry_receipts",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20261130000200_leave_transition_append_order",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20261130000300_recruitment_global_references",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20261201000100_contact_governance",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20261201000200_contact_authenticated_policy_review",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20261201000300_contact_policy_jurisdiction_bounds",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    },
+    {
+      "name": "20261201190000_applicant_document_quarantine",
+      "finished": true,
+      "rolledBack": false,
+      "checksumMatches": true
+    }
+  ],
+  "catalog": {
+    "tables": 287,
+    "foreign_keys": 417,
+    "unvalidated_foreign_keys": 0
+  },
+  "onlyAdditiveMigration": "A\tprisma/migrations/20261201190000_applicant_document_quarantine/migration.sql",
+  "build": {
+    "path": "build-owner-continuation-1",
+    "files": 650,
+    "fingerprint": "043fe2d81a885d13e40ef214af116bbb4d66af2e060766c980e6a94b2e952e27",
+    "mismatches": []
+  },
+  "preservedHistoricalEvidence": {
+    "files": 186,
+    "mismatches": 0
+  },
+  "limits": "Mission-owned synthetic DB and local exact-byte production build only; no cloud migration, live restore or provider scan."
+}

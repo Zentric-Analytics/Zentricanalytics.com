@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-01T23:50:09.949Z",
+  "label": "continuation-types-1",
+  "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "Zentricanalytics.com/node_modules/typescript/bin/tsc",
+    "--noEmit"
+  ],
+  "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+}

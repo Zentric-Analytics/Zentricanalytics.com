@@ -1,3 +1,5 @@
+> Current owner-continuation amendment (December 1, 2026): K/L/M/N and the latest delivery receipt supersede earlier pending-provider, contact-timezone and connectivity statements below. Applicant source is a99cc5ab268efdf555e93b5a141e1a5fa89b45e5;3361 offline/94 isolated PG, types/lint/Next build passed. Earlier counts/source identities remain historical evidence, not the latest candidate. No live rollout is authorized.
+
 # I. Owner decisions and remaining gates
 
 The owner remains the final company decision authority. Existing read-only investigation and safe dev-integration authorization are not requested again. No silence is treated as approval. Technical evidence and statutory applicability must be real, even when the business decision belongs to the owner.

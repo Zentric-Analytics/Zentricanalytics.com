@@ -43,5 +43,23 @@
     "Distinct authenticated preparer/approver and no self-approval where existing controls require it",
     "Immutable payroll rule certification, tenant isolation, MFA and auditability",
     "Separate authorization for deployment, shared migrations, real delivery, live deletion and financial actions"
-  ]
+  ],
+  "continuationReview": {
+    "at": "2026-12-02T00:04:43.367Z",
+    "primaryDownloadLimit": "Updated guidance PDF still403; exact regulator-indexed extracts available. No secondary-source legal claims adopted.",
+    "launchFacts": "Nigeria-only/internal HRMS; exact subject scale, actual business-sector processing and NDPC registration/designation unconfirmed.",
+    "sources": [
+      {
+        "source": "https://ndpc.gov.ng/wp-content/uploads/2024/03/Nigeria_Data_Protection_Act_2023.pdf",
+        "provisions": "Sections41(1)-(2),42,43",
+        "finding": "Actual US storage requires a recorded lawful cross-border transfer basis and adequacy assessment or an applicable alternative condition. Account registration country is not an adequacy decision; Nigeria-only launch is not an automatic localization requirement."
+      },
+      {
+        "source": "https://ndpc.gov.ng/wp-content/uploads/2025/03/Updated-Guidance-Notice-on-Registtration-2024.pdf",
+        "provisions": "Designation paragraph1 and category thresholds",
+        "finding": "Regulator indexed text identifies more than200 subjects over six months and separate commercial ICT/sector tests. Unknown company facts do not prove exemption or registration. Count applicants, staff, referees, emergency contacts and enquiries without exposing identities."
+      }
+    ],
+    "retention": "Prior SB-003 conditional six-month analysis preserved; timezone approval does not approve an arbitrary duration. Company policy may be owner-approved where lawful. Historical professionalVerificationRef column/API name can hold an owner evidence reference; it does not mandate an external lawyer. Independent authorization controls remain."
+  }
 }

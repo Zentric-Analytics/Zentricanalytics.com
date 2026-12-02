@@ -1,3 +1,5 @@
+> Current owner-continuation amendment (December 1, 2026): K/L/M/N and the latest delivery receipt supersede earlier pending-provider, contact-timezone and connectivity statements below. Applicant source is a99cc5ab268efdf555e93b5a141e1a5fa89b45e5;3361 offline/94 isolated PG, types/lint/Next build passed. Earlier counts/source identities remain historical evidence, not the latest candidate. No live rollout is authorized.
+
 # H. Controlled deployment, recovery and monitoring plan
 
 This is an execution plan, not execution authorization. No live step below has been performed. Source/test candidate: 5bc4d25baea9e609bda6768f77481de2d10230e4; runtime source: 9a23e95430bc543ffcbf488a65aa0a9e6d2f8ab9. Fresh technical review of 482b04c passed without a new confirmed defect. Safe publication and any later source correction must still be reconciled before choosing the deploy revision.

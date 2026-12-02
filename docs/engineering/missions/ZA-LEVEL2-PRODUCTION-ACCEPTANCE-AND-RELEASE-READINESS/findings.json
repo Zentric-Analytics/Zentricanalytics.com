@@ -197,5 +197,45 @@
     ],
     "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope",
     "limits": "No payroll execution, attendance policy change or historical sheet rewrite"
+  },
+  {
+    "id": "L2-BR-012",
+    "severity": "high",
+    "status": "Corrected; independent full regression passes; live managed-provider acceptance gated",
+    "problem": "Applicant upload/read path lacked managed quarantine and immutable scan custody; structural admission alone did not prove malware safety.",
+    "correction": "Existing S3/GuardDuty contract reused with pending version custody, authenticated exact-object callback, atomic audit and verified authorized download; additive immutable-custody migration.",
+    "tests": [
+      "owner-applicant-storage22tests",
+      "owner-applicant-quarantine9PGtests",
+      "full3361offline/94PG",
+      "independentfull3361/94PG"
+    ],
+    "requirements": [
+      "F1-F3",
+      "G1-G2"
+    ],
+    "commit": "a99cc5ab268efdf555e93b5a141e1a5fa89b45e5"
+  },
+  {
+    "id": "L2-BR-013",
+    "severity": "medium",
+    "status": "Corrected; complete PG regression passes",
+    "problem": "Closing an enquiry did not require explicit evidence that its original processing purpose had ended; Nigeria contact timezone previously unresolved.",
+    "correction": "Require affirmative completion attestation before CLOSE, audit it and enforce approved Africa/Lagos on Nigerian policy review; duration/erasure remain gated.",
+    "commit": "a99cc5a",
+    "requirements": [
+      "E1-E2"
+    ]
+  },
+  {
+    "id": "L2-BR-014",
+    "severity": "medium",
+    "status": "Documentation corrected and independently rechecked",
+    "problem": "Initial inventory regex mapped emergency contacts to enquiries and several recruitment/time records to configuration.",
+    "correction": "Anchor contact models and explicitly classify recruitment/clock/shift/emergency records;15 expected mappings independently pass; all286models/3675fields retained.",
+    "requirements": [
+      "E1-E2",
+      "G1-G2"
+    ]
   }
 ]

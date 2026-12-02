@@ -1,0 +1,40 @@
+{
+  "at": "2026-12-02T00:05:38.991Z",
+  "services": [
+    {
+      "id": "crn-d9lrvgou01pc738ooh3g",
+      "name": "HR Email Outbox - Staging",
+      "branch": "dev",
+      "autoDeploy": "no",
+      "trigger": "off",
+      "preDeploy": null
+    },
+    {
+      "id": "srv-d8s6ovvavr4c73fctksg",
+      "name": "Zentricanalytics.com-Staging",
+      "branch": "dev",
+      "autoDeploy": "no",
+      "trigger": "off",
+      "preDeploy": "yarn hr:release"
+    },
+    {
+      "id": "crn-d9n53dp42hec73etr2jg",
+      "name": "zentric-hrms-database-backup",
+      "branch": "main",
+      "autoDeploy": "yes",
+      "trigger": "commit",
+      "preDeploy": null
+    },
+    {
+      "id": "srv-d8s89fbeo5us73e7ljk0",
+      "name": "Zentricanalytics.com",
+      "branch": "main",
+      "autoDeploy": "no",
+      "trigger": "off",
+      "preDeploy": "yarn hr:release"
+    }
+  ],
+  "workflows": 0,
+  "hooks": 0,
+  "scope": "Read-only refreshed service bindings; no deployment or settings changed."
+}

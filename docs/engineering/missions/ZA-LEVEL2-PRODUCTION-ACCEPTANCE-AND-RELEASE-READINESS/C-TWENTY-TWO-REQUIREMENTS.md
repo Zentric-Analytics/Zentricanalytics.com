@@ -1,3 +1,5 @@
+> Current owner-continuation amendment (December 1, 2026): K/L/M/N and the latest delivery receipt supersede earlier pending-provider, contact-timezone and connectivity statements below. Applicant source is a99cc5ab268efdf555e93b5a141e1a5fa89b45e5;3361 offline/94 isolated PG, types/lint/Next build passed. Earlier counts/source identities remain historical evidence, not the latest candidate. No live rollout is authorized.
+
 # C. Twenty-two-requirement accountability register
 
 requirements.json is the authoritative detailed register. It preserves the original owner backlog descriptions, implementation/test references, actual environment limits, remaining work, owner decisions, accountable role and acceptance criteria for all 22 IDs.

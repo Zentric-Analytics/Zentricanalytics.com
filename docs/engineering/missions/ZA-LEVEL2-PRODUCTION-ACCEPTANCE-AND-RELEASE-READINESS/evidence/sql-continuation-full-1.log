@@ -1,0 +1,308 @@
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.postgres.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mC:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com[39m
+
+ [32m✓[39m tests/integration/remediation-cutover.pg.ts [2m([22m[2m1 test[22m[2m)[22m[33m 6657[2mms[22m[39m
+   [33m[2m✓[22m[39m rehearses a full populated69-to72 upgrade, effective writer fence, safe runtime grants and overflow failure state [33m 6656[2mms[22m[39m
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  subject: [32m'Onboarding stage available: APL-2026-000009'[39m,
+  applicationId: [32m'cm***dz'[39m,
+  template: [32m'stage-6-unlocked'[39m,
+  senderCategory: [32m'hr'[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery status {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  applicationId: [32m'cm***dz'[39m,
+  template: [32m'stage-6-unlocked'[39m,
+  providerMessageId: [90mundefined[39m,
+  failureReason: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  subject: [32m'Next acknowledgement stage available: APL-2026-000009'[39m,
+  applicationId: [32m'cm***dz'[39m,
+  template: [32m'stage-7-unlocked'[39m,
+  senderCategory: [32m'hr'[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery status {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  applicationId: [32m'cm***dz'[39m,
+  template: [32m'stage-7-unlocked'[39m,
+  providerMessageId: [90mundefined[39m,
+  failureReason: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  subject: [32m'Final HR review available: APL-2026-000009'[39m,
+  applicationId: [32m'cm***dz'[39m,
+  template: [32m'stage-8-unlocked'[39m,
+  senderCategory: [32m'hr'[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery status {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  applicationId: [32m'cm***dz'[39m,
+  template: [32m'stage-8-unlocked'[39m,
+  providerMessageId: [90mundefined[39m,
+  failureReason: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  subject: [32m'Hiring workflow complete: APL-2026-000009'[39m,
+  applicationId: [32m'cm***dz'[39m,
+  template: [32m'hiring-workflow-completed'[39m,
+  senderCategory: [32m'hr'[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mHiring email delivery status {
+  provider: [32m'console'[39m,
+  status: [32m'simulated'[39m,
+  to: [32m'ca***@example.test'[39m,
+  applicationId: [32m'cm***dz'[39m,
+  template: [32m'hiring-workflow-completed'[39m,
+  providerMessageId: [90mundefined[39m,
+  failureReason: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/recruitment-journey.pg.ts[2m > [22m[2mconnects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates
+[22m[39mPASS synthetic PostgreSQL recruitment journey: real session/role revocation, intake retry, eight stage approvals, concurrent offer acceptance, preserved document links, one employee/conversion, invitation single use, MFA gate and idempotent activation. Signed candidate submissions and file metadata are explicit synthetic fixtures; browser upload/scanner/provider operations are not covered.
+
+ [32m✓[39m tests/integration/recruitment-journey.pg.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1535[2mms[22m[39m
+   [33m[2m✓[22m[39m connects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates [33m 1311[2mms[22m[39m
+ [32m✓[39m tests/integration/level2-operational-workflows.pg.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 1457[2mms[22m[39m
+ [32m✓[39m tests/integration/level2-admin-module-reads.pg.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 1176[2mms[22m[39m
+ [32m✓[39m tests/integration/level2-assignment-intervals.pg.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 870[2mms[22m[39m
+ [32m✓[39m tests/integration/remediation-contact-governance.pg.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 981[2mms[22m[39m
+ [32m✓[39m tests/integration/remediation-authority-leave.pg.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 1194[2mms[22m[39m
+ [32m✓[39m tests/integration/level2-employee-profile.pg.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 986[2mms[22m[39m
+ [32m✓[39m tests/integration/remediation-payroll-calendar.pg.ts [2m([22m[2m1 test[22m[2m)[22m[33m 542[2mms[22m[39m
+   [33m[2m✓[22m[39m persists approved country-specific periods, separates Nigeria exceptions, binds actual run creation and retains certification gates [33m 518[2mms[22m[39m
+ [32m✓[39m tests/integration/level2-departments.pg.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 471[2mms[22m[39m
+ [32m✓[39m tests/integration/remediation-contact.pg.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 258[2mms[22m[39m
+ [32m✓[39m tests/integration/remediation-documents.pg.ts [2m([22m[2m1 test[22m[2m)[22m[33m 320[2mms[22m[39m
+   [33m[2m✓[22m[39m enforces authenticated scanner, pending/quarantine denial, clean release, access audit and employee permission denial [33m 302[2mms[22m[39m
+[90mstdout[2m | tests/integration/direct-mail.pg.ts[2m > [22m[2mcommits real notification and audit intent before synthetic provider acceptance
+[22m[39mHiring email delivery status {
+  provider: [32m'resend'[39m,
+  status: [32m'sent'[39m,
+  to: [32m'sy***@example.test'[39m,
+  applicationId: [32m'cm***9z'[39m,
+  template: [32m'application-received'[39m,
+  providerMessageId: [32m'synthetic-accepted'[39m,
+  failureReason: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/direct-mail.pg.ts[2m > [22m[2mretains dispatching intent and returns uncertainty when PostgreSQL rejects an accepted outcome
+[22m[39mHiring email delivery status {
+  provider: [32m'resend'[39m,
+  status: [32m'sent'[39m,
+  to: [32m'sy***@example.test'[39m,
+  applicationId: [32m'cm***2z'[39m,
+  template: [32m'application-received'[39m,
+  providerMessageId: [32m'synthetic-accepted'[39m,
+  failureReason: [90mundefined[39m
+}
+
+[90mstderr[2m | tests/integration/direct-mail.pg.ts[2m > [22m[2mretains dispatching intent and returns uncertainty when PostgreSQL rejects an accepted outcome
+[22m[39mEmail outcome persistence requires reconciliation { notificationId: [32m'62cbe337-8228-4344-b0af-0e1b1dc096e5'[39m }
+
+ [32m✓[39m tests/integration/direct-mail.pg.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 211[2mms[22m[39m
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrequires authenticated callback and matching version/tag; atomically releases once and audits successful authorized downloads
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrequires authenticated callback and matching version/tag; atomically releases once and audits successful authorized downloads
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mfalse[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mfalse[39m,
+  provider: [32m'unknown'[39m,
+  storageKeyPresent: [33mfalse[39m,
+  mimeType: [32m'unknown'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mfalse[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m401[39m,
+  errorName: [32m'Error'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrequires authenticated callback and matching version/tag; atomically releases once and audits successful authorized downloads
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mfalse[39m,
+  provider: [32m'unknown'[39m,
+  storageKeyPresent: [33mfalse[39m,
+  mimeType: [32m'unknown'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mfalse[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m404[39m,
+  errorName: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrequires authenticated callback and matching version/tag; atomically releases once and audits successful authorized downloads
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mtrue[39m,
+  responseStatus: [33m200[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mkeeps THREATS_FOUND documents blocked
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mkeeps UNSUPPORTED documents blocked
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mkeeps FAILED documents blocked
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mkeeps ACCESS_DENIED documents blocked
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrejects forged versions and generic release, and preserves sensitive controls on replacement files without stage links
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'unknown'[39m,
+  storageKeyPresent: [33mfalse[39m,
+  mimeType: [32m'unknown'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mfalse[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m403[39m,
+  errorName: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrejects forged versions and generic release, and preserves sensitive controls on replacement files without stage links
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mtrue[39m,
+  responseStatus: [33m200[39m
+}
+
+ [32m✓[39m tests/integration/owner-applicant-quarantine.pg.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 559[2mms[22m[39m
+ [32m✓[39m tests/integration/remediation-inventory.pg.ts [2m([22m[2m1 test[22m[2m)[22m[32m 230[2mms[22m[39m
+ [32m✓[39m tests/integration/level2-scanner-policy.pg.ts [2m([22m[2m1 test[22m[2m)[22m[32m 120[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m16 passed[39m[22m[90m (16)[39m
+[2m      Tests [22m [1m[32m94 passed[39m[22m[90m (94)[39m
+[2m   Start at [22m 15:58:09
+[2m   Duration [22m 28.37s[2m (transform 2.26s, setup 0ms, import 7.36s, tests 17.57s, environment 2ms)[22m
+
+
+EXIT_CODE=0

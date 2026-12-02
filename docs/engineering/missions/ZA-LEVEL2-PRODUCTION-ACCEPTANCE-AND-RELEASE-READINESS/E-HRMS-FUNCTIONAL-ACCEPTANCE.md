@@ -1,3 +1,5 @@
+> Current owner-continuation amendment (December 1, 2026): K/L/M/N and the latest delivery receipt supersede earlier pending-provider, contact-timezone and connectivity statements below. Applicant source is a99cc5ab268efdf555e93b5a141e1a5fa89b45e5;3361 offline/94 isolated PG, types/lint/Next build passed. Earlier counts/source identities remain historical evidence, not the latest candidate. No live rollout is authorized.
+
 # E. HRMS functional acceptance
 
 The 21-module matrix records actual coverage instead of treating a successful build as interface acceptance. Every module's source page exists and was inspected for its real query/authorization dependencies. All 21 administration screens rendered under actual local password/MFA login. Seven employee self-service screens rendered. The employee could update only self-service profile fields, reload the saved details and was denied administration access.

@@ -1,0 +1,212 @@
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.postgres.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mC:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com[39m
+
+ [31m❯[39m tests/integration/remediation-contact-governance.pg.ts [2m([22m[2m10 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 864[2mms[22m[39m
+   [32m✓[39m accepts an evidence-backed owner policy decision through authorized internal preparation and distinct final approval without claiming an external credential[32m 133[2mms[22m[39m
+   [32m✓[39m denies missing capability, foreign tenants and missing MFA even for an existing administrator[32m 87[2mms[22m[39m
+[31m   [31m×[31m records close/reopen/review atomically with30day reviews and rejects stale versions[39m[32m 41[2mms[22m[39m
+   [32m✓[39m keeps hold release independently approved and rejects self-approval or obsolete decisions[32m 132[2mms[22m[39m
+   [32m✓[39m requires a recorded professional review, distinct approval and a jurisdiction-specific policy[32m 89[2mms[22m[39m
+   [32m✓[39m defaults erasure off, preserves holds and unknown scope, redacts only expired synthetic payloads and prevents replay[32m 91[2mms[22m[39m
+   [32m✓[39m requires three distinct actors for exceptional deletion and blocks stale approvals after reopening[32m 137[2mms[22m[39m
+   [32m✓[39m rolls back lifecycle changes if the audit append fails[32m 37[2mms[22m[39m
+   [32m✓[39m detects a policy altered after its authenticated professional review[32m 53[2mms[22m[39m
+   [32m✓[39m rolls back payload redaction when the audit append fails[32m 54[2mms[22m[39m
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrequires authenticated callback and matching version/tag; atomically releases once and audits successful authorized downloads
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrequires authenticated callback and matching version/tag; atomically releases once and audits successful authorized downloads
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mfalse[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mfalse[39m,
+  provider: [32m'unknown'[39m,
+  storageKeyPresent: [33mfalse[39m,
+  mimeType: [32m'unknown'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mfalse[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m401[39m,
+  errorName: [32m'Error'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrequires authenticated callback and matching version/tag; atomically releases once and audits successful authorized downloads
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mfalse[39m,
+  provider: [32m'unknown'[39m,
+  storageKeyPresent: [33mfalse[39m,
+  mimeType: [32m'unknown'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mfalse[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m404[39m,
+  errorName: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrequires authenticated callback and matching version/tag; atomically releases once and audits successful authorized downloads
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mtrue[39m,
+  responseStatus: [33m200[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mkeeps THREATS_FOUND documents blocked
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mkeeps UNSUPPORTED documents blocked
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mkeeps FAILED documents blocked
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mkeeps ACCESS_DENIED documents blocked
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrejects forged versions and generic release, and preserves sensitive controls on replacement files without stage links
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'unknown'[39m,
+  storageKeyPresent: [33mfalse[39m,
+  mimeType: [32m'unknown'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mfalse[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m403[39m,
+  errorName: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrejects forged versions and generic release, and preserves sensitive controls on replacement files without stage links
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mtrue[39m,
+  responseStatus: [33m200[39m
+}
+
+ [32m✓[39m tests/integration/owner-applicant-quarantine.pg.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 163[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/integration/remediation-contact-governance.pg.ts[2m > [22mrecords close/reopen/review atomically with30day reviews and rejects stale versions
+[31m[1mAssertionError[22m: promise resolved "{ …(4) }" instead of rejecting[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- Error {[39m
+[32m-   "message": "rejected promise",[39m
+[31m+ {[39m
+[31m+   "id": "8cb5661b-ed98-46cb-b931-166cf738d261",[39m
+[31m+   "lifecycleState": "CLOSED",[39m
+[31m+   "nextReviewAt": null,[39m
+[31m+   "version": 1,[39m
+[2m  }[22m
+
+[36m [2m❯[22m tests/integration/remediation-contact-governance.pg.ts:[2m74:139[22m[39m
+    [90m 72|[39m it('records close/reopen/review atomically with30day reviews and rejec…
+    [90m 73|[39m   [35mconst[39m f [33m=[39m [35mawait[39m [34mfixture[39m()[33m;[39m [35mawait[39m [35mas[39m(f[33m.[39mpeople[33m.[39msupport)[33m;[39m
+    [90m 74|[39m   await expect(handleContactEnquiry({ id: f.row.id, expectedVersion: 0…
+    [90m   |[39m                                                                                                                                           [31m^[39m
+    [90m 75|[39m   await handleContactEnquiry({ id: f.row.id, expectedVersion: 0, actio…
+    [90m 76|[39m   await expect(handleContactEnquiry({ id: f.row.id, expectedVersion: 0…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m16 passed[39m[22m[90m (17)[39m
+[2m   Start at [22m 15:53:58
+[2m   Duration [22m 1.83s[2m (transform 198ms, setup 0ms, import 557ms, tests 1.03s, environment 0ms)[22m
+
+
+EXIT_CODE=1

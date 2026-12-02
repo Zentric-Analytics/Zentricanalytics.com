@@ -1,3 +1,5 @@
+> Current owner-continuation amendment (December 1, 2026): K/L/M/N and the latest delivery receipt supersede earlier pending-provider, contact-timezone and connectivity statements below. Applicant source is a99cc5ab268efdf555e93b5a141e1a5fa89b45e5;3361 offline/94 isolated PG, types/lint/Next build passed. Earlier counts/source identities remain historical evidence, not the latest candidate. No live rollout is authorized.
+
 # B. Complete engineering report
 
 The baseline was 89375fc834001dcf7cc0205961ba9bff6561a69a on feature/hrms-email-queue-safety. The repository began clean. The original report was verified in Downloads, its first 43 narrative pages studied, and the underlying source-controlled records inspected. A separate baseline reviewer verified the 190-path historical register, the prior IV-001 through IV-008 and NR-001 through NR-004 corrections, and independently reran 3,299 offline tests. Historical SQL and evidence were preserved.

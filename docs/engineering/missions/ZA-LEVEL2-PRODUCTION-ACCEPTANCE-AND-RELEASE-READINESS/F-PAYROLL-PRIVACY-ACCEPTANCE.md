@@ -1,3 +1,5 @@
+> Current owner-continuation amendment (December 1, 2026): K/L/M/N and the latest delivery receipt supersede earlier pending-provider, contact-timezone and connectivity statements below. Applicant source is a99cc5ab268efdf555e93b5a141e1a5fa89b45e5;3361 offline/94 isolated PG, types/lint/Next build passed. Earlier counts/source identities remain historical evidence, not the latest candidate. No live rollout is authorized.
+
 # F. Payroll, privacy and owner decision model
 
 ODR-007 supersedes unsupported blanket professional-approval assumptions in this mission. Codex researches and recommends; the owner makes company decisions wherever law permits. Optional legal/payroll/security advice is not a mandatory gate. Existing authenticated authority, independent technical checks, immutable certification and explicit live-action authorization remain.
