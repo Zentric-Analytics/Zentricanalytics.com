@@ -101,7 +101,7 @@ describe("HRMS documents and assets", () => {
   it("stores uploaded files outside transactions and compensates failed metadata writes", () => {
     const actions = fs.readFileSync(path.join(process.cwd(), "src/app/hr/admin/documents/actions.ts"), "utf8");
     expect(actions).toContain("validateHrDocumentFile");
-    expect(actions).toContain("storage.headVersion(location)");
+    expect(actions).toContain("verifyQuarantineUpload(storage, location, input.bytes.byteLength, checksum)");
     expect(actions).toContain("storage.deleteVersion(location)");
     expect(actions).toContain("hrObjectStorage().deleteVersion(stored.location)");
     expect(actions).toContain("crypto.randomUUID()");

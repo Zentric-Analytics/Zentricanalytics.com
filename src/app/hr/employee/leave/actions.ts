@@ -9,7 +9,7 @@ import { appendHrAudit } from "@/lib/hr/audit";
 import { availableLeaveBalance, leaveRequestInput, validateLeaveEligibility } from "@/lib/hr/leave/engine";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
-import { hrObjectStorage, hrStorageProvider } from "@/lib/hr/storage";
+import { hrObjectStorage, hrStorageProvider, verifyQuarantineUpload } from "@/lib/hr/storage";
 import { activeSupervisorForEmployee } from "@/lib/hr/supervisors/scope";
 import { validateHrDocumentFile } from "@/lib/hr/documents/validation";
 import { calculateUnit5Segments, withUnit5SerializableRetry } from "@/lib/hr/leave/unit5";
@@ -64,9 +64,8 @@ export async function createLeaveRequestAction(formData: FormData) {
   const storageKey = bytes && evidenceDocumentId ? `quarantine/documents/${auth.user.organizationId}/${evidenceDocumentId}/v1-${crypto.randomUUID()}` : null;
   const storage = bytes ? hrObjectStorage() : null;
   const storedLocation = bytes && storageKey && checksum ? await storage!.quarantineUpload(storageKey, bytes, file!.type, checksum) : null;
-  const storedMetadata = storedLocation ? await storage!.headVersion(storedLocation) : null;
-  if (storedMetadata && (storedMetadata.sizeBytes !== bytes!.byteLength || storedMetadata.checksum !== checksum)) { await storage!.deleteVersion(storedLocation!).catch(() => undefined); throw new Error("Stored leave evidence failed immutable size or checksum verification."); }
   try {
+    if (storedLocation) await verifyQuarantineUpload(storage!, storedLocation, bytes!.byteLength, checksum!);
     await prisma.$transaction(async (tx) => {
     const overlap = await tx.hrLeaveRequest.findFirst({ where: { employeeId: auth.user.employee!.id, status: { in: ["PENDING", "APPROVED"] }, startDate: { lte: input.endDate }, endDate: { gte: input.startDate } }, select: { id: true } });
     if (overlap) throw new Error("This request overlaps an existing pending or approved leave request.");

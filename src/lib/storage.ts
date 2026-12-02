@@ -8,6 +8,7 @@ import {
   type PrivateObjectLocation,
   s3CompatibleStorageConfigured,
   validateStorageKey,
+  verifyQuarantineUpload,
 } from "./hr/storage";
 import { randomToken } from "./security";
 import { assertPrivateUploadContent } from "./private-upload-validation";
@@ -187,8 +188,7 @@ export async function savePrivateUpload(file: File, applicationId: string) {
     const location = await storage.quarantineUpload(key, bytes, file.type || "application/octet-stream", checksum);
     try {
       if (provider === "aws-s3" && (!location.versionId || location.versionId === "null" || !location.eTag || !location.bucket)) throw new Error("Immutable applicant object version is required.");
-      const metadata = await storage.headVersion(location);
-      if (metadata.sizeBytes !== bytes.length || metadata.checksum !== checksum || (provider === "aws-s3" && (metadata.versionId !== location.versionId || metadata.eTag !== location.eTag))) throw new Error("Private upload write verification failed.");
+      await verifyQuarantineUpload(storage, location, bytes.length, checksum);
     } catch (error) {
       if (location.versionId && location.versionId !== "null") await storage.deleteVersion(location).catch(() => undefined);
       throw error;

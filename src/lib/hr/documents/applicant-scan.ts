@@ -14,10 +14,13 @@ export async function recordApplicantScan(result: MalwareScanResult): Promise<bo
   const document = candidates[0];
   const location = applicantObjectLocation(document);
   assertExactScanTarget(result, location);
-  const metadata = await hrObjectStorage().headVersion(location);
-  if (metadata.versionId !== location.versionId || metadata.eTag !== location.eTag || metadata.sizeBytes !== document.sizeBytes || metadata.checksum !== document.checksum) throw new Error('Applicant object custody mismatch.');
-  // CLEAN requires independent provider tag evidence; missing tags are retryable failures.
-  if ((result.status === 'CLEAN' && metadata.scanStatus !== 'NO_THREATS_FOUND') || (metadata.scanStatus && metadata.scanStatus !== result.providerStatus)) throw new Error('Applicant provider scan evidence missing or conflicting.');
+  // Negative authenticated results only block access. Pending/unsafe objects may
+  // be unreadable under tag-based bucket policy; they must never be released.
+  if (result.status === 'CLEAN') {
+    const metadata = await hrObjectStorage().headVersion(location);
+    if (metadata.versionId !== location.versionId || metadata.eTag !== location.eTag || metadata.sizeBytes !== document.sizeBytes || metadata.checksum !== document.checksum) throw new Error('Applicant object custody mismatch.');
+    if (metadata.scanStatus !== 'NO_THREATS_FOUND') throw new Error('Applicant provider scan evidence missing or conflicting.');
+  }
   return prisma.$transaction(async tx => {
     const current = await tx.uploadedDocument.findUniqueOrThrow({ where: { id: document.id } });
     if (current.providerScanEventId === result.eventId && current.scanStatus === result.status && current.providerScanStatus === result.providerStatus) return false;

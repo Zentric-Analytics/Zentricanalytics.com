@@ -5,7 +5,7 @@ import { appendHrAudit } from "@/lib/hr/audit";
 import { authorizeInternalRequest } from "@/lib/hr/internal-auth";
 import { assertExactScanTarget, GuardDutyS3MalwareScanner, type MalwareScanResult } from "@/lib/hr/documents/malware-scanner";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
-import { hrObjectStorage, type PrivateObjectLocation } from "@/lib/hr/storage";
+import { hrObjectStorage, hrStorageProvider, type PrivateObjectLocation } from "@/lib/hr/storage";
 import { permitsSyntheticScanCallback, assertManagedScannerConfiguration } from '@/lib/hr/documents/scan-callback-policy';
 import { recordApplicantScan } from '@/lib/hr/documents/applicant-scan';
 
@@ -36,9 +36,12 @@ export async function POST(request: Request) {
       versionId = matched.id;
       const location: PrivateObjectLocation = { provider: matched.storageProvider, bucket: matched.storageBucket ?? undefined, key: matched.storageKey, versionId: matched.storageVersionId ?? undefined, eTag: matched.storageEtag ?? undefined, checksum: matched.checksum };
       assertExactScanTarget(result, location);
-      const metadata = await hrObjectStorage().headVersion(location);
-      if (metadata.checksum !== matched.checksum) throw new Error("Provider object checksum does not match the document version.");
-      if (metadata.scanStatus && metadata.scanStatus !== result.providerStatus) throw new Error("Provider scan event and object tag disagree.");
+      if (location.provider !== 'aws-s3' || hrStorageProvider() !== 'aws-s3') throw new Error('Managed scan requires AWS custody.');
+      if (result.status === 'CLEAN') {
+        const metadata = await hrObjectStorage().headVersion(location);
+        if (metadata.checksum !== matched.checksum || metadata.versionId !== location.versionId || metadata.eTag !== location.eTag || metadata.sizeBytes !== matched.sizeBytes) throw new Error("Provider object custody does not match the document version.");
+        if (metadata.scanStatus !== 'NO_THREATS_FOUND') throw new Error("Provider clean scan tag is required.");
+      }
     }
     const recorded = await prisma.$transaction(async (tx) => {
       const version = await tx.hrEmployeeDocumentVersion.findUniqueOrThrow({ where: { id: versionId }, include: { document: { include: { employee: { include: { user: true } } } } } });

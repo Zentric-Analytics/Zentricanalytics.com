@@ -7,7 +7,7 @@ import { appendHrAudit } from "@/lib/hr/audit";
 import { documentMetadataInput, documentMustBeRestricted, validateHrDocumentFile } from "@/lib/hr/documents/validation";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
-import { hrObjectStorage, hrStorageProvider } from "@/lib/hr/storage";
+import { hrObjectStorage, hrStorageProvider, verifyQuarantineUpload } from "@/lib/hr/storage";
 
 function canUploadForEmployee(auth: Awaited<ReturnType<typeof requirePermission>>, employeeId: string) {
   return auth.user.employee?.id === employeeId || auth.permissions.has("document.update");
@@ -26,9 +26,7 @@ async function persistVersion(input: {
   const storage = hrObjectStorage();
   const location = await storage.quarantineUpload(storageKey, input.bytes, validated.contentType, checksum);
   try {
-    const stored = await storage.headVersion(location);
-    if (stored.sizeBytes !== input.bytes.byteLength) throw new Error("Stored document size verification failed.");
-    if (stored.checksum !== checksum) throw new Error("Stored document checksum metadata verification failed.");
+    await verifyQuarantineUpload(storage, location, input.bytes.byteLength, checksum);
     return { ...validated, checksum, storageKey, storageProvider: hrStorageProvider(), storageBucket: location.bucket, storageVersionId: location.versionId, storageEtag: location.eTag, location };
   } catch (error) {
     await storage.deleteVersion(location).catch(() => undefined);

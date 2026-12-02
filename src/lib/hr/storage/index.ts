@@ -1,5 +1,6 @@
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { DeleteObjectCommand, GetObjectCommand, GetObjectTaggingCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
 export type PrivateObjectLocation = {
@@ -20,13 +21,35 @@ export type PrivateObjectMetadata = {
   scanStatus?: string;
 };
 
+export type QuarantinedUpload = PrivateObjectLocation & {
+  /** PutObject acknowledgement only. This is never evidence of a clean scan. */
+  writeVerification?: { checksum: string; sizeBytes: number };
+};
+
+function immutableAwsVersion(versionId: string | undefined) {
+  return Boolean(versionId && versionId.trim() === versionId && versionId !== "null");
+}
+
+export async function verifyQuarantineUpload(storage: HrObjectStorage, location: QuarantinedUpload, sizeBytes: number, checksum: string) {
+  if (hrStorageProvider() === "aws-s3") {
+    if (location.provider !== "aws-s3" || location.bucket !== process.env.OBJECT_STORAGE_BUCKET || !immutableAwsVersion(location.versionId) || !location.eTag
+      || location.checksum !== checksum || location.writeVerification?.checksum !== checksum || location.writeVerification.sizeBytes !== sizeBytes) {
+      throw new Error("Private upload write verification failed.");
+    }
+    // A pending object may be unreadable under GuardDuty tag-based bucket policy.
+    return;
+  }
+  const metadata = await storage.headVersion(location);
+  if (metadata.sizeBytes !== sizeBytes || metadata.checksum !== checksum) throw new Error("Private upload write verification failed.");
+}
+
 export type HrObjectStorage = {
   put(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
   get(key: string): Promise<Uint8Array>;
   head(key: string): Promise<{ sizeBytes: number; contentType?: string }>;
   exists(key: string): Promise<boolean>;
   delete(key: string): Promise<void>;
-  quarantineUpload(key: string, bytes: Uint8Array, contentType: string, checksum: string): Promise<PrivateObjectLocation>;
+  quarantineUpload(key: string, bytes: Uint8Array, contentType: string, checksum: string): Promise<QuarantinedUpload>;
   headVersion(location: PrivateObjectLocation): Promise<PrivateObjectMetadata>;
   getAuthorized(location: PrivateObjectLocation): Promise<Uint8Array>;
   deleteVersion(location: PrivateObjectLocation): Promise<void>;
@@ -134,15 +157,28 @@ export class S3CompatibleHrStorage implements HrObjectStorage {
     await this.safeSend(() => this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: validateStorageKey(key) })));
   }
   async quarantineUpload(key: string, bytes: Uint8Array, contentType: string, checksum: string) {
+    const aws = hrStorageProvider() === "aws-s3";
+    if (aws && (!/^[a-f0-9]{64}$/.test(checksum) || createHash("sha256").update(bytes).digest("hex") !== checksum)) throw new Error("Private upload checksum does not match its bytes.");
+    const checksumBase64 = aws ? Buffer.from(checksum, "hex").toString("base64") : undefined;
     const response = await this.safeSend(() => this.client.send(new PutObjectCommand({
       Bucket: this.bucket,
       Key: validateStorageKey(key),
       Body: bytes,
       ContentType: contentType,
+      ChecksumAlgorithm: aws ? "SHA256" : undefined,
+      ChecksumSHA256: checksumBase64,
       ServerSideEncryption: process.env.OBJECT_STORAGE_SERVER_SIDE_ENCRYPTION === "AES256" ? "AES256" : undefined,
       Metadata: { sha256: checksum, state: "quarantined" },
     })));
-    return { provider: hrStorageProvider(), bucket: this.bucket, key, versionId: response.VersionId, eTag: response.ETag?.replaceAll('"', ""), checksum };
+    const location: QuarantinedUpload = { provider: hrStorageProvider(), bucket: this.bucket, key, versionId: response.VersionId, eTag: response.ETag?.replaceAll('"', ""), checksum };
+    if (aws) {
+      if (!immutableAwsVersion(location.versionId) || !location.eTag || response.ChecksumSHA256 !== checksumBase64) {
+        if (immutableAwsVersion(location.versionId)) await this.deleteVersion(location).catch(() => undefined);
+        throw new Error("Private upload provider acknowledgement is incomplete or conflicting.");
+      }
+      location.writeVerification = { checksum, sizeBytes: bytes.byteLength };
+    }
+    return location;
   }
   async headVersion(location: PrivateObjectLocation) {
     this.assertLocation(location);
@@ -169,7 +205,7 @@ export class S3CompatibleHrStorage implements HrObjectStorage {
   }
   private assertLocation(location: PrivateObjectLocation) {
     if (location.bucket && location.bucket !== this.bucket) throw new Error("Private HR object bucket does not match the configured provider.");
-    if (hrStorageProvider() === "aws-s3" && !location.versionId) throw new Error("AWS private HR objects require an immutable version ID.");
+    if (hrStorageProvider() === "aws-s3" && !immutableAwsVersion(location.versionId)) throw new Error("AWS private HR objects require an immutable version ID.");
   }
   private async safeSend<T>(operation: () => Promise<T>) {
     try {

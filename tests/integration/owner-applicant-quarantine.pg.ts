@@ -48,8 +48,9 @@ it('requires authenticated callback and matching version/tag; atomically release
 });
 it.each(['THREATS_FOUND', 'UNSUPPORTED', 'FAILED', 'ACCESS_DENIED'])('keeps %s documents blocked', async result => {
   const f = await fixture(); f.event.detail.scanResultDetails.scanResultStatus = result;
-  storage.headVersion.mockResolvedValue({ sizeBytes: bytes.length, versionId: f.doc.storageVersionId, eTag: f.doc.storageEtag, checksum, scanStatus: result });
-  expect((await f.scan()).status).toBe(200); expect((await f.get()).status).toBe(423); expect(storage.getAuthorized).not.toHaveBeenCalled();
+  storage.headVersion.mockRejectedValue(new Error('AccessDenied: unsafe version'));
+  expect(storage.headVersion).not.toHaveBeenCalled();
+  expect((await f.scan()).status).toBe(200); expect((await f.get()).status).toBe(423); expect(storage.getAuthorized).not.toHaveBeenCalled(); expect(storage.headVersion).not.toHaveBeenCalled();
 });
 it('rejects forged versions and generic release, and preserves sensitive controls on replacement files without stage links', async () => {
   const f = await fixture('Stage 6 Identity Document');
@@ -75,4 +76,28 @@ it('records a single terminal result under concurrent duplicate delivery', async
   expect(responses.some(r => r.status === 200)).toBe(true); expect(responses.every(r => [200, 409].includes(r.status))).toBe(true);
   expect(await prisma.auditLog.count({ where: { applicationId: f.app.id, action: 'Applicant document scan completed' } })).toBe(1);
   expect(await (await f.scan()).json()).toMatchObject({ alreadyRecorded: true });
+});
+
+it('requires exact live clean evidence for managed employee versions and records unsafe results when reads are denied', async () => {
+  const run = crypto.randomUUID();
+  const org = await prisma.hrOrganization.create({ data: { slug: `managed-${run}`, name: 'Synthetic managed document' } });
+  const user = await prisma.hrUser.create({ data: { organizationId: org.id, email: `${run}@example.test`, status: 'ACTIVE' } });
+  const employee = await prisma.hrEmployee.create({ data: { organizationId: org.id, userId: user.id, employeeNumber: 'SYNTHETIC', legalFirstName: 'Synthetic', lastName: 'Employee', employmentStatus: 'ACTIVE' } });
+  const document = await prisma.hrEmployeeDocument.create({ data: { organizationId: org.id, employeeId: employee.id, category: 'OTHER', title: 'Synthetic managed document', createdById: user.id } });
+  const version = await prisma.hrEmployeeDocumentVersion.create({ data: { organizationId: org.id, documentId: document.id, version: 1, originalFileName: 'synthetic.pdf', displayFileName: 'synthetic.pdf', contentType: 'application/pdf', sizeBytes: bytes.length, storageProvider: 'aws-s3', storageBucket: 'synthetic-bucket', storageKey: `quarantine/documents/${run}`, storageVersionId: run, storageEtag: 'etag', checksum, uploadedById: user.id } });
+  const f = await fixture();
+  f.event.detail.s3ObjectDetails = { bucketName: 'synthetic-bucket', objectKey: version.storageKey, versionId: run, eTag: 'etag' };
+  const metadata = { checksum, sizeBytes: bytes.length, versionId: run, eTag: 'etag', scanStatus: 'NO_THREATS_FOUND' };
+  for (const change of [{ scanStatus: undefined }, { versionId: 'wrong' }, { eTag: 'wrong' }, { sizeBytes: 0 }, { checksum: 'wrong' }]) {
+    storage.headVersion.mockResolvedValue({ ...metadata, ...change });
+    expect((await f.scan()).status).toBe(409);
+    expect((await prisma.hrEmployeeDocumentVersion.findUniqueOrThrow({ where: { id: version.id } })).scanStatus).toBe('PENDING');
+  }
+  storage.headVersion.mockRejectedValue(new Error('AccessDenied: unsafe object'));
+  storage.headVersion.mockClear();
+  f.event.detail.scanResultDetails.scanResultStatus = 'THREATS_FOUND';
+  expect((await f.scan()).status).toBe(200);
+  expect(storage.headVersion).not.toHaveBeenCalled();
+  expect((await prisma.hrEmployeeDocumentVersion.findUniqueOrThrow({ where: { id: version.id } })).scanStatus).toBe('QUARANTINED');
+  expect(await prisma.hrAuditEvent.count({ where: { entityId: version.id, action: 'hr.document.scan.completed' } })).toBe(1);
 });
