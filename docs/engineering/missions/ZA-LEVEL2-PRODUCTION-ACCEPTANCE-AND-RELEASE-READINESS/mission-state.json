@@ -26,6 +26,84 @@
   "newFindings": [
     {
       "id": "L2-BR-001",
+      "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope"
+    },
+    {
+      "id": "L2-BR-002",
+      "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope"
+    },
+    {
+      "id": "L2-BR-003",
+      "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope"
+    },
+    {
+      "id": "L2-BR-004",
+      "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope"
+    },
+    {
+      "id": "L2-BR-005",
+      "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope"
+    },
+    {
+      "id": "L2-BR-006",
+      "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope"
+    },
+    {
+      "id": "L2-BR-007",
+      "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope"
+    },
+    {
+      "id": "L2-BR-008",
+      "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope"
+    },
+    {
+      "id": "L2-BR-009",
+      "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope"
+    },
+    {
+      "id": "L2-BR-010",
+      "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope"
+    },
+    {
+      "id": "L2-BR-011",
+      "status": "Implemented; controlled regression passed; fresh independent review confirmed no new defect in the examined scope"
+    },
+    {
+      "id": "L2-BR-012",
+      "status": "Corrected; independent full regression passes; live managed-provider acceptance gated"
+    },
+    {
+      "id": "L2-BR-013",
+      "status": "Corrected; complete PG regression passes"
+    },
+    {
+      "id": "L2-BR-014",
+      "status": "Documentation corrected and independently rechecked"
+    }
+  ],
+  "tests": "3361 offline/213 files;94 PG/16 files; TypeScript, ESLint and Next production build pass; independent full suites pass",
+  "ownerDecisions": [
+    "ODR-001",
+    "ODR-002 superseded where conflicting",
+    "ODR-003",
+    "ODR-004",
+    "ODR-005",
+    "ODR-006",
+    "ODR-007",
+    "ODR-008 answered with stated unknowns",
+    "ODR-009 repository implementation authorized"
+  ],
+  "reviewedRevision": "a99cc5ab268efdf555e93b5a141e1a5fa89b45e5",
+  "finalChangedPaths": 323,
+  "finalRegisterFields": 20,
+  "previousCheckpoint": {
+    "status": "AUTHORIZED INDEPENDENT ENGINEERING COMPLETE; OPERATIONAL/PROVIDER AND PUBLICATION GATES REMAIN",
+    "head": "Source/test5bc4d25; final documentation snapshot identified by PDF/delivery receipt",
+    "reviewedRevision": "482b04ca9d1c96712bd403e67b04ad56e1c17df4"
+  },
+  "newFindingsHistorical": [
+    {
+      "id": "L2-BR-001",
       "status": "PG REPRODUCED AND CORRECTED; FINAL BROWSER/FRESH REVIEW PENDING"
     },
     {
@@ -49,24 +127,5 @@
       "status": "PG reproduced and corrected; final regression/review pending"
     }
   ],
-  "tests": "3361 offline/213 files;94 PG/16 files; TypeScript, ESLint and Next production build pass; independent full suites pass",
-  "ownerDecisions": [
-    "ODR-001",
-    "ODR-002 superseded where conflicting",
-    "ODR-003",
-    "ODR-004",
-    "ODR-005",
-    "ODR-006",
-    "ODR-007",
-    "ODR-008 answered with stated unknowns",
-    "ODR-009 repository implementation authorized"
-  ],
-  "reviewedRevision": "a99cc5ab268efdf555e93b5a141e1a5fa89b45e5",
-  "finalChangedPaths": 323,
-  "finalRegisterFields": 20,
-  "previousCheckpoint": {
-    "status": "AUTHORIZED INDEPENDENT ENGINEERING COMPLETE; OPERATIONAL/PROVIDER AND PUBLICATION GATES REMAIN",
-    "head": "Source/test5bc4d25; final documentation snapshot identified by PDF/delivery receipt",
-    "reviewedRevision": "482b04ca9d1c96712bd403e67b04ad56e1c17df4"
-  }
+  "delivery": "New1254-page consolidated edition assembled; final visual/integrity QA and receipt kept outside Git. Historical editions preserved."
 }
