@@ -8,6 +8,7 @@ import { documentMetadataInput, documentMustBeRestricted, validateHrDocumentFile
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { hrObjectStorage, hrStorageProvider, verifyQuarantineUpload } from "@/lib/hr/storage";
+import { permitsSyntheticScanCallback } from "@/lib/hr/documents/scan-callback-policy";
 
 function canUploadForEmployee(auth: Awaited<ReturnType<typeof requirePermission>>, employeeId: string) {
   return auth.user.employee?.id === employeeId || auth.permissions.has("document.update");
@@ -87,6 +88,7 @@ export async function recordDocumentScanAction(formData: FormData) {
   const input = scanInput.parse(Object.fromEntries(formData));
   await prisma.$transaction(async (tx) => {
     const version = await tx.hrEmployeeDocumentVersion.findFirstOrThrow({ where: { id: input.versionId, organizationId: auth.user.organizationId, scanStatus: "PENDING" }, include: { document: { include: { employee: { include: { user: true } } } } } });
+    if (input.status === 'CLEAN' && (version.storageProvider !== 'local-private' || !permitsSyntheticScanCallback())) throw new Error('Clean release requires the authenticated managed scanner.');
     const scanCompletedAt = new Date();
     await tx.hrEmployeeDocumentVersion.update({ where: { id: version.id }, data: { scanStatus: input.status, scanProvider: input.provider, scanReference: input.reference, scanReason: input.reason, scanCompletedAt, releasedAt: input.status === "CLEAN" ? scanCompletedAt : null, scanRecordedById: auth.user.id } });
     await tx.hrLeaveEvidence.updateMany({ where: { documentVersionId: version.id, status: "PENDING_SCAN" }, data: { status: input.status === "CLEAN" ? "SATISFIED" : input.status === "QUARANTINED" ? "REJECTED_MALWARE" : "SCAN_FAILED" } });

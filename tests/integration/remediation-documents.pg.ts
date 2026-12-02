@@ -45,6 +45,10 @@ it('enforces authenticated scanner, pending/quarantine denial, clean release, ac
   expect(response.status).toBe(200); expect(Buffer.from(await response.arrayBuffer())).toEqual(bytes);
   expect(response.headers.get('cache-control')).toBe('private, no-store');
   expect(response.headers.get('content-security-policy')).toContain('sandbox');
+  const local = hrObjectStorage();
+  await local.put(pending.storageKey, Buffer.from('Corrupted synthetic fixture'), 'application/pdf');
+  expect((await get(pending.id)).status).toBe(423);
+  await local.put(pending.storageKey, bytes, 'application/pdf');
   expect(await prisma.hrDocumentAccessLog.count({ where: { documentVersionId: pending.id } })).toBe(1);
   expect(await prisma.hrAuditEvent.count({ where: { entityId: pending.id, action: 'hr.document.downloaded' } })).toBe(1);
   const quarantined = await version(2);

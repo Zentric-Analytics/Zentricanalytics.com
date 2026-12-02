@@ -17,6 +17,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const authorizedStaff = version.document.restricted ? auth.permissions.has("document.read_sensitive") : auth.permissions.has("document.read_employee") || auth.permissions.has("document.read_sensitive");
   if (!self && !authorizedStaff) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const bytes = await hrObjectStorage().getAuthorized({ provider: version.storageProvider, bucket: version.storageBucket ?? undefined, key: version.storageKey, versionId: version.storageVersionId ?? undefined, eTag: version.storageEtag ?? undefined, checksum: version.checksum });
+  if (bytes.byteLength !== version.sizeBytes || crypto.createHash('sha256').update(bytes).digest('hex') !== version.checksum) {
+    return NextResponse.json({ error: "Document integrity verification failed" }, { status: 423, headers: { "Cache-Control": "no-store" } });
+  }
   const forwardedIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const ipHash = crypto.createHash("sha256").update(`${process.env.AUTH_SECRET ?? ""}:${forwardedIp}`).digest("hex");
   const userAgent = request.headers.get("user-agent")?.slice(0, 500);

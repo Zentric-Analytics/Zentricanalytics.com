@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 import { verifyRecruitmentReleaseSafety } from '../../scripts/hr-recruitment-release.mjs';
 import { nextRecruitmentPublicNumber } from '../../src/lib/hr/recruitment/public-number';
 
-it('rehearses a full populated69-to72 upgrade, effective writer fence, safe runtime grants and overflow failure state', async () => {
+it('rehearses populated69-to72-to77 upgrades, legacy quarantine, writer fence, runtime grants and overflow failure state', async () => {
   const original = new URL(process.env.DATABASE_URL!);
   expect([process.env.APP_ENV, original.hostname, original.port, original.pathname]).toEqual(['test', '127.0.0.1', '55439', '/za_mission_20261130']);
   const owner = new PrismaClient();
@@ -56,6 +56,7 @@ it('rehearses a full populated69-to72 upgrade, effective writer fence, safe runt
     const team = await db.hrHiringTeam.create({ data: { organizationId: org.id, name: 'Synthetic team', createdById: user.id } });
     const vacancy = await db.hrVacancy.create({ data: { organizationId: org.id, vacancyNumber: 'VAC-2097-000025', publicSlug: `synthetic-${suffix}`, title: 'Synthetic role', departmentId: department.id, hiringTeamId: team.id, vacancyOwnerId: user.id, responsibleHrTeamId: team.id, employmentType: 'FULL_TIME', workMode: 'REMOTE', numberOfOpenings: 1, description: 'Synthetic populated fixture', responsibilities: [], minimumQualifications: [], preferredQualifications: [], requiredDocuments: [], screeningQuestions: [], createdById: user.id, updatedById: user.id } });
     const application = await db.jobApplication.create({ data: { organizationId: org.id, vacancyId: vacancy.id, applicantId: applicant.id, applicationId: 'APL-2097-000140', applicationReference: 'APL-2097-000150', roleAppliedFor: 'Synthetic role', status: 'Under Review' } });
+    await db.$executeRawUnsafe('INSERT INTO public."UploadedDocument" (id,"applicationId",kind,"fileName","mimeType","sizeBytes",provider,"storageKey",restricted) VALUES ($1,$2,\'Stage 1 CV\',\'synthetic.pdf\',\'application/pdf\',4,\'local-private\',\'legacy/synthetic.pdf\',true)', `legacy-${suffix}`, application.id);
     await db.hrRecruitmentNumberSequence.createMany({ data: [{ organizationId: org.id, kind: 'APPLICANT', year: 2097, lastValue: 100 }, { organizationId: otherOrg.id, kind: 'APPLICANT', year: 2097, lastValue: 75 }, { organizationId: org.id, kind: 'APPLICATION', year: 2097, lastValue: 120 }] });
     await db.hrVacancyNumberSequence.create({ data: { organizationId: org.id, year: 2097, lastValue: 20 } });
     const employee = await db.hrEmployee.create({ data: { organizationId: org.id, employeeNumber: 'SYN', legalFirstName: 'Synthetic', lastName: 'Employee' } });
@@ -106,6 +107,19 @@ it('rehearses a full populated69-to72 upgrade, effective writer fence, safe runt
     const values = await Promise.all(Array.from({ length: 8 }, () => runtime!.$transaction(tx => nextRecruitmentPublicNumber(tx, 'APPLICANT', new Date('2097-01-01Z')))));
     expect(new Set(values).size).toBe(8); expect(values).toContain('APP-2097-000101');
     await expect(runtime.$executeRawUnsafe('UPDATE public."HrRecruitmentNumberSequence" SET "lastValue"="lastValue"+1')).rejects.toThrow('permission denied');
+    for (const name of migrations.filter(name => name >= '20261201000000')) fs.cpSync(path.join('prisma/migrations', name), path.join(project, 'prisma/migrations', name), { recursive: true });
+    expect(deploy(url, 'populated77')).toBe(0);
+    const legacy = await db.uploadedDocument.findUniqueOrThrow({ where: { id: `legacy-${suffix}` } });
+    expect(legacy).toMatchObject({ applicationId: application.id, provider: 'local-private', storageKey: 'legacy/synthetic.pdf', scanStatus: 'PENDING', releasedAt: null, checksum: null, storageVersionId: null });
+    await expect(db.uploadedDocument.update({ where: { id: legacy.id }, data: { scanStatus: 'CLEAN', releasedAt: new Date() } })).rejects.toThrow();
+    expect(await db.contactEnquiry.count()).toBe(0);
+    expect(await db.contactAuthorityGrant.count()).toBe(0);
+    expect(await db.contactRetentionPolicy.count()).toBe(0);
+    expect(await db.$queryRawUnsafe('SELECT id,"requestVersionId","toStatus","createdAt" FROM public."HrLeaveTransition" WHERE id IN ($1,$2) ORDER BY id', `old-first-${suffix}`, `old-second-${suffix}`)).toEqual(before);
+    const applied = await db.$queryRawUnsafe<Array<{ name: string; checksum: string }>>('SELECT migration_name AS name, checksum FROM public._prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name');
+    expect(applied).toHaveLength(77);
+    for (const row of applied) expect(row.checksum).toBe(crypto.createHash('sha256').update(fs.readFileSync(path.join('prisma/migrations', row.name, 'migration.sql'))).digest('hex'));
+    Object.assign(receipt, { finalCandidateMigrations: 77, all77ChecksumsMatchImmutableSource: true, legacyApplicantCustodyPreservedAndPending: true, noContactPoliciesOrAuthorityGrantsActivated: true });
     const overflowUrl = new URL(url); overflowUrl.pathname = `/${overflowDatabase}`;
     overflow = new PrismaClient({ datasources: { db: { url: overflowUrl.href } } });
     await overflow.applicant.update({ where: { id: applicant.id }, data: { applicantNumber: 'APP-2097-9223372036854775808' } });

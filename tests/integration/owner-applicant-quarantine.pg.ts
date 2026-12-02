@@ -3,12 +3,16 @@ import path from 'node:path';
 import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest';
 const storage = vi.hoisted(() => ({ headVersion: vi.fn(), getAuthorized: vi.fn() }));
 const authority = vi.hoisted(() => ({ allowed: true, sensitive: false }));
+const documentAuthority = vi.hoisted(() => ({ user: { id: '', organizationId: '' }, roles: ['ADMIN'], permissions: new Set(['document.update']) }));
+vi.mock('../../src/lib/hr/permissions/authorize', () => ({ requirePermission: async () => documentAuthority }));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('../../src/lib/hr/storage', async original => ({ ...await original<object>(), hrObjectStorage: () => storage }));
 vi.mock('../../src/lib/hr/recruitment/stage-access', () => ({ requireRecruitmentRead: async () => { if (!authority.allowed) throw new Error('Unauthorized'); return { email: 'synthetic@example.test' }; }, canReadRecruitmentSensitive: async () => authority.sensitive }));
 import { prisma } from '../../src/lib/prisma';
 import { POST } from '../../src/app/api/internal/hr/document-scan/route';
 import { GET } from '../../src/app/api/admin/applications/[applicationId]/uploads/[documentId]/route';
 import { NextRequest } from 'next/server';
+import { recordDocumentScanAction } from '../../src/app/hr/admin/documents/actions';
 const secret = 'synthetic-applicant-scanner-'.repeat(4), bytes = Buffer.from('synthetic document bytes only');
 const checksum = crypto.createHash('sha256').update(bytes).digest('hex');
 beforeEach(async () => {
@@ -87,6 +91,14 @@ it('requires exact live clean evidence for managed employee versions and records
   const version = await prisma.hrEmployeeDocumentVersion.create({ data: { organizationId: org.id, documentId: document.id, version: 1, originalFileName: 'synthetic.pdf', displayFileName: 'synthetic.pdf', contentType: 'application/pdf', sizeBytes: bytes.length, storageProvider: 'aws-s3', storageBucket: 'synthetic-bucket', storageKey: `quarantine/documents/${run}`, storageVersionId: run, storageEtag: 'etag', checksum, uploadedById: user.id } });
   const f = await fixture();
   f.event.detail.s3ObjectDetails = { bucketName: 'synthetic-bucket', objectKey: version.storageKey, versionId: run, eTag: 'etag' };
+  documentAuthority.user = { id: user.id, organizationId: org.id };
+  const manual = new FormData();
+  for (const [key, value] of Object.entries({ versionId: version.id, status: 'CLEAN', provider: 'manual', reason: 'Synthetic manual release attempt' })) manual.set(key, value);
+  await expect(recordDocumentScanAction(manual)).rejects.toThrow('authenticated managed scanner');
+  expect((await prisma.hrEmployeeDocumentVersion.findUniqueOrThrow({ where: { id: version.id } })).scanStatus).toBe('PENDING');
+  for (const change of [{ storageBucket: 'other' }, { storageVersionId: 'other' }, { storageEtag: 'other' }]) {
+    await expect(prisma.hrEmployeeDocumentVersion.update({ where: { id: version.id }, data: { ...change, scanStatus: 'CLEAN', scanCompletedAt: new Date(), releasedAt: new Date() } })).rejects.toThrow('storage custody is immutable');
+  }
   const metadata = { checksum, sizeBytes: bytes.length, versionId: run, eTag: 'etag', scanStatus: 'NO_THREATS_FOUND' };
   for (const change of [{ scanStatus: undefined }, { versionId: 'wrong' }, { eTag: 'wrong' }, { sizeBytes: 0 }, { checksum: 'wrong' }]) {
     storage.headVersion.mockResolvedValue({ ...metadata, ...change });
