@@ -1,0 +1,12 @@
+{
+  "at": "2026-12-02T10:42:36.880Z",
+  "label": "dec2-final-lint",
+  "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/eslint/bin/eslint.js",
+    ".",
+    "--max-warnings=0"
+  ],
+  "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials."
+}

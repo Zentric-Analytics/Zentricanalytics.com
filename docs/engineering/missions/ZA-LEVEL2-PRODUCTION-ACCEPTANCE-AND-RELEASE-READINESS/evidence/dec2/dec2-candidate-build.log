@@ -1,0 +1,201 @@
+   [1m[38;2;173;127;168m▲ Next.js 15.5.29[39m[22m
+   - Experiments (use with caution):
+     · serverActions
+     [1m✓[22m authInterrupts
+
+ [37m[1m [22m[39m Creating an optimized production build ...
+ [32m[1m✓[22m[39m Compiled successfully in 18.0s
+ [37m[1m [22m[39m Linting and checking validity of types ...
+ [37m[1m [22m[39m Collecting page data ...
+ [37m[1m [22m[39m Generating static pages (0/130) ...
+ [37m[1m [22m[39m Generating static pages (32/130) 
+ [37m[1m [22m[39m Generating static pages (64/130) 
+ [37m[1m [22m[39m Generating static pages (97/130) 
+ [32m[1m✓[22m[39m Generating static pages (130/130)
+ [37m[1m [22m[39m Finalizing page optimization ...
+ [37m[1m [22m[39m Collecting build traces ...
+
+[4mRoute (app)[24m                                                          [4mSize[24m  [4mFirst Load JS[24m  [4m[24m  [4m[24m
+┌ ○ /                                                             5.93 kB         [37m[1m122 kB[22m[39m
+├ ○ /_not-found                                                     417 B         [37m[1m103 kB[22m[39m
+├ ○ /about                                                        2.45 kB         [37m[1m108 kB[22m[39m
+├ ƒ /admin/applications                                             417 B         [37m[1m103 kB[22m[39m
+├ ƒ /admin/applications/[id]                                        417 B         [37m[1m103 kB[22m[39m
+├ ƒ /admin/applications/deleted                                     417 B         [37m[1m103 kB[22m[39m
+├ ○ /admin/login                                                    417 B         [37m[1m103 kB[22m[39m
+├ ƒ /admin/logout                                                   417 B         [37m[1m103 kB[22m[39m
+├ ƒ /admin/tracking-diagnostics                                     417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/admin/applications/[applicationId]/documents/stage-1       417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/admin/applications/[applicationId]/uploads/[documentId]    417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/candidate/documents/stage-1                                417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/health/live                                                417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/health/ready                                               417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/documents/versions/[id]                                 417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/leave/attachments/[id]                                  417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/organization/export                                     417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/payslips/[id]                                   417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/runs/[id]/export                                417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/adjustments/[id]/approve                  417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/evidence/[kind]/[id]                      417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/payment-batches/[id]                      417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/payment-destinations                      417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/payment-destinations/[id]/verify          417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/payslips/[id]/publish                     417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/regulatory-sources/[id]/poll              417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/remittances                               417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/remittances/[id]/acknowledge              417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/remittances/[id]/amendments               417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/retro-triggers                            417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/runs                                      417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/runs/[id]                                 417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/payroll/unit9/runs/[id]/adjustments                     417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/performance/cycles/[cycleId]/open                       417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/reports/[report]                                        417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/hr/session/rotate                                          417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/internal/hr/compensation                                   417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/internal/hr/document-scan                                  417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/internal/hr/leave                                          417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/internal/hr/metrics                                        417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/internal/hr/organization-changes                           417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/internal/hr/outbox                                         417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/internal/hr/performance                                    417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/internal/hr/recruitment-activation                         417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/internal/hr/time                                           417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/internal/hr/vacancy-publication                            417 B         [37m[1m103 kB[22m[39m
+├ ƒ /api/internal/hr/workforce-events                               417 B         [37m[1m103 kB[22m[39m
+├ ƒ /apply                                                         6.9 kB         [37m[1m113 kB[22m[39m
+├ ƒ /careers                                                       2.4 kB         [37m[1m114 kB[22m[39m
+├ ○ /contact                                                      5.42 kB         [37m[1m111 kB[22m[39m
+├ ƒ /hr                                                             417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin                                                       417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/applications/[id]                                   1.12 kB         [37m[1m104 kB[22m[39m
+├ ƒ /hr/admin/assets                                                417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/assignments                                           811 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/audit                                                 417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/business-units                                        417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/compensation                                          417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/compensation/budgets                                  417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/compensation/payroll-handoffs                         417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/cost-centers                                          417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/dashboard                                             830 B         [37m[1m107 kB[22m[39m
+├ ƒ /hr/admin/departments                                         4.13 kB         [37m[1m107 kB[22m[39m
+├ ƒ /hr/admin/divisions                                             417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/documents                                             417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/employees                                             830 B         [37m[1m107 kB[22m[39m
+├ ƒ /hr/admin/employees/[id]                                        320 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/employees/new                                         225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/admin/employment-lifecycle                                  417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/grades                                                417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/handovers/[id]                                        715 B         [37m[1m107 kB[22m[39m
+├ ƒ /hr/admin/headcount                                             417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/hiring-teams                                          811 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/job-families                                          417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/jobs                                                  417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/leave                                                 225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/admin/leave/calendar                                        225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/admin/leave/configuration                                   225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/admin/leave/policies                                        225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/admin/leave/reports                                         417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/legal-entities                                        417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/lifecycle                                             417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/locations                                             417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/onboarding/[id]                                       705 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/org-chart                                             417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/organization                                          417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/payroll                                               225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/admin/payroll/calendar                                      417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/payroll/setup                                         225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/admin/payroll/unit9                                         225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/admin/payroll/unit9/[id]                                  1.29 kB         [37m[1m104 kB[22m[39m
+├ ƒ /hr/admin/payroll/unit9/compliance-exceptions                   225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/admin/payroll/unit9/regulatory-watch                        708 B         [37m[1m107 kB[22m[39m
+├ ƒ /hr/admin/performance                                           417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/positions                                              4 kB         [37m[1m107 kB[22m[39m
+├ ƒ /hr/admin/recruitment                                           830 B         [37m[1m107 kB[22m[39m
+├ ƒ /hr/admin/reports                                               830 B         [37m[1m107 kB[22m[39m
+├ ƒ /hr/admin/settings                                              417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/teams                                                 417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/time                                                  417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/unit-4-status                                         417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/unit-5-status                                         417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/unit-6-status                                         417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/unit-7-status                                         417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/unit-8-status                                         417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/unit-9-status                                         417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/unit-9-status/2026-7                                  417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/unit-9-status/2026-8                                  417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/unit-9-status/2026-9                                  417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/users                                               2.94 kB         [37m[1m109 kB[22m[39m
+├ ƒ /hr/admin/users/mfa-reset                                       417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/vacancies                                           1.71 kB         [37m[1m104 kB[22m[39m
+├ ƒ /hr/admin/workflows                                             417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/workforce-events                                      811 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/admin/workforce-events/[eventId]/review                     417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/auditor                                                     417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/auditor/compensation                                        417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/auditor/performance                                         417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/contact                                                     417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/employee                                                    225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/employee/approvals                                          417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/employee/assets                                             417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/employee/compensation                                       417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/employee/documents                                          417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/employee/leave                                              417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/employee/notifications                                      417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/employee/payroll                                            225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/employee/payroll/payslips/[id]                              417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/employee/payslips                                           225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/employee/performance                                        417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/employee/profile                                            417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/employee/security                                           417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/employee/tasks                                              417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/employee/time                                               417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/invitation                                                  417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/invitation/consume                                          417 B         [37m[1m103 kB[22m[39m
+├ ○ /hr/invitation/redeem                                           626 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/login                                                     2.04 kB         [37m[1m108 kB[22m[39m
+├ ƒ /hr/login/authenticator                                       1.56 kB         [37m[1m108 kB[22m[39m
+├ ƒ /hr/notifications                                               225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/password-reset                                            1.07 kB         [37m[1m107 kB[22m[39m
+├ ƒ /hr/recruitment                                                 225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/recruitment/[id]                                          1.24 kB         [37m[1m107 kB[22m[39m
+├ ƒ /hr/recruitment/[id]/access                                     820 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/recruitment/[id]/tools                                    1.12 kB         [37m[1m104 kB[22m[39m
+├ ƒ /hr/recruitment/archive                                         225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/recruitment/diagnostics                                     225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/recruitment/oversight                                       225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/security                                                  1.72 kB         [37m[1m108 kB[22m[39m
+├ ƒ /hr/supervisor                                                  225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/supervisor/compensation                                     417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/supervisor/leave                                            417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/supervisor/onboarding                                       417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/supervisor/performance                                      417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/supervisor/reviews                                          417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/supervisor/tasks                                            225 B         [37m[1m106 kB[22m[39m
+├ ƒ /hr/supervisor/team                                             417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/supervisor/time                                             417 B         [37m[1m103 kB[22m[39m
+├ ƒ /hr/supervisor/workforce                                        417 B         [37m[1m103 kB[22m[39m
+├ ○ /industries                                                   9.06 kB         [37m[1m121 kB[22m[39m
+├ ○ /privacy                                                      2.45 kB         [37m[1m108 kB[22m[39m
+├ ○ /robots.txt                                                     417 B         [37m[1m103 kB[22m[39m
+├ ○ /services                                                     11.7 kB         [37m[1m128 kB[22m[39m
+├ ○ /sitemap.xml                                                    417 B         [37m[1m103 kB[22m[39m
+├ ○ /terms                                                        2.45 kB         [37m[1m108 kB[22m[39m
+├ ƒ /track                                                        3.42 kB         [37m[1m109 kB[22m[39m
+├ ƒ /track/portal                                                 3.44 kB         [37m[1m109 kB[22m[39m
+├ ƒ /track/verify                                                 3.43 kB         [37m[1m109 kB[22m[39m
+├ ○ /unit-4-status                                                  417 B         [37m[1m103 kB[22m[39m
+├ ○ /unit-5-status                                                  417 B         [37m[1m103 kB[22m[39m
+├ ○ /unit-6-status                                                  417 B         [37m[1m103 kB[22m[39m
+└ ○ /unit-7-status                                                  417 B         [37m[1m103 kB[22m[39m
++ First Load JS shared by all                                      [37m[1m103 kB[22m[39m
+  ├ chunks/338-abb8a89e6bfa1d66.js                                46.4 kB
+  ├ chunks/e5a49b09-36caca3717c45e6b.js                           54.2 kB
+  └ other shared chunks (total)                                   2.02 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+EXIT_CODE=0

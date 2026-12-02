@@ -1,0 +1,28 @@
+from pathlib import Path
+from pypdf import PdfReader
+import json,hashlib,subprocess,sys
+base=Path.cwd(); qa=base/'tmp/pdfs/dec2-continuation'; meta=json.loads((qa/'final-assembly.json').read_text()); pdf=Path(meta['pdf']); reader=PdfReader(pdf)
+source=Path('\\\\?\\'+str(base/'Zentricanalytics.com/docs/engineering/missions/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS'))
+files=list(source.rglob('*')); files=[p for p in files if p.is_file()]; expected={p.relative_to(source).as_posix():p for p in files}
+missing=[]; mismatches=[]
+for name,p in expected.items():
+ if name not in reader.attachments: missing.append(name)
+ elif hashlib.sha256(reader.attachments[name][0]).digest()!=hashlib.sha256(p.read_bytes()).digest(): mismatches.append(name)
+assert not missing and not mismatches,(missing,mismatches)
+roots=[]
+for o in reader.outline:
+ if not isinstance(o,list):
+  try: roots.append({'title':o.title,'page':reader.get_destination_page_number(o)+1})
+  except: pass
+assert len(reader.pages)==meta['pages']
+text='\n'.join(p.extract_text() or '' for p in reader.pages[:len(reader.pages)-886]); compact=''.join(text.split())
+for name in ['P-DECEMBER2','GATE01','GATE08','3371','95','Africa/Lagos','e5b3bb3',meta['sourceSnapshot'][:7],'HrEmergencyContact','HrClockSession']:
+ assert name in compact or name in text,name
+inventory=json.loads((source/'personal-data-inventory.json').read_text())
+assert all(m['name'] in compact for m in inventory['models'])
+assert hashlib.sha256(Path('C:/Users/worki/Downloads/Zentric-Analytics-Complete-Report.pdf').read_bytes()).hexdigest()=='d6e610f8f619e761f5d066450a0eaaa192586341d2a702b7784710d815b1a60c'
+assert hashlib.sha256(Path('C:/Users/worki/Downloads/Zentric-Analytics-Level-2-Owner-Continuation-Complete-Report.pdf').read_bytes()).hexdigest()=='43d7ae17461a1f5783bce06edc21653ebfa32e57f253ec307d71a6710bd92bfb'
+assert hashlib.sha256(Path('C:/Users/worki/Downloads/Zentric-Analytics-Level-2-Complete-Report.pdf').read_bytes()).hexdigest()=='469187bebf12edf1805f3b69aa7f7e08081def6ecd9d3af76b9ea1113de5bb54'
+report={'pages':len(reader.pages),'embeddedSourceFiles':len(expected),'attachmentNames':len(reader.attachments),'missing':missing,'mismatches':mismatches,'all286ModelNamesVisible':True,'historicalPDFHashesUnchanged':True,'topLevelBookmarks':roots,'sha256':hashlib.sha256(pdf.read_bytes()).hexdigest()}
+(qa/'integrity-verification.json').write_text(json.dumps(report,indent=2))
+print(json.dumps(report,indent=2))

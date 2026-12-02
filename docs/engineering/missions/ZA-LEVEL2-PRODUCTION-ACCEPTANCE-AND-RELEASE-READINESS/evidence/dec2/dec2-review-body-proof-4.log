@@ -1,0 +1,6 @@
+SYNTHETIC_COMMAND HeadObjectCommand
+SYNTHETIC_COMMAND GetObjectTaggingCommand
+SYNTHETIC_COMMAND GetObjectCommand
+{"at":"2026-12-02T10:41:35.906Z","reviewedCommit":"59fda75ed9cb8d7ea9e231c0b34a41b006a67eab","mismatchingBodyReturned":true,"commands":3,"networkCalls":0,"limits":"Transpiled frozen storage source; fake SDK only. Employee download route at frozen commit returned these bytes without hashing."}
+
+EXIT_CODE=0

@@ -237,5 +237,69 @@
       "E1-E2",
       "G1-G2"
     ]
+  },
+  {
+    "id": "L2-BR-015",
+    "severity": "medium",
+    "problem": "PendinguploadHEADconflictswithproposedtag-basedread-denial",
+    "correction": "SHA256providerwriteackacross3callers;negativecallbacksnopendingHEAD;CLEANliveproofretained",
+    "proof": "dec2-quarantine-reproduction-2;dec2-quarantine-targeted-2",
+    "status": "Implemented; finalindependentdeltareviewpassed; liveacceptancegated",
+    "source": "December2continuation/freshindependentreview",
+    "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+    "requirements": [
+      "E1",
+      "E2",
+      "G2",
+      "H1"
+    ]
+  },
+  {
+    "id": "L2-BR-016",
+    "severity": "high",
+    "problem": "Employeedownloadlackedactualbytehash/sizecomparison",
+    "correction": "Checkbytesbeforeaudit/response",
+    "proof": "sql-dec2-employee-integrity-reproduction;sql-dec2-integrity-corrected",
+    "status": "Implemented; finalindependentdeltareviewpassed; liveacceptancegated",
+    "source": "December2continuation/freshindependentreview",
+    "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+    "requirements": [
+      "E1",
+      "E2",
+      "G2",
+      "H1"
+    ]
+  },
+  {
+    "id": "L2-BR-017",
+    "severity": "high",
+    "problem": "Employeeimmutabilitytriggeromittednewercustodyfields",
+    "correction": "New77thmigrationNULLsafeimmutablebucket/version/ETag/scanRequestedAtguard",
+    "proof": "sql-dec2-employee-integrity-reproduction;sql-dec2-migrate-77;sql-dec2-integrity-corrected",
+    "status": "Implemented; finalindependentdeltareviewpassed; liveacceptancegated",
+    "source": "December2continuation/freshindependentreview",
+    "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+    "requirements": [
+      "E1",
+      "E2",
+      "G2",
+      "H1"
+    ]
+  },
+  {
+    "id": "L2-BR-018",
+    "severity": "high",
+    "problem": "ManualCLEANcouldcertifymanagedleaveevidencewithoutproviderproof",
+    "correction": "ManagedCLEANonlyauthenticatedcallback;manualCLEANonlyisolatedlocalfixture",
+    "proof": "sql-dec2-manual-release-reproduction;sql-dec2-manual-release-corrected",
+    "status": "Implemented; finalindependentdeltareviewpassed; liveacceptancegated",
+    "source": "December2continuation/freshindependentreview",
+    "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+    "requirements": [
+      "E1",
+      "E2",
+      "G2",
+      "H1"
+    ]
   }
 ]

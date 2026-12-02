@@ -1,0 +1,53 @@
+{
+  "at": "2026-12-02T10:55:45.143Z",
+  "services": [
+    {
+      "id": "crn-d9lrvgou01pc738ooh3g",
+      "branch": "dev",
+      "autoDeploy": "no",
+      "trigger": "off",
+      "type": "cron_job",
+      "startCommand": "curl --fail-with-body --silent --show-error -X POST -H \"Authorization: Bearer $EMAIL_WORKER_SECRET\" https://staging.zentricanalytics.com/api/internal/hr/outbox",
+      "schedule": "*/5 * * * *",
+      "suspended": "not_suspended"
+    },
+    {
+      "id": "srv-d8s6ovvavr4c73fctksg",
+      "branch": "dev",
+      "autoDeploy": "no",
+      "trigger": "off",
+      "type": "web_service",
+      "previews": {
+        "generation": "off"
+      },
+      "preDeployCommand": "yarn hr:release",
+      "startCommand": "yarn start",
+      "healthCheckPath": "",
+      "suspended": "not_suspended"
+    },
+    {
+      "id": "crn-d9n53dp42hec73etr2jg",
+      "branch": "main",
+      "autoDeploy": "yes",
+      "trigger": "commit",
+      "type": "cron_job",
+      "startCommand": "yarn hr:database-archive",
+      "schedule": "0 3 * * *",
+      "suspended": "not_suspended"
+    },
+    {
+      "id": "srv-d8s89fbeo5us73e7ljk0",
+      "branch": "main",
+      "autoDeploy": "no",
+      "trigger": "off",
+      "type": "web_service",
+      "previews": {
+        "generation": "off"
+      },
+      "preDeployCommand": "yarn hr:release",
+      "startCommand": "yarn start",
+      "healthCheckPath": "",
+      "suspended": "not_suspended"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\dec2-baseline-network.cjs
+  1:124   error  'net' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  1:1153  error  Unnecessary escape character: \.                                                no-useless-escape
+  1:1161  error  Unnecessary escape character: \.                                                no-useless-escape
+  1:1167  error  Unnecessary escape character: \.                                                no-useless-escape
+  1:1180  error  Unnecessary escape character: \.                                                no-useless-escape
+  1:1189  error  Unnecessary escape character: \.                                                no-useless-escape
+  1:1197  error  Unnecessary escape character: \.                                                no-useless-escape
+  3:31    error  Promise executor functions should not be async                                  no-async-promise-executor
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\dec2-inspect-restore-difference.cjs
+  9:11  error  'run' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\dec2-verify-restored-functions.cjs
+  9:11  error  'run' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\Zentricanalytics.com\docs\engineering\missions\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\reproduction-harness\dec2-verify-restored-integrity.cjs
+  9:11  error  'run' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+✖ 11 problems (11 errors, 0 warnings)
+
+
+EXIT_CODE=1

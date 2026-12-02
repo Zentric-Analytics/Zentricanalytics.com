@@ -1,0 +1,24 @@
+{
+  "at": "2026-12-02T10:55:46.850Z",
+  "refs": [
+    {
+      "name": "feature/hrms-email-queue-safety",
+      "sha": "56324e713c097a1586b062b3a9bc97a95f41aa24",
+      "protected": false
+    },
+    {
+      "name": "dev",
+      "sha": "56324e713c097a1586b062b3a9bc97a95f41aa24",
+      "protected": false
+    },
+    {
+      "name": "main",
+      "sha": "b984207bd656d03f38b88f91b9026d76da82d450",
+      "protected": false
+    }
+  ],
+  "rulesets": [],
+  "workflowCount": 0,
+  "hookCount": 0,
+  "actionsRunCount": 0
+}

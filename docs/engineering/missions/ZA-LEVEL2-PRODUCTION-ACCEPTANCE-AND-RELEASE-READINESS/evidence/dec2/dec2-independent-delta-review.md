@@ -1,0 +1,22 @@
+# December 2 independent correction delta review
+
+Final frozen runtime/test/migration commit: e5b3bb3a573880a33d3a1e962454a84b93fc2b09. Delta baseline: 59fda75ed9cb8d7ea9e231c0b34a41b006a67eab. This report supplements dec2-independent-review.md; it does not replace or rewrite its findings or failed harness attempts.
+
+## Outcome
+No actionable defect found in the final correction delta. The three adjacent findings identified in the first review are addressed by this commit. No live operational gate is certified by this review.
+
+1. Employee actual-byte integrity: src/app/api/hr/documents/versions/[id]/route.ts:20–22 compares returned byte length and actual SHA256 with the DB version before successful-download audit writes and before the response. A mismatch returns423 with no-store. Provider metadata alone is insufficient. Both call sites of getAuthorized now perform final actual-byte validation (applicant path already did so).
+2. Managed manual scan bypass: src/app/hr/admin/documents/actions.ts:91 requires local-private AND permitsSyntheticScanCallback for manual CLEAN. The policy allows only test/development without Render bindings. Managed AWS or nonlocal CLEAN fails before document, leave evidence, outbox or audit mutation. Administrative negative actions remain terminal blocking decisions. Authenticated managed callback remains the real managed-release path.
+3. Employee DB custody: new20261202000100_employee_document_storage_custody/migration.sql adds an independent BEFORE UPDATE trigger protecting bucket/version/ETag/scanRequestedAt with row IS DISTINCT FROM, including NULL transitions. It cannot be bypassed via the older primary-admin hard-delete setting. It does not rewrite records, change existing scan status, invent missing custody, replace a historical migration, or modify existing foreign-key deletion behavior. An unchanged custody tuple permits ordinary scan metadata transitions. No existing row needs to satisfy a new non-null assertion.
+
+## Independent verification
+sql-dec2-review-delta-regression passed12 tests across3 PostgreSQL suites. The guarded own fixture was identified by loopback URL, fixed database identity and actual data directory. Execution included managed manual-CLEAN rejection and unchanged PENDING state; all3 storage identity changes rejected during attempted terminal update; live clean metadata/tag mismatches rejected; unsafe managed events accepted without reads; local corrupted bytes denied before successful download audit; tenant isolation; applicant audit rollback and concurrency; and populated69-to72-to77 upgrade.
+
+The populated rehearsal preserves legacy applicant bytes/custody references as PENDING, refuses forged legacy clean certification, preserves old leave transition records, installs zero contact authority grants or retention policies, checks all77 migration checksums against unchanged source, tests legacy writer fencing and restricted runtime sequence grants, and preserves a controlled overflow migration failure. It is synthetic compatibility evidence; it does not establish live lock duration, production-sized performance, live least-privilege grants or authorization to migrate shared databases.
+
+I read the actual pre-fix failure logs: sql-dec2-employee-integrity-reproduction showed both the previously successful custody rewrite and GET200 for corrupt content; sql-dec2-manual-release-reproduction showed the managed manual-CLEAN call resolving unexpectedly. These failures remain preserved. Corrected tests exercise the demonstrated behaviors rather than merely matching source strings. Runtime/prisma/tests working copy was checked against e5b3bb3 and had no further delta at review time.
+
+## Security boundaries and limits
+No reviewer source edits, live database operations, cloud/provider calls, deployments, publication, emails, payroll or live deletion. PostgreSQL tests use only explicitly owned isolated synthetic databases/roles. The new migration was not applied to staging or production. Actual hosted69 migrations imply8 pending to reach this77-migration candidate. Operational acceptance still needs exact target authorization, backup/restore freshness, writer isolation, runtime grants, provider configuration, GuardDuty tag protection, IAM cleanup permission, real callback/DLQ/alarm acceptance and authorized deployment. No external professional approval requirement is invented.
+
+Reviewed2026-12-02UTC. Independent reviewer conclusion is bounded to the two identified frozen commits and the controlled checks above.

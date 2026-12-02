@@ -1,0 +1,249 @@
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.postgres.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mC:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com[39m
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrequires authenticated callback and matching version/tag; atomically releases once and audits successful authorized downloads
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrequires authenticated callback and matching version/tag; atomically releases once and audits successful authorized downloads
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mfalse[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mfalse[39m,
+  provider: [32m'unknown'[39m,
+  storageKeyPresent: [33mfalse[39m,
+  mimeType: [32m'unknown'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mfalse[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m401[39m,
+  errorName: [32m'Error'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrequires authenticated callback and matching version/tag; atomically releases once and audits successful authorized downloads
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mfalse[39m,
+  provider: [32m'unknown'[39m,
+  storageKeyPresent: [33mfalse[39m,
+  mimeType: [32m'unknown'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mfalse[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m404[39m,
+  errorName: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrequires authenticated callback and matching version/tag; atomically releases once and audits successful authorized downloads
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mtrue[39m,
+  responseStatus: [33m200[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mkeeps THREATS_FOUND documents blocked
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mkeeps UNSUPPORTED documents blocked
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mkeeps FAILED documents blocked
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mkeeps ACCESS_DENIED documents blocked
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m423[39m,
+  errorName: [32m'ApplicantDocumentBlockedError'[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrejects forged versions and generic release, and preserves sensitive controls on replacement files without stage links
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'unknown'[39m,
+  storageKeyPresent: [33mfalse[39m,
+  mimeType: [32m'unknown'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mfalse[39m,
+  privateUploadReadSucceeded: [33mfalse[39m,
+  responseStatus: [33m403[39m,
+  errorName: [90mundefined[39m
+}
+
+[90mstdout[2m | tests/integration/owner-applicant-quarantine.pg.ts[2m > [22m[2mrejects forged versions and generic release, and preserves sensitive controls on replacement files without stage links
+[22m[39madminUploadedDocumentRequest {
+  adminAuthenticated: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  documentIdPresent: [33mtrue[39m,
+  uploadedDocumentFound: [33mtrue[39m,
+  provider: [32m'aws-s3'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  mimeType: [32m'application/pdf'[39m,
+  wantsDownload: [33mfalse[39m,
+  inlineRequested: [33mtrue[39m,
+  privateUploadReadSucceeded: [33mtrue[39m,
+  responseStatus: [33m200[39m
+}
+
+ [31m❯[39m tests/integration/owner-applicant-quarantine.pg.ts [2m([22m[2m10 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 358[2mms[22m[39m
+   [32m✓[39m requires authenticated callback and matching version/tag; atomically releases once and audits successful authorized downloads[32m 190[2mms[22m[39m
+   [32m✓[39m keeps THREATS_FOUND documents blocked[32m 11[2mms[22m[39m
+   [32m✓[39m keeps UNSUPPORTED documents blocked[32m 9[2mms[22m[39m
+   [32m✓[39m keeps FAILED documents blocked[32m 9[2mms[22m[39m
+   [32m✓[39m keeps ACCESS_DENIED documents blocked[32m 11[2mms[22m[39m
+   [32m✓[39m rejects forged versions and generic release, and preserves sensitive controls on replacement files without stage links[32m 25[2mms[22m[39m
+   [32m✓[39m rejects NULL-bypass clean certification at the database boundary[32m 6[2mms[22m[39m
+   [32m✓[39m rolls back release when scan audit persistence fails[32m 20[2mms[22m[39m
+   [32m✓[39m records a single terminal result under concurrent duplicate delivery[32m 32[2mms[22m[39m
+[31m   [31m×[31m requires exact live clean evidence for managed employee versions and records unsafe results when reads are denied[39m[32m 25[2mms[22m[39m
+ [31m❯[39m tests/integration/remediation-documents.pg.ts [2m([22m[2m1 test[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 129[2mms[22m[39m
+[31m   [31m×[31m enforces authenticated scanner, pending/quarantine denial, clean release, access audit and employee permission denial[39m[32m 113[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/integration/owner-applicant-quarantine.pg.ts[2m > [22mrequires exact live clean evidence for managed employee versions and records unsafe results when reads are denied
+[31m[1mAssertionError[22m: promise resolved "{ …(26) }" instead of rejecting[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- Error {[39m
+[32m-   "message": "rejected promise",[39m
+[31m+ {[39m
+[31m+   "checksum": "56a737d478ad5761bb77838648804cbf8f69604a984da52cb2042c6c138485b3",[39m
+[31m+   "contentType": "application/pdf",[39m
+[31m+   "displayFileName": "synthetic.pdf",[39m
+[31m+   "documentId": "cmx5zvqxg0029rgcg1iz6zwu8",[39m
+[31m+   "id": "cmx5zvqxi002brgcgdd2gul8m",[39m
+[31m+   "organizationId": "cmx5zvqx80023rgcgq8la8ttj",[39m
+[31m+   "originalFileName": "synthetic.pdf",[39m
+[31m+   "providerScanEventId": null,[39m
+[31m+   "providerScanStatus": null,[39m
+[31m+   "releasedAt": 2026-12-02T10:40:25.885Z,[39m
+[31m+   "scanCompletedAt": 2026-12-02T10:40:25.885Z,[39m
+[31m+   "scanProvider": null,[39m
+[31m+   "scanReason": null,[39m
+[31m+   "scanRecordedById": null,[39m
+[31m+   "scanReference": null,[39m
+[31m+   "scanRequestedAt": 2026-12-02T10:40:25.879Z,[39m
+[31m+   "scanStatus": "CLEAN",[39m
+[31m+   "sizeBytes": 29,[39m
+[31m+   "storageBucket": "other",[39m
+[31m+   "storageEtag": "etag",[39m
+[31m+   "storageKey": "quarantine/documents/364a36b3-1b49-4fe1-8e8b-ef5b7c7d09ad",[39m
+[31m+   "storageProvider": "aws-s3",[39m
+[31m+   "storageVersionId": "364a36b3-1b49-4fe1-8e8b-ef5b7c7d09ad",[39m
+[31m+   "uploadedAt": 2026-12-02T10:40:25.879Z,[39m
+[31m+   "uploadedById": "cmx5zvqxb0025rgcguib1htsg",[39m
+[31m+   "version": 1,[39m
+[2m  }[22m
+
+[36m [2m❯[22m tests/integration/owner-applicant-quarantine.pg.ts:[2m91:184[22m[39m
+
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/integration/remediation-documents.pg.ts[2m > [22menforces authenticated scanner, pending/quarantine denial, clean release, access audit and employee permission denial
+[31m[1mAssertionError[22m: expected 200 to be 423 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 423[39m
+[31m+ 200[39m
+
+[36m [2m❯[22m tests/integration/remediation-documents.pg.ts:[2m50:42[22m[39m
+    [90m 48|[39m   [35mconst[39m local [33m=[39m [34mhrObjectStorage[39m()[33m;[39m
+    [90m 49|[39m   await local.put(pending.storageKey, Buffer.from('Corrupted synthetic…
+    [90m 50|[39m   [34mexpect[39m(([35mawait[39m [35mget[39m(pending[33m.[39mid))[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m423[39m)[33m;[39m
+    [90m   |[39m                                          [31m^[39m
+    [90m 51|[39m   [35mawait[39m local[33m.[39m[34mput[39m(pending[33m.[39mstorageKey[33m,[39m bytes[33m,[39m [32m'application/pdf'[39m)[33m;[39m
+    [90m 52|[39m   expect(await prisma.hrDocumentAccessLog.count({ where: { documentVer…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m9 passed[39m[22m[90m (11)[39m
+[2m   Start at [22m 02:40:24
+[2m   Duration [22m 1.59s[2m (transform 183ms, setup 0ms, import 654ms, tests 486ms, environment 0ms)[22m
+
+
+EXIT_CODE=1

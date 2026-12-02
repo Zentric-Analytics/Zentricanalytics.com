@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-02T10:57:33.708Z",
+  "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+  "sourceMigrations": 77,
+  "restoredDatabase": "za_remediation_restore_c954b2cc18",
+  "all287TableCountsAndContentHashesMatch": true,
+  "triggerDefinitionsMatch": true,
+  "all209PublicFunctionDefinitionSHA256Match": true,
+  "constraints": "Two exact first-AND-group reparse differences explicitly inspected/normalized; every other token must match. See restore receipt and independent recovery review.",
+  "failures": [
+    "First stronger restore exacttextcomparison failed; genericerror diagnostic withhelddetails.",
+    "Second attempt confirmed genericcomparisonfailure; no sourceDBmutation.",
+    "Third diagnostic identified onlyconstraintdefinitionsection; existingrestoreinspectedreadonly.",
+    "Explicitcomparison showed2equivalentANDgroupflattenings; finalverifier accepts only exactnamedprefixdifferences, not generalparentheses removal."
+  ],
+  "limits": "Local customdump/restore only; --no-owner --no-privileges; MD5canonicalrowcomparisondetectsaccidentaldifferences; no actualPITR/archive/role/privateobject/RPO/RTO proof. Syntheticrecords retained including failedtest artifacts; no liveconnection."
+}

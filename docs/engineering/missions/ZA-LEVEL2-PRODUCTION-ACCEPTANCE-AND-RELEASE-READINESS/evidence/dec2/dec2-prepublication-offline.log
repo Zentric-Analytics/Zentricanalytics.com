@@ -1,0 +1,789 @@
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mC:/Users/worki/Documents/Codex/2026-11-23/are-you-connected-to-the-kurioticket/Zentricanalytics.com[39m
+
+ [32m✓[39m tests/candidate-interviews.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[32m 49[2mms[22m[39m
+[90mstdout[2m | tests/email.test.ts[2m > [22m[2memail provider abstraction[2m > [22m[2mselects Resend when EMAIL_PROVIDER=resend and records provider response ID
+[22m[39mHiring email delivery status {
+  provider: [32m'resend'[39m,
+  status: [32m'sent'[39m,
+  to: [32m'ad***@example.com'[39m,
+  applicationId: [32m'ap***_1'[39m,
+  template: [32m'access-code'[39m,
+  providerMessageId: [32m'email_123'[39m,
+  failureReason: [90mundefined[39m
+}
+
+ [32m✓[39m tests/schema-contract-alignment.test.ts [2m([22m[2m356 tests[22m[2m)[22m[32m 174[2mms[22m[39m
+[90mstdout[2m | tests/email.test.ts[2m > [22m[2memail provider abstraction[2m > [22m[2mrecords failed status when Resend API key is missing
+[22m[39mHiring email delivery status {
+  provider: [32m'resend'[39m,
+  status: [32m'configuration_blocked'[39m,
+  to: [32m'ad***@example.com'[39m,
+  applicationId: [32m'ap***_1'[39m,
+  template: [32m'access-code'[39m,
+  providerMessageId: [90mundefined[39m,
+  failureReason: [32m'EMAIL_PROVIDER_CONFIGURATION_REQUIRED'[39m
+}
+
+[90mstdout[2m | tests/email.test.ts[2m > [22m[2memail provider abstraction[2m > [22m[2mretains uncertainty without resending when outcome persistence fails after acceptance
+[22m[39mHiring email delivery status {
+  provider: [32m'resend'[39m,
+  status: [32m'sent'[39m,
+  to: [32m'te***@example.invalid'[39m,
+  applicationId: [32m'****'[39m,
+  template: [32m'access-code'[39m,
+  providerMessageId: [32m'accepted'[39m,
+  failureReason: [90mundefined[39m
+}
+
+[90mstderr[2m | tests/email.test.ts[2m > [22m[2memail provider abstraction[2m > [22m[2mretains uncertainty without resending when outcome persistence fails after acceptance
+[22m[39mEmail outcome persistence requires reconciliation { notificationId: [32m'afbb1dcb-4f09-4bac-93f2-d785a661a756'[39m }
+
+ [32m✓[39m tests/email.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 279[2mms[22m[39m
+ [32m✓[39m tests/remediation-calendar-jurisdiction.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-source-register-recovery.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 430[2mms[22m[39m
+ [32m✓[39m tests/hrms-hr-reassignment-order.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 391[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-historical-integrity-correction.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 773[2mms[22m[39m
+     [33m[2m✓[22m[39m creates deterministic correction packages with only correction-aware payloads [33m 670[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-7-package.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 169[2mms[22m[39m
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2mallows access-code requests under the configured limit
+[22m[39mtrackAccessCode {
+  event: [32m'request'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'7d***ab'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'b5***72'[39m,
+  rateLimitAllowed: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2mallows access-code requests under the configured limit
+[22m[39mtrackAccessCode {
+  event: [32m'requestComplete'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'7d***ab'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'b5***72'[39m,
+  rateLimitAllowed: [33mtrue[39m,
+  matchingApplicationFound: [33mtrue[39m,
+  accessCodeCreated: [33mtrue[39m,
+  emailAttempted: [33mtrue[39m,
+  emailStatus: [32m'sent'[39m,
+  redirectStatus: [32m'requested'[39m
+}
+
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2maccepts the applicant-facing recruitment reference displayed after submission
+[22m[39mtrackAccessCode {
+  event: [32m'request'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'd8***be'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'b5***72'[39m,
+  rateLimitAllowed: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2maccepts the applicant-facing recruitment reference displayed after submission
+[22m[39mtrackAccessCode {
+  event: [32m'requestComplete'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'd8***be'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'b5***72'[39m,
+  rateLimitAllowed: [33mtrue[39m,
+  matchingApplicationFound: [33mtrue[39m,
+  accessCodeCreated: [33mtrue[39m,
+  emailAttempted: [33mtrue[39m,
+  emailStatus: [32m'sent'[39m,
+  redirectStatus: [32m'requested'[39m
+}
+
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2mblocks access-code requests over the limit with safe limited status
+[22m[39mtrackAccessCode {
+  event: [32m'request'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'7d***ab'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'b5***72'[39m,
+  rateLimitAllowed: [33mfalse[39m
+}
+
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2mblocks access-code requests over the limit with safe limited status
+[22m[39mtrackAccessCode {
+  event: [32m'requestLimited'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'7d***ab'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'b5***72'[39m,
+  rateLimitAllowed: [33mfalse[39m,
+  matchingApplicationFound: [33mtrue[39m,
+  accessCodeCreated: [33mfalse[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not-attempted'[39m,
+  redirectStatus: [32m'limited'[39m
+}
+
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2mkeeps unknown application/email requests privacy-safe and generic
+[22m[39mtrackAccessCode {
+  event: [32m'request'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'b6***7f'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'1a***c9'[39m,
+  rateLimitAllowed: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2mkeeps unknown application/email requests privacy-safe and generic
+[22m[39mtrackAccessCode {
+  event: [32m'requestComplete'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'b6***7f'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'1a***c9'[39m,
+  rateLimitAllowed: [33mtrue[39m,
+  matchingApplicationFound: [33mfalse[39m,
+  accessCodeCreated: [33mfalse[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not-attempted'[39m,
+  redirectStatus: [32m'requested'[39m
+}
+
+ [32m✓[39m tests/hr-bootstrap-deployment.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 404[2mms[22m[39m
+     [33m[2m✓[22m[39m reuses an organization but rejects a conflicting user without replacing its password [33m 374[2mms[22m[39m
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2mreturns safe error state when email recording fails for a matching application
+[22m[39mtrackAccessCode {
+  event: [32m'request'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'7d***ab'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'b5***72'[39m,
+  rateLimitAllowed: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2mreturns safe error state when email recording fails for a matching application
+[22m[39mtrackAccessCode {
+  event: [32m'emailRecordFailure'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'7d***ab'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'b5***72'[39m,
+  rateLimitAllowed: [33mtrue[39m,
+  matchingApplicationFound: [33mtrue[39m,
+  accessCodeCreated: [33mtrue[39m,
+  emailAttempted: [33mtrue[39m,
+  emailStatus: [32m'failed'[39m,
+  redirectStatus: [32m'error'[39m,
+  errorName: [32m'Error'[39m
+}
+
+ [32m✓[39m tests/hrms-unit9-ng-2026-2-stage1-package.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 230[2mms[22m[39m
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2mcreates an access code and records/sends email for a matching application/email
+[22m[39mtrackAccessCode {
+  event: [32m'request'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'7d***ab'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'b5***72'[39m,
+  rateLimitAllowed: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2mcreates an access code and records/sends email for a matching application/email
+[22m[39mtrackAccessCode {
+  event: [32m'requestComplete'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'7d***ab'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'b5***72'[39m,
+  rateLimitAllowed: [33mtrue[39m,
+  matchingApplicationFound: [33mtrue[39m,
+  accessCodeCreated: [33mtrue[39m,
+  emailAttempted: [33mtrue[39m,
+  emailStatus: [32m'sent'[39m,
+  redirectStatus: [32m'requested'[39m
+}
+
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2mreturns safe error state when Resend records a failed status
+[22m[39mtrackAccessCode {
+  event: [32m'request'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'7d***ab'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'b5***72'[39m,
+  rateLimitAllowed: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/track.test.ts[2m > [22m[2mtrack access-code flow[2m > [22m[2mreturns safe error state when Resend records a failed status
+[22m[39mtrackAccessCode {
+  event: [32m'requestComplete'[39m,
+  requestReceived: [33mtrue[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationIdHash: [32m'7d***ab'[39m,
+  emailPresent: [33mtrue[39m,
+  emailHash: [32m'b5***72'[39m,
+  rateLimitAllowed: [33mtrue[39m,
+  matchingApplicationFound: [33mtrue[39m,
+  accessCodeCreated: [33mtrue[39m,
+  emailAttempted: [33mtrue[39m,
+  emailStatus: [32m'failed'[39m,
+  redirectStatus: [32m'error'[39m
+}
+
+ [32m✓[39m tests/track.test.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 1022[2mms[22m[39m
+     [33m[2m✓[22m[39m allows access-code requests under the configured limit [33m 858[2mms[22m[39m
+ [32m✓[39m tests/hrms-invitations.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 858[2mms[22m[39m
+     [33m[2m✓[22m[39m accepts a fresh invitation and activates the invited HR administrator [33m 374[2mms[22m[39m
+     [33m[2m✓[22m[39m allows only one atomic claim of a single-use invitation [33m 457[2mms[22m[39m
+ [32m✓[39m tests/candidate-session.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m tests/hrms-role-permission-reconciliation.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 149[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-8.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 53[2mms[22m[39m
+ [32m✓[39m tests/remediation-contact-retention.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-7.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 74[2mms[22m[39m
+[90mstdout[2m | tests/hiring.test.ts[2m > [22m[2mproduction hardening helpers[2m > [22m[2mquarantines local-private development uploads and blocks unverified reads
+[22m[39mprivateUploadSaveDiagnostic {
+  applicationId: [32m'ZA-APP-2026-00001'[39m,
+  provider: [32m'local-private'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  privateUploadRootConfigured: [33mtrue[39m,
+  fileExistsAfterSave: [33mtrue[39m,
+  diskSizeBytes: [33m583[39m,
+  databaseMetadataSizeBytes: [33m583[39m
+}
+
+[90mstdout[2m | tests/hiring.test.ts[2m > [22m[2mproduction hardening helpers[2m > [22m[2mreports diagnostics for available and missing private upload files
+[22m[39mprivateUploadSaveDiagnostic {
+  applicationId: [32m'app-1'[39m,
+  provider: [32m'local-private'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  privateUploadRootConfigured: [33mtrue[39m,
+  fileExistsAfterSave: [33mtrue[39m,
+  diskSizeBytes: [33m583[39m,
+  databaseMetadataSizeBytes: [33m583[39m
+}
+
+[90mstdout[2m | tests/hiring.test.ts[2m > [22m[2mproduction hardening helpers[2m > [22m[2mreports a controlled missing-file condition for orphaned upload metadata
+[22m[39mprivateUploadSaveDiagnostic {
+  applicationId: [32m'app-1'[39m,
+  provider: [32m'local-private'[39m,
+  storageKeyPresent: [33mtrue[39m,
+  privateUploadRootConfigured: [33mtrue[39m,
+  fileExistsAfterSave: [33mtrue[39m,
+  diskSizeBytes: [33m583[39m,
+  databaseMetadataSizeBytes: [33m583[39m
+}
+
+ [32m✓[39m tests/hr-email-dispatch-engine.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m tests/hrms-foundation.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 1231[2mms[22m[39m
+     [33m[2m✓[22m[39m hashes passwords and never returns plaintext [33m 1222[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-3-stage1-package.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 83[2mms[22m[39m
+ [32m✓[39m tests/hrms-mailbox-action.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 88[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-engine.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+[90mstdout[2m | tests/hrms-stage-negative-retry.test.ts[2m > [22m[2mnegative decision retries preserve the first result[2m > [22m[2mdoes not repeat correction/rejection writes at Stage 1
+[22m[39madminStageActionDiagnostics {
+  adminStageActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'correction'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationFound: [33mtrue[39m,
+  stage1Found: [33mtrue[39m,
+  stage2Found: [33mfalse[39m,
+  previousStage1Status: [32m'Correction Requested'[39m,
+  approvalTransactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mtrue[39m,
+  emailStatus: [32m'sent'[39m,
+  redirectStatus: [32m'/hr/recruitment/app?success=correction'[39m,
+  adminActionSessionPresent: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-negative-retry.test.ts[2m > [22m[2mnegative decision retries preserve the first result[2m > [22m[2mdoes not repeat correction/rejection writes at Stage 1
+[22m[39madminStageActionDiagnostics {
+  adminStageActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'correction'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationFound: [33mtrue[39m,
+  stage1Found: [33mtrue[39m,
+  stage2Found: [33mfalse[39m,
+  previousStage1Status: [32m'Correction Requested'[39m,
+  approvalTransactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_required'[39m,
+  redirectStatus: [32m'/hr/recruitment/app?success=decision_already_recorded'[39m,
+  adminActionSessionPresent: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-negative-retry.test.ts[2m > [22m[2mnegative decision retries preserve the first result[2m > [22m[2mdoes not repeat correction/rejection writes at Stage 1
+[22m[39madminStageActionDiagnostics {
+  adminStageActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'correction'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationFound: [33mtrue[39m,
+  stage1Found: [33mtrue[39m,
+  stage2Found: [33mfalse[39m,
+  previousStage1Status: [32m'Correction Requested'[39m,
+  approvalTransactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mtrue[39m,
+  emailStatus: [32m'sent'[39m,
+  redirectStatus: [32m'/hr/recruitment/app?success=correction'[39m,
+  adminActionSessionPresent: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-negative-retry.test.ts[2m > [22m[2mnegative decision retries preserve the first result[2m > [22m[2mdoes not repeat correction/rejection writes at Stage 1
+[22m[39madminStageActionDiagnostics {
+  adminStageActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'reject'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationFound: [33mtrue[39m,
+  stage1Found: [33mtrue[39m,
+  stage2Found: [33mfalse[39m,
+  previousStage1Status: [32m'Rejected'[39m,
+  approvalTransactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mtrue[39m,
+  emailStatus: [32m'sent'[39m,
+  redirectStatus: [32m'/hr/recruitment/app?success=rejected'[39m,
+  adminActionSessionPresent: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-negative-retry.test.ts[2m > [22m[2mnegative decision retries preserve the first result[2m > [22m[2mdoes not repeat correction/rejection writes at Stage 1
+[22m[39madminStageActionDiagnostics {
+  adminStageActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'reject'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationFound: [33mtrue[39m,
+  stage1Found: [33mtrue[39m,
+  stage2Found: [33mfalse[39m,
+  previousStage1Status: [32m'Rejected'[39m,
+  approvalTransactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_required'[39m,
+  redirectStatus: [32m'/hr/recruitment/app?success=decision_already_recorded'[39m,
+  adminActionSessionPresent: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-negative-retry.test.ts[2m > [22m[2mnegative decision retries preserve the first result[2m > [22m[2mdoes not repeat correction/rejection writes at Stage 2
+[22m[39madminStageActionDiagnostics {
+  adminStage2ActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'correction'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  transactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mtrue[39m,
+  emailStatus: [32m'sent'[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-negative-retry.test.ts[2m > [22m[2mnegative decision retries preserve the first result[2m > [22m[2mdoes not repeat correction/rejection writes at Stage 2
+[22m[39madminStageActionDiagnostics {
+  adminStage2ActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'correction'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  transactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_required'[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-negative-retry.test.ts[2m > [22m[2mnegative decision retries preserve the first result[2m > [22m[2mdoes not repeat correction/rejection writes at Stage 2
+[22m[39madminStageActionDiagnostics {
+  adminStage2ActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'correction'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  transactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mtrue[39m,
+  emailStatus: [32m'sent'[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-negative-retry.test.ts[2m > [22m[2mnegative decision retries preserve the first result[2m > [22m[2mdoes not repeat correction/rejection writes at Stage 2
+[22m[39madminStageActionDiagnostics {
+  adminStage2ActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'reject'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  transactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mtrue[39m,
+  emailStatus: [32m'sent'[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-negative-retry.test.ts[2m > [22m[2mnegative decision retries preserve the first result[2m > [22m[2mdoes not repeat correction/rejection writes at Stage 2
+[22m[39madminStageActionDiagnostics {
+  adminStage2ActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'reject'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  transactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_required'[39m
+}
+
+ [32m✓[39m tests/hrms-stage-negative-retry.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 57[2mms[22m[39m
+ [32m✓[39m tests/hrms-reviewed-account-server-boundaries.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 67[2mms[22m[39m
+ [32m✓[39m tests/remediation-docx.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit5-domain.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 102[2mms[22m[39m
+ [32m✓[39m tests/hrms-offer-draft-transition.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-3.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-4.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+[90mstderr[2m | tests/hr-public-applicant-identity.test.ts[2m > [22m[2mpreserves shared applicant identity for a public submission named 'Conflicting Name'
+[22m[39mApplication receipt notification requires reconciliation { applicationId: [32m'new-application'[39m }
+
+ [32m✓[39m tests/hr-public-applicant-identity.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m tests/hr-payroll-api-access.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m tests/remediation-contact-action.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m tests/hrms-scoped-application-actions.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 51[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-10-executable-families.test.ts [2m([22m[2m40 tests[22m[2m)[22m[32m 83[2mms[22m[39m
+ [32m✓[39m tests/hiring.test.ts [2m([22m[2m52 tests[22m[2m)[22m[33m 1500[2mms[22m[39m
+     [33m[2m✓[22m[39m verifies ADMIN_PASSWORD_HASH with surrounding quotes [33m 312[2mms[22m[39m
+ [32m✓[39m tests/owner-applicant-storage.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m tests/candidate-portal-render.test.tsx [2m([22m[2m16 tests[22m[2m)[22m[32m 101[2mms[22m[39m
+ [32m✓[39m tests/hrms-create-user-retry.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-9.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m tests/hrms-employee-provisioning.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-domain.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m tests/hrms-privileged-staging-integration.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 54[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-5.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+[90mstderr[2m | tests/remediation-worker-launcher.test.ts[2m > [22m[2mstarts Next through Node, prevents overlap, and aborts the in-flight request on shutdown
+[22m[39m[hr-worker] /api/internal/hr/outbox failed; independent jobs continued.
+
+ [32m✓[39m tests/hrms-reviewed-offers.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+[90mstdout[2m | tests/remediation-worker-launcher.test.ts[2m > [22m[2muses a bounded timeout signal and continues unrelated jobs after it aborts
+[22m[39m[hr-worker] /api/internal/hr/recruitment-activation idle { inspected: [33m0[39m, completed: [33m0[39m, failed: [33m0[39m, blocked: [33m0[39m }
+[hr-worker] /api/internal/hr/vacancy-publication idle { inspected: [33m0[39m, completed: [33m0[39m, failed: [33m0[39m, blocked: [33m0[39m }
+[hr-worker] /api/internal/hr/workforce-events idle { inspected: [33m0[39m, completed: [33m0[39m, failed: [33m0[39m, blocked: [33m0[39m }
+[hr-worker] /api/internal/hr/organization-changes idle { inspected: [33m0[39m, completed: [33m0[39m, failed: [33m0[39m, blocked: [33m0[39m }
+[hr-worker] /api/internal/hr/leave idle { inspected: [33m0[39m, completed: [33m0[39m, failed: [33m0[39m, blocked: [33m0[39m }
+[hr-worker] /api/internal/hr/time idle { inspected: [33m0[39m, completed: [33m0[39m, failed: [33m0[39m, blocked: [33m0[39m }
+[hr-worker] /api/internal/hr/performance idle { inspected: [33m0[39m, completed: [33m0[39m, failed: [33m0[39m, blocked: [33m0[39m }
+[hr-worker] /api/internal/hr/compensation idle { inspected: [33m0[39m, completed: [33m0[39m, failed: [33m0[39m, blocked: [33m0[39m }
+
+ [32m✓[39m tests/remediation-worker-launcher.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 114[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-6.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m tests/hrms-render-predeploy.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 49[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-2-matrix.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m tests/hrms-recruitment-workspaces.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m tests/hrms-email-template-registry.test.ts [2m([22m[2m83 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m tests/candidate-assessments.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m tests/hrms-final-remediation.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m tests/hrms-stage-approval-race.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-9-dependencies.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 77[2mms[22m[39m
+[90mstdout[2m | tests/hrms-stage-authority-feedback.test.ts[2m > [22m[2mnamed HR authority denial feedback[2m > [22m[2mpreserves a stale-submission redirect without writes or mail
+[22m[39madminStageActionDiagnostics {
+  adminStageActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mfalse[39m,
+  action: [32m'correction'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationFound: [33mfalse[39m,
+  stage1Found: [33mfalse[39m,
+  stage2Found: [33mfalse[39m,
+  previousStage1Status: [1mnull[22m,
+  approvalTransactionSucceeded: [33mfalse[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_attempted'[39m,
+  redirectStatus: [32m'/hr/recruitment/app?error=action_failed'[39m,
+  errorName: [32m'Error'[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-authority-feedback.test.ts[2m > [22m[2mnamed HR authority denial feedback[2m > [22m[2mpreserves a stale-submission redirect without writes or mail
+[22m[39madminStageActionDiagnostics {
+  adminStage2ActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mfalse[39m,
+  action: [32m'correction'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  transactionSucceeded: [33mfalse[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_attempted'[39m
+}
+
+ [32m✓[39m tests/hrms-unit9-limited-launch.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+[90mstdout[2m | tests/hrms-stage-authority-feedback.test.ts[2m > [22m[2mnamed HR authority denial feedback[2m > [22m[2mredirects an old-page denial before loading or writing review data
+[22m[39madminStageActionDiagnostics {
+  adminStageActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mfalse[39m,
+  action: [32m''[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationFound: [33mfalse[39m,
+  stage1Found: [33mfalse[39m,
+  stage2Found: [33mfalse[39m,
+  previousStage1Status: [1mnull[22m,
+  approvalTransactionSucceeded: [33mfalse[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_attempted'[39m,
+  redirectStatus: [32m'/hr/recruitment/app?error=action_failed'[39m,
+  errorName: [32m'Error'[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-authority-feedback.test.ts[2m > [22m[2mnamed HR authority denial feedback[2m > [22m[2mredirects an old-page denial before loading or writing review data
+[22m[39madminStageActionDiagnostics {
+  adminStage2ActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mfalse[39m,
+  action: [32m''[39m,
+  applicationIdPresent: [33mtrue[39m,
+  transactionSucceeded: [33mfalse[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_attempted'[39m
+}
+
+ [32m✓[39m tests/hrms-stage-authority-feedback.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m tests/hr-release-migration-ledger.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-6-package.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+[90mstdout[2m | tests/hrms-stage-repeat-email.test.ts[2m > [22m[2mrepeated stage approvals do not resend unlock messages[2m > [22m[2mdoes not notify again for a recorded negative decision
+[22m[39madminStageActionDiagnostics {
+  adminStageActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'correction'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationFound: [33mtrue[39m,
+  stage1Found: [90mundefined[39m,
+  stage2Found: [33mfalse[39m,
+  previousStage1Status: [90mundefined[39m,
+  approvalTransactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_required'[39m,
+  redirectStatus: [32m'/hr/recruitment/a?success=decision_already_recorded'[39m,
+  adminActionSessionPresent: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-repeat-email.test.ts[2m > [22m[2mrepeated stage approvals do not resend unlock messages[2m > [22m[2mdoes not notify again for a recorded negative decision
+[22m[39madminStageActionDiagnostics {
+  adminStageActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'reject'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationFound: [33mtrue[39m,
+  stage1Found: [90mundefined[39m,
+  stage2Found: [33mfalse[39m,
+  previousStage1Status: [90mundefined[39m,
+  approvalTransactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_required'[39m,
+  redirectStatus: [32m'/hr/recruitment/a?success=decision_already_recorded'[39m,
+  adminActionSessionPresent: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-repeat-email.test.ts[2m > [22m[2mrepeated stage approvals do not resend unlock messages[2m > [22m[2mdoes not notify again for a recorded negative decision
+[22m[39madminStageActionDiagnostics {
+  adminStage2ActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'correction'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  transactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_required'[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-repeat-email.test.ts[2m > [22m[2mrepeated stage approvals do not resend unlock messages[2m > [22m[2mdoes not notify again for a recorded negative decision
+[22m[39madminStageActionDiagnostics {
+  adminStage2ActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'reject'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  transactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_required'[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-repeat-email.test.ts[2m > [22m[2mrepeated stage approvals do not resend unlock messages[2m > [22m[2mdoes not send email after repeat
+[22m[39madminStageActionDiagnostics {
+  adminStageActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'approve'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  applicationFound: [33mtrue[39m,
+  stage1Found: [90mundefined[39m,
+  stage2Found: [90mundefined[39m,
+  previousStage1Status: [90mundefined[39m,
+  approvalTransactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_required'[39m,
+  redirectStatus: [32m'/hr/recruitment/a?success=already_approved'[39m,
+  adminActionSessionPresent: [33mtrue[39m
+}
+
+[90mstdout[2m | tests/hrms-stage-repeat-email.test.ts[2m > [22m[2mrepeated stage approvals do not resend unlock messages[2m > [22m[2mdoes not send email after repeat
+[22m[39madminStageActionDiagnostics {
+  adminStage2ActionRequested: [33mtrue[39m,
+  adminAuthenticated: [33mtrue[39m,
+  action: [32m'approve'[39m,
+  applicationIdPresent: [33mtrue[39m,
+  transactionSucceeded: [33mtrue[39m,
+  emailAttempted: [33mfalse[39m,
+  emailStatus: [32m'not_required'[39m
+}
+
+ [32m✓[39m tests/hrms-stage-repeat-email.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m tests/level2-approved-payroll-years.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 57[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-10-owner-remediation.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-2.test.ts [2m([22m[2m75 tests[22m[2m)[22m[32m 85[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-10-review-regressions.test.ts [2m([22m[2m106 tests[22m[2m)[22m[32m 100[2mms[22m[39m
+ [32m✓[39m tests/remediation-validation-compatibility.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/mission-payroll-calendar.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m tests/mission-contact.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m tests/deployment-environment.test.ts [2m([22m[2m89 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m tests/hrms-application-submission.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit6-domain.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m tests/hrms-team-access-page.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/email-sender-registry.test.ts [2m([22m[2m146 tests[22m[2m)[22m[32m 57[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit7-domain.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m tests/stage4-offer.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit8-integration.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m tests/hrms-payroll.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 60[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit4-workforce-foundation.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m tests/hrms-stage-status-sync.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m tests/interview-time.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 47[2mms[22m[39m
+ [32m✓[39m tests/hrms-recruitment-domain.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 51[2mms[22m[39m
+ [32m✓[39m tests/hrms-vacancies.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m tests/hrms-candidate-offer-version.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 52[2mms[22m[39m
+ [32m✓[39m tests/hrms-recruitment-delegation.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m tests/hrms-reviewed-completion.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/hrms-production-hardening.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m tests/mission-workforce-boundaries.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m tests/hrms-leave.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 55[2mms[22m[39m
+ [32m✓[39m tests/hrms-recruitment-stage-access.test.ts [2m([22m[2m30 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m tests/hrms-vacancy-publication-gates.test.ts [2m([22m[2m41 tests[22m[2m)[22m[32m 56[2mms[22m[39m
+ [32m✓[39m tests/hrms-recruitment-lifecycle.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m tests/hrms-reviewed-user-ui.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m tests/hrms-personal-handover.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit7-integration.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m tests/hrms-employment-handover.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m tests/hrms-prehire-history.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/hrms-invitation-send-retry.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/stage2-cleanup.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/hrms-interview-eligibility.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m tests/hrms-reviewed-activation.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m tests/stage6-onboarding.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/hrms-recruitment-read-scope.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/hrms-mailbox-welcome.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/hrms-position-occupancy-repair.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m tests/hr-employee-finalization-invitation.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m tests/hrms-application-retention.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit6-integration-contract.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m tests/hrms-operational-probes.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/mission-restore-target.test.ts [2m([22m[2m36 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m tests/hrms-reviewed-admin-authority.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m tests/email-dispatch-decision.test.ts [2m([22m[2m77 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m tests/remediation-contact-crypto.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/hrms-vacancy-publication-worker.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m tests/hrms-vacancy-transition-feedback.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-9-package.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/hrms-lifecycle.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/queue-transition-rules.test.ts [2m([22m[2m113 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m tests/hrms-malware-scanner.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/hrms-organization-management.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m tests/hrms-access-history-privacy.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m tests/hrms-stage-submission-notifications.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/mission-upload-content.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 67[2mms[22m[39m
+ [32m✓[39m tests/hrms-legacy-entry.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit4-employment-lifecycles.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/hrms-stage-evidence.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/hrms-offer-issue-version.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-evidence-isolation.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/email-runtime-policy.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/hrms-hiring-teams.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/stage8-final-hr-approval.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/candidate-submission-lock.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/hrms-workflow.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit6-blueprint.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/hrms-core-hr.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m tests/hrms-stage-transaction-authorization.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/hrms-blueprint-completion.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/hrms-stage-forward-only.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/stage7-acknowledgements.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/hrms-reviewed-handover-authority.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-4-package.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m tests/hrms-audit-boundary.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/hrms-linked-employee-invitation.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m tests/hrms-password-reset-otp.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/control-character-safety.test.ts [2m([22m[2m66 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/hrms-reports.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-certification-package.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-7-concurrency.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/deployment-runtime-metadata.test.ts [2m([22m[2m150 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m tests/layout.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-5-package.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/stage3.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/hrms-stage-submission-guard.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit8-domain.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 63[2mms[22m[39m
+ [32m✓[39m tests/candidate-rate-limit.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-governed-workflows.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m tests/environment-policy-rules.test.ts [2m([22m[2m111 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m tests/candidate-legacy-offer.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/level2-backup-readiness.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/mission-indexing.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/hrms-named-hr-eligibility-lock.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/hrms-prehire-reuse.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/hrms-publication-lock.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/hrms-team-authority-lock.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-9-fixtures.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/mission-leave-transaction.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/hrms-database-archive.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/hrms-invitation-form.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/admin-dashboard-ui.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/hrms-documents-assets.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m tests/email-queue-migration-contract.test.ts [2m([22m[2m69 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/remediation-cutover-manifest.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/mission-backup-validation.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/hrms-oversight-summary.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/mission-worker-isolation.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/mission-mfa-throttle.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/hrms-offer-acceptance-retry.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/level2-placement-capacity.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-7-preservation.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/remediation-worker-results.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit5-blueprint.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/hrms-aws-infrastructure.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/hrms-login-configuration.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit8-blueprint.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/industries-hero.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/hrms-offer-history-display.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-6-preservation.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-ng-2026-8-preservation.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/hrms-user-deletion-ux.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/stage5-agreement.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/hrms-admin-page-redesign.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/stage8-diagnostics.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/level2-scanner-policy.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit7-blueprint.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/hrms-auth-redesign.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/hrms-linked-history-ui.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/hrms-account-security-readiness.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/mission-leave-order.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/candidate-portal-workspaces.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/level2-effective-display.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/hrms-worker-scheduling.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/hrms-staging-document-conflict.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit4-staging-concurrency.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit7-staging-concurrency.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/hrms-reviewed-vacancy-authority.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/hrms-position-decision-ux.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/hrms-mfa-copy.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit7-restore-validation.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/mission-development-csp.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/hrms-staging-concurrency.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit7-positive-fixture.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/hrms-position-job-profile.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit9-concurrency-harness.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/remediation-contact-routing.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/security-headers.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/hrms-unit7-cycle-api.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m213 passed[39m[22m[90m (213)[39m
+[2m      Tests [22m [1m[32m3361 passed[39m[22m[90m (3361)[39m
+[2m   Start at [22m 02:14:03
+[2m   Duration [22m 10.22s[2m (transform 12.92s, setup 0ms, import 38.85s, tests 12.90s, environment 35ms)[22m
+
+
+EXIT_CODE=0

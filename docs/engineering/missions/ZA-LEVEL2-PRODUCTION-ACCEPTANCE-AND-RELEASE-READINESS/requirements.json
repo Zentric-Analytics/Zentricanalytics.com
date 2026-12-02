@@ -47,6 +47,14 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S",
+      "proof": "Actualhost69;isolatedpopulated69to77;8pending;nohostmigration"
     }
   },
   {
@@ -95,6 +103,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -143,6 +158,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -192,6 +214,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -240,6 +269,14 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S",
+      "proof": "ActualruntimeCREATE_ROLE/DB/schemaCREATE;providerbindingmismatch;restrictedruntimecutoverrequired"
     }
   },
   {
@@ -290,6 +327,14 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S",
+      "proof": "Bothdeclaredrestoredatesstale;noexceptionextension;localsyntheticrestoreonly"
     }
   },
   {
@@ -340,7 +385,14 @@
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
     },
-    "historicalBlockingDependencies": "Owner decides applicable processing scope, purpose-completion anchor, retention timezone/exceptions and existing-user grants; separate live erasure authorization. Conditional statutory duties only per statutory-basis.json."
+    "historicalBlockingDependencies": "Owner decides applicable processing scope, purpose-completion anchor, retention timezone/exceptions and existing-user grants; separate live erasure authorization. Conditional statutory duties only per statutory-basis.json.",
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
+    }
   },
   {
     "id": "C1",
@@ -388,6 +440,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -436,6 +495,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -484,6 +550,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -532,6 +605,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -580,6 +660,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -628,6 +715,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -678,7 +772,15 @@
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
     },
-    "historicalBlockingDependencies": "Owner selects/accepts complete applicant scanner/private-storage contract and separately authorizes implementation-dependent shared services. Structural DOCX admission is not antivirus."
+    "historicalBlockingDependencies": "Owner selects/accepts complete applicant scanner/private-storage contract and separately authorizes implementation-dependent shared services. Structural DOCX admission is not antivirus.",
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S",
+      "proof": "Writeack/byteintegrity/custody/manualscancontrols;3371offline95PG;realproviderE2Eunperformed"
+    }
   },
   {
     "id": "E2",
@@ -728,11 +830,19 @@
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
     },
-    "historicalBlockingDependencies": "Actual private object-store public-access/encryption/versioning/IAM, managed scanner provenance, URL expiry and object recovery require operator evidence and authorized deployment."
+    "historicalBlockingDependencies": "Actual private object-store public-access/encryption/versioning/IAM, managed scanner provenance, URL expiry and object recovery require operator evidence and authorized deployment.",
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S",
+      "proof": "Writeack/byteintegrity/custody/manualscancontrols;3371offline95PG;realproviderE2Eunperformed"
+    }
   },
   {
     "id": "F1",
-    "originalRequirement": "Qualified payroll review and immutable rule certification",
+    "originalRequirement": "Evidence-backed Nigerian payroll review and immutable rule certification; professional approval only where applicable obligation requires it",
     "status": "Owner decision pending",
     "engineeringStatus": "Controlled safeguards implemented and tested; bounded provider-dependent work and limitations remain explicit",
     "sourceCodeEvidence": [
@@ -776,6 +886,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -826,6 +943,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -874,6 +998,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -924,6 +1055,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -974,6 +1112,14 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S",
+      "proof": "Writeack/byteintegrity/custody/manualscancontrols;3371offline95PG;realproviderE2Eunperformed"
     }
   },
   {
@@ -1024,6 +1170,13 @@
       ],
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
+    },
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
     }
   },
   {
@@ -1075,6 +1228,13 @@
       "status": "Controlled regressions reverified; actual operation/owner dependencies in M remain authoritative",
       "tests": "3361offline/94PG independently pass; types/lint/build pass"
     },
-    "historicalBlockingDependencies": "Fresh GitHub CI/hooks and safe remote-ref conditions remain unverified because CLI networking fails and connector lacks required endpoint coverage. No push, dev integration or live release until verified."
+    "historicalBlockingDependencies": "Fresh GitHub CI/hooks and safe remote-ref conditions remain unverified because CLI networking fails and connector lacks required endpoint coverage. No push, dev integration or live release until verified.",
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "status": "Controlledengineeringverified; target-specificoperationalacceptancegated",
+      "gateReport": "Q-DECEMBER2-EIGHT-GATES-AND-OWNER-DECISIONS.md",
+      "sourcePublication": "Prior exact56324e7 historypublishedfeature/dev;mainunchanged",
+      "evidence": "evidence/dec2;P/R/S"
+    }
   }
 ]

@@ -1,3 +1,5 @@
+> December2 supersession: current publication/runtime/eightgates are P/Q/R/S. The dated body below is preserved history; GitHub-blocked and76-migration statements are not current.
+
 # Owner continuation delivery
 
 ## Source and publication outcome

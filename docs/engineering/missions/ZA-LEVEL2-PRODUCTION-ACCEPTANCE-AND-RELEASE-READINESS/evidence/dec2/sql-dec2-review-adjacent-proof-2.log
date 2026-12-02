@@ -1,0 +1,12 @@
+PrismaClientUnknownRequestError review failure 
+Invalid `t.hrOrganization.create()` invocation in
+C:\Users\worki\Documents\Codex\2026-11-23\are-you-connected-to-the-kurioticket\level2\ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS\dec2-review-adjacent-proof.cjs:7:1120
+
+  4 if(process.env.APP_ENV!=='test'||url.hostname!=='127.0.0.1'||url.port!=='55439'||url.pathname!=='/za_mission_20261130'||path.resolve(identity.data)!==path.join(out,'pg-data'))throw Error('Fixture identity rejected');
+  5 const {PrismaClient}=require(path.join(root,'node_modules/@prisma/client'));const db=new PrismaClient();
+  6 (async()=>{const [target]=await db.$queryRawUnsafe("SELECT current_setting('data_directory') AS directory");if(path.resolve(target.directory)!==path.join(out,'pg-data'))throw Error('Actual fixture directory rejected');
+→ 7 let transition;const marker=new Error('rollback synthetic review');try{await db.$transaction(async t=>{const run=crypto.randomUUID(),org=await t.hrOrganization.create(
+Error occurred during query execution:
+ConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "P0001", message: "Employee document storage custody is immutable", severity: "ERROR", detail: None, column: N
+
+EXIT_CODE=1

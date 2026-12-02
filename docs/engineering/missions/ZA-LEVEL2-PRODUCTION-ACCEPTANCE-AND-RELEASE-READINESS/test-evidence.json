@@ -1324,6 +1324,643 @@
         "Tests  85 passed (85)"
       ],
       "classification": "Fresh independent reviewer execution; separate from parent checks"
+    },
+    {
+      "at": "2026-12-02T10:37:40.585Z",
+      "label": "dec2-candidate-build",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/build-dec2-candidate-1.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [],
+      "logSHA256": "b68c32965d1513de92d1ea5317929c1ed7f7f19299f102c6ff4e7f1af481bcc1",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:37:00.122Z",
+      "label": "dec2-candidate-lint",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/eslint/bin/eslint.js",
+        ".",
+        "--max-warnings=0"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [],
+      "logSHA256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:37:00.124Z",
+      "label": "dec2-candidate-offline",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m214 passed\u001b[39m\u001b[22m\u001b[90m (214)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m3371 passed\u001b[39m\u001b[22m\u001b[90m (3371)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 12.98s\u001b[2m (transform 16.49s, setup 0ms, import 46.50s, tests 13.92s, environment 47ms)\u001b[22m"
+      ],
+      "logSHA256": "37e9791ab25f83643ae68f29fe38d150dbd150a7748f2c3ccadbd6a84f0e5936",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:37:00.152Z",
+      "label": "dec2-candidate-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [],
+      "logSHA256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:42:49.548Z",
+      "label": "dec2-final-build",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/build-dec2-candidate-2.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [],
+      "logSHA256": "ea983f96dbb08a1edc1ea8ca64f0f22c87ac3e68b0ad8f3385242365f4611ca3",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:42:36.880Z",
+      "label": "dec2-final-lint",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/eslint/bin/eslint.js",
+        ".",
+        "--max-warnings=0"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [],
+      "logSHA256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:42:36.860Z",
+      "label": "dec2-final-offline",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m214 passed\u001b[39m\u001b[22m\u001b[90m (214)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m3371 passed\u001b[39m\u001b[22m\u001b[90m (3371)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 14.66s\u001b[2m (transform 19.81s, setup 0ms, import 51.43s, tests 15.31s, environment 54ms)\u001b[22m"
+      ],
+      "logSHA256": "bdf787b567d2d7a0404be5977d7b3cb18fbdcc7c9a481b7d1038da49fc119be1",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:42:36.868Z",
+      "label": "dec2-final-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [],
+      "logSHA256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:14:02.426Z",
+      "label": "dec2-prepublication-offline",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m213 passed\u001b[39m\u001b[22m\u001b[90m (213)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m3361 passed\u001b[39m\u001b[22m\u001b[90m (3361)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 10.22s\u001b[2m (transform 12.92s, setup 0ms, import 38.85s, tests 12.90s, environment 35ms)\u001b[22m"
+      ],
+      "logSHA256": "f528950b79c7ee80820d0dc727e37f2ecaa7d2cf1de6df8ed8fab9bb9c607e96",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:14:13.552Z",
+      "label": "dec2-prepublication-types",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [],
+      "logSHA256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:35:51.614Z",
+      "label": "dec2-quarantine-reproduction-2",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/quarantine-write-receipt.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "1",
+      "summary": [
+        "\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m",
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 581ms\u001b[2m (transform 69ms, setup 0ms, import 207ms, tests 12ms, environment 0ms)\u001b[22m"
+      ],
+      "logSHA256": "273de94f372b0c7e35c5108871daba1fe9f0d15cc564e6624a764b8c2c2481de",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:35:21.003Z",
+      "label": "dec2-quarantine-reproduction",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/quarantine-write-receipt.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "1",
+      "summary": [
+        "\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m",
+        "\u001b[31m\u001b[1mRangeError\u001b[22m: Maximum call stack size exceeded\u001b[39m",
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 362ms\u001b[2m (transform 64ms, setup 0ms, import 211ms, tests 14ms, environment 0ms)\u001b[22m"
+      ],
+      "logSHA256": "a97f68b90072d9cde75102ef647413f703401cff2c5d442d89261f7d4b96ad7b",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:36:48.120Z",
+      "label": "dec2-quarantine-targeted-2",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/quarantine-write-receipt.test.ts",
+        "tests/owner-applicant-storage.test.ts",
+        "tests/hrms-documents-assets.test.ts",
+        "tests/hrms-render-predeploy.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m69 passed\u001b[39m\u001b[22m\u001b[90m (69)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 478ms\u001b[2m (transform 268ms, setup 0ms, import 912ms, tests 74ms, environment 0ms)\u001b[22m"
+      ],
+      "logSHA256": "56684662f18950997dfef4d6211e948df01caf59263fbda9468d3f3ea2c9a7d0",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:36:27.089Z",
+      "label": "dec2-quarantine-targeted",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/quarantine-write-receipt.test.ts",
+        "tests/owner-applicant-storage.test.ts",
+        "tests/hrms-documents-assets.test.ts",
+        "tests/hrms-render-predeploy.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m60 passed\u001b[39m\u001b[22m\u001b[90m (60)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 496ms\u001b[2m (transform 280ms, setup 0ms, import 932ms, tests 65ms, environment 1ms)\u001b[22m"
+      ],
+      "logSHA256": "f87e0c4394d47caf0e14b55570735e3ed0c449a81738497097c38681f502de52",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:41:18.035Z",
+      "label": "dec2-review-body-proof-2",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/dec2-review-body-proof.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "1",
+      "summary": [],
+      "logSHA256": "ecb966e37446b3a1eb25c998bd8a74f54f4909fac98743a4f97f57f00382df32",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:41:24.750Z",
+      "label": "dec2-review-body-proof-3",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/dec2-review-body-proof.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "1",
+      "summary": [],
+      "logSHA256": "ecb966e37446b3a1eb25c998bd8a74f54f4909fac98743a4f97f57f00382df32",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:41:35.587Z",
+      "label": "dec2-review-body-proof-4",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/dec2-review-body-proof.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [],
+      "logSHA256": "358ab15cdb97e759dd90f17613d62284412c166f5e9c3813b6087e6e7c370a9d",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:41:02.449Z",
+      "label": "dec2-review-body-proof",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/dec2-review-body-proof.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "1",
+      "summary": [],
+      "logSHA256": "ecb966e37446b3a1eb25c998bd8a74f54f4909fac98743a4f97f57f00382df32",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:39:10.433Z",
+      "label": "dec2-review-targeted",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/quarantine-write-receipt.test.ts",
+        "tests/owner-applicant-storage.test.ts",
+        "tests/hrms-documents-assets.test.ts",
+        "tests/hrms-render-predeploy.test.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m69 passed\u001b[39m\u001b[22m\u001b[90m (69)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 918ms\u001b[2m (transform 335ms, setup 0ms, import 1.10s, tests 82ms, environment 0ms)\u001b[22m"
+      ],
+      "logSHA256": "e73665c449a94ee5287494f9ed504ac16ddc30f099d3f3605afb6d8b7694c1de",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:37:20.129Z",
+      "label": "sql-dec2-candidate-regression",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[90m (16)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m94 passed\u001b[39m\u001b[22m\u001b[90m (94)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 19.64s\u001b[2m (transform 1.50s, setup 0ms, import 4.47s, tests 13.02s, environment 1ms)\u001b[22m"
+      ],
+      "logSHA256": "59fe327f99fb9481a6e4089f18e00befff415d18c8d938f9b265562144587574",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:40:24.501Z",
+      "label": "sql-dec2-employee-integrity-reproduction",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-documents.pg.ts",
+        "tests/integration/owner-applicant-quarantine.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "1",
+      "summary": [
+        "\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 2 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m",
+        "\u001b[31m\u001b[1mAssertionError\u001b[22m: promise resolved \"{ …(26) }\" instead of rejecting\u001b[39m",
+        "\u001b[31m\u001b[1mAssertionError\u001b[22m: expected 200 to be 423 // Object.is equality\u001b[39m",
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[90m (11)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 1.59s\u001b[2m (transform 183ms, setup 0ms, import 654ms, tests 486ms, environment 0ms)\u001b[22m"
+      ],
+      "logSHA256": "206446dab361705ee57152b550e07dc8c4da33d6fe181d8282de37cb3740cb35",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:42:36.837Z",
+      "label": "sql-dec2-final-postgres",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[90m (16)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m95 passed\u001b[39m\u001b[22m\u001b[90m (95)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 37.88s\u001b[2m (transform 2.20s, setup 0ms, import 5.94s, tests 29.32s, environment 2ms)\u001b[22m"
+      ],
+      "logSHA256": "f4cff92f3b23a0650a2117490e38a8945eafd391ed4fee3f299847a10e937ec2",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:40:44.058Z",
+      "label": "sql-dec2-integrity-corrected",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-documents.pg.ts",
+        "tests/integration/owner-applicant-quarantine.pg.ts",
+        "tests/integration/remediation-cutover.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 7.68s\u001b[2m (transform 193ms, setup 0ms, import 714ms, tests 6.61s, environment 0ms)\u001b[22m"
+      ],
+      "logSHA256": "46e9b802691365db263408503260f9ca9ef5da749eedfa29274e5e62b1b12cb5",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:38:14.755Z",
+      "label": "sql-dec2-managed-documents",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/owner-applicant-quarantine.pg.ts",
+        "tests/integration/remediation-documents.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (11)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 1.86s\u001b[2m (transform 235ms, setup 0ms, import 790ms, tests 584ms, environment 0ms)\u001b[22m"
+      ],
+      "logSHA256": "f8b9bf4149f7ed472cb4c9366fbd3390387ce1a09b6032274c2afbe4e2dd5967",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:42:23.553Z",
+      "label": "sql-dec2-manual-release-corrected",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/owner-applicant-quarantine.pg.ts",
+        "tests/integration/remediation-documents.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (11)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 1.35s\u001b[2m (transform 197ms, setup 0ms, import 676ms, tests 445ms, environment 0ms)\u001b[22m"
+      ],
+      "logSHA256": "c719e2048c86060a02de6a397dbea47ad06bd85630f3529d19fad4cf7be8ce25",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:42:14.477Z",
+      "label": "sql-dec2-manual-release-reproduction",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/owner-applicant-quarantine.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "1",
+      "summary": [
+        "\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m",
+        "\u001b[31m\u001b[1mAssertionError\u001b[22m: promise resolved \"undefined\" instead of rejecting\u001b[39m",
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[90m (10)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 783ms\u001b[2m (transform 151ms, setup 0ms, import 392ms, tests 266ms, environment 0ms)\u001b[22m"
+      ],
+      "logSHA256": "c18fc46f1929e61a87067cca461d5dbbb370fd9f6ce13f308809c16cafd44341",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:40:37.875Z",
+      "label": "sql-dec2-migrate-77",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/prisma/build/index.js",
+        "migrate",
+        "deploy"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [],
+      "logSHA256": "06f171fb03fec1cc8217e2e0ef5f71bbd9ffbb7a4b8e035245e5b43dc4380f09",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:39:32.241Z",
+      "label": "sql-dec2-populated-69-76",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/remediation-cutover.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 6.31s\u001b[2m (transform 47ms, setup 0ms, import 98ms, tests 6.09s, environment 0ms)\u001b[22m"
+      ],
+      "logSHA256": "2da925d38ad192d8d9ec24ea5788ef77a9b610064f61f1440322903465325a86",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:40:39.279Z",
+      "label": "sql-dec2-review-adjacent-proof-2",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/dec2-review-adjacent-proof.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "1",
+      "summary": [],
+      "logSHA256": "d8c228f25562e18a44243e3079b021eda05c03053116f99feb2a94deac91601e",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:40:27.388Z",
+      "label": "sql-dec2-review-adjacent-proof",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/dec2-review-adjacent-proof.cjs"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "1",
+      "summary": [],
+      "logSHA256": "b731b475c58c9b2c6f9908184d67c516c9252dc87f613bef7b94d484e027267f",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:43:58.188Z",
+      "label": "sql-dec2-review-delta-regression",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/owner-applicant-quarantine.pg.ts",
+        "tests/integration/remediation-documents.pg.ts",
+        "tests/integration/remediation-cutover.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 8.21s\u001b[2m (transform 234ms, setup 0ms, import 801ms, tests 7.03s, environment 0ms)\u001b[22m"
+      ],
+      "logSHA256": "60ebf49cf73424b6d3d076995eb0254f0ef0f14e7f5f19ea6a3004a8dcbc9baa",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:39:10.437Z",
+      "label": "sql-dec2-review-managed",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.postgres.config.ts",
+        "tests/integration/owner-applicant-quarantine.pg.ts",
+        "tests/integration/remediation-documents.pg.ts"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [
+        "\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+        "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (11)\u001b[39m",
+        "\u001b[2m   Duration \u001b[22m 1.53s\u001b[2m (transform 229ms, setup 0ms, import 793ms, tests 423ms, environment 0ms)\u001b[22m"
+      ],
+      "logSHA256": "5c96b5b76493195382509f14f65db670be9421dfeb9c7f7e1c6d5d0bd90bbde5",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:53:46.479Z",
+      "label": "dec2-documentation-lint",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/eslint/bin/eslint.js",
+        ".",
+        "--max-warnings=0"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "1",
+      "summary": [],
+      "logSHA256": "277019447c45046d9ac2eabb4e71513c89d62388ff39ce7f283f6c9e1e4145c8",
+      "classification": "Dated actual check including failures; syntheticfixture only"
+    },
+    {
+      "at": "2026-12-02T10:54:13.069Z",
+      "label": "dec2-documentation-lint-2",
+      "cwd": "C:\\Users\\worki\\Documents\\Codex\\2026-11-23\\are-you-connected-to-the-kurioticket\\Zentricanalytics.com",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/eslint/bin/eslint.js",
+        ".",
+        "--max-warnings=0"
+      ],
+      "isolation": "Inherited environment stripped; actualdotenv keys blanked then syntheticfixture overrides. Offline networkAPIpreload onVitest; explicitSQL only newmission pg-data. No provider credentials.",
+      "exitCode": "0",
+      "summary": [],
+      "logSHA256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f",
+      "classification": "Dated actual check including failures; syntheticfixture only"
     }
   ],
   "finalChecks": {
@@ -1442,5 +2079,18 @@
       "Inventory regex mapping miscategorized some employment/recruitment/time models; independent review caught and verified correction."
     ],
     "limits": "All data synthetic; cloud IAM/actual scan, shared DB, live payroll/mail/deletion/deployment not performed."
+  },
+  "december2": {
+    "at": "2026-12-02T10:50:22.730Z",
+    "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+    "offline": "3371/214files pass",
+    "postgres": "95/16files pass",
+    "types": "pass",
+    "lint": "pass",
+    "build": "build-dec2-candidate-2 pass; exactinputbytescompared",
+    "migration": "populated69to72to77;8pendinghost",
+    "independent": "69targetedoffline,11initialPG,12deltaPGpass; separateexecutionsnotadditionaluniquetests",
+    "limits": "Synthetic SDK/isolatedPG/build; no providerwrite/sharedDDL/liveacceptance",
+    "recovery": "287tablecontents/counts/triggersmatch;2exactequivalentconstraintreparseexceptions; no live/PITR/grantsproof"
   }
 }

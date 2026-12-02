@@ -1,0 +1,179 @@
+{
+  "at": "2026-12-02T10:31:20.776Z",
+  "publication": {
+    "feature": "56324e713c097a1586b062b3a9bc97a95f41aa24",
+    "dev": "56324e713c097a1586b062b3a9bc97a95f41aa24",
+    "main": "b984207bd656d03f38b88f91b9026d76da82d450",
+    "tree": "a90afc6f63f3f2e46f2791f179ca72aedc619431",
+    "ancestry": "13 commits fast-forwarded exactly; no force/new branch/worktree",
+    "checks": "3361offline/213files and types pass; fsck/dryrun/refs/trees verified; workflows0/hooks0/rulesets0",
+    "effects": "Render latest deployments unchanged (stagea2c1b1/prodb984); no Actions runs; dev auto-deployoff"
+  },
+  "staging": {
+    "service": "srv-d8s6ovvavr4c73fctksg",
+    "runtime": "a2c1b1a0cac5c4cb12d008381e6c97a8e2260e57",
+    "provider": "aws-s3",
+    "privateProvider": "s3-compatible",
+    "bucket": "zentric-staging-hr-documents-976090824866-us-east-2",
+    "region": "us-east-2",
+    "encryption": "AES256",
+    "scanner": "aws-guardduty-s3",
+    "credentialPairPresent": true,
+    "matchesObservedIAMIdentity": true,
+    "database": "zentric_analytics_staging",
+    "runtimeRole": "zentric_analytics_staging_user",
+    "transactionReadOnly": "on",
+    "tables": 281,
+    "ledgerRows": 73,
+    "successfullyApplied": 69,
+    "unfinished": 0,
+    "ledgerSHA256": "6309fe505704eab69b1526639db4ac0fa47c35bb87a0325c48e5d83bff39279b",
+    "role": {
+      "superuser": false,
+      "createRole": true,
+      "createDB": true,
+      "bypassRLS": false,
+      "schemaCreate": true
+    },
+    "counts": {
+      "Applicant": 5,
+      "JobApplication": 5,
+      "HrEmployee": 6,
+      "HrEmergencyContact": 1,
+      "UploadedDocument": 4,
+      "ContactEnquiry": "table absent"
+    },
+    "knownMigrationVariant": {
+      "name": "20260730110000_hrms_organization_management",
+      "databaseSHA256": "3affd6eafb43dfcdf8eb3e41ea67330dd233b0a83a27c0e3656e8702de991fcb",
+      "deployedFileSHA256": "17a3263920f59cca9ceb2c558cef228c92a0635d6c3bd788793edee84fc2cb20",
+      "classification": "Existing explicit compatibility variant in scripts/hr-migration-ledger.mjs; not newly rewritten"
+    }
+  },
+  "production": {
+    "service": "srv-d8s89fbeo5us73e7ljk0",
+    "runtime": "b984207bd656d03f38b88f91b9026d76da82d450",
+    "provider": "aws-s3",
+    "privateProvider": "local-private",
+    "bucket": "zentric-production-hr-documents-976090824866-us-east-2",
+    "region": "us-east-2",
+    "scanner": "aws-guardduty-s3",
+    "credentialPairPresent": true,
+    "matchesObservedIAMIdentity": true,
+    "database": "zentric_analytics_43sq",
+    "runtimeRole": "zentric_analytics_43sq_user",
+    "transactionReadOnly": "on",
+    "tables": 281,
+    "successfullyApplied": 69,
+    "ledgerSHA256": "41325de15d465458033fd1596aa0bfb469fdee0b7393f409df34a615b0a5ec16",
+    "deployedFileMigrationMismatches": 0,
+    "role": {
+      "superuser": false,
+      "createRole": true,
+      "createDB": true,
+      "bypassRLS": false,
+      "schemaCreate": true
+    },
+    "counts": {
+      "Applicant": 3,
+      "JobApplication": 3,
+      "HrEmployee": 1,
+      "HrEmergencyContact": 0,
+      "UploadedDocument": 10,
+      "ContactEnquiry": "table absent"
+    }
+  },
+  "awsMonitoring": {
+    "region": "us-east-2",
+    "alarms": [
+      {
+        "name": "zentric-staging-hr-scan-callback-failure",
+        "state": "OK",
+        "actionsEnabled": true,
+        "metric": "AWS/Events FailedInvocations Sum",
+        "ruleName": "zentric-staging-hr-scan-results",
+        "threshold": ">=1/1minute",
+        "missingData": "not breaching",
+        "topic": "zentric-staging-hr-scan-alerts"
+      },
+      {
+        "name": "zentric-staging-hr-scan-dead-letter",
+        "state": "OK",
+        "actionsEnabled": true,
+        "metric": "ApproximateNumberOfMessagesVisible",
+        "threshold": ">=1/1minute"
+      }
+    ],
+    "productionScanAlarmsInInspectedRegion": "No production-named alarm among two listed alarms",
+    "queues": [
+      {
+        "name": "zentric-production-hr-document-scan-dlq",
+        "encryption": "SSE-SQS",
+        "available": 0,
+        "inFlight": 0
+      },
+      {
+        "name": "zentric-staging-hr-scan-dlq",
+        "encryption": "SSE-SQS",
+        "available": 0,
+        "inFlight": 0,
+        "retentionDays": 14,
+        "visibilitySeconds": 30,
+        "policy": "Allow events.amazonaws.com sqs:SendMessage only when SourceArn exactstagingrule"
+      }
+    ],
+    "stagingIAM": "Existing restricted prefix policy has no DeleteObjectVersion or tag-writing actions; unchanged"
+  },
+  "limits": [
+    "No personal record values, credentials, tokens or cookies read into reports. Counts are row counts, NOT distinct people or six-month company totals. NDPC status remains unverified.",
+    "Metadata inspected via existing Render browser shell with SET TRANSACTION READ ONLY; hosted MCP query remains blocked by external ingress policy; no firewall changes.",
+    "Signed S3 metadata command was attempted but result was not observed across browser shell reconnect; no authenticated S3-call success claimed. Credential binding proof is key-ID equality to observed IAM identity without exposing credential values.",
+    "No provider writes/uploads/scans/notifications, DB migrations, deploys, role/configuration edits, payroll or deletion performed."
+  ],
+  "finalCandidate": {
+    "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+    "totalMigrations": 77,
+    "pendingMigrationCount": 8,
+    "newMigration": "20261202000100_employee_document_storage_custody",
+    "sharedMigrationsApplied": false
+  },
+  "backupDeclarations": {
+    "staging": {
+      "provider": "render-postgresql",
+      "pitrEnabled": "true",
+      "retentionDays": 7,
+      "lastRestore": "2026-08-01T02:44:24.375Z",
+      "lastDR": "UNSET"
+    },
+    "production": {
+      "provider": "render-postgresql-plus-protected-logical-archives",
+      "pitrEnabled": "true",
+      "pitrDays": 7,
+      "dailyDays": 90,
+      "weeklyDays": 365,
+      "monthlyYears": 15,
+      "bucket": "zentric-production-database-archives-976090824866-us-east-2",
+      "region": "us-east-2",
+      "bucketLockDeclared": "true",
+      "lastRestore": "2026-08-02T10:00:00Z",
+      "lastDR": "2026-08-02T15:53:22Z"
+    },
+    "limits": "Environment declarations, not current custody/PITR proof. Bothrestore dates exceed92days; November exceptionexpiredDecember1."
+  },
+  "deliveryFlags": {
+    "both": {
+      "CONTACT_ENQUIRY_DELIVERY_ENABLED": "UNSET",
+      "CONTACT_RETENTION_DELETE_ENABLED": "UNSET"
+    },
+    "limits": "Deployed oldversions predate newcontrols; absence doesnotprove allhistoricalsendpaths/existingcron disabled."
+  },
+  "serviceSettings": {
+    "both": {
+      "startCommand": "yarn start",
+      "preDeployCommand": "yarn hr:release",
+      "healthCheckPath": "",
+      "autoDeploy": "off"
+    },
+    "risk": "Candidate yarnstart schedules9internalendpoints; blankhealthpath isnotreadinessconfiguration. Existing schedulesunchanged."
+  }
+}

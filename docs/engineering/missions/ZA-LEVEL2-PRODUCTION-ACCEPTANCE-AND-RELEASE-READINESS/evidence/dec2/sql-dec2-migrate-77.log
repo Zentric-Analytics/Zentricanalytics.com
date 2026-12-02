@@ -1,0 +1,17 @@
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": PostgreSQL database "za_mission_20261130", schema "public" at "127.0.0.1:55439"
+
+77 migrations found in prisma/migrations
+
+Applying migration `20261202000100_employee_document_storage_custody`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261202000100_employee_document_storage_custody/
+    └─ migration.sql
+      
+All migrations have been successfully applied.
+
+EXIT_CODE=0

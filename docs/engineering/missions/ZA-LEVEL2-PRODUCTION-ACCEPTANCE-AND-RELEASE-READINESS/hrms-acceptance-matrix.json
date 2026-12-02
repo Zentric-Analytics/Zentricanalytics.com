@@ -35,7 +35,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Organization",
@@ -74,7 +79,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Departments",
@@ -114,7 +124,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Positions",
@@ -153,7 +168,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Users",
@@ -189,7 +209,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Assignments",
@@ -230,7 +255,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Leave",
@@ -268,7 +298,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Time and attendance",
@@ -307,7 +342,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Employees",
@@ -346,7 +386,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Employment lifecycle",
@@ -384,7 +429,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Hiring teams",
@@ -422,7 +472,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Vacancies",
@@ -460,7 +515,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Recruitment",
@@ -498,7 +558,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Recruitment stages",
@@ -536,7 +601,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Documents",
@@ -574,7 +644,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Assets",
@@ -612,7 +687,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Workflows",
@@ -648,7 +728,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Reports",
@@ -686,7 +771,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Audits",
@@ -722,7 +812,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Settings",
@@ -758,7 +853,12 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   },
   {
     "module": "Security",
@@ -794,6 +894,11 @@
     "remainingUserAcceptance": [
       "Owner business acceptance in actual configured service after separately authorized deployment",
       "Real provider/storage/mail/payroll paths only under their specific controls; this matrix does not claim all UI mutations or all browser/assistive-technology combinations"
-    ]
+    ],
+    "december2": {
+      "runtime": "e5b3bb3a573880a33d3a1e962454a84b93fc2b09",
+      "regression": "3371offline/95isolatedPG representativeworkflowregression;noactualserviceoperationalacceptance",
+      "currentGates": "Q/R;no realmail/payroll/deletion"
+    }
   }
 ]

@@ -99,5 +99,49 @@
     "remaining": "Actual Render AWS binding/credential identity, IAM least privilege and staging cleanup scope, protected provider-tag custody, end-to-end provider acceptance/retry/recovery and owner-approved shared migration/deployment.",
     "answeredAt": "2026-12-02T00:04:43.367Z",
     "ownerSource": "attachment/3a22f352-060a-426a-bfdf-ec9729c0f481/Pasted text.txt"
+  },
+  {
+    "id": "ODR-010",
+    "decisionNeeded": "Actualcompanyprocessingfacts,purposes/noticesandUStransferbasis",
+    "status": "Preparedforownerdecision;noapprovalinferred",
+    "why": "Sixmonthscale/sector/registration;legalentity/privacycontact;contracts/assessment;IDminimization;categorybackupschedule",
+    "recommended": "ReviewQ/R/T;ownerfinalcompanyauthoritywherelawpermits",
+    "remaining": "Sixmonthscale/sector/registration;legalentity/privacycontact;contracts/assessment;IDminimization;categorybackupschedule",
+    "blocked": "Dependentliveactivation/companyfacts;safeengineeringcontinued",
+    "exactApproval": "No standingmain/deploy/sharedDDL/providerwrite/realmail/payroll/deletionauthority",
+    "requestedAt": "2026-12-02T10:50:22.730Z"
+  },
+  {
+    "id": "ODR-011",
+    "decisionNeeded": "Existinguserauthoritymapping",
+    "status": "Preparedforownerdecision;noapprovalinferred",
+    "why": "Namedtenant-boundsupport/privacydecisionmakerandseparateapprover;noselfapproval;noautomaticgrant",
+    "recommended": "ReviewQ/R/T;ownerfinalcompanyauthoritywherelawpermits",
+    "remaining": "Namedtenant-boundsupport/privacydecisionmakerandseparateapprover;noselfapproval;noautomaticgrant",
+    "blocked": "Dependentliveactivation/companyfacts;safeengineeringcontinued",
+    "exactApproval": "No standingmain/deploy/sharedDDL/providerwrite/realmail/payroll/deletionauthority",
+    "requestedAt": "2026-12-02T10:50:22.730Z"
+  },
+  {
+    "id": "ODR-012",
+    "decisionNeeded": "Exactstagingoperationalacceptancescope",
+    "status": "Preparedforownerdecision;noapprovalinferred",
+    "why": "OwnerapprovesRtargets/runtime8migrations/config/IAM/writerfence/recovery/window/spend/operator;realemail/payroll/liveerasureexcluded",
+    "recommended": "ReviewQ/R/T;ownerfinalcompanyauthoritywherelawpermits",
+    "remaining": "OwnerapprovesRtargets/runtime8migrations/config/IAM/writerfence/recovery/window/spend/operator;realemail/payroll/liveerasureexcluded",
+    "blocked": "Dependentliveactivation/companyfacts;safeengineeringcontinued",
+    "exactApproval": "No standingmain/deploy/sharedDDL/providerwrite/realmail/payroll/deletionauthority",
+    "requestedAt": "2026-12-02T10:50:22.730Z"
+  },
+  {
+    "id": "ODR-013",
+    "decisionNeeded": "ActualNGpayrollconfigurationandruleevidence",
+    "status": "Preparedforownerdecision;noapprovalinferred",
+    "why": "Entity/paygroup/holidayversion/rulesandownercertificationdecision;nopaymentauthority",
+    "recommended": "ReviewQ/R/T;ownerfinalcompanyauthoritywherelawpermits",
+    "remaining": "Entity/paygroup/holidayversion/rulesandownercertificationdecision;nopaymentauthority",
+    "blocked": "Dependentliveactivation/companyfacts;safeengineeringcontinued",
+    "exactApproval": "No standingmain/deploy/sharedDDL/providerwrite/realmail/payroll/deletionauthority",
+    "requestedAt": "2026-12-02T10:50:22.730Z"
   }
 ]
