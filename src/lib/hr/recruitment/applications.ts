@@ -40,7 +40,7 @@ export async function submitApplication(
   now = new Date(),
 ) {
   const input = applicationSubmissionInput.parse(rawInput);
-  const verified = await lockVerifiedCandidateIntake(tx, input.organizationId, input.intakeSessionToken ?? '');
+  const verified = await lockVerifiedCandidateIntake(tx, input.organizationId, input.intakeSessionToken ?? '', input.vacancyId);
   const applicant = verified.identity.applicant;
   if (applicant.email.trim().toLowerCase() !== input.email || applicant.firstName !== input.firstName || applicant.lastName !== input.lastName) {
     throw new CandidateIntakeUnavailable();

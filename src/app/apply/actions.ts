@@ -33,7 +33,8 @@ export async function redeemCandidateAccessKey(formData: FormData) {
   try {
     const vacancy = await prisma.hrVacancy.findFirst({ where: { publicSlug: vacancySlug, organization: { slug: 'zentric-analytics' } } });
     if (!vacancy || !(await publicVacancyAvailability(prisma, vacancy, new Date())).available) throw new VacancyIntakeUnavailableError();
-    const token = await prisma.$transaction(tx => redeemCandidateIntakeClaim(tx, valueOf(formData, 'accessKey').trim(), vacancy.organizationId));
+    const token = await prisma.$transaction(tx =>
+      redeemCandidateIntakeClaim(tx, valueOf(formData, 'accessKey').trim(), vacancy.organizationId, new Date(), vacancy.id));
     await setCandidateIntakeSession(token);
   } catch {
     redirect(failed);
@@ -58,7 +59,7 @@ export async function submitStage1Application(_previousState: Stage1FormState, f
   const vacancyRecord = await prisma.hrVacancy.findFirst({ where: { publicSlug: vacancySlug, organization: { slug: 'zentric-analytics' } } });
   if (!vacancyRecord) return unavailable;
   const intakeToken = await candidateIntakeSessionToken();
-  const verified = await readVerifiedCandidateIntake(prisma, vacancyRecord.organizationId, intakeToken);
+  const verified = await readVerifiedCandidateIntake(prisma, vacancyRecord.organizationId, intakeToken, new Date(), vacancyRecord.id);
   if (!verified) return unavailable;
   const registeredApplicant = verified.identity.applicant;
   if (!registeredApplicant.firstName || !registeredApplicant.lastName ||
@@ -79,7 +80,7 @@ export async function submitStage1Application(_previousState: Stage1FormState, f
       savedUploads.push(upload);
       return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
         const organizationId = vacancyRecord.organizationId;
-        const identity = await lockVerifiedCandidateIntake(tx, organizationId, intakeToken);
+        const identity = await lockVerifiedCandidateIntake(tx, organizationId, intakeToken, vacancyRecord.id);
         if (identity.identity.id !== verified.identity.id || identity.identity.applicantId !== registeredApplicant.id) throw new VacancyIntakeUnavailableError();
         const prior = await tx.jobApplication.findFirst({ where: priorWhere });
         if (prior) return { application: prior, storageKey: null };

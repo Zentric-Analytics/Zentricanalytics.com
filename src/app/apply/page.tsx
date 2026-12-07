@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { publicVacancyAvailability, publicVacancyLinkFilter } from '@/lib/hr/recruitment/vacancy-intake';
 import { candidateIntakeSessionToken } from '@/lib/candidate-intake-session';
 import { readVerifiedCandidateIntake } from '@/lib/hr/recruitment/candidate-intake-identity';
+import { currentStagingIntakeFixture } from '@/lib/hr/recruitment/candidate-intake-policy';
 import { redeemCandidateAccessKey } from './actions';
 
 export const dynamic = "force-dynamic";
@@ -16,14 +17,20 @@ export default async function Apply({ searchParams }: { searchParams: Promise<{ 
   const vacancy = params.vacancy ? await prisma.hrVacancy.findFirst({
     where: { ...publicVacancyLinkFilter, publicSlug: params.vacancy, organization: { slug: 'zentric-analytics' } },
   }) : null;
-  const availability = vacancy ? await publicVacancyAvailability(prisma, vacancy, new Date()) : null;
+  const now = new Date();
+  const availability = vacancy ? await publicVacancyAvailability(prisma, vacancy, now) : null;
   const organizationId = vacancy?.organizationId ?? (params.submitted ? (await prisma.hrOrganization.findUnique({
     where: { slug: 'zentric-analytics' }, select: { id: true },
   }))?.id : undefined);
-  const proof = organizationId ? await readVerifiedCandidateIntake(prisma, organizationId, await candidateIntakeSessionToken()) : null;
+  const stagingReceipt = params.submitted ? currentStagingIntakeFixture(process.env, now) : null;
+  const proof = organizationId ? await readVerifiedCandidateIntake(
+    prisma, organizationId, await candidateIntakeSessionToken(), now,
+    vacancy?.id ?? (!params.vacancy ? stagingReceipt?.vacancyId : undefined),
+  ) : null;
   const applicant = proof?.identity.applicant;
   const receipt = proof && params.submitted ? await prisma.jobApplication.findFirst({
     where: { organizationId: proof.identity.organizationId, candidateIdentityId: proof.identity.id, applicantId: proof.identity.applicantId,
+      ...(stagingReceipt ? { vacancyId: stagingReceipt.vacancyId } : {}),
       OR: [{ applicationReference: params.submitted }, { applicationId: params.submitted }] },
     select: { applicationReference: true, applicationId: true },
   }) : null;

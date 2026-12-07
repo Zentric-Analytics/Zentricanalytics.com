@@ -57,7 +57,7 @@ export async function publicVacancyAvailability(db: IntakeStore, vacancy: Intake
     return { available: false, label: vacancy.status === 'FILLED' ? 'Filled' : 'Applications closed', reviewer: null } as const;
   }
   if (vacancy.filledOpenings >= vacancy.numberOfOpenings) return { available: false, label: 'Filled', reviewer: null } as const;
-  const policy = await currentIntakePolicy(db, vacancy.organizationId, now);
+  const policy = await currentIntakePolicy(db, vacancy.organizationId, now, vacancy.id);
   if (!policy) return { available: false, label: 'Applications unavailable', reviewer: null } as const;
   if (vacancy.applicationLimit !== null) {
     if (policy.applicationLimitMode !== 'COMMITTED_APPLICATIONS') return { available: false, label: 'Applications unavailable', reviewer: null } as const;

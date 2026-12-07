@@ -1,6 +1,30 @@
 import type { Prisma } from '@prisma/client';
+import { z } from 'zod';
+import { evaluateRuntimeEmailPolicy } from '@/lib/email-runtime-policy.mjs';
 
 type PolicyStore = Pick<Prisma.TransactionClient, 'hrCandidateIntakePolicy' | 'hrFinalHiringOwner' | 'hrUser'>;
+export const STAGING_FIXTURE_PRIOR_PROOF = 'STAGING_FIXTURE_PRIOR_PROOF';
+
+const stagingIntakeFixtureSchema = z.strictObject({
+  organizationId: z.string().cuid(),
+  vacancyId: z.string().cuid(),
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  expiresAt: z.iso.datetime().transform(value => new Date(value)),
+});
+
+export function currentStagingIntakeFixture(environment: Readonly<Record<string, string | undefined>> = process.env, now = new Date()) {
+  const raw = environment.HR_STAGING_INTAKE_FIXTURE;
+  if (environment.APP_ENV !== 'staging' || environment.EMAIL_PROVIDER !== 'resend' ||
+      !environment.RESEND_API_KEY?.trim() || !raw || raw.length > 1024) return null;
+  let input: unknown;
+  try { input = JSON.parse(raw); } catch { return null; }
+  const result = stagingIntakeFixtureSchema.safeParse(input);
+  if (!result.success) return null;
+  const fixture = result.data;
+  if (fixture.expiresAt <= now || fixture.email.endsWith('.invalid') ||
+      evaluateRuntimeEmailPolicy(environment, fixture.email).decision !== 'ALLOW') return null;
+  return fixture;
+}
 
 export function permitsSyntheticIntake(environment = process.env) {
   if (environment.MISSION2_DISPOSABLE !== '1' || environment.APP_ENV !== 'test') return false;
@@ -20,8 +44,11 @@ export class CandidateIntakeUnavailable extends Error {
   constructor() { super('Applications cannot be accepted for this vacancy.'); }
 }
 
-export async function currentIntakePolicy(db: PolicyStore, organizationId: string, now: Date) {
-  if (!permitsSyntheticIntake()) return null;
+export async function currentIntakePolicy(db: PolicyStore, organizationId: string, now: Date, vacancyId?: string) {
+  const disposable = permitsSyntheticIntake();
+  const fixture = disposable ? null : currentStagingIntakeFixture(process.env, now);
+  if (!disposable && (!fixture || fixture.organizationId !== organizationId || fixture.vacancyId !== vacancyId)) return null;
+  const identityMode = disposable ? 'SYNTHETIC_PRIOR_PROOF' : STAGING_FIXTURE_PRIOR_PROOF;
   const [owner, policies] = await Promise.all([
     db.hrFinalHiringOwner.findUnique({ where: { organizationId } }),
     db.hrCandidateIntakePolicy.findMany({
@@ -32,18 +59,19 @@ export async function currentIntakePolicy(db: PolicyStore, organizationId: strin
   ]);
   const policy = policies.length === 1 ? policies[0] : null;
   if (!owner || !policy || owner.userId !== policy.approvedByUserId || owner.revision !== policy.ownerRevision ||
-      policy.identityMode !== 'SYNTHETIC_PRIOR_PROOF' || policy.activeApplicationMode !== 'ONE_ACTIVE_PER_VACANCY') return null;
+      policy.identityMode !== identityMode || policy.activeApplicationMode !== 'ONE_ACTIVE_PER_VACANCY') return null;
+  if (fixture && (!policy.effectiveTo || policy.effectiveTo > fixture.expiresAt || policy.reapplicationMode || policy.appealMode)) return null;
   if (!await db.hrUser.findFirst({ where: { id: owner.userId, organizationId, status: 'ACTIVE', deletedAt: null }, select: { id: true } })) return null;
   return policy;
 }
 
-export async function lockIntakePolicy(tx: Prisma.TransactionClient, organizationId: string, now: Date) {
+export async function lockIntakePolicy(tx: Prisma.TransactionClient, organizationId: string, now: Date, vacancyId?: string) {
   await tx.$queryRaw`SELECT "organizationId" FROM "HrFinalHiringOwner" WHERE "organizationId" = ${organizationId} FOR SHARE`;
   await tx.$queryRaw`SELECT id FROM "HrCandidateIntakePolicy"
     WHERE "organizationId" = ${organizationId} ORDER BY id FOR SHARE`;
-  const policy = await currentIntakePolicy(tx, organizationId, now);
+  const policy = await currentIntakePolicy(tx, organizationId, now, vacancyId);
   if (!policy) throw new CandidateIntakeUnavailable();
   await tx.$queryRaw`SELECT id FROM "HrUser" WHERE id = ${policy.approvedByUserId} AND "organizationId" = ${organizationId} FOR SHARE`;
-  if ((await currentIntakePolicy(tx, organizationId, now))?.id !== policy.id) throw new CandidateIntakeUnavailable();
+  if ((await currentIntakePolicy(tx, organizationId, now, vacancyId))?.id !== policy.id) throw new CandidateIntakeUnavailable();
   return policy;
 }
