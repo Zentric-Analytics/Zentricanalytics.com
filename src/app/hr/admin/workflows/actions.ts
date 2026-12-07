@@ -7,7 +7,7 @@ import { appendHrAudit } from "@/lib/hr/audit";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { assertSafeWorkflowContext, conditionMatches, dueAt, requiredApprovals, workflowCondition, workflowDefinitionInput } from "@/lib/hr/workflow/engine";
-import { activeSupervisorForEmployee } from "@/lib/hr/supervisors/scope";
+import { activeSupervisorForEmployee, isCurrentSupervisorReviewer } from "@/lib/hr/supervisors/scope";
 
 const refresh = () => { revalidatePath("/hr/admin/workflows"); revalidatePath("/hr/supervisor/reviews"); };
 function parseJson(value: FormDataEntryValue | null, label: string) {
@@ -94,8 +94,15 @@ export async function decideWorkflowStageAction(formData: FormData) {
   const auth = await requirePermission("workflow.task.complete");
   const input = decisionInput.parse(Object.fromEntries(formData));
   await prisma.$transaction(async (tx) => {
-    const run = await tx.hrWorkflowStageRun.findFirstOrThrow({ where: { id: input.stageRunId, organizationId: auth.user.organizationId, status: "ACTIVE", instance: { status: "ACTIVE" } }, include: { instance: true } });
-    if (!run.approverUserIds.includes(auth.user.id) && !auth.permissions.has("workflow.override")) throw new Error("You are not an approver for this stage.");
+    const run = await tx.hrWorkflowStageRun.findFirstOrThrow({ where: { id: input.stageRunId, organizationId: auth.user.organizationId, status: "ACTIVE", instance: { organizationId: auth.user.organizationId, status: "ACTIVE" } }, include: { instance: true, definitionStage: { select: { assigneeType: true } } } });
+    const override = auth.permissions.has("workflow.override");
+    if (!run.approverUserIds.includes(auth.user.id) && !override) throw new Error("You are not an approver for this stage.");
+    if (!override && run.definitionStage.assigneeType === "SUPERVISOR") {
+      const employeeId = run.instance.subjectEmployeeId;
+      if (!employeeId || !await isCurrentSupervisorReviewer(tx, {
+        organizationId: auth.user.organizationId, employeeId, userId: auth.user.id,
+      })) throw new Error("You are outside the current supervisory approval scope.");
+    }
     const correlationId = `workflow:${run.instanceId}:${run.id}:${auth.user.id}`;
     await tx.hrWorkflowApproval.create({ data: {
       stageRunId: run.id, approverId: auth.user.id, actorRole: auth.roles[0] ?? "UNKNOWN",

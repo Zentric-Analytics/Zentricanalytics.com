@@ -36,7 +36,7 @@ function FormSection({ title, children }: { title: string; children: React.React
 }
 
 function TextField({ state, name, label, required = false, width = 'standard', helper, className, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { state: Stage1FormState; name: Stage1Field; label: string; required?: boolean; width?: Width; helper?: string }) {
-  return <label className={`${styles.field} ${className ?? fieldWidth(width)}`}><span className={styles.label}>{label} {required ? <Required /> : null}</span>{helper ? <span className={styles.helper}>{helper}</span> : null}<input className={inputClass(state, name)} name={name} defaultValue={state.values[name]} required={required} aria-invalid={Boolean(errorFor(state, name))} aria-describedby={errorFor(state, name) ? `${name}-error` : undefined} {...props} /><FieldError state={state} field={name} /></label>;
+  return <label className={`${styles.field} ${className ?? fieldWidth(width)}`}><span className={styles.label}>{label} {required ? <Required /> : null}</span>{helper ? <span className={styles.helper}>{helper}</span> : null}<input className={inputClass(state, name)} name={name} defaultValue={props.value === undefined ? state.values[name] : undefined} required={required} aria-invalid={Boolean(errorFor(state, name))} aria-describedby={errorFor(state, name) ? `${name}-error` : undefined} {...props} /><FieldError state={state} field={name} /></label>;
 }
 function SelectField({ state, name, label, options, required = true, width = 'standard' }: { state: Stage1FormState; name: Stage1Field; label: string; options: readonly string[]; required?: boolean; width?: Width }) {
   return <label className={`${styles.field} ${fieldWidth(width)}`}><span className={styles.label}>{label} {required ? <Required /> : null}</span><select className={inputClass(state, name)} name={name} required={required} defaultValue={state.values[name] || options[0]} aria-invalid={Boolean(errorFor(state, name))}>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select><FieldError state={state} field={name} /></label>;
@@ -48,7 +48,10 @@ function ConsentBox({ state, name, children }: { state: Stage1FormState; name: S
   return <label className={styles.consent}><input className="mt-1 h-4 w-4 accent-brand" name={name} type="checkbox" defaultChecked={state.values[name] === 'on'} required aria-invalid={Boolean(errorFor(state, name))} /><span className="min-w-0"><span>{children}</span> <Required /><FieldError state={state} field={name} /></span></label>;
 }
 
-export function Stage1ApplicationForm({ vacancy }: { vacancy?: { publicSlug: string; title: string; vacancyNumber: string; applicationDeadline: Date | null } | null }) {
+export function Stage1ApplicationForm({ vacancy, verifiedApplicant }: {
+  vacancy?: { publicSlug: string; title: string; vacancyNumber: string; applicationDeadline: Date | null } | null;
+  verifiedApplicant: { firstName: string; lastName: string; email: string };
+}) {
   const [state, formAction, pending] = useActionState(submitStage1Application, initialStage1FormState);
   const [clearedErrors, setClearedErrors] = useState<Partial<Record<Stage1Field, boolean>>>({});
   const [selectedFile, setSelectedFile] = useState('');
@@ -100,11 +103,11 @@ export function Stage1ApplicationForm({ vacancy }: { vacancy?: { publicSlug: str
     {visibleMessage ? <div className="min-w-0 break-words rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800" role="alert">{visibleMessage}</div> : null}
 
     <FormSection title="Personal details">
-      <TextField state={displayState} name="firstName" label="First name" autoComplete="given-name" required />
-      <TextField state={displayState} name="lastName" label="Last name" autoComplete="family-name" required />
+      <TextField state={displayState} name="firstName" label="Verified first name" value={verifiedApplicant.firstName} readOnly required />
+      <TextField state={displayState} name="lastName" label="Verified last name" value={verifiedApplicant.lastName} readOnly required />
       <TextField state={displayState} name="middleInitial" label="Middle name / initial" autoComplete="additional-name" maxLength={50} />
       <TextField state={displayState} name="preferredName" label="Preferred name" />
-      <TextField state={displayState} name="email" label="Email" type="email" autoComplete="email" required />
+      <TextField state={displayState} name="email" label="Registered email" type="email" value={verifiedApplicant.email} readOnly required />
       <div className={styles.field}><span className={styles.label}>Phone <Required /></span><div className={styles.phone}><select className={inputClass(displayState,'phoneCountryIso')} name="phoneCountryIso" aria-label="Phone country" required defaultValue={values.phoneCountryIso || 'NG'}>{countryPhoneOptions.map((country)=><option key={country.iso} value={country.iso}>{country.name} {country.dialCode}</option>)}</select><input className={inputClass(displayState,'phoneNational')} name="phoneNational" inputMode="tel" autoComplete="tel" defaultValue={values.phoneNational} required aria-label="Phone number" /></div><FieldError state={displayState} field="phoneCountryIso" /><FieldError state={displayState} field="phoneNational" /></div>
       <TextField state={displayState} name="residentialAddress" label="Current city/state or residential location" autoComplete="street-address" placeholder="e.g. Ikeja, Lagos" required width="full" />
     </FormSection>

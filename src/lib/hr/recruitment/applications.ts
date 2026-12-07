@@ -5,8 +5,11 @@ import { appendHrAudit } from "../audit";
 import { createStageRows } from "@/lib/workflow";
 import { enqueueHrEmail } from "../notifications/outbox";
 import { nextRecruitmentPublicNumber } from "./public-number";
-import { applicantIdentityFilter } from "./applicant-identity";
-import { assertApplicationTransition, isVacancyAcceptingApplications, type RecruitmentApplicationStatus } from "./states";
+import { assertApplicationTransition, type RecruitmentApplicationStatus } from "./states";
+import { requireVacancyIntake } from './vacancy-intake';
+import { lockVerifiedCandidateIntake } from './candidate-intake-identity';
+import { reapplicationForIntake } from './recruitment-exceptions';
+import { CandidateIntakeUnavailable } from './candidate-intake-policy';
 
 export const applicationSubmissionInput = z.object({
   organizationId: z.string().cuid(),
@@ -26,13 +29,10 @@ export const applicationSubmissionInput = z.object({
   answers: z.record(z.string().min(1).max(120), z.unknown()).default({}),
   documentIds: z.array(z.string().cuid()).max(30).default([]),
   privacyConsent: z.literal(true),
+  intakeSessionToken: z.string().regex(/^[0-9a-f]{64}$/i).optional(),
 });
 
 type RecruitmentClient = Prisma.TransactionClient;
-
-function normalizePhone(value?: string) {
-  return value?.replace(/[^\d+]/g, "") || null;
-}
 
 export async function submitApplication(
   tx: RecruitmentClient,
@@ -40,54 +40,25 @@ export async function submitApplication(
   now = new Date(),
 ) {
   const input = applicationSubmissionInput.parse(rawInput);
+  const verified = await lockVerifiedCandidateIntake(tx, input.organizationId, input.intakeSessionToken ?? '');
+  const applicant = verified.identity.applicant;
+  if (applicant.email.trim().toLowerCase() !== input.email || applicant.firstName !== input.firstName || applicant.lastName !== input.lastName) {
+    throw new CandidateIntakeUnavailable();
+  }
   const existing = await tx.jobApplication.findUnique({ where: { submissionKey: input.idempotencyKey } });
   if (existing) {
-    if (existing.organizationId !== input.organizationId || existing.vacancyId !== input.vacancyId) throw new Error("Submission key belongs to another application scope.");
+    if (existing.organizationId !== input.organizationId || existing.vacancyId !== input.vacancyId ||
+        existing.candidateIdentityId !== verified.identity.id || existing.applicantId !== applicant.id) {
+      throw new CandidateIntakeUnavailable();
+    }
     return existing;
   }
 
-  const vacancy = await tx.hrVacancy.findFirstOrThrow({
-    where: { id: input.vacancyId, organizationId: input.organizationId },
-    include: {
-      hiringTeam: { include: { members: { where: { status: "ACTIVE" }, include: { user: true } } } },
-    },
-  });
-  if (!isVacancyAcceptingApplications({
-    status: vacancy.status,
-    opensAt: vacancy.opensAt,
-    closesAt: vacancy.applicationDeadline,
-    now,
-  })) throw new Error("This vacancy is not accepting applications.");
-  if (vacancy.filledOpenings >= vacancy.numberOfOpenings) throw new Error("This vacancy has no remaining openings.");
-
-  const normalizedPhone = normalizePhone(input.phone);
-  let applicant = await tx.applicant.findFirst({
-    where: applicantIdentityFilter({ organizationId: input.organizationId, normalizedEmail: input.email }),
-    orderBy: { createdAt: "asc" },
-  });
-  if (!applicant) {
-    const applicantNumber = await nextRecruitmentPublicNumber(tx, "APPLICANT", now);
-    applicant = await tx.applicant.create({
-      data: {
-        applicantNumber,
-        organizationId: input.organizationId,
-        normalizedEmail: input.email,
-        normalizedPhone,
-        fullName: `${input.firstName} ${input.lastName}`,
-        firstName: input.firstName,
-        middleInitial: input.middleInitial,
-        lastName: input.lastName,
-        email: input.email,
-        phone: input.phone,
-        location: input.location,
-      },
-    });
-  }
+  const { vacancy, reviewer: owner } = await requireVacancyIntake(tx, input.vacancyId, input.organizationId, now);
+  const reapplicationGrantId = await reapplicationForIntake(tx, { organizationId: input.organizationId, vacancyId: input.vacancyId,
+    candidateIdentityId: verified.identity.id, applicantId: applicant.id, policy: verified.policy });
 
   const applicationReference = await nextRecruitmentPublicNumber(tx, "APPLICATION", now);
-  const activeMembers = vacancy.hiringTeam.members.filter((member) => member.user.status === "ACTIVE" && member.effectiveFrom <= now && (!member.effectiveTo || member.effectiveTo > now));
-  const owner = activeMembers[0]?.user;
-  if (!owner) throw new Error("The vacancy needs an active hiring team member before accepting applications.");
   const application = await tx.jobApplication.create({
     data: {
       organizationId: input.organizationId,
@@ -96,6 +67,8 @@ export async function submitApplication(
       applicationReference,
       submissionKey: input.idempotencyKey,
       applicantId: applicant.id,
+      candidateIdentityId: verified.identity.id,
+      reapplicationGrantId,
       roleAppliedFor: vacancy.title,
       workModePreference: input.workModePreference,
       experienceLevel: input.experienceLevel,
@@ -106,7 +79,7 @@ export async function submitApplication(
       status: "Pending Review",
       recruitmentStatus: "PENDING_REVIEW",
       assignedHiringTeamId: vacancy.hiringTeamId,
-      applicationOwnerId: owner?.id,
+      applicationOwnerId: owner.id,
     },
   });
   await createStageRows(application.id, tx);
@@ -136,7 +109,7 @@ export async function submitApplication(
       organizationId: input.organizationId,
       applicationId: application.id,
       hiringTeamId: vacancy.hiringTeamId,
-      ownerUserId: owner?.id,
+      ownerUserId: owner.id,
       idempotencyKey: `application-review:${application.id}`,
     },
   });
@@ -158,20 +131,14 @@ export async function submitApplication(
     idempotencyKey: `application-confirmation:${application.id}`,
   });
 
-  const recipients = [...new Map(
-    activeMembers
-      .map((member) => [member.user.email, member.user]),
-  ).values()];
-  for (const recipient of recipients) {
-    await enqueueHrEmail(tx, {
+  await enqueueHrEmail(tx, {
       organizationId: input.organizationId,
-      recipient: recipient.email,
+      recipient: owner.email,
       template: "hr-new-application",
       subject: `New application: ${applicationReference}`,
       payload: { applicationReference, vacancyNumber: vacancy.vacancyNumber, href: `/hr/recruitment/${application.id}` },
-      idempotencyKey: `new-application:${application.id}:${recipient.id}`,
-    });
-  }
+      idempotencyKey: `new-application:${application.id}:${owner.id}`,
+  });
   return application;
 }
 
@@ -180,23 +147,46 @@ export async function transitionApplication(
   input: {
     organizationId: string;
     applicationId: string;
-    actorUserId: string;
+    actorUserId?: string;
     actorRole?: string;
+    actorType?: 'APPLICANT';
     expectedVersion: number;
     to: RecruitmentApplicationStatus;
     reason: string;
   },
 ) {
+  await tx.$queryRaw`SELECT id FROM "JobApplication" WHERE id = ${input.applicationId} AND "organizationId" = ${input.organizationId} FOR UPDATE`;
   const application = await tx.jobApplication.findFirstOrThrow({
-    where: { id: input.applicationId, organizationId: input.organizationId },
+    where: { id: input.applicationId, organizationId: input.organizationId, deletedAt: null },
+    include: { applicant: { select: { email: true } }, offer: { select: { status: true } } },
   });
+  if (input.actorType === 'APPLICANT' && input.to !== 'WITHDRAWN') throw new Error("Only withdrawal is available to the applicant.");
+  if (input.actorType !== 'APPLICANT' && !input.actorUserId) throw new Error("A staff actor is required.");
+  if (input.to === 'WITHDRAWN' && application.recruitmentStatus === 'WITHDRAWN' && application.status === 'Withdrawn') return application;
   const from = application.recruitmentStatus as RecruitmentApplicationStatus;
+  if (input.to === 'WITHDRAWN') {
+    const accepted = await tx.hrRecruitmentOffer.findFirst({ where: { organizationId: input.organizationId,
+      applicationId: application.id, status: 'ACCEPTED' }, select: { id: true } });
+    if (!application.vacancyId || application.offer?.status === 'Accepted' || accepted ||
+        ['Hired', 'Rejected', 'Agreement Pending', 'Onboarding Pending'].includes(application.status)) {
+      throw new Error("Withdrawal requires authorized review of the current employment terms.");
+    }
+  }
   assertApplicationTransition(from, input.to);
   const result = await tx.jobApplication.updateMany({
     where: { id: application.id, organizationId: input.organizationId, version: input.expectedVersion },
-    data: { recruitmentStatus: input.to, version: { increment: 1 } },
+    data: { recruitmentStatus: input.to, status: input.to === 'WITHDRAWN' ? 'Withdrawn' : undefined, version: { increment: 1 } },
   });
   if (result.count !== 1) throw new Error("Application changed concurrently. Reload and try again.");
+  if (input.to === 'WITHDRAWN') {
+    const scope = { organizationId: input.organizationId, applicationId: application.id };
+    await tx.hrApplicationReviewTask.updateMany({ where: { ...scope, status: { in: ['OPEN', 'WAITING_ON_CANDIDATE'] } }, data: { status: 'CANCELLED', completedAt: new Date() } });
+    await tx.hrInterview.updateMany({ where: { ...scope, status: 'SCHEDULED' }, data: { status: 'CANCELLED', version: { increment: 1 } } });
+    await tx.hrAssessment.updateMany({ where: { ...scope, status: { in: ['PENDING', 'IN_PROGRESS'] } }, data: { status: 'CANCELLED', version: { increment: 1 } } });
+    await enqueueHrEmail(tx, { organizationId: input.organizationId, recipient: application.applicant.email,
+      template: 'hr-application-withdrawn', subject: 'Application withdrawn', payload: { href: '/track', applicationReference: application.applicationReference ?? application.applicationId },
+      idempotencyKey: `application-withdrawn:${application.id}` });
+  }
   const correlationId = crypto.randomUUID();
   await tx.hrApplicationStageHistory.create({
     data: {
@@ -205,7 +195,7 @@ export async function transitionApplication(
       previousState: from,
       newState: input.to,
       actorId: input.actorUserId,
-      actorType: "HR_USER",
+      actorType: input.actorType ?? "HR_USER",
       reason: input.reason,
       source: "USER",
       correlationId,
@@ -223,5 +213,5 @@ export async function transitionApplication(
     reason: input.reason,
     correlationId,
   });
-  return { ...application, recruitmentStatus: input.to, version: application.version + 1 };
+  return { ...application, status: input.to === 'WITHDRAWN' ? 'Withdrawn' : application.status, recruitmentStatus: input.to, version: application.version + 1 };
 }

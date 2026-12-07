@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { JobApplication, Prisma } from '@prisma/client';
+import { requireCurrentScreeningResolution } from './screening-progress';
 
 /** Synchronize the reviewed stage decision, never infer an interview or assessment result. */
 export async function syncApprovedRecruitmentStage(
@@ -12,15 +13,9 @@ export async function syncApprovedRecruitmentStage(
   }
   const early = ['PENDING_REVIEW', 'UNDER_REVIEW', 'INFORMATION_REQUESTED', 'SHORTLISTED'];
   const target = stage === 1 ? 'UNDER_REVIEW' : stage === 2 ? 'INTERVIEW_PENDING' : 'FINAL_REVIEW';
-  if (stage === 3) {
-    const [interviews, assessments] = await Promise.all([
-      tx.hrInterview.count({ where: { applicationId: app.id, organizationId: app.organizationId, status: 'SCHEDULED' } }),
-      tx.hrAssessment.count({ where: { applicationId: app.id, organizationId: app.organizationId, status: { in: ['PENDING', 'IN_PROGRESS'] } } }),
-    ]);
-    if (interviews || assessments) throw new Error('Complete the outstanding interviews and assessments before approving Stage 3.');
-  }
+  const waiverDecisionIds = stage === 3 ? await requireCurrentScreeningResolution(tx, { applicationId: app.id, organizationId: app.organizationId }) : [];
   const eligible = stage === 1 ? ['PENDING_REVIEW', 'INFORMATION_REQUESTED'] : stage === 2 ? early :
-    [...early, 'INTERVIEW_PENDING', 'INTERVIEW_COMPLETED', 'ASSESSMENT_COMPLETED'];
+    [...early, 'INTERVIEW_PENDING', 'INTERVIEW_COMPLETED', 'ASSESSMENT_COMPLETED', 'SCREENING_WAIVED'];
   if (app.recruitmentStatus === target) return;
   if (!eligible.includes(app.recruitmentStatus)) {
     throw new Error('Recruitment progress conflicts with this stage decision. Review the application before continuing.');
@@ -35,7 +30,7 @@ export async function syncApprovedRecruitmentStage(
     previousState: app.recruitmentStatus, newState: target, actorType: 'ADMIN',
     reason: reconciliation ? `Synchronized from recorded Stage ${stage} approval` : `Approved applicant Stage ${stage}`,
     source: reconciliation ? 'REVIEWED_STAGE_RECONCILIATION' : 'REVIEWED_STAGE', correlationId: crypto.randomUUID(),
-    metadata: { stageOrder: stage, reviewerEmail: actorEmail },
+    metadata: { stageOrder: stage, reviewerEmail: actorEmail, waiverDecisionIds },
   } });
 }
 

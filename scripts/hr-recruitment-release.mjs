@@ -31,6 +31,7 @@ export async function verifyRecruitmentReleaseSafety(prisma, env = process.env, 
         return row;
       });
       if (['database', 'address', 'port'].some(key => runtimeIdentity[key] !== identity[key])) throw new Error('Release recruitment runtime binding does not match the isolated cutover target.');
+      if (runtimeIdentity.role === identity.role) throw new Error('Release migration and runtime connections must authenticate as different database roles.');
     }
     const columns = await tx.$queryRawUnsafe(`SELECT table_name AS "table", column_name AS "column" FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('Applicant','JobApplication','HrVacancy','HrRecruitmentNumberSequence','HrVacancyNumberSequence','HrRecruitmentGlobalNumberSequence','_prisma_migrations')`);
     const exists = (table, column) => columns.some(row => row.table === table && row.column === column);

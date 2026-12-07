@@ -4,7 +4,7 @@ import { Prisma, type HrAttendanceOutcome, type HrTimeEventSource, type HrTimeEv
 import { prisma } from "@/lib/prisma";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
-import { activeSupervisorForEmployee } from "@/lib/hr/supervisors/scope";
+import { activeSupervisorForEmployee, isCurrentSupervisorReviewer } from "@/lib/hr/supervisors/scope";
 import { assertCorrectionSourceVersion, assertIndependentApproval, assertPeriodLock, assertTimesheetTransition, interpretAttendance, stableJsonStringify, transitionClock, validateTimeEvent } from "./domain";
 
 type Context = { organizationId: string; actorUserId: string; actorRole?: string };
@@ -57,9 +57,12 @@ export async function captureClockEvent(context: Context, input: {
   }, { isolationLevel: "Serializable" }));
 }
 
-export async function transitionTimesheet(context: Context, input: { timesheetId: string; expectedVersion: number; to: HrTimesheetStatus; entries?: Prisma.InputJsonValue; totalMinutes?: number; comment?: string }) {
+export async function transitionTimesheet(context: Context, input: { timesheetId: string; expectedVersion: number; to: HrTimesheetStatus; entries?: Prisma.InputJsonValue; totalMinutes?: number; comment?: string; requireSupervisorReview?: boolean }) {
   return withTimeSerializableRetry(() => prisma.$transaction(async (tx) => {
     const sheet = await tx.hrTimesheet.findFirstOrThrow({ where: { id: input.timesheetId, organizationId: context.organizationId, version: input.expectedVersion } });
+    if (input.requireSupervisorReview && !await isCurrentSupervisorReviewer(tx, {
+      organizationId: context.organizationId, employeeId: sheet.employeeId, userId: context.actorUserId,
+    })) throw new Error("Timesheet is outside the active supervisory review scope.");
     assertTimesheetTransition(sheet.status, input.to);
     if (input.to === "APPROVED") {
       const employee = await tx.hrEmployee.findUniqueOrThrow({ where: { id: sheet.employeeId }, select: { userId: true } });

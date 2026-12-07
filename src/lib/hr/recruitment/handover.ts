@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import { requireCurrentDocumentInspection } from "./document-inspection";
+import { invalidateDocumentVerification, prepareRequirementVerification, requireCurrentHandoverVerification } from "./verification-evidence";
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
@@ -65,6 +67,12 @@ export async function reviewRecruitmentDocument(
     where: { id: input.uploadedDocumentId, applicationId: handover.applicationId },
   });
   if (input.decision !== "VERIFIED" && !input.reason?.trim()) throw new Error("A reason is required when a document is not verified.");
+  const { inspection } = input.decision === "VERIFIED"
+    ? await requireCurrentDocumentInspection(tx, {
+      organizationId: input.organizationId, handoverId: handover.id,
+      uploadedDocumentId: input.uploadedDocumentId, documentVersion: input.documentVersion, actorUserId: input.actorUserId,
+    })
+    : { inspection: null };
   const existingReview = await tx.hrRecruitmentDocumentReview.findUnique({
     where: {
       handoverId_uploadedDocumentId_documentVersion_reviewScope: {
@@ -76,12 +84,16 @@ export async function reviewRecruitmentDocument(
     },
   });
   if (existingReview?.replacedById) throw new Error("A newer document version was submitted. Review the latest version.");
+  if (existingReview?.inspectionId && input.decision !== "VERIFIED") {
+    await invalidateDocumentVerification(tx, input);
+  }
   let review;
   if (existingReview) {
     const claimed = await tx.hrRecruitmentDocumentReview.updateMany({
       where: { id: existingReview.id, replacedById: null },
       data: {
         status: input.decision,
+          inspectionId: inspection?.id ?? null,
         reviewedById: input.actorUserId,
         reason: input.reason,
         reviewedAt: new Date(),
@@ -97,6 +109,7 @@ export async function reviewRecruitmentDocument(
       documentVersion: input.documentVersion,
       reviewScope: input.reviewScope,
       status: input.decision,
+      inspectionId: inspection?.id ?? null,
       reviewedById: input.actorUserId,
       reason: input.reason,
       reviewedAt: new Date(),
@@ -138,7 +151,7 @@ export async function evaluateHandoverEligibility(tx: Client, organizationId: st
   });
   const acceptedVersion = handover.offerAcceptance.offer.acceptedVersion;
   const documentBlockers = handover.documentReviews.filter((review) =>
-    review.reviewScope === "HR" && review.status !== "VERIFIED" && !review.replacedById,
+    review.reviewScope === "HR" && (review.status !== "VERIFIED" || !review.inspectionId) && !review.replacedById,
   );
   const base = evaluatePreHireEligibility({
     handoverStatus: handover.status as HandoverStatus,
@@ -154,10 +167,15 @@ export async function evaluateHandoverEligibility(tx: Client, organizationId: st
       status: requirement.status as "NOT_STARTED" | "PENDING_SUBMISSION" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED" | "REJECTED" | "WAIVED" | "EXPIRED",
     })),
   });
-  return {
-    eligible: base.eligible && documentBlockers.length === 0,
-    blockers: [...base.blockers, ...documentBlockers.map((review) => `document:${review.uploadedDocumentId}:${review.status.toLowerCase()}`)],
-  };
+  const blockers = [...base.blockers, ...documentBlockers.map((review) => `document:${review.uploadedDocumentId}:${review.status.toLowerCase()}`)];
+  if (!handover.conversion) {
+    try {
+      await requireCurrentHandoverVerification(tx, { organizationId, handoverId });
+    } catch {
+      blockers.push("Current jurisdiction, substantive verification or inspection evidence is unresolved.");
+    }
+  }
+  return { eligible: base.eligible && blockers.length === 0, blockers };
 }
 
 export async function transitionHandover(
@@ -174,13 +192,7 @@ export async function transitionHandover(
   const handover = await assertNamedHrHandoverAccess(tx, input);
   assertHandoverTransition(handover.status as HandoverStatus, input.to);
   if (input.to === "APPROVED") {
-    const requirements = await tx.hrRecruitmentRequirement.findMany({ where: { handoverId: handover.id } });
-    const incomplete = requirements.filter((item) => item.blocking && !["VERIFIED", "WAIVED"].includes(item.status));
-    if (incomplete.length) throw new Error(`Handover has ${incomplete.length} incomplete blocking requirement(s).`);
-    const rejectedDocuments = await tx.hrRecruitmentDocumentReview.count({
-      where: { handoverId: handover.id, reviewScope: "HR", status: { not: "VERIFIED" } },
-    });
-    if (rejectedDocuments) throw new Error("All HR document reviews must be verified before approval.");
+    await requireCurrentHandoverVerification(tx, { organizationId: input.organizationId, handoverId: handover.id });
   }
   const result = await tx.hrRecruitmentHandover.updateMany({
     where: { id: handover.id, organizationId: input.organizationId, version: input.expectedVersion },
@@ -215,24 +227,40 @@ export async function updateRecruitmentRequirement(
     expectedVersion: number;
     to: "PENDING_SUBMISSION" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED" | "REJECTED" | "WAIVED";
     reason: string;
+    documentReviewId?: string;
   },
 ) {
   const requirement = await tx.hrRecruitmentRequirement.findFirstOrThrow({
     where: { id: input.requirementId, handover: { organizationId: input.organizationId } },
   });
   await assertNamedHrHandoverAccess(tx, { ...input, handoverId: requirement.handoverId });
-  if (input.to === "WAIVED" && !input.reason.trim()) throw new Error("A waiver requires a reason.");
+  const definition = await tx.hrRecruitmentRequirementDefinition.findFirstOrThrow({
+    where: { id: requirement.definitionId, organizationId: input.organizationId, active: true },
+  });
+  if (input.to === "WAIVED") throw new Error("This workflow has no approved verification waiver policy.");
+  const now = new Date();
+  const evidence = input.to === "VERIFIED" ? await prepareRequirementVerification(tx, {
+    ...input, handoverId: requirement.handoverId, key: definition.key, now,
+  }) : null;
   const result = await tx.hrRecruitmentRequirement.updateMany({
     where: { id: requirement.id, version: input.expectedVersion },
     data: {
       status: input.to,
-      evaluatedAt: new Date(),
+      evaluatedAt: now,
       evaluatedById: input.actorUserId,
-      overrideReason: input.to === "WAIVED" ? input.reason : null,
+      overrideReason: null,
+      expiresAt: evidence?.expiresAt ?? null,
       version: { increment: 1 },
     },
   });
   if (result.count !== 1) throw new Error("Requirement changed concurrently. Reload and try again.");
+  if (evidence) await tx.hrRecruitmentEvidenceDecision.create({
+    data: {
+      ...evidence, organizationId: input.organizationId, requirementId: requirement.id,
+      requirementVersion: input.expectedVersion + 1, actorUserId: input.actorUserId,
+      verifiedAt: now, reason: input.reason,
+    },
+  });
   await appendHrAudit(tx, {
     organizationId: input.organizationId,
     actorUserId: input.actorUserId,

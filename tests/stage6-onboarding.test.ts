@@ -3,7 +3,6 @@ import { maskSensitive, stage6AdminDecisionSchema, stage6CandidateSchema, toStag
 import { validateOnboardingDocumentFile } from "../src/lib/storage";
 
 const validStage6 = {
-  session: "1234567890123456",
   fullLegalName: "Ada Candidate", preferredName: "Ada", dateOfBirth: "1990-01-01", residentialAddress: "1 Secure Street", currentCity: "Lagos", stateOfResidence: "Lagos", nationality: "Nigerian", phoneNumber: "+2348012345678", email: "ada@example.com",
   confirmedStartDate: "2026-07-01", preferredStartDateNotes: "", workModeReadiness: "Ready for hybrid work", equipmentNeeds: "Laptop and access", internetPowerReadiness: "Stable internet and backup power", availabilityForOrientation: "Available weekdays", emergencyStartConstraints: "",
   nextOfKinName: "Kin Person", nextOfKinRelationship: "Sibling", nextOfKinPhone: "+2348011111111", nextOfKinEmail: "kin@example.com", nextOfKinAddress: "2 Kin Street", emergencyContactName: "Emergency Person", emergencyContactRelationship: "Friend", emergencyContactPhone: "+2348022222222", emergencyContactAddress: "3 Help Street",

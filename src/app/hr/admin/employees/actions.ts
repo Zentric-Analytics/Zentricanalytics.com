@@ -7,6 +7,7 @@ import { sealHrCredential } from "@/lib/hr/auth/crypto";
 import { employeeCreateInput, employeeInput, lastFour } from "@/lib/hr/core/invariants";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { createSeparationCase } from "@/lib/hr/workforce/lifecycle-commands";
+import { requireEmployeeAccountGrant } from "@/lib/hr/auth/employee-account-grants";
 
 export async function createEmployeeAction(formData: FormData) {
   const auth = await requirePermission("employee.create");
@@ -44,17 +45,38 @@ export async function saveEmployeeBankAccountAction(formData: FormData) {
 }
 
 const profileInput = employeeInput.extend({ employeeId: z.string().cuid(), reason: z.string().trim().min(3).max(500) });
+const recruitmentProfileInput = profileInput.omit({ hireDate: true, startDate: true, employmentStatus: true, companyEmailStatus: true, workMode: true });
 export async function updateEmployeeProfileAction(formData: FormData) {
   const auth = await requirePermission("employee.update");
-  const { employeeId, reason, ...input } = profileInput.parse(Object.fromEntries(formData));
-  if (input.employmentStatus === "TERMINATED") throw new Error("Use the audited termination workflow.");
-  const employee = await prisma.hrEmployee.findFirstOrThrow({ where: { id: employeeId, organizationId: auth.user.organizationId } });
+  const raw = Object.fromEntries(formData);
+  const employeeId = z.string().cuid().parse(raw.employeeId);
   await prisma.$transaction(async (tx) => {
+    const employee = await tx.hrEmployee.findFirstOrThrow({ where: { id: employeeId, organizationId: auth.user.organizationId } });
+    if (employee.recruitmentApplicationId) {
+      if (["hireDate", "startDate", "employmentStatus", "companyEmailStatus", "workMode"].some(field => formData.has(field))) {
+        throw new Error("Accepted employment terms, mailbox state and employment status require the governed workflows.");
+      }
+      const { employeeId: _employeeId, reason, ...input } = recruitmentProfileInput.parse(raw);
+      if (input.employeeNumber !== employee.employeeNumber) throw new Error("The linked employee identity cannot be renumbered here.");
+      if (input.companyEmail && input.companyEmail !== employee.companyEmail) {
+        if (employee.userId) throw new Error("The linked company account requires a governed identity change.");
+        await requireEmployeeAccountGrant(tx, {
+          organizationId: auth.user.organizationId, actorUserId: auth.user.id, targetEmployeeId: employee.id,
+        }, "MAILBOX_VERIFY");
+      }
+      await tx.hrEmployee.update({ where: { id: employee.id }, data: input });
+      await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0],
+        entityType: "HrEmployee", entityId: employee.id, action: "hr.employee.profile.updated",
+        newValues: { recruitmentIdentityPreserved: true, companyAddressChanged: Boolean(input.companyEmail && input.companyEmail !== employee.companyEmail) }, reason });
+      return;
+    }
+    const { employeeId: _employeeId, reason, ...input } = profileInput.parse(raw);
+    if (input.employmentStatus === "TERMINATED") throw new Error("Use the audited termination workflow.");
     await tx.hrEmployee.update({ where: { id: employee.id }, data: input });
     if (employee.employmentStatus !== input.employmentStatus) await tx.hrEmployeeStatusHistory.create({ data: { organizationId: auth.user.organizationId, employeeId: employee.id, previousStatus: employee.employmentStatus, newStatus: input.employmentStatus, effectiveAt: new Date(), reason, changedById: auth.user.id } });
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrEmployee", entityId: employee.id, action: "hr.employee.profile.updated", previousValues: { legalFirstName: employee.legalFirstName, middleName: employee.middleName, lastName: employee.lastName, preferredName: employee.preferredName, companyEmail: employee.companyEmail, personalEmail: employee.personalEmail, phone: employee.phone, hireDate: employee.hireDate, employmentStatus: employee.employmentStatus }, newValues: input, reason });
-  });
-  revalidatePath(`/hr/admin/employees/${employee.id}`);
+  }, { isolationLevel: "Serializable" });
+  revalidatePath(`/hr/admin/employees/${employeeId}`);
   revalidatePath("/hr/admin/employees");
 }
 

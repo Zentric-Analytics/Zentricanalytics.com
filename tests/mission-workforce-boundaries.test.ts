@@ -42,10 +42,16 @@ describe('workforce effective boundaries', () => {
   });
   it('retains expiry and scope predicates together in both supervisor resolution queries', async () => {
     const now = new Date('2026-11-30T00:00:00Z');
-    const employeeMany = vi.fn().mockResolvedValue([]); const supervisorMany = vi.fn().mockResolvedValue([{ departmentScopeId: 'department', assignedEmployeeId: null, teamScopeId: null }]);
-    const db = { hrSupervisorAssignment: { findMany: supervisorMany }, hrEmployeeAssignment: { findMany: employeeMany, findFirst: vi.fn().mockResolvedValue({ departmentId: 'department' }) } };
+    const employeeMany = vi.fn().mockResolvedValue([]); const supervisorMany = vi.fn().mockResolvedValue([{ assignmentType: 'DEPARTMENT', departmentScopeId: 'department', assignedEmployeeId: null, teamScopeId: null }]);
+    const db = { hrSupervisorAssignment: { findMany: supervisorMany }, hrEmployee: { findMany: employeeMany }, hrEmployeeAssignment: { findFirst: vi.fn().mockResolvedValue({ departmentId: 'department' }) } };
     await supervisedEmployeeIds(db as unknown as Prisma.TransactionClient, { organizationId: 'tenant', supervisorEmployeeId: 'manager', now });
-    expect(employeeMany.mock.calls[0][0].where).toMatchObject({ organizationId: 'tenant', OR: [{ status: "ACTIVE", effectiveTo: null }, { status: { in: ["ACTIVE", "ENDED"] }, effectiveTo: { gt: now } }], AND: [{ OR: [{ departmentId: { in: ['department'] } }] }] });
+    expect(employeeMany.mock.calls[0][0].where).toMatchObject({
+      organizationId: 'tenant',
+      employmentAssignments: { some: { AND: [
+        { effectiveFrom: { lte: now }, OR: [{ status: "ACTIVE", effectiveTo: null }, { status: { in: ["ACTIVE", "ENDED"] }, effectiveTo: { gt: now } }] },
+        { OR: [{ departmentId: { in: ['department'] } }, { teamId: { in: [] } }] },
+      ] } },
+    });
     supervisorMany.mockResolvedValue([]);
     await activeSupervisorForEmployee(db as unknown as Prisma.TransactionClient, { organizationId: 'tenant', employeeId: 'employee', now });
     expect(supervisorMany.mock.calls[1][0].where).toMatchObject({ OR: [{ status: "ACTIVE", effectiveTo: null }, { status: { in: ["ACTIVE", "ENDED"] }, effectiveTo: { gt: now } }], AND: expect.any(Array) });

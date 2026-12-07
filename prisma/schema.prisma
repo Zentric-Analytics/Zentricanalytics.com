@@ -122,6 +122,8 @@ model Applicant {
   createdAt           DateTime         @default(now())
   applications        JobApplication[]
 
+  candidateIdentity HrCandidateIdentity?
+
   @@index([organizationId, normalizedEmail])
   @@index([organizationId, normalizedPhone])
 }
@@ -135,6 +137,12 @@ model JobApplication {
   recruitmentStatus    String?
   assignedHiringTeamId String?
   applicationOwnerId   String?
+  candidateIdentityId  String?
+  candidateIdentity    HrCandidateIdentity? @relation(fields: [candidateIdentityId], references: [id], onDelete: Restrict)
+  reapplicationGrantId String? @unique
+  reapplicationGrant   HrRecruitmentReapplication? @relation("ReapplicationSuccessor", fields: [reapplicationGrantId], references: [id], onDelete: Restrict)
+  reapplicationGrants  HrRecruitmentReapplication[] @relation("ReapplicationPredecessor")
+  exceptionRequests    HrRecruitmentException[]
   version              Int                     @default(1)
   applicationId        String                  @unique
   applicantId          String
@@ -200,6 +208,9 @@ model StageSubmission {
   submittedAt DateTime?
   signature   ElectronicSignature?
   documents   ApplicantDocument[]
+  agreementRevisionId String?
+  agreementRevision EmploymentAgreementRevision? @relation(fields: [agreementRevisionId], references: [id], onDelete: Restrict)
+  decisions StageApproval[]
   createdAt   DateTime             @default(now())
 
   @@unique([stageId, version])
@@ -212,6 +223,9 @@ model StageApproval {
   action     String
   adminEmail String
   notes      String?
+  candidateFacingNote String?
+  reviewedSubmissionId String?
+  reviewedSubmission StageSubmission? @relation(fields: [reviewedSubmissionId], references: [id], onDelete: Restrict)
   createdAt  DateTime    @default(now())
 }
 
@@ -318,8 +332,29 @@ model EmploymentAgreement {
   releasedByAdminEmail String?
   candidateSubmittedAt DateTime?
   approvedAt           DateTime?
+  activeRevisionId     String? @unique
+  activeRevision       EmploymentAgreementRevision? @relation("CurrentEmploymentAgreementRevision", fields: [activeRevisionId], references: [id], onDelete: Restrict)
+  revisions            EmploymentAgreementRevision[] @relation("EmploymentAgreementRevisions")
   createdAt            DateTime       @default(now())
   updatedAt            DateTime @default(now()) @updatedAt
+}
+
+model EmploymentAgreementRevision {
+  id                     String   @id @default(cuid())
+  agreementId            String
+  agreement              EmploymentAgreement @relation("EmploymentAgreementRevisions", fields: [agreementId], references: [id], onDelete: Restrict)
+  currentFor             EmploymentAgreement? @relation("CurrentEmploymentAgreementRevision")
+  acceptedOfferVersionId String
+  version                Int
+  title                  String
+  agreementText          String
+  roleSchedule           Json
+  contentDigest          String
+  releasedByUserId       String
+  releasedAt             DateTime @default(now())
+  submissions            StageSubmission[]
+
+  @@unique([agreementId, version])
 }
 
 model AuditLog {
@@ -920,6 +955,11 @@ enum HrSeparationStatus {
 }
 
 model HrOrganization {
+  employmentStartPolicies HrEmploymentStartPolicy[]
+  employeeAccountGrants HrEmployeeAccountGrant[]
+  employeeMailboxPolicies HrEmployeeMailboxPolicy[]
+  employeeMailboxProofs HrEmployeeMailboxProof[]
+  recruitmentActivationAttempts HrRecruitmentActivationAttempt[]
   contactRetentionReviews ContactRetentionReview[]
   contactEnquiries ContactEnquiry[]
   contactAuthorityGrants ContactAuthorityGrant[]
@@ -1026,6 +1066,13 @@ model HrOrganization {
 }
 
 model HrUser {
+  approvedEmploymentStartPolicies HrEmploymentStartPolicy[] @relation("EmploymentStartPolicyApprover")
+  employeeAccountActorGrants HrEmployeeAccountGrant[] @relation("EmployeeAccountGrantActor")
+  employeeAccountTargetGrants HrEmployeeAccountGrant[] @relation("EmployeeAccountGrantTarget")
+  approvedEmployeeAccountGrants HrEmployeeAccountGrant[] @relation("EmployeeAccountGrantApprover")
+  approvedMailboxPolicies HrEmployeeMailboxPolicy[] @relation("MailboxPolicyApprover")
+  verifiedMailboxProofs HrEmployeeMailboxProof[] @relation("MailboxProofVerifier")
+  recruitmentActivationAttempts HrRecruitmentActivationAttempt[] @relation("RecruitmentActivationAttemptActor")
   contactRetentionReviews ContactRetentionReview[]
   contactAuthorityGrants ContactAuthorityGrant[]
   id                               String                          @id @default(cuid())
@@ -1191,6 +1238,7 @@ model HrSession {
 }
 
 model HrAccountInvitation {
+  accountOperationGrants HrEmployeeAccountGrant[]
   id             String        @id @default(cuid())
   organizationId String
   userId         String
@@ -1198,6 +1246,9 @@ model HrAccountInvitation {
   status         HrTokenStatus @default(ACTIVE)
   expiresAt      DateTime
   usedAt         DateTime?
+  archivedAt     DateTime?
+  archivedById   String?
+  archiveApprovalReference String?
   createdById    String
   createdAt      DateTime      @default(now())
   user           HrUser        @relation("InvitationRecipient", fields: [userId], references: [id], onDelete: Cascade)
@@ -1252,6 +1303,9 @@ model HrLoginAttempt {
 }
 
 model HrEmployee {
+  accountOperationGrants HrEmployeeAccountGrant[]
+  mailboxProofs HrEmployeeMailboxProof[]
+  recruitmentActivationAttempts HrRecruitmentActivationAttempt[]
   id                           String                        @id @default(cuid())
   organizationId               String
   recruitmentApplicationId     String?                       @unique
@@ -3285,6 +3339,7 @@ model HrDivision {
 }
 
 model HrLocation {
+  employmentStartPolicies HrEmploymentStartPolicy[]
   id               String         @id @default(cuid())
   organizationId   String
   legalEntityId    String
@@ -4153,6 +4208,8 @@ model HrVacancy {
   workMode                HrWorkMode
   numberOfOpenings        Int
   filledOpenings          Int                 @default(0)
+  applicationLimit        Int?
+  intakeHrFallbackEnabled Boolean             @default(false)
   description             String
   responsibilities        Json
   minimumQualifications   Json
@@ -4190,11 +4247,104 @@ model HrVacancy {
   history                 HrVacancyHistory[]
   responsibleHrUser       HrUser? @relation("VacancyResponsiblePerson", fields: [responsibleHrUserId], references: [id], onDelete: Restrict)
   delegations             HrVacancyDelegation[]
+  reapplicationGrants    HrRecruitmentReapplication[]
 
   @@index([organizationId, status, updatedAt])
   @@index([hiringTeamId, status])
   @@index([departmentId, status])
   @@index([status, careersVisible, publishedAt, applicationDeadline], map: "HrVacancy_status_careersVisible_publishedAt_applicationDeadline")
+}
+
+model HrCandidateIntakePolicy {
+  id                   String   @id @default(cuid())
+  organizationId       String
+  version              Int
+  identityMode         String
+  activeApplicationMode String
+  applicationLimitMode String?
+  reapplicationMode    String?
+  appealMode           String?
+  approvedByUserId     String
+  ownerRevision        Int
+  approvedAt           DateTime
+  effectiveFrom        DateTime
+  effectiveTo          DateTime?
+  revokedAt            DateTime?
+  candidateIdentities  HrCandidateIdentity[]
+  reapplicationGrants  HrRecruitmentReapplication[]
+
+  @@unique([organizationId, version])
+}
+
+model HrCandidateIdentity {
+  id              String   @id @default(cuid())
+  organizationId  String
+  applicantId     String   @unique
+  applicant       Applicant @relation(fields: [applicantId], references: [id], onDelete: Restrict)
+  policyId        String
+  policy          HrCandidateIntakePolicy @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  proofReference  String
+  proofedByUserId String
+  provedAt        DateTime
+  revokedAt       DateTime?
+  applications    JobApplication[]
+  claims          HrCandidateIdentityClaim[]
+  reapplications  HrRecruitmentReapplication[]
+
+  @@unique([organizationId, proofReference], map: "HrCandidateIdentity_proofReference_unique")
+}
+
+model HrCandidateIdentityClaim {
+  id              String               @id @default(cuid())
+  identityId      String
+  identity        HrCandidateIdentity  @relation(fields: [identityId], references: [id], onDelete: Restrict)
+  claimDigest     String               @unique
+  expiresAt       DateTime
+  consumedAt      DateTime?
+  sessionDigest   String?              @unique
+  sessionExpiresAt DateTime?
+  revokedAt       DateTime?
+}
+
+model HrRecruitmentReapplication {
+  id                    String              @id @default(cuid())
+  organizationId        String
+  candidateIdentityId   String
+  candidateIdentity     HrCandidateIdentity @relation(fields: [candidateIdentityId], references: [id], onDelete: Restrict)
+  previousApplicationId String
+  previousCaseVersion   Int
+  previousApplication   JobApplication      @relation("ReapplicationPredecessor", fields: [previousApplicationId], references: [id], onDelete: Restrict)
+  intendedVacancyId     String
+  intendedVacancy       HrVacancy @relation(fields: [intendedVacancyId], references: [id], onDelete: Restrict, map: "HrRecruitmentReapplication_intendedVacancy_fkey")
+  policyId              String
+  policy                HrCandidateIntakePolicy @relation(fields: [policyId], references: [id], onDelete: Restrict, map: "HrRecruitmentReapplication_policy_fkey")
+  authorizedByUserId    String
+  authorityKind         String
+  reason                String
+  expiresAt             DateTime
+  authorizedAt          DateTime            @default(now())
+  revokedAt             DateTime?
+  successor             JobApplication?     @relation("ReapplicationSuccessor")
+
+  @@index([organizationId, candidateIdentityId, intendedVacancyId, expiresAt], map: "HrRecruitmentReapplication_scope_expiry_idx")
+}
+
+model HrRecruitmentException {
+  id                   String         @id @default(cuid())
+  organizationId       String
+  applicationId        String
+  application          JobApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  requestedCaseVersion Int
+  kind                 String
+  status               String
+  decisionPolicyId     String?
+  decidedByUserId      String?
+  decisionReason       String?
+  createdAt            DateTime       @default(now())
+  decidedAt            DateTime?
+
+  @@unique([applicationId, kind, requestedCaseVersion])
+  @@index([organizationId, status, createdAt])
 }
 
 model HrVacancyDelegation {
@@ -4337,6 +4487,7 @@ model HrInterview {
   timeZone       String
   location       String?
   meetingUrl     String?
+  replacesInterviewId String? @unique
   version        Int                      @default(1)
   createdById    String
   createdAt      DateTime                 @default(now())
@@ -4383,6 +4534,7 @@ model HrAssessment {
   id             String    @id @default(cuid())
   organizationId String
   applicationId  String
+  replacesAssessmentId String? @unique
   assessmentType String
   instructions   String
   status         String    @default("PENDING")
@@ -4418,7 +4570,7 @@ model HrRecruitmentOffer {
   acceptedVersion   HrRecruitmentOfferVersion?    @relation("AcceptedOfferVersion", fields: [acceptedVersionId], references: [id], onDelete: Restrict)
   approvals         HrRecruitmentOfferApproval[]
   deliveries        HrRecruitmentOfferDelivery[]
-  acceptance        HrRecruitmentOfferAcceptance?
+  acceptances       HrRecruitmentOfferAcceptance[]
   decline           HrRecruitmentOfferDecline?
 
   @@index([organizationId, status, updatedAt])
@@ -4443,6 +4595,14 @@ model HrRecruitmentOfferVersion {
   location         String?
   workMode         String
   startDate        DateTime
+  startKind        String?
+  startLocalDate   String?
+  startLocalTime   String?
+  startTimezone    String?
+  startWorksiteId  String?
+  startPolicyId    String?
+  startLateMode    String?
+  startGraceMinutes Int?
   probationPeriod  String?
   contractType     String
   expiresAt        DateTime
@@ -4486,7 +4646,7 @@ model HrRecruitmentOfferDelivery {
 
 model HrRecruitmentOfferAcceptance {
   id             String                 @id @default(cuid())
-  offerId        String                 @unique
+  offerId        String
   offerVersionId String                 @unique
   applicantId    String
   method         String
@@ -4494,6 +4654,8 @@ model HrRecruitmentOfferAcceptance {
   acceptedAt     DateTime               @default(now())
   offer          HrRecruitmentOffer     @relation(fields: [offerId], references: [id], onDelete: Restrict)
   handover       HrRecruitmentHandover?
+
+  @@index([offerId, acceptedAt], map: "HrRecruitmentOfferAcceptance_history_idx")
 }
 
 model HrRecruitmentOfferDecline {
@@ -4504,6 +4666,83 @@ model HrRecruitmentOfferDecline {
   reason         String?
   declinedAt     DateTime           @default(now())
   offer          HrRecruitmentOffer @relation(fields: [offerId], references: [id], onDelete: Restrict)
+}
+
+model HrRecruitmentOfferAmendmentPolicy {
+  id                String   @id @default(cuid())
+  organizationId    String
+  category          String
+  permittedAuthorId String?
+  permittedReviewerId String?
+  ownerUserId       String
+  ownerRevision     Int
+  approvalReference String
+  effectiveFrom     DateTime
+  expiresAt         DateTime
+  revokedAt         DateTime?
+
+  @@index([organizationId, category, effectiveFrom, expiresAt], map: "HrRecruitmentOfferAmendmentPolicy_scope_idx")
+}
+
+model HrRecruitmentOfferAmendment {
+  id                       String   @id @default(cuid())
+  organizationId           String
+  applicationId            String
+  offerId                  String
+  baseOfferVersionId       String
+  proposedOfferVersionId   String   @unique
+  policyId                 String
+  category                 String
+  status                   String   @default("DRAFT")
+  version                  Int      @default(1)
+  internalReason           String
+  candidateSummary         String
+  draftedById              String
+  approvedById             String?
+  approvedAt               DateTime?
+  issuedAt                 DateTime?
+  decisionAt               DateTime?
+  candidateDecisionNote    String?
+  acceptedResponseId       String?  @unique
+  createdAt                DateTime @default(now())
+
+  @@index([organizationId, applicationId, status, createdAt], map: "HrRecruitmentOfferAmendment_scope_idx")
+}
+
+model HrRecruitmentScreeningWaiverPolicy {
+  id                String   @id @default(cuid())
+  organizationId    String
+  activityKind      String
+  conditionCode     String
+  authorizedActorId String?
+  ownerUserId       String
+  ownerRevision     Int
+  approvalReference String
+  effectiveFrom     DateTime
+  expiresAt         DateTime
+  revokedAt         DateTime?
+
+  @@index([organizationId, activityKind, effectiveFrom, expiresAt], map: "HrRecruitmentScreeningWaiverPolicy_scope_idx")
+}
+
+model HrRecruitmentScreeningWaiverDecision {
+  id                String   @id @default(cuid())
+  organizationId    String
+  applicationId     String
+  activityKind      String
+  activityId        String
+  activityVersion   Int
+  policyId          String
+  conditionCode     String
+  outcome           String
+  actorUserId       String
+  reason            String
+  evidenceNoteId    String
+  evidenceDigest    String
+  decidedAt         DateTime @default(now())
+  expiresAt         DateTime
+
+  @@index([organizationId, applicationId, activityKind, activityId, decidedAt], map: "HrRecruitmentScreeningWaiverDecision_case_idx")
 }
 
 model HrRecruitmentHandover {
@@ -4571,6 +4810,8 @@ model HrRecruitmentDocumentReview {
   reviewScope        String
   status             String                @default("PENDING")
   reviewedById       String?
+  inspectionId       String?
+  inspection         HrRecruitmentDocumentInspection? @relation(fields: [inspectionId], references: [id], onDelete: Restrict)
   reason             String?
   reviewedAt         DateTime?
   replacedById       String?
@@ -4603,10 +4844,105 @@ model HrPreHireConversion {
   lifecycleInstanceId String                @unique
   idempotencyKey      String                @unique
   convertedById       String
+  companyApprovalId   String?
+  finalHrApprovalId   String?
+  companyApproval     HrFinalHiringDecision? @relation("PreHireCompanyApproval", fields: [companyApprovalId], references: [id], onDelete: Restrict)
+  finalHrApproval     HrFinalHiringDecision? @relation("PreHireHrApproval", fields: [finalHrApprovalId], references: [id], onDelete: Restrict)
   convertedAt         DateTime              @default(now())
   handover            HrRecruitmentHandover @relation(fields: [handoverId], references: [id], onDelete: Restrict)
 
   @@index([organizationId, convertedAt])
+}
+
+model HrFinalHiringOwner {
+  organizationId String @id
+  userId         String
+  revision       Int    @default(1)
+  establishedAt  DateTime @default(now())
+}
+
+model HrFinalHiringDelegate {
+  id             String @id @default(cuid())
+  organizationId String
+  applicationId  String
+  userId         String
+  appointedById  String
+  ownerRevision  Int
+  appointedAt    DateTime @default(now())
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  revokedById    String?
+
+  @@index([organizationId, applicationId, userId, revokedAt], map: "HrFinalHiringDelegate_scope_idx")
+}
+
+model HrFinalHiringDecision {
+  id                    String @id @default(cuid())
+  organizationId        String
+  applicationId         String
+  handoverId            String
+  offerVersionId        String
+  offerAcceptanceId     String
+  evidenceDigest        String
+  evidence              Json
+  kind                  String
+  actorUserId           String
+  ownerRevision         Int
+  delegationId          String?
+  checklistSubmissionId String?
+  createdAt             DateTime @default(now())
+  companyConversions    HrPreHireConversion[] @relation("PreHireCompanyApproval")
+  finalHrConversions    HrPreHireConversion[] @relation("PreHireHrApproval")
+
+  @@index([organizationId, applicationId, kind, createdAt], map: "HrFinalHiringDecision_scope_idx")
+}
+
+model HrRecruitmentVerificationPolicy {
+  id             String @id @default(cuid())
+  organizationId String
+  legalEntityId  String
+  countryCode    String
+  revision       Int
+  effectiveFrom  DateTime
+  effectiveTo    DateTime?
+  approvedById   String?
+  approvedAt     DateTime?
+  rules          Json
+
+  @@unique([organizationId, legalEntityId, countryCode, revision], map: "HrRecruitmentVerificationPolicy_scope_revision_key")
+}
+
+model HrRecruitmentDocumentInspection {
+  id                 String @id @default(cuid())
+  organizationId     String
+  handoverId         String
+  uploadedDocumentId String
+  documentVersion    Int
+  actorUserId        String
+  storageVersionId   String
+  checksum           String
+  readAt             DateTime @default(now())
+  confirmedAt        DateTime?
+  reviews            HrRecruitmentDocumentReview[]
+
+  @@unique([handoverId, uploadedDocumentId, documentVersion, actorUserId], map: "HrRecruitmentDocumentInspection_scope_key")
+}
+
+model HrRecruitmentEvidenceDecision {
+  id                  String @id @default(cuid())
+  organizationId      String
+  requirementId       String
+  requirementVersion  Int
+  actorUserId         String
+  policyId            String?
+  inspectionId        String?
+  submissionId        String?
+  stageApprovalId     String?
+  reason              String
+  verifiedAt          DateTime @default(now())
+  expiresAt           DateTime?
+
+  @@unique([requirementId, requirementVersion], map: "HrRecruitmentEvidenceDecision_version_key")
 }
 
 model HrRecruitmentActivation {
@@ -4618,10 +4954,115 @@ model HrRecruitmentActivation {
   activatedById       String?
   source              String
   idempotencyKey      String    @unique
+  nextAttemptAt       DateTime?
+  leaseId             String?
+  leaseExpiresAt      DateTime?
+  attemptCount        Int       @default(0)
+  automaticRetries    Int       @default(0)
+  disposition         String?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
   @@index([organizationId, createdAt])
+  @@index([nextAttemptAt, leaseExpiresAt])
+}
+
+model HrEmploymentStartPolicy {
+  organization HrOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  worksite HrLocation @relation(fields: [worksiteId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  approver HrUser @relation("EmploymentStartPolicyApprover", fields: [approvedById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id                   String   @id @default(cuid())
+  organizationId       String
+  worksiteId           String
+  timezone             String
+  revision             Int
+  dateOnlyLocalTime    String?
+  lateMode             String
+  scheduledGraceMinutes Int
+  effectiveFrom        DateTime
+  effectiveTo          DateTime?
+  approvedAt           DateTime
+  approvedById         String
+  approvalReference    String
+
+  @@unique([organizationId, worksiteId, revision])
+  @@index([organizationId, worksiteId, effectiveFrom, effectiveTo])
+}
+
+model HrEmployeeAccountGrant {
+  organization HrOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  actor HrUser @relation("EmployeeAccountGrantActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  targetUser HrUser? @relation("EmployeeAccountGrantTarget", fields: [targetUserId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  targetEmployee HrEmployee? @relation(fields: [targetEmployeeId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  targetInvitation HrAccountInvitation? @relation(fields: [targetInvitationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  approver HrUser @relation("EmployeeAccountGrantApprover", fields: [approvedById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id                String   @id @default(cuid())
+  organizationId    String
+  actorUserId       String
+  targetUserId      String?
+  targetEmployeeId  String?
+  targetInvitationId String?
+  capability        String
+  approvalReference String
+  approvedById      String
+  effectiveFrom     DateTime
+  expiresAt         DateTime
+  revokedAt         DateTime?
+
+  @@index([organizationId, actorUserId, capability, effectiveFrom, expiresAt], map: "HrEmployeeAccountGrant_actor_capability_idx")
+}
+
+model HrEmployeeMailboxPolicy {
+  organization HrOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  approver HrUser @relation("MailboxPolicyApprover", fields: [approvedById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  verifiedProofs HrEmployeeMailboxProof[]
+  id                String   @id @default(cuid())
+  organizationId    String
+  provider          String
+  domain            String
+  approvedById      String
+  approvalReference String
+  effectiveFrom     DateTime
+  effectiveTo       DateTime?
+
+  @@index([organizationId, domain, effectiveFrom, effectiveTo])
+}
+
+model HrEmployeeMailboxProof {
+  organization HrOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  policy HrEmployeeMailboxPolicy @relation(fields: [policyId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  verifier HrUser @relation("MailboxProofVerifier", fields: [verifiedById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id             String   @id @default(cuid())
+  organizationId String
+  employeeId     String
+  companyEmail   String
+  policyId       String
+  receiptDigest  String   @unique
+  verifiedById   String
+  verifiedAt     DateTime
+  expiresAt      DateTime
+
+  @@index([organizationId, employeeId, policyId, expiresAt], map: "HrEmployeeMailboxProof_employee_policy_idx")
+}
+
+model HrRecruitmentActivationAttempt {
+  organization HrOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  actor HrUser? @relation("RecruitmentActivationAttemptActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id             String    @id @default(cuid())
+  organizationId String
+  employeeId     String
+  attemptNumber  Int
+  source         String
+  actorUserId    String?
+  status         String
+  reasonCode     String?
+  startedAt      DateTime
+  finishedAt     DateTime?
+
+  @@unique([employeeId, attemptNumber], map: "HrRecruitmentActivationAttempt_number_key")
+  @@index([organizationId, status, startedAt], map: "HrRecruitmentActivationAttempt_status_idx")
 }
 
 enum HrPerformancePublishStatus {

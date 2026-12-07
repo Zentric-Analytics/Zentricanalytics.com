@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
 import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
-import { activeSupervisorForEmployee } from "@/lib/hr/supervisors/scope";
+import { isCurrentSupervisorReviewer } from "@/lib/hr/supervisors/scope";
 import { cancelUnit5Leave, reserveUnit5Request, transitionUnit5Request } from "@/lib/hr/leave/unit5-accounting";
 import { decideConfiguredLeaveWorkflow, returnConfiguredLeaveForChanges } from "@/lib/hr/leave/unit5-workflow";
 
@@ -15,14 +15,11 @@ export async function reviewLeaveRequestAction(formData: FormData) {
   const input = reviewInput.parse(Object.fromEntries(formData));
   const request = await prisma.hrLeaveRequest.findFirstOrThrow({ where: { id: input.requestId, organizationId: auth.user.organizationId, status: "PENDING" }, include: { employee: true, requestedBy: true } });
   const privileged = auth.permissions.has("leave.approve") || auth.permissions.has("leave.override");
-  let assignmentScoped = request.currentReviewerId === auth.user.id;
-  if (!assignmentScoped && auth.user.employee) {
-    const assignment = await activeSupervisorForEmployee(prisma, { organizationId: auth.user.organizationId, employeeId: request.employeeId });
-    assignmentScoped = assignment?.supervisorEmployee.userId === auth.user.id
-      && Array.isArray(assignment.capabilities)
-      && assignment.capabilities.includes("supervisor.review_assigned");
-  }
-  if (!privileged && !assignmentScoped) throw new Error("You are not authorized to review this leave request.");
+  const requireSupervisorScope = async (tx: Parameters<typeof isCurrentSupervisorReviewer>[0], employeeId: string) => {
+    if (!privileged && !await isCurrentSupervisorReviewer(tx, {
+      organizationId: auth.user.organizationId, userId: auth.user.id, employeeId,
+    })) throw new Error("You are not authorized to review this leave request.");
+  };
   const unit5Version = await prisma.hrLeaveRequestVersion.findFirst({ where: { requestId: request.id, organizationId: auth.user.organizationId }, orderBy: { version: "desc" } });
   if (unit5Version?.workflowInstanceId) {
     if (!input.expectedRequestVersion) throw new Error("The current leave request version is required for a governed decision.");
@@ -36,8 +33,9 @@ export async function reviewLeaveRequestAction(formData: FormData) {
   const legacyDecision: "APPROVED" | "REJECTED" = input.decision;
   if (unit5Version && input.decision === "APPROVED") {
     await prisma.$transaction(async (tx) => {
+      const fresh = await tx.hrLeaveRequest.findFirstOrThrow({ where: { id: request.id, organizationId: auth.user.organizationId, status: "PENDING" } });
+      await requireSupervisorScope(tx, fresh.employeeId);
       await reserveUnit5Request({ organizationId: auth.user.organizationId, requestVersionId: unit5Version.id, reviewerUserId: auth.user.id, reason: input.notes, idempotencyKey: `unit5-final-approval:${unit5Version.id}:${unit5Version.version}` }, tx);
-      const fresh = await tx.hrLeaveRequest.findFirstOrThrow({ where: { id: request.id, status: "PENDING" } });
       await tx.hrLeaveRequest.update({ where: { id: fresh.id }, data: { status: "APPROVED", decidedAt: new Date(), currentReviewerId: null } });
       await tx.hrLeaveApproval.create({ data: { requestId: fresh.id, reviewerId: auth.user.id, fromStatus: "PENDING", toStatus: "APPROVED", notes: input.notes } });
       await enqueueHrEmail(tx, { organizationId: auth.user.organizationId, recipient: request.requestedBy.email, template: "hr-leave-approved", subject: "Leave request approved", payload: { leaveRequestId: fresh.id, requestVersionId: unit5Version.id }, idempotencyKey: `hr-leave-decision:${fresh.id}:APPROVED` });
@@ -48,8 +46,9 @@ export async function reviewLeaveRequestAction(formData: FormData) {
   }
   if (unit5Version && input.decision === "REJECTED") {
     await prisma.$transaction(async (tx) => {
+      const fresh = await tx.hrLeaveRequest.findFirstOrThrow({ where: { id: request.id, organizationId: auth.user.organizationId, status: "PENDING" } });
+      await requireSupervisorScope(tx, fresh.employeeId);
       await transitionUnit5Request({ organizationId: auth.user.organizationId, requestVersionId: unit5Version.id, from: "UNDER_REVIEW", to: "REJECTED", actorUserId: auth.user.id, reason: input.notes, idempotencyKey: `unit5-final-rejection:${unit5Version.id}:${unit5Version.version}` }, tx);
-      const fresh = await tx.hrLeaveRequest.findFirstOrThrow({ where: { id: request.id, status: "PENDING" } });
       await tx.hrLeaveRequest.update({ where: { id: fresh.id }, data: { status: "REJECTED", decidedAt: new Date(), currentReviewerId: null } });
       await tx.hrLeaveApproval.create({ data: { requestId: fresh.id, reviewerId: auth.user.id, fromStatus: "PENDING", toStatus: "REJECTED", notes: input.notes } });
       await enqueueHrEmail(tx, { organizationId: auth.user.organizationId, recipient: request.requestedBy.email, template: "hr-leave-rejected", subject: "Leave request rejected", payload: { leaveRequestId: fresh.id, requestVersionId: unit5Version.id }, idempotencyKey: `hr-leave-decision:${fresh.id}:REJECTED` });
@@ -59,7 +58,8 @@ export async function reviewLeaveRequestAction(formData: FormData) {
     return;
   }
   await prisma.$transaction(async (tx) => {
-    const fresh = await tx.hrLeaveRequest.findFirstOrThrow({ where: { id: request.id, status: "PENDING" } });
+    const fresh = await tx.hrLeaveRequest.findFirstOrThrow({ where: { id: request.id, organizationId: auth.user.organizationId, status: "PENDING" } });
+    await requireSupervisorScope(tx, fresh.employeeId);
     const decidedAt = new Date();
     await tx.hrLeaveRequest.update({ where: { id: fresh.id }, data: { status: legacyDecision, decidedAt, currentReviewerId: null } });
     await tx.hrLeaveApproval.create({ data: { requestId: fresh.id, reviewerId: auth.user.id, fromStatus: "PENDING", toStatus: legacyDecision, notes: input.notes } });

@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({
   latest: null as null | { id: string; status: string; usedAt: Date | null; expiresAt: Date },
-  target: { status: 'INVITED', passwordHash: null as string | null, email: 'test@example.test', employee: null },
+  target: { id: 'user', status: 'INVITED', passwordHash: null as string | null, email: 'test@example.test',
+    employee: null as null | { id: string; organizationId: string; companyEmail: string | null; recruitmentApplicationId: string } },
   lock: vi.fn(), revoke: vi.fn(), create: vi.fn(), enqueue: vi.fn(), audit: vi.fn(), process: vi.fn(),
-  transaction: vi.fn(),
+  transaction: vi.fn(), accountGrant: vi.fn(),
 }));
 vi.mock('@/lib/prisma', () => ({ prisma: { $transaction: m.transaction } }));
 vi.mock('@/lib/hr/audit', () => ({ appendHrAudit: m.audit }));
@@ -18,13 +19,17 @@ const input = { organizationId: 'org', userId: 'user', createdById: 'admin', rec
 describe('invitation send retry preservation', () => {
   beforeEach(() => {
     vi.clearAllMocks(); m.latest = null;
-    m.target = { status: 'INVITED', passwordHash: null, email: input.recipient, employee: null };
+    m.target = { id: input.userId, status: 'INVITED', passwordHash: null, email: input.recipient, employee: null };
     m.create.mockImplementation(async () => (m.latest = { id: `invite-${m.create.mock.calls.length}`, status: 'ACTIVE', usedAt: null, expiresAt: new Date(Date.now() + 100000) }));
     m.enqueue.mockResolvedValue({ id: 'outbox' });
     m.process.mockResolvedValue(undefined);
+    m.accountGrant.mockResolvedValue({ id: 'invitation-grant' });
     m.transaction.mockImplementation(async (fn) => fn({
       $queryRaw: m.lock,
       hrUser: { findFirstOrThrow: async () => m.target },
+      hrUserRole: { findFirst: async () => ({ id: 'actor-role' }) },
+      hrFinalHiringOwner: { findUnique: async () => ({ userId: 'owner' }) },
+      hrEmployeeAccountGrant: { findFirst: m.accountGrant },
       hrAccountInvitation: { findFirst: async () => m.latest, create: m.create, updateMany: m.revoke },
     }));
   });
@@ -35,6 +40,9 @@ describe('invitation send retry preservation', () => {
     expect(second.reused).toBe(true);
     for (const fn of [m.create, m.enqueue, m.revoke, m.audit, m.process]) expect(fn).toHaveBeenCalledTimes(1);
     expect(first).not.toHaveProperty('rawToken');
+    expect(m.enqueue).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ invitationId: first.invitation.id,
+      payload: { invitationId: first.invitation.id, credentialEnvelope: 'sealed', recipientName: undefined },
+    }));
   });
   it('takes a scoped user lock before reading invitation state', async () => {
     await createHrInvitation(input);
@@ -47,6 +55,19 @@ describe('invitation send retry preservation', () => {
     await expect(createHrInvitation(input, authorize)).rejects.toThrow('Authority revoked');
     expect(authorize).toHaveBeenCalledOnce();
     for (const fn of [m.lock, m.create, m.enqueue, m.audit, m.process]) expect(fn).not.toHaveBeenCalled();
+  });
+  it('blocks staff issuance that has no current scoped invitation grant', async () => {
+    m.accountGrant.mockResolvedValueOnce(null);
+    await expect(createHrInvitation(input)).rejects.toThrow('current, approved account-security grant');
+    expect(m.accountGrant).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({
+      organizationId: input.organizationId, actorUserId: input.createdById, capability: 'INVITATION_ISSUE', approvedById: 'owner',
+    }) }));
+    for (const fn of [m.create, m.enqueue, m.audit, m.process]) expect(fn).not.toHaveBeenCalled();
+  });
+  it('holds an employee-linked invitation without a verified mailbox', async () => {
+    m.target.employee = { id: 'employee', organizationId: input.organizationId, companyEmail: null, recruitmentApplicationId: 'application' };
+    await expect(createHrInvitation(input)).rejects.toThrow('company mailbox verification is no longer current');
+    for (const fn of [m.create, m.enqueue, m.audit, m.process]) expect(fn).not.toHaveBeenCalled();
   });
   it('an explicit resend replaces only the expected invitation once', async () => {
     const original = await createHrInvitation(input);

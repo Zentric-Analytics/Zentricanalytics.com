@@ -3,15 +3,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ResendInvitationForm } from "../src/app/hr/admin/users/ResendInvitationForm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ authorize: vi.fn(), users: vi.fn() }));
+const mocks = vi.hoisted(() => ({ authorize: vi.fn(), users: vi.fn(), grants: vi.fn() }));
 vi.mock("@/lib/hr/permissions/authorize", () => ({ requirePermission: mocks.authorize }));
 vi.mock("@/lib/prisma", () => ({ prisma: {
   hrUser: { count: async () => 1, findMany: mocks.users, groupBy: async () => [] },
   hrEmployee: { findMany: async () => [] },
+  hrEmployeeAccountGrant: { findMany: mocks.grants },
+  hrFinalHiringOwner: { findUnique: async () => ({ userId: "owner" }) },
 } }));
 vi.mock("../src/app/hr/admin/users/actions", () => ({
   assignHrRoleAction: vi.fn(), cancelHrInvitationAction: vi.fn(), createHrUserAction: vi.fn(),
-  deleteHrInvitationAction: vi.fn(), linkHrUserEmployeeAction: vi.fn(), reactivateHrUserAction: vi.fn(),
+  archiveHrInvitationAction: vi.fn(), linkHrUserEmployeeAction: vi.fn(), reactivateHrUserAction: vi.fn(),
   resendHrInvitationAction: vi.fn(), resendHrInvitationWithStateAction: vi.fn(), revokeHrRoleAction: vi.fn(), suspendHrUserAction: vi.fn(),
 }));
 vi.mock("../src/app/hr/admin/users/UsersTable", () => ({ UsersTable: () => null }));
@@ -30,6 +32,7 @@ function content(node: ReactNode): string {
 describe("reviewed user-management UI permissions", () => {
   beforeEach(() => {
     vi.stubGlobal("React", React);
+    mocks.grants.mockResolvedValue([]);
     mocks.users.mockResolvedValue([{ id: "target", email: "user@example.test", employee: null,
       status: "INVITED", isPrimaryAdmin: false, createdAt: new Date(), lastLoginAt: null,
       invitationsReceived: [{ status: "ACTIVE", usedAt: null, expiresAt: new Date(Date.now() + 60000) }],
@@ -55,7 +58,14 @@ describe("reviewed user-management UI permissions", () => {
     expect(text).toContain("Remove Employee");
   });
 
-  it("retains primary-admin invitation and role controls", async () => {
+  it("requires a current issue grant for invitation controls even for a primary admin", async () => {
+    const text = await page(true);
+    expect(text).not.toContain("Invite new user");
+    expect(text).not.toContain("Resend invitation");
+  });
+
+  it("shows primary-admin invitation and role controls within a current issue grant", async () => {
+    mocks.grants.mockResolvedValue([{ capability: "INVITATION_ISSUE" }]);
     const text = await page(true);
     expect(text).toContain("Invite new user");
     expect(text).toContain("Resend invitation");

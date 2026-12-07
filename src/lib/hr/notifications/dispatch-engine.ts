@@ -3,6 +3,7 @@ import type { HrEmailOutbox, HrEmailHoldReason, Prisma, PrismaClient } from '@pr
 import type { EmailEvent, EmailSendResult } from '../../email';
 import { evaluateQueueTransition, type QueueCommand, type QueueSnapshot } from './queue-transition-rules.mjs';
 import type { RuntimeEmailPolicy } from '../../email-runtime-policy.mjs';
+import { verifiedEmployeeMailbox } from '../recruitment/mailbox-proof';
 
 const POLICY_REVISION='hrms-email-policy-v1';
 const MAX_ATTEMPTS=5;
@@ -26,6 +27,11 @@ export function createQueueDispatcher(deps:Dependencies){
    ?row.invitationId?await tx.hrAccountInvitation.findFirst({where:{id:row.invitationId,organizationId:row.organizationId},include:{user:true}}):null
    :row.resetChallengeId?await tx.hrPasswordResetChallenge.findFirst({where:{id:row.resetChallengeId},include:{user:true}}):null;
   if(!c||c.user.organizationId!==row.organizationId||c.user.email.trim().toLowerCase()!==row.recipient.trim().toLowerCase()||!['ACTIVE','INVITED'].includes(c.user.status))return {credentialState:'REVOKED',credentialExpiresAt:expiration};
+  if(row.template==='hr-account-invitation'){
+   if('archivedAt' in c && c.archivedAt)return {credentialState:'REVOKED',credentialExpiresAt:expiration};
+   const employee=await tx.hrEmployee.findFirst({where:{userId:c.userId,organizationId:row.organizationId}});
+   if(employee?.recruitmentApplicationId && !(await verifiedEmployeeMailbox(tx,employee,at)))return {credentialState:'REVOKED',credentialExpiresAt:expiration};
+  }
   if(c.usedAt||c.status==='USED')return {credentialState:'USED',credentialExpiresAt:expiration};
   if(c.status!=='ACTIVE')return {credentialState:'REVOKED',credentialExpiresAt:expiration};
   const expires=Math.min(expiration,c.expiresAt.getTime());

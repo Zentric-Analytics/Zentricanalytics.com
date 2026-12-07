@@ -377,9 +377,9 @@ export const stage2PhoneCountrySchema = z.enum(
   countryPhoneOptions.map((country) => country.iso) as [string, ...string[]],
   { error: () => ({ message: "Select a valid country." }) },
 );
+// Candidate form schemas validate business fields. The stage actions authenticate the HTTP-only cookie.
 export const stage2SubmissionSchema = z
   .object({
-    session: z.string().min(16, "Open the portal with a valid session."),
     fullLegalName: z.string().trim().min(2, "Enter your full legal name."),
     dateOfBirth: z.string().trim().min(1, "Enter your date of birth."),
     gender: z.enum(stage2GenderOptions, {
@@ -481,7 +481,6 @@ export function toStage2SubmissionPayload(data: Stage2SubmissionInput) {
   if (!applicantPhone.valid) throw new Error(applicantPhone.error);
   if (!emergencyPhone.valid) throw new Error(emergencyPhone.error);
   const {
-    session: _session,
     declarationAccuracy,
     identityProcessingConsent,
     signatureConsent,
@@ -574,7 +573,6 @@ export function parseStage3Metadata(value: unknown): Partial<Stage3Metadata> {
     : {};
 }
 export const stage3SubmissionSchema = z.object({
-  session: z.string().min(16, "Open the portal with a valid session."),
   availability: optionalText(500),
   responseMessage: optionalText(3000),
   declarationAccuracy: z.literal("on", {
@@ -583,7 +581,7 @@ export const stage3SubmissionSchema = z.object({
 });
 export type Stage3SubmissionInput = z.infer<typeof stage3SubmissionSchema>;
 export function toStage3SubmissionPayload(data: Stage3SubmissionInput) {
-  const { session: _session, declarationAccuracy, ...safeData } = data;
+  const { declarationAccuracy, ...safeData } = data;
   return { ...safeData, declarationAccuracy: declarationAccuracy === "on" };
 }
 
@@ -612,7 +610,6 @@ export const offerSchema = z.object({
   specialConditions: optionalText(3000),
 });
 export const offerDecisionSchema = z.object({
-  session: z.string().min(16, "Open the portal with a valid session."),
   decision: z.enum(["accept", "decline"]),
   candidateDecisionNote: optionalText(1000),
   confirmation: z.literal("on", {
@@ -669,7 +666,6 @@ export function parseStage5RoleSchedule(value: unknown): Partial<Stage5RoleSched
 export function parseStage5Date(value: string) { return parseOfferDate(value); }
 
 export const stage5CandidateSubmissionSchema = z.object({
-  session: z.string().min(16, "Open the portal with a valid session."),
   agreementRead: z.literal("on", { error: () => ({ message: "Confirm you have read the agreement." }) }),
   understanding: z.literal("on", { error: () => ({ message: "Confirm your understanding." }) }),
   onboardingStillRequired: z.literal("on", { error: () => ({ message: "Confirm onboarding remains required." }) }),
@@ -686,7 +682,6 @@ const limited = (label: string, max = 300) => z.string().trim().min(1, `${label}
 const optionalLimited = (max = 1000) => z.string().trim().max(max).optional().or(z.literal(""));
 export const onboardingDocumentKinds = ["bankProof", "statutoryDocument", "additionalDocument"] as const;
 export const stage6CandidateSchema = z.object({
-  session: z.string().min(16, "Open the portal with a valid session."),
   fullLegalName: limited("Full legal name", 160), preferredName: optionalLimited(120), dateOfBirth: limited("Date of birth", 40), residentialAddress: limited("Residential address", 500), currentCity: limited("Current city", 120), stateOfResidence: limited("State of residence", 120), nationality: limited("Nationality", 120), phoneNumber: limited("Phone number", 80), email: z.string().trim().email("Enter a valid email address.").max(180),
   confirmedStartDate: limited("Confirmed start date", 40), preferredStartDateNotes: optionalLimited(500), workModeReadiness: limited("Work mode readiness", 500), equipmentNeeds: limited("Equipment needs", 500), internetPowerReadiness: limited("Internet/power readiness", 500), availabilityForOrientation: limited("Orientation availability", 500), emergencyStartConstraints: optionalLimited(500),
   nextOfKinName: limited("Next of kin name", 160), nextOfKinRelationship: limited("Next of kin relationship", 120), nextOfKinPhone: limited("Next of kin phone", 80), nextOfKinEmail: z.string().trim().email("Enter a valid next-of-kin email, or leave it blank.").max(180).optional().or(z.literal("")), nextOfKinAddress: optionalLimited(500), emergencyContactName: limited("Emergency contact name", 160), emergencyContactRelationship: limited("Emergency contact relationship", 120), emergencyContactPhone: limited("Emergency contact phone", 80), emergencyContactAddress: optionalLimited(500),
@@ -697,7 +692,6 @@ export type Stage6CandidateInput = z.infer<typeof stage6CandidateSchema>;
 export const stage6AdminDecisionSchema = z.object({ applicationDbId: z.string().min(1), action: z.enum(["approve", "correction", "reject"]), notes: z.string().trim().max(1000).optional().or(z.literal("")) });
 
 export const stage7CandidateSchema = z.object({
-  session: z.string().min(16, "Open the portal with a valid session."),
   privacyAcknowledgement: z.literal("on", { error: () => ({ message: "Confirm the data privacy acknowledgement." }) }),
   policyAcknowledgement: z.literal("on", { error: () => ({ message: "Confirm the company policy acknowledgement." }) }),
   confidentialityAcknowledgement: z.literal("on", { error: () => ({ message: "Confirm the confidentiality acknowledgement." }) }),
@@ -712,7 +706,7 @@ export const stage7CandidateSchema = z.object({
 export type Stage7CandidateInput = z.infer<typeof stage7CandidateSchema>;
 export const stage7AdminDecisionSchema = z.object({ applicationDbId: z.string().min(1), action: z.enum(["approve", "correction", "reject"]), notes: z.string().trim().max(1000).optional().or(z.literal("")) });
 export function toStage7SubmissionPayload(data: Stage7CandidateInput) {
-  const { session: _session, signatureName: _signatureName, privacyAcknowledgement, policyAcknowledgement, confidentialityAcknowledgement, systemAccessAcknowledgement, communicationAcknowledgement, finalDeclaration, finalHrApprovalUnderstanding, electronicSignatureConsent, candidateNote } = data;
+  const { signatureName: _signatureName, privacyAcknowledgement, policyAcknowledgement, confidentialityAcknowledgement, systemAccessAcknowledgement, communicationAcknowledgement, finalDeclaration, finalHrApprovalUnderstanding, electronicSignatureConsent, candidateNote } = data;
   return {
     acknowledgementVersion: 1,
     sections: {
@@ -774,6 +768,6 @@ export function toStage8ChecklistPayload(data: Stage8AdminFinalDecisionInput) {
 }
 
 export function toStage6SubmissionPayload(data: Stage6CandidateInput) {
-  const { session: _session, signatureName: _signatureName, accountNumber, taxIdentificationNumber, pensionAccountNumber, nationalIdentificationNumber, declarationAccuracy, payrollProcessingConsent, employmentAdministrationConsent, finalApprovalAcknowledgement, changeNotificationAgreement, electronicSignatureConsent, ...rest } = data;
+  const { signatureName: _signatureName, accountNumber, taxIdentificationNumber, pensionAccountNumber, nationalIdentificationNumber, declarationAccuracy, payrollProcessingConsent, employmentAdministrationConsent, finalApprovalAcknowledgement, changeNotificationAgreement, electronicSignatureConsent, ...rest } = data;
   return { ...rest, accountNumber, taxIdentificationNumber, pensionAccountNumber, nationalIdentificationNumber, accountNumberMasked: maskSensitive(accountNumber), taxIdentificationNumberMasked: taxIdentificationNumber ? maskSensitive(taxIdentificationNumber) : "", pensionAccountNumberMasked: pensionAccountNumber ? maskSensitive(pensionAccountNumber) : "", nationalIdentificationNumberMasked: nationalIdentificationNumber ? maskSensitive(nationalIdentificationNumber) : "", hasTaxIdentificationNumber: Boolean(taxIdentificationNumber), hasPensionAccountNumber: Boolean(pensionAccountNumber), hasNationalIdentificationNumber: Boolean(nationalIdentificationNumber), declarations: { declarationAccuracy: declarationAccuracy === "on", payrollProcessingConsent: payrollProcessingConsent === "on", employmentAdministrationConsent: employmentAdministrationConsent === "on", finalApprovalAcknowledgement: finalApprovalAcknowledgement === "on", changeNotificationAgreement: changeNotificationAgreement === "on", electronicSignatureConsent: electronicSignatureConsent === "on" } };
 }

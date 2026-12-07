@@ -6,6 +6,7 @@ import { enqueueHrEmail } from '@/lib/hr/notifications/outbox';
 const id = 'cm1234567890123456789012';
 const tx = {
   $queryRaw: vi.fn(),
+  jobApplication: { findFirstOrThrow: vi.fn() },
   applicationAccessCode: { findFirst: vi.fn() }, hrAssessment: { findFirst: vi.fn(), updateMany: vi.fn() },
   stageSubmission: { findFirst: vi.fn(), aggregate: vi.fn(), create: vi.fn() },
   hiringStage: { update: vi.fn() }, auditLog: { create: vi.fn() }, hrUser: { findFirst: vi.fn() },
@@ -16,7 +17,8 @@ const assessment = { id, version: 1, status: 'PENDING', dueAt: null, evaluatorId
 const run = () => submitCandidateAssessmentResponse(tx as unknown as Prisma.TransactionClient, input);
 beforeEach(() => {
   vi.resetAllMocks();
-  tx.applicationAccessCode.findFirst.mockResolvedValue({ application: app });
+  tx.applicationAccessCode.findFirst.mockResolvedValue({ applicationId: app.id, application: app });
+  tx.jobApplication.findFirstOrThrow.mockResolvedValue(app);
   tx.hrAssessment.findFirst.mockResolvedValue(assessment);
   tx.hrAssessment.updateMany.mockResolvedValue({ count: 1 });
   tx.stageSubmission.aggregate.mockResolvedValue({ _max: { version: 2 } });
@@ -26,6 +28,8 @@ it('stores a linked response, not an evaluator score, and retains stage review e
   await run();
   expect(tx.applicationAccessCode.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ application: { deletedAt: null }, sessionExpiresAt: { gt: expect.any(Date) } }) }));
   expect(tx.hrAssessment.findFirst).toHaveBeenCalledWith({ where: { id, applicationId: id, organizationId: 'org' } });
+  expect(tx.jobApplication.findFirstOrThrow).toHaveBeenCalledWith({ where: { id, organizationId: 'org', deletedAt: null } });
+  expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(tx.hrAssessment.updateMany.mock.invocationCallOrder[0]);
   expect(tx.hrAssessment.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id, organizationId: 'org', version: 1, status: 'PENDING' }, data: { status: 'IN_PROGRESS', version: { increment: 1 } } }));
   expect(tx.stageSubmission.create).toHaveBeenCalledWith({ data: expect.objectContaining({ version: 3, payload: { kind: 'assessment-response', assessmentId: id, assessmentVersion: 1, response: input.response }, status: 'Under Review' }) });
   expect(JSON.stringify(tx.auditLog.create.mock.calls)).not.toContain(input.response);

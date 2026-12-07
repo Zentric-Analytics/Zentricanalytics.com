@@ -7,7 +7,11 @@ import { AdminLogoutButton } from "@/components/AdminLogoutButton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { prisma } from "@/lib/prisma";
 import { offerHistoryDisplay } from "@/lib/hr/recruitment/offer-history-display";
+import { stageOneCorrectionFields, stageOneCorrectionLabels } from "@/lib/hr/recruitment/candidate-corrections";
+import { assessmentResponse } from "@/lib/hr/recruitment/candidate-assessments";
+import { formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
 import { requireRecruitmentRead, canReadRecruitmentSensitive, canManageRecruitmentStage } from "@/lib/hr/recruitment/stage-access";
+import { requireIndependentCompanyApproval } from "@/lib/hr/recruitment/final-hiring";
 import {
   privateUploadConfigurationStatus,
   privateUploadDiagnostic,
@@ -251,8 +255,17 @@ async function StageActionForm({
       <input
         className="input max-w-xs"
         name="notes"
-        placeholder="Optional notes"
+        placeholder="Optional private notes"
       />
+      {(stage === 'Stage 1' || stage === 'Stage 5') && <label className="block w-full text-sm font-semibold">Candidate instructions for a correction
+        <textarea className="input mt-1" name="candidateInstructions" maxLength={500} />
+      </label>}
+      {stage === 'Stage 1' && <fieldset className="w-full space-y-1">
+        <legend className="text-sm font-semibold">Fields to correct</legend>
+        {stageOneCorrectionFields.map(field => <label className="mr-4 inline-flex gap-2 text-sm" key={field}>
+          <input name="correctionFields" type="checkbox" value={field} /> {stageOneCorrectionLabels[field]}
+        </label>)}
+      </fieldset>}
       <button className="btn btn-secondary" name="action" value="approve">
         Approve {stage}
       </button>
@@ -273,7 +286,16 @@ async function StageActionForm({
 
 async function Stage8FinalApprovalForm({ applicationId, expectedSubmissionId }: { applicationId: string; expectedSubmissionId: string }) {
   if (!(await canManageRecruitmentStage(applicationId, 8))) return <p className="mt-3 text-sm">Read-only final approval history.</p>;
-  const handover = await prisma.hrRecruitmentHandover.findFirst({ where: { applicationId }, select: { id: true } });
+  const user = await requireRecruitmentRead(applicationId);
+  const scope = { applicationId, organizationId: user.organizationId };
+  const [handover, finalStage, independentApproval] = await Promise.all([
+    prisma.hrRecruitmentHandover.findFirst({ where: scope, select: { id: true } }),
+    prisma.hiringStage.findFirst({ where: { applicationId, stageOrder: 8 }, select: { status: true } }),
+    prisma.$transaction((tx) => requireIndependentCompanyApproval(tx, { ...scope, actorUserId: user.id })).catch(() => null),
+  ]);
+  if (!finalStage || !["Available", "Correction Requested"].includes(finalStage.status)) {
+    return <p className="mt-3 text-sm">No final review decision is currently available.</p>;
+  }
   const checklist: Array<[string, string[]]> = [
     ["Application review complete", ["Stage 1 application reviewed", "Candidate identity and contact information reviewed", "Role applied/offered is consistent"]],
     ["Screening and offer complete", ["Stage 3 screening/assessment completed or approved", "Stage 4 offer accepted", "Stage 5 employment agreement approved"]],
@@ -287,12 +309,13 @@ async function Stage8FinalApprovalForm({ applicationId, expectedSubmissionId }: 
   return <form action={adminStage8Action} className="mt-4 space-y-5 rounded-2xl border border-blue-200 bg-blue-50 p-4">
     <input type="hidden" name="expectedSubmissionId" value={expectedSubmissionId} />
     <input type="hidden" name="applicationDbId" value={applicationId} />
-    {handover && <p className="text-sm">Final approval also completes the linked HR onboarding record. Matching identity and payroll reviews carry forward; unresolved right-to-work, additional requirements and exact HR document reviews must be completed before finalizing. <a className="underline" href={`/hr/admin/handovers/${handover.id}`}>Review the linked HR requirements</a></p>}
-    <p className="text-sm font-semibold text-blue-950">Finalizing marks the hiring workflow complete. The server will still block final approval unless Stages 1–7 are approved/completed and the offer is accepted.</p>
+    <input type="hidden" name="expectedHiringEvidenceDigest" value={independentApproval?.snapshot.evidenceDigest ?? ""} />
+    {handover && <p className="text-sm"><a className="underline" href={`/hr/admin/handovers/${handover.id}`}>Review linked eligibility requirements and inspections</a></p>}
+    <p className="text-sm font-semibold text-blue-950">{independentApproval ? "Independent company approval is current. Complete the HR checklist to finalize." : "Final approval is blocked pending independent company approval and current eligibility evidence."}</p>
     <div className="grid gap-4 lg:grid-cols-2">{checklist.map(([group, items]) => <section className="rounded-2xl border border-blue-100 bg-white p-4" key={group}><h4 className="font-bold text-slate-950">{group}</h4><div className="mt-3 space-y-2">{items.map((label) => { const name = names[index++]; return <label className="flex gap-2 text-sm font-semibold text-slate-700" key={name}><input name={name} type="checkbox" /> {label}</label>; })}</div></section>)}</div>
     <label className="block text-sm font-semibold">Optional final HR notes (admin-only)<textarea className="input mt-1 min-h-24" name="finalHrNotes" maxLength={1500} /></label>
     <label className="block text-sm font-semibold">Optional candidate-facing note<textarea className="input mt-1 min-h-20" name="candidateFacingNote" maxLength={1000} /></label>
-    <div className="flex flex-wrap gap-2"><button className="btn btn-primary" name="action" value="finalize">Finalize Stage 8 and mark hired</button><button className="btn btn-secondary" name="action" value="correction">Request Stage 8 correction</button><button className="btn btn-secondary" name="action" value="reject">Reject at final review</button></div>
+    <div className="flex flex-wrap gap-2"><button className="btn btn-primary disabled:opacity-50" name="action" value="finalize" disabled={!independentApproval}>Finalize Stage 8 and mark hired</button><button className="btn btn-secondary" name="action" value="correction">Request Stage 8 correction</button><button className="btn btn-secondary" name="action" value="reject">Reject at final review</button></div>
   </form>;
 }
 
@@ -336,12 +359,14 @@ function actionBanner(params: Record<string, string | undefined>) {
   if (params.success === "stage8_correction") messages.push("Stage 8 correction requested without rolling back prior stages.");
   if (params.success === "stage8_rejected") messages.push("Stage 8 rejected and application marked rejected.");
   if (params.error === "stage8_validation") messages.push("Complete all required final HR checklist items before finalizing Stage 8.");
+  if (params.error === "stage8_evidence_or_company_approval") messages.push("Final review is blocked. Confirm the current accepted evidence, required inspections and independent company approval.");
   if (params.error === "stage8_prior_stages_incomplete") messages.push("Stage 8 cannot be finalized until Stages 1–7 are approved/completed and the offer is accepted.");
   if (params.error === "stage8_reopen_not_supported") messages.push("Rejected Stage 8 records cannot be finalized without a supported reopening workflow.");
   if (params.warning === "email_failed")
     messages.push(
       "Stage 1 was approved, but the unlock email could not be sent. Please retry email delivery or contact the candidate manually.",
     );
+  if (params.error === "governed_offer_required") messages.push("Use the versioned offer workspace to create or issue offers.");
   if (params.error === "action_failed")
     messages.push(
       "The admin action could not be completed. Please refresh and try again.",
@@ -388,6 +413,7 @@ export default async function AdminApplicationDetail({
         orderBy: { stageOrder: "asc" },
         include: {
           submissions: {
+            orderBy: { version: "desc" },
             include: {
               signature: true,
               documents: {
@@ -403,7 +429,7 @@ export default async function AdminApplicationDetail({
       emails: true,
       auditLogs: true,
       offer: true,
-      employmentAgreement: true,
+      employmentAgreement: { include: { activeRevision: true } },
     },
   });
 
@@ -422,6 +448,7 @@ export default async function AdminApplicationDetail({
   );
   const stageOneSubmission = stageOne?.submissions[0];
   const stageOneStatus = stageOne?.status ?? application.status;
+  const currentApplicationStatus = application.recruitmentStatus === 'WITHDRAWN' ? 'Withdrawn' : application.status;
   const stageTwo = application.stages.find(
     (stage: ApplicationStage) => stage.stageOrder === 2,
   );
@@ -508,16 +535,21 @@ export default async function AdminApplicationDetail({
     canManageRecruitmentStage(application.id, 3), canManageRecruitmentStage(application.id, 4), canManageRecruitmentStage(application.id, 5),
     prisma.hrRecruitmentOffer.findFirst({ where: { applicationId: application.id, organizationId: adminSession.organizationId }, select: {
       id: true, activeVersionId: true, acceptedVersionId: true,
+      acceptedVersion: true,
       approvals: { select: { offerVersionId: true, decision: true, decidedAt: true } },
       deliveries: { select: { offerVersionId: true, createdAt: true } },
-      acceptance: { select: { offerVersionId: true, acceptedAt: true } },
+      acceptances: { select: { offerVersionId: true, acceptedAt: true } },
     } }),
   ]);
+  const currentAssessment = stageThreePayload.kind === 'assessment-response' && typeof stageThreePayload.assessmentId === 'string'
+    ? await prisma.hrAssessment.findFirst({ where: { id: stageThreePayload.assessmentId, organizationId: adminSession.organizationId,
+      applicationId: application.id }, select: { id: true, status: true, assessmentType: true, evaluatorId: true } })
+    : null;
   const offerHistory = offerHistoryDisplay(governedOffer, {
     approvedAt: application.stages.find(stage => stage.stageOrder === 4)?.approvals.find(approval => approval.action === 'Approved')?.createdAt,
     releasedAt: offer?.releasedAt, candidateDecisionAt: offer?.candidateDecisionAt,
   });
-  const canEditOffer = canManageOffer && !governedOffer && (!offer || ["Draft", "Released"].includes(offer.status));
+  const canWithdrawHistoricalOffer = canManageOffer && !governedOffer && offer?.status === "Released";
   const stageSixDocumentsWithAvailability = await Promise.all(
     stageSixDocuments.map(async (document: ApplicantDocument) => {
       const diagnostic = document.uploadedDocument
@@ -593,10 +625,10 @@ export default async function AdminApplicationDetail({
             </h1>
             <p className="mt-2 text-slate-600">
               {application.roleAppliedFor} · Stage{" "}
-              {application.currentStageOrder} · {application.status}
+              {application.currentStageOrder} · {currentApplicationStatus}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <StatusBadge status={application.status} />
+              <StatusBadge status={currentApplicationStatus} />
               <StatusBadge status={stageOneStatus} />
               {application.deletedAt ? (
                 <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
@@ -607,6 +639,7 @@ export default async function AdminApplicationDetail({
           </div>
           <div className="flex flex-col gap-2 text-sm text-slate-600 sm:items-end">
             <span>Signed in as {adminSession.email}</span>
+            {application.candidateIdentityId && <Link className="font-semibold underline" href={`/hr/recruitment/${application.id}/exceptions`}>Application exceptions</Link>}
             <AdminLogoutButton />
           </div>
         </header>
@@ -646,7 +679,7 @@ export default async function AdminApplicationDetail({
               ["Application date", formatDateTime(application.createdAt)],
               [
                 "Current stage/status",
-                `Stage ${application.currentStageOrder} · ${application.status}`,
+                `Stage ${application.currentStageOrder} · ${currentApplicationStatus}`,
               ],
             ]}
           />
@@ -1206,6 +1239,13 @@ export default async function AdminApplicationDetail({
                 <h3 className="font-semibold">Candidate response</h3>
                 {stageThreeSubmission ? (
                   <div className="mt-2 text-sm">
+                    {stageThreePayload.kind === 'assessment-response' ? (
+                      currentAssessment && (canManageScreening || currentAssessment.evaluatorId === adminSession.id) ? <>
+                        <p><strong>Assessment:</strong> {currentAssessment.assessmentType} · {currentAssessment.status.replaceAll('_', ' ')}</p>
+                        <p className="whitespace-pre-wrap"><strong>Response:</strong> {assessmentResponse(stageThreeSubmission.payload, currentAssessment.id) ?? 'Not available'}</p>
+                        <p>Submission v{stageThreeSubmission.version} · assessment version {String(stageThreePayload.assessmentVersion ?? 'Unavailable')}</p>
+                      </> : <p>Assessment response is restricted to the active reviewer and assigned evaluator.</p>
+                    ) : <>
                     <p>
                       <strong>Availability:</strong>{" "}
                       {String(stageThreePayload.availability ?? "Not available")}
@@ -1218,6 +1258,7 @@ export default async function AdminApplicationDetail({
                       <strong>Declared accurate:</strong>{" "}
                       {stageThreePayload.declarationAccuracy ? "Yes" : "No"}
                     </p>
+                    </>}
                     <p>
                       Submitted:{" "}
                       {formatDateTime(stageThreeSubmission.submittedAt)}
@@ -1344,126 +1385,17 @@ export default async function AdminApplicationDetail({
               <p className="mt-3 text-sm font-semibold text-red-700">
                 Restore this application before taking offer actions.
               </p>
-            ) : canEditOffer ? (
-              <form
-                action={adminOfferAction}
-                className="mt-5 space-y-4 rounded-2xl border border-slate-200 p-4"
-              >
-                <input
-                  type="hidden"
-                  name="applicationDbId"
-                  value={application.id}
-                />
-                <div className="grid gap-4 md:grid-cols-2">
-                  <label className="text-sm font-semibold">
-                    Role offered
-                    <input
-                      className="input mt-1"
-                      name="roleOffered"
-                      defaultValue={
-                        offer?.roleOffered ?? application.roleAppliedFor
-                      }
-                      required
-                    />
-                  </label>
-                  <label className="text-sm font-semibold">
-                    Salary/compensation
-                    <input
-                      className="input mt-1"
-                      name="salary"
-                      defaultValue={offer?.salary ?? ""}
-                      required
-                    />
-                  </label>
-                  <label className="text-sm font-semibold">
-                    Start date
-                    <input
-                      className="input mt-1"
-                      type="date"
-                      name="startDate"
-                      defaultValue={
-                        offer?.startDate?.toISOString().slice(0, 10) ?? ""
-                      }
-                      required
-                    />
-                  </label>
-                  <label className="text-sm font-semibold">
-                    Work mode
-                    <input
-                      className="input mt-1"
-                      name="workMode"
-                      defaultValue={
-                        offer?.workMode ?? application.workModePreference ?? ""
-                      }
-                      required
-                    />
-                  </label>
-                  <label className="text-sm font-semibold">
-                    Reporting manager
-                    <input
-                      className="input mt-1"
-                      name="reportingManager"
-                      defaultValue={offer?.reportingManager ?? ""}
-                    />
-                  </label>
-                  <label className="text-sm font-semibold">
-                    Probation period
-                    <input
-                      className="input mt-1"
-                      name="probationPeriod"
-                      defaultValue={offer?.probationPeriod ?? ""}
-                    />
-                  </label>
-                  <label className="text-sm font-semibold">
-                    Offer expiry date
-                    <input
-                      className="input mt-1"
-                      type="date"
-                      name="offerExpiryDate"
-                      defaultValue={
-                        offer?.offerExpiryDate?.toISOString().slice(0, 10) ?? ""
-                      }
-                    />
-                  </label>
-                  <label className="text-sm font-semibold md:col-span-2">
-                    Special conditions / notes
-                    <textarea
-                      className="input mt-1 min-h-28"
-                      name="specialConditions"
-                      defaultValue={offer?.specialConditions ?? ""}
-                    />
-                  </label>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    className="btn btn-secondary"
-                    name="action"
-                    value="draft"
-                  >
-                    Save draft
-                  </button>
-                  <button
-                    className="btn btn-primary"
-                    name="action"
-                    value="release"
-                  >
-                    Release offer
-                  </button>
-                  {offer?.status === "Released" ? (
-                    <button
-                      className="btn btn-secondary"
-                      name="action"
-                      value="withdraw"
-                    >
-                      Withdraw offer
-                    </button>
-                  ) : null}
-                </div>
-              </form>
             ) : (
-              <p className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700">
-                Accepted/declined offers are read-only.
-              </p>
+              <div className="mt-4 space-y-3">
+                <p>Use the scoped versioned offer workspace to create, approve and issue a new offer.</p>
+                <Link className="btn btn-secondary" href={`/hr/admin/applications/${application.id}`}>Open versioned offers</Link>
+                {canWithdrawHistoricalOffer ? (
+                  <form action={adminOfferAction}>
+                    <input type="hidden" name="applicationDbId" value={application.id} />
+                    <button className="btn btn-secondary" name="action" value="withdraw">Withdraw historical offer</button>
+                  </form>
+                ) : null}
+              </div>
             )}
           </section>
         ) : null}
@@ -1475,9 +1407,14 @@ export default async function AdminApplicationDetail({
             {application.deletedAt ? <p className="mt-3 text-sm font-semibold text-red-700">Restore this application before taking Stage 5 actions.</p> : canManageAgreement && !["Approved","Rejected"].includes(stageFive?.status ?? "") ? (
               <form action={adminStage5AgreementAction} className="mt-5 space-y-4 rounded-2xl border border-slate-200 p-4">
                 <input type="hidden" name="applicationDbId" value={application.id} />
+                <input type="hidden" name="expectedAgreementRevision" value={agreement?.updatedAt.toISOString() ?? ''} />
                 <div className="grid gap-4 md:grid-cols-2">
-                  {[ ["title","Agreement title", agreement?.title ?? "Employment Agreement + Role Schedule"], ["version","Agreement version", agreement?.version ?? 1], ["roleOffered","Role offered", roleSchedule.roleOffered ?? offer?.roleOffered ?? application.roleAppliedFor], ["departmentTeam","Department/team", roleSchedule.departmentTeam ?? ""], ["reportingManager","Reporting manager", roleSchedule.reportingManager ?? offer?.reportingManager ?? ""], ["workMode","Work mode", roleSchedule.workMode ?? offer?.workMode ?? application.workModePreference ?? ""], ["compensationSalary","Compensation/salary", roleSchedule.compensationSalary ?? offer?.salary ?? ""], ["probationPeriod","Probation period", roleSchedule.probationPeriod ?? offer?.probationPeriod ?? ""], ["workingHours","Working hours / schedule", roleSchedule.workingHours ?? ""], ["agreementExpiryDate","Agreement expiry date", roleSchedule.agreementExpiryDate ?? ""] ].map(([name,label,value]) => <label className="text-sm font-semibold" key={String(name)}>{String(label)}<input className="input mt-1" name={String(name)} type={name === "version" ? "number" : name === "agreementExpiryDate" ? "date" : "text"} defaultValue={String(value ?? "")} required={["title","version","roleOffered","workMode","compensationSalary","workingHours"].includes(String(name))} /></label>)}
-                  <label className="text-sm font-semibold">Start date<input className="input mt-1" name="startDate" type="date" defaultValue={String(roleSchedule.startDate ?? offer?.startDate?.toISOString().slice(0,10) ?? "")} required /></label>
+                  <input type="hidden" name="version" value={agreement?.version ?? 1} />
+                  {[ ["title","Agreement title", agreement?.title ?? "Employment Agreement + Role Schedule"], ["roleOffered","Role offered", offer?.roleOffered ?? application.roleAppliedFor], ["departmentTeam","Department/team", roleSchedule.departmentTeam ?? ""], ["reportingManager","Reporting manager", roleSchedule.reportingManager ?? offer?.reportingManager ?? ""], ["workMode","Work mode", offer?.workMode ?? application.workModePreference ?? ""], ["compensationSalary","Compensation/salary", offer?.salary ?? ""], ["probationPeriod","Probation period", roleSchedule.probationPeriod ?? offer?.probationPeriod ?? ""], ["workingHours","Working hours / schedule", roleSchedule.workingHours ?? ""], ["agreementExpiryDate","Agreement expiry date", roleSchedule.agreementExpiryDate ?? ""] ].map(([name,label,value]) => <label className="text-sm font-semibold" key={String(name)}>{String(label)}<input className="input mt-1" name={String(name)} type={name === "agreementExpiryDate" ? "date" : "text"} defaultValue={String(value ?? "")} readOnly={["roleOffered","workMode","compensationSalary"].includes(String(name))} required={["title","roleOffered","workMode","compensationSalary","workingHours"].includes(String(name))} /></label>)}
+                  <label className="text-sm font-semibold">Contractual employment start
+                    <input type="hidden" name="startDate" value={governedOffer?.acceptedVersion?.startLocalDate ?? governedOffer?.acceptedVersion?.startDate.toISOString().slice(0,10) ?? ""} />
+                    <span className="block text-sm">{governedOffer?.acceptedVersion ? formatEmploymentStart(governedOffer.acceptedVersion) : 'An accepted governed offer is required.'}</span>
+                  </label>
                   <label className="text-sm font-semibold md:col-span-2">Duties and responsibilities<textarea className="input mt-1 min-h-24" name="dutiesAndResponsibilities" defaultValue={roleSchedule.dutiesAndResponsibilities ?? ""} required /></label>
                   <label className="text-sm font-semibold md:col-span-2">Confidentiality / data protection clause<textarea className="input mt-1 min-h-24" name="confidentialityAndDataProtection" defaultValue={roleSchedule.confidentialityAndDataProtection ?? ""} required /></label>
                   <label className="text-sm font-semibold md:col-span-2">Equipment / system access note<textarea className="input mt-1 min-h-24" name="equipmentAndSystemAccess" defaultValue={roleSchedule.equipmentAndSystemAccess ?? ""} required /></label>

@@ -109,9 +109,13 @@ describe("hiring workflow helpers", () => {
     const recruitment = readFileSync(path.join(process.cwd(), "src/lib/hr/recruitment/applications.ts"), "utf8");
     for (const source of [action, recruitment]) {
       expect(source).not.toContain("tx.applicant.update");
-      expect(source).toContain("fullName:");
-      expect(source).toContain("location:");
+      expect(source).not.toContain("tx.applicant.create");
+      expect(source).toContain("lockVerifiedCandidateIntake");
+      expect(source).toContain("applicantId: applicant.id");
+      expect(source).toContain("candidateIdentityId:");
     }
+    expect(action).toContain("payload: data");
+    expect(action).toContain("typedName: data.signatureName");
   });
 
   it("generates formatted application ids", () => {
@@ -788,16 +792,14 @@ describe("production hardening helpers", () => {
 
   it("redirects after the Stage 1 cleanup try/catch so successful uploads are not deleted", () => {
     const action = readFileSync("src/app/apply/actions.ts", "utf8").replace(/\r\n/g, "\n");
-    const catchStart = action.indexOf("} catch (error) {");
-    const catchEnd = action.indexOf("\n  }\n\n  redirect(`/apply?submitted=", catchStart);
-    const successRedirect = action.indexOf("redirect(`/apply?submitted=", catchStart);
+    const cleanup = action.indexOf("} finally {");
+    const successRedirect = action.indexOf("redirect(`/apply?submitted=${encodeURIComponent(submittedApplicationId)}`)");
 
-    expect(catchStart).toBeGreaterThan(-1);
-    expect(catchEnd).toBeGreaterThan(catchStart);
-    expect(successRedirect).toBeGreaterThan(catchEnd);
-    expect(action.slice(catchStart, catchEnd)).toContain("if (!metadataCommitted)");
-    expect(action.slice(catchStart, catchEnd)).toContain("deletePrivateUpload(upload.storageKey, upload.provider, upload)");
-    expect(action.slice(catchStart, catchEnd)).not.toContain("redirect(`/apply?submitted=");
+    expect(cleanup).toBeGreaterThan(-1);
+    expect(successRedirect).toBeGreaterThan(cleanup);
+    expect(action.slice(cleanup, successRedirect)).toContain("if (cleanupVerified)");
+    expect(action.slice(cleanup, successRedirect)).toContain("upload.storageKey !== committedStorageKey");
+    expect(action.slice(cleanup, successRedirect)).toContain("deletePrivateUpload(upload.storageKey, upload.provider, upload)");
   });
 
   it("rejects local storage in production or staging even with a configured root", () => {

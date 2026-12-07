@@ -2,7 +2,8 @@ import { spawnSync } from "node:child_process";
 import { PrismaClient } from "@prisma/client";
 import { reconcileHrRolePermissions, runHrBootstrap } from "./hr-bootstrap-lib.mjs";
 import { hrEnvironmentChecks, runHrPreflight } from "./hr-preflight-lib.mjs";
-import { readReleaseMigrations, verifyReleaseMigrationLedger } from "./hr-migration-ledger.mjs";
+import { verifyReleaseMigrationLedger } from "./hr-migration-ledger.mjs";
+import { assertApprovedReleaseProvenance, readReleaseProvenance } from "./hr-release-provenance.mjs";
 import { acceptsArchivedRestoreForRelease } from "./hr-backup-policy.mjs";
 import { verifyRecruitmentReleaseSafety } from "./hr-recruitment-release.mjs";
 
@@ -13,7 +14,24 @@ if (configuration.issues.length) {
   configuration.issues.forEach((issue) => console.error(`BLOCKED ${issue}`));
   process.exit(1);
 }
+const protectedRelease = ["staging", "production"].includes(configuration.appEnv);
+let provenance;
+try {
+  provenance = await readReleaseProvenance();
+  if (protectedRelease) {
+    assertApprovedReleaseProvenance(process.env, provenance);
+    if (process.env.HR_RELEASE_EXECUTION_CONFIRM !== "apply-approved-release" || !process.env.MIGRATION_DATABASE_URL) {
+      throw new Error("Release requires explicit execution authorization and an independent migration connection.");
+    }
+  }
+} catch (error) {
+  const message = error instanceof Error && /^Release [\w .]+$/.test(error.message)
+    ? error.message : "Release source provenance could not be verified.";
+  console.error(`BLOCKED ${message}`);
+  process.exit(1);
+}
 report(`HRMS release target environment: ${configuration.appEnv}. Secrets and database location are hidden.`);
+report(`PASS release source manifest ${provenance.manifestSha256}. Expected migrations: ${provenance.migrationCount}.`);
 if (acceptsArchivedRestoreForRelease(process.env)) {
   report("PASS owner-approved production release accepted the archived restore drill dated 2026-08-02.");
 }
@@ -24,7 +42,7 @@ const migrationUrl = process.env.MIGRATION_DATABASE_URL;
 const ledgerClient = new PrismaClient(migrationUrl ? { datasources: { db: { url: migrationUrl } } } : undefined);
 const runtimeBindingClient = new PrismaClient();
 try {
-  await verifyReleaseMigrationLedger(ledgerClient, await readReleaseMigrations(), configuration.appEnv);
+  await verifyReleaseMigrationLedger(ledgerClient, provenance.migrations, configuration.appEnv);
   report("PASS release migration ledger is compatible with the candidate.");
   const recruitment = await verifyRecruitmentReleaseSafety(ledgerClient, process.env, runtimeBindingClient);
   report(`PASS recruitment numeric history and release prerequisites checked. Pending cutover: ${recruitment.pendingCutover}.`);
@@ -45,6 +63,18 @@ if (migration.error || migration.status !== 0) {
   console.error("BLOCKED Prisma migration deployment failed.");
   process.exit(1);
 }
+
+const migratedLedgerClient = new PrismaClient(migrationUrl ? { datasources: { db: { url: migrationUrl } } } : undefined);
+try {
+  await verifyReleaseMigrationLedger(migratedLedgerClient, provenance.migrations, configuration.appEnv, { requireComplete: true });
+  report("PASS all approved migration entries are complete.");
+} catch {
+  console.error("BLOCKED release migration ledger is incomplete or differs from the approved manifest.");
+  process.exitCode = 1;
+} finally {
+  await migratedLedgerClient.$disconnect();
+}
+if (process.exitCode) process.exit(process.exitCode);
 
 const prisma = new PrismaClient();
 try {

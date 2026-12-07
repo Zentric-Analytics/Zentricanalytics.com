@@ -4,7 +4,6 @@ import * as emails from "../src/lib/email-templates";
 import fs from "node:fs";
 
 const validStage7 = {
-  session: "1234567890123456",
   privacyAcknowledgement: "on",
   policyAcknowledgement: "on",
   confidentialityAcknowledgement: "on",
@@ -25,8 +24,8 @@ describe("Stage 7 policy acknowledgements", () => {
     expect(JSON.stringify(payload)).not.toContain(validStage7.signatureName);
   });
 
-  it("rejects missing session, required acknowledgements, and signature", () => {
-    const parsed = stage7CandidateSchema.safeParse({ ...validStage7, session: "", privacyAcknowledgement: undefined, signatureName: "A" });
+  it("rejects a missing acknowledgement and an invalid signature", () => {
+    const parsed = stage7CandidateSchema.safeParse({ ...validStage7, privacyAcknowledgement: undefined, signatureName: "A" });
     expect(parsed.success).toBe(false);
   });
 

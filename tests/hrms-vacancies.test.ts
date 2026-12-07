@@ -67,8 +67,11 @@ describe("public vacancy projection", () => {
 
   it("uses an explicit safe select and does not expose internal routing or approval records", () => {
     const source = fs.readFileSync(path.join(process.cwd(), "src/app/careers/page.tsx"), "utf8");
-    expect(source).toContain("select: {");
-    expect(source).toContain("publicSalary: true");
+    const projection = source.match(/\n {4}select: \{([\s\S]*?)\n {4}\},/)?.[1];
+    expect(projection).toContain("publicSalary: true");
+    expect(projection).toContain("department: { select: { name: true } }");
+    expect(projection).not.toMatch(/\b(approval|approvals|history|vacancyOwner|createdBy|updatedBy|hiringTeam|responsibleHrUser)\b/);
+    expect(source).toContain("vacancy.publicSalary && vacancy.salaryMinimum && vacancy.salaryMaximum");
     expect(source).not.toContain("include: { hiringTeam");
     expect(source).not.toContain("approval comments");
   });

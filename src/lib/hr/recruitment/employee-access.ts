@@ -4,6 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { createHrInvitation } from "@/lib/hr/auth/invitations";
 import { lockHrAccountEligibility, lockNamedHrEligibility } from "./hr-authority-lock";
+import { requireEmployeeAccountGrant } from "../auth/employee-account-grants";
+import { verifiedEmployeeMailbox } from "./mailbox-proof";
+import { requireFinalizedRecruitmentConversionAuthority } from "./final-hiring";
 
 /** Called after HR has received mailbox confirmation. This function does not
  * claim to verify Microsoft login/MFA and does not activate employment.
@@ -32,8 +35,12 @@ async function authorizeLinkedSetup(tx: Prisma.TransactionClient, input: LinkedI
     if (!primary && !(vacancy?.responsibleHrUserId === actor.id && (roles.includes("HR_ADMIN") || roles.includes("ADMIN")))) {
       throw new Error("Only the assigned HR person or primary administrator can invite this employee.");
     }
+    await requireEmployeeAccountGrant(tx, { ...input, targetUserId: employee.userId ?? undefined, targetEmployeeId: employee.id }, "INVITATION_ISSUE");
+    await requireFinalizedRecruitmentConversionAuthority(tx, { ...input, applicationId: application.id });
     const parsed = z.string().email().max(180).safeParse(employee.companyEmail?.trim().toLowerCase());
-    if (!parsed.success || !parsed.data.endsWith("@zentricanalytics.com")) throw new Error("Assign a valid company email before sending the invitation.");
+    if (!parsed.success || !(await verifiedEmployeeMailbox(tx, employee))) {
+      throw new Error("Current verified control of the approved company mailbox is required before invitation.");
+    }
     const email = parsed.data;
     return { employee, application, actor, email };
 }

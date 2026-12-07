@@ -43,7 +43,6 @@ describe("Stage 2 cleaned candidate identity flow", () => {
 
   it("rejects invalid phone numbers and preserves full ID numbers for protected HR review", () => {
     const base = {
-      session: "1234567890123456",
       fullLegalName: "Ada Lovelace",
       dateOfBirth: "1990-01-01",
       gender: "Female",

@@ -18,13 +18,17 @@ import {
   toStageStatus,
   parseStage5RoleSchedule,
 } from "@/lib/hiring";
-import { signOutCandidate, submitGovernedDocumentReplacement, submitOfferDecision, submitStage3, submitStage5, submitStage6, submitStage7 } from "../actions";
+import { requestCandidateException, signOutCandidate, submitGovernedDocumentReplacement, submitOfferDecision, submitStage3, submitStage5, submitStage6, submitStage7, submitStageOneCorrection, withdrawCandidateApplication } from "../actions";
 import { prisma } from "@/lib/prisma";
 import { sha256 } from "@/lib/security";
 import { loadCandidateInterviews } from "@/lib/hr/recruitment/candidate-interviews";
 import { CandidateInterviews } from "./CandidateInterviews";
 import { candidateAssessmentSelect, assessmentResponse } from "@/lib/hr/recruitment/candidate-assessments";
 import { AssessmentResponseForm } from "./AssessmentResponseForm";
+import { readAgreementCorrection, readStageOneCorrection, stageOneCorrectionLabels } from "@/lib/hr/recruitment/candidate-corrections";
+import { formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
+import { OfferAmendmentCard } from "./OfferAmendmentCard";
+import { APPLICATION_STATUSES, recruitmentTransitionMaps } from "@/lib/hr/recruitment/states";
 
 type PortalApplication = Prisma.JobApplicationGetPayload<{
   include: {
@@ -77,7 +81,7 @@ export default async function Portal({
             include: {
               applicant: true,
               offer: true,
-              employmentAgreement: true,
+              employmentAgreement: { include: { activeRevision: true } },
               documents: true,
               stages: {
                 orderBy: { stageOrder: "asc" },
@@ -111,6 +115,7 @@ export default async function Portal({
   }
 
   const application = access.application;
+  const withdrawn = application.status === "Withdrawn" || application.recruitmentStatus === "WITHDRAWN";
   const portalStages = stageDefs.map((definition) => {
     const stage = application.stages.find(
       (candidateStage: PortalStage) =>
@@ -166,7 +171,21 @@ export default async function Portal({
       select: candidateAssessmentSelect, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }) : [];
   const offer = application.offer;
   const agreement = application.employmentAgreement;
-  const roleSchedule = parseStage5RoleSchedule(agreement?.roleSchedule);
+  const revision = agreement?.activeRevision;
+  const roleSchedule = parseStage5RoleSchedule(revision?.roleSchedule ?? agreement?.roleSchedule);
+  const stageOne = portalStages[0]?.stage;
+  const stageOneCorrection = readStageOneCorrection(stageOne?.metadata);
+  const latestStageOne = stageOne?.submissions[0];
+  const stageOnePayload = latestStageOne?.payload;
+  const correctionValues = stageOnePayload && typeof stageOnePayload === 'object' && !Array.isArray(stageOnePayload) ? stageOnePayload : {};
+  const agreementCorrection = readAgreementCorrection(portalStages[4]?.stage?.metadata);
+  const stageEight = portalStages[7]?.stage;
+  const stageEightDecision = selectedStage?.order === 8 && stageEight && ['Correction Requested', 'Rejected'].includes(stageEight.status)
+    ? await prisma.stageApproval.findFirst({ where: { stageId: stageEight.id }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { candidateFacingNote: true, action: true } })
+    : null;
+  const stageEightNote = stageEightDecision && stageEightDecision.action === stageEight?.status
+    ? stageEightDecision.candidateFacingNote : null;
   const offerExpired = Boolean(
     offer?.offerExpiryDate &&
     offer.offerExpiryDate.getTime() < Date.now() &&
@@ -177,6 +196,7 @@ export default async function Portal({
     offer &&
     offer.status === "Released" &&
     !offerExpired &&
+    !withdrawn &&
     selectedStage?.order === 4,
   );
   const stageOneSignature = portalStages[0]?.stage?.submissions[0]?.signature;
@@ -190,6 +210,17 @@ export default async function Portal({
   });
   const replacementRequests = governedHandover?.documentReviews.filter((review) => review.status === "REPLACEMENT_REQUESTED") ?? [];
   const governedLifecycleActive = Boolean(governedOffer?.activeVersion && ["ISSUED", "DECLINED"].includes(governedOffer.status));
+  const withdrawalStatus = APPLICATION_STATUSES.find(status => status === application.recruitmentStatus);
+  const canWithdraw = Boolean(!withdrawn && application.vacancyId && application.organizationId && withdrawalStatus &&
+    recruitmentTransitionMaps.application[withdrawalStatus].includes('WITHDRAWN') && governedOffer?.status !== 'ACCEPTED' &&
+    offer?.status !== 'Accepted' && !['Hired', 'Rejected', 'Agreement Pending', 'Onboarding Pending'].includes(application.status));
+  const exceptionKind = application.candidateIdentityId && (withdrawn || application.recruitmentStatus === 'REJECTED')
+    ? 'APPEAL' : application.candidateIdentityId && application.recruitmentStatus === 'OFFER_ACCEPTED' &&
+      governedOffer?.acceptedVersionId ? 'CONTRACT_WITHDRAWAL_REVIEW' : null;
+  const exception = exceptionKind ? await prisma.hrRecruitmentException.findFirst({ where: {
+    applicationId: application.id, organizationId: application.organizationId ?? '', kind: exceptionKind,
+    ...(exceptionKind === 'CONTRACT_WITHDRAWAL_REVIEW' ? { status: 'HELD_FOR_CONTRACT_REVIEW' } : { requestedCaseVersion: application.version }),
+  }, select: { status: true } }) : null;
   const governedLifecycleStep = governedOffer?.status === "ISSUED"
     ? "Offer awaiting your decision"
     : governedOffer?.status === "DECLINED"
@@ -204,25 +235,48 @@ export default async function Portal({
         <PortalFeedback error={error} success={success} />
         {!governedLifecycleActive && <a href="#portal-progress-title" className="mb-4 inline-flex min-h-11 items-center text-sm font-semibold text-brand underline lg:hidden">Choose another stage</a>}
         <form action={signOutCandidate} className="mb-4 flex justify-end"><PortalSubmitButton className="btn btn-secondary">Sign out</PortalSubmitButton></form>
+        {canWithdraw && <details className="card mb-5 p-4"><summary className="cursor-pointer text-sm font-semibold">Withdraw my application</summary>
+          <PortalForm action={withdrawCandidateApplication} className="mt-3 space-y-3">
+            <input type="hidden" name="expectedVersion" value={application.version} />
+            <label className="flex gap-2"><input type="checkbox" name="confirmation" required /> I confirm I want to withdraw this application.</label>
+            <PortalSubmitButton className="btn btn-secondary">Confirm withdrawal</PortalSubmitButton>
+          </PortalForm>
+        </details>}
+        {!canWithdraw && exceptionKind && <section className="card mb-5 space-y-3 p-4">
+          <h2 className="text-base font-semibold">{exceptionKind === 'APPEAL' ? 'Request review of this decision' : 'Request contract withdrawal review'}</h2>
+          {exception ? <p>{exceptionKind === 'CONTRACT_WITHDRAWAL_REVIEW'
+            ? 'Your request is on hold for formal review. The accepted terms in your record remain unchanged.'
+            : exception.status === 'HELD_FOR_POLICY' ? 'Your request is on hold while recruitment confirms the applicable policy.' : 'Your review request is recorded.'}</p> :
+            <PortalForm action={requestCandidateException} className="space-y-2">
+              <input type="hidden" name="kind" value={exceptionKind} />
+              <input type="hidden" name="expectedVersion" value={application.version} />
+              <p>{exceptionKind === 'APPEAL'
+                ? 'Recruitment will check whether the decision can be reviewed under an approved policy.'
+                : 'This requests formal review of your accepted terms.'}</p>
+              <PortalSubmitButton className="btn btn-secondary">Submit review request</PortalSubmitButton>
+            </PortalForm>}
+        </section>}
         {governedOffer?.activeVersion && ["ISSUED", "ACCEPTED", "DECLINED"].includes(governedOffer.status) ? <section className="card mb-5 p-5 sm:p-6" aria-labelledby="governed-offer-title">
           <p className="text-xs font-bold uppercase tracking-widest text-accent">Governed employment offer · exact version {governedOffer.activeVersion.version}</p>
           <h2 id="governed-offer-title" className="mt-2 text-2xl font-bold">{governedOffer.activeVersion.positionTitle}</h2>
           <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
             <p><strong>Compensation:</strong> {governedOffer.activeVersion.currency} {governedOffer.activeVersion.salary.toString()} {governedOffer.activeVersion.payFrequency}</p>
-            <p><strong>Start date:</strong> {formatDate(governedOffer.activeVersion.startDate)}</p>
+            <p><strong>Employment start:</strong> {formatEmploymentStart(governedOffer.activeVersion)}</p>
             <p><strong>Work arrangement:</strong> {governedOffer.activeVersion.workMode}</p>
             <p><strong>Expires:</strong> {formatDate(governedOffer.activeVersion.expiresAt)}</p>
           </div>
           <div className="mt-4 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm">{String((governedOffer.activeVersion.terms as { text?: string } | null)?.text ?? "Review the employment terms supplied by HR.")}</div>
-          {governedOffer.status === "ISSUED" ? <PortalForm action={submitOfferDecision} className="mt-4 space-y-3">
+          {governedOffer.status === "ISSUED" && !withdrawn ? <PortalForm action={submitOfferDecision} className="mt-4 space-y-3">
 
             <input type="hidden" name="offerVersionId" value={governedOffer.activeVersion.id} />
             <textarea className="input" name="candidateDecisionNote" placeholder="Optional decision note" />
             <label className="flex gap-2 text-sm font-semibold"><input name="confirmation" type="checkbox" required /> I confirm this decision applies to exact offer version {governedOffer.activeVersion.version}.</label>
             <div className="flex gap-3"><PortalSubmitButton className="btn btn-primary" name="decision" value="accept">Accept exact offer</PortalSubmitButton><PortalSubmitButton className="btn btn-secondary" name="decision" value="decline">Decline offer</PortalSubmitButton></div>
-          </PortalForm> : <p className="mt-4 font-semibold">{governedOffer.status === "ACCEPTED" ? "This exact offer version has been accepted." : "This offer has been declined."}</p>}
+          </PortalForm> : <p className="mt-4 font-semibold">{governedOffer.status === "ACCEPTED" ? "This exact offer version has been accepted." : withdrawn ? "This application has been withdrawn." : "This offer has been declined."}</p>}
         </section> : null}
-        {replacementRequests.length ? <section className="card mb-5 p-5 sm:p-6" aria-labelledby="replacement-title">
+        {!withdrawn && application.status !== "Hired" && application.organizationId && governedOffer?.acceptedVersionId ?
+          <OfferAmendmentCard organizationId={application.organizationId} applicationId={application.id} offerId={governedOffer.id} acceptedVersionId={governedOffer.acceptedVersionId} /> : null}
+        {!withdrawn && replacementRequests.length ? <section className="card mb-5 p-5 sm:p-6" aria-labelledby="replacement-title">
           <h2 id="replacement-title" className="text-xl font-bold">Document replacement requested</h2>
           <p className="mt-2 text-sm text-slate-600">Upload a new private version for each requested document. Earlier versions remain preserved for audit history.</p>
           <div className="mt-4 space-y-4">{replacementRequests.map((review) => {
@@ -261,7 +315,7 @@ export default async function Portal({
                     {application.roleAppliedFor}
                   </p>
                 </div>
-                <StatusBadge status={application.status} />
+                <StatusBadge status={withdrawn ? 'Withdrawn' : application.status} />
               </div>
             </div>
 
@@ -334,8 +388,24 @@ export default async function Portal({
               <StatusBadge status={selectedStageStatus} />
             </div>
 
-            {selectedStage?.order === 1 ? (
-              selectedStageIsReview ? (
+            {withdrawn ? <p className="mt-5 rounded-xl border p-4 font-semibold">This application has been withdrawn. You can view its history.</p> : selectedStage?.order === 1 ? (
+              selectedStageStatus === "Correction Requested" && stageOneCorrection && latestStageOne?.id === stageOneCorrection.submissionId ? (
+                <PortalForm action={submitStageOneCorrection} className="mt-5 space-y-4 rounded-xl border p-4">
+                  <input type="hidden" name="expectedSubmissionId" value={stageOneCorrection.submissionId} />
+                  <p className="whitespace-pre-wrap font-semibold">{stageOneCorrection.instructions}</p>
+                  {stageOneCorrection.fields.map(field => <label className="block text-sm font-semibold" key={field}>
+                    {stageOneCorrectionLabels[field]}
+                    {field === 'cv' ? <input className="input mt-1" type="file" name={field} required />
+                      : field === 'portfolioUrl' ? <input className="input mt-1" type="url" name={field} defaultValue={String(correctionValues[field] ?? '')} />
+                      : <textarea className="input mt-1" name={field} defaultValue={String(correctionValues[field] ?? '')} required />}
+                  </label>)}
+                  <label className="block text-sm font-semibold">Type your legal name as an electronic signature<input className="input mt-1" name="signatureName" required /></label>
+                  <label className="flex gap-2 text-sm"><input type="checkbox" name="signatureConsent" required /> I confirm these corrections and consent to sign electronically.</label>
+                  <PortalSubmitButton className="btn btn-primary">Submit corrections</PortalSubmitButton>
+                </PortalForm>
+              ) : selectedStageStatus === "Correction Requested" ? (
+                <p className="mt-5 rounded-xl border p-4">Contact the hiring team for current correction instructions.</p>
+              ) : selectedStageIsReview ? (
                 <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
                   Your initial application is under review. The next step will
                   appear here after admin approval.
@@ -570,7 +640,7 @@ export default async function Portal({
                       </p>
                       <p>
                         <strong>Start date:</strong>{" "}
-                        {formatDate(offer?.startDate)}
+                        {offer ? formatEmploymentStart(offer) : 'Not available'}
                       </p>
                       <p>
                         <strong>Work mode:</strong> {offer?.workMode}
@@ -614,14 +684,7 @@ export default async function Portal({
                       confirm my selected offer decision.
                     </label>
                     <div className="flex flex-wrap gap-3">
-                      <PortalSubmitButton
-                        className="btn btn-primary"
-                        name="decision"
-                        value="accept"
-                        type="submit"
-                      >
-                        Accept Offer
-                      </PortalSubmitButton>
+                      <p className="text-sm text-slate-700">Contact HR for an authorized current offer if you wish to accept.</p>
                       <PortalSubmitButton
                         className="btn btn-secondary"
                         name="decision"
@@ -650,20 +713,25 @@ export default async function Portal({
                 <p className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Employment agreement completed. Continue to the next available stage.</p>
               ) : selectedStageIsRejected ? (
                 <p className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">Stage 5 was not approved and further action depends on Zentric Analytics LTD.</p>
-              ) : !agreement || !["Released", "Submitted"].includes(agreement.status) ? (
+              ) : !revision || !agreement || !["Released", "Correction Requested"].includes(agreement.status) ||
+                    (agreement.status === "Correction Requested" && agreementCorrection?.agreementRevisionId !== revision.id) ? (
                 <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700">Your employment agreement is being prepared. You will be notified when it is ready. Employment agreement stage is now available.</p>
               ) : (
                 <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
                   <article className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
-                    <div><h3 className="text-lg font-bold text-ink">{agreement.title}</h3><p className="text-sm text-slate-600">Version {agreement.version} · Released {formatDate(agreement.releasedAt)}</p></div>
+                    <div><h3 className="text-lg font-bold text-ink">{revision.title}</h3><p className="text-sm text-slate-600">Version {revision.version} · Released {formatDate(revision.releasedAt)}</p></div>
                     <div className="grid gap-3 text-sm md:grid-cols-2">
                       {[ ["Role offered", roleSchedule.roleOffered], ["Department/team", roleSchedule.departmentTeam], ["Reporting manager", roleSchedule.reportingManager], ["Start date", roleSchedule.startDate], ["Work mode", roleSchedule.workMode], ["Compensation/salary", roleSchedule.compensationSalary], ["Probation period", roleSchedule.probationPeriod], ["Working hours/schedule", roleSchedule.workingHours], ["Duties and responsibilities", roleSchedule.dutiesAndResponsibilities], ["Confidentiality/data protection", roleSchedule.confidentialityAndDataProtection], ["Equipment/system access", roleSchedule.equipmentAndSystemAccess], ["Special conditions", roleSchedule.specialConditions], ["Agreement expiry date", roleSchedule.agreementExpiryDate] ].map(([label, value]) => value ? <p className="whitespace-pre-wrap" key={label as string}><strong>{label as string}:</strong> {String(value)}</p> : null)}
                     </div>
-                    <div className="rounded-2xl bg-white p-4 text-sm leading-6 text-slate-700"><h4 className="font-bold text-ink">Employment agreement text</h4><p className="mt-2 whitespace-pre-wrap">{agreement.agreementText}</p></div>
+                    <div className="rounded-2xl bg-white p-4 text-sm leading-6 text-slate-700"><h4 className="font-bold text-ink">Employment agreement text</h4><p className="mt-2 whitespace-pre-wrap">{revision.agreementText}</p></div>
                   </article>
                   <PortalForm action={submitStage5} className="space-y-4 rounded-2xl border border-slate-200 p-4 sm:p-5">
+                    <input type="hidden" name="expectedAgreementRevisionId" value={revision.id} />
+                    {agreement.status === 'Correction Requested' && agreementCorrection && <>
+                      <input type="hidden" name="expectedCorrectionSubmissionId" value={agreementCorrection.submissionId} />
+                      <p className="whitespace-pre-wrap rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">{agreementCorrection.instructions}</p>
+                    </>}
 
-                    {selectedStageStatus === "Correction Requested" ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">Correction requested. Please review and resubmit Stage 5.</p> : null}
                     {[ ["agreementRead", "I have read the employment agreement and role schedule."], ["understanding", "I understand this agreement forms part of the employment process with Zentric Analytics LTD."], ["onboardingStillRequired", "I understand that employment remains subject to completion of required onboarding, policy acknowledgements, and final HR approval."], ["accuracy", "I confirm the information I submit is accurate to the best of my knowledge."], ["electronicSignatureConsent", "I consent to sign electronically."] ].map(([name, label]) => <label className="flex gap-2 text-sm font-semibold" key={name}><input name={name} type="checkbox" required /> {label}</label>)}
                     <label className="block text-sm font-semibold">Type full legal name as electronic signature<input className="input mt-1" name="signatureName" required /></label>
                     <PortalSubmitButton className="btn btn-primary" type="submit">Submit signed agreement</PortalSubmitButton>
@@ -685,7 +753,7 @@ export default async function Portal({
                   {selectedStageStatus === "Correction Requested" ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">Correction requested. Please review HR notes and resubmit onboarding.</p> : null}
                   <p className="rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">Final HR approval and policy acknowledgements are still required. Payroll/statutory details are collected only for employment administration and are not shown in public summaries.</p>
                   {[
-                    ["Personal confirmation", [["fullLegalName","Full legal name", application.applicant.fullName, "text"],["preferredName","Preferred name", "", "text"],["dateOfBirth","Date of birth", "", "date"],["residentialAddress","Residential address", "", "textarea"],["currentCity","Current city", application.applicant.location ?? "", "text"],["stateOfResidence","State of residence", "", "text"],["nationality","Nationality", "", "text"],["phoneNumber","Phone number", application.applicant.phone ?? "", "tel"],["email","Email", application.applicant.email, "email"]]],
+                    ["Personal confirmation", [["fullLegalName","Full legal name", application.applicant.fullName, "text"],["preferredName","Preferred name (optional)", "", "text"],["dateOfBirth","Date of birth", "", "date"],["residentialAddress","Residential address", "", "textarea"],["currentCity","Current city", application.applicant.location ?? "", "text"],["stateOfResidence","State of residence", "", "text"],["nationality","Nationality", "", "text"],["phoneNumber","Phone number", application.applicant.phone ?? "", "tel"],["email","Email", application.applicant.email, "email"]]],
                     ["Employment readiness", [["confirmedStartDate","Confirmed start date", roleSchedule.startDate ?? "", "date"],["preferredStartDateNotes","Preferred start-date notes (optional)", "", "textarea"],["workModeReadiness","Work mode readiness", "", "textarea"],["equipmentNeeds","Equipment needs", "", "textarea"],["internetPowerReadiness","Internet/power readiness", "", "textarea"],["availabilityForOrientation","Availability for orientation", "", "textarea"],["emergencyStartConstraints","Emergency start constraints (optional)", "", "textarea"]]],
                     ["Next of kin / emergency contact", [["nextOfKinName","Next of kin name", "", "text"],["nextOfKinRelationship","Next of kin relationship", "", "text"],["nextOfKinPhone","Next of kin phone", "", "tel"],["nextOfKinEmail","Next of kin email (optional)", "", "email"],["nextOfKinAddress","Next of kin address (optional)", "", "textarea"],["emergencyContactName","Emergency contact name", "", "text"],["emergencyContactRelationship","Emergency contact relationship", "", "text"],["emergencyContactPhone","Emergency contact phone", "", "tel"],["emergencyContactAddress","Emergency contact address (optional)", "", "textarea"]]],
                     ["Payroll / statutory details", [["bankName","Bank name", "", "text"],["accountName","Account name", "", "text"],["accountNumber","Account number", "", "text"],["taxIdentificationNumber","Tax identification number (optional)", "", "text"],["pensionProvider","Pension provider (optional)", "", "text"],["pensionAccountNumber","Pension account number (optional)", "", "text"],["nationalIdentificationNumber","National identification number (optional)", "", "text"],["statutoryContributionNotes","Statutory contribution notes (optional)", "", "textarea"]]],
@@ -724,11 +792,11 @@ export default async function Portal({
               selectedStageIsLocked ? (
                 <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">Final HR approval unlocks after policy and access acknowledgements are approved.</p>
               ) : selectedStageStatus === "Correction Requested" ? (
-                <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">A final HR review item needs attention. Follow safe instructions from Zentric Analytics LTD; private HR notes are not shown here.</p>
+                <p className="mt-5 whitespace-pre-wrap rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">{stageEightNote ?? 'A final HR review item needs attention. Contact the hiring team for current instructions.'}</p>
               ) : selectedStageIsComplete ? (
                 <p className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Final HR approval completed. Your hiring workflow is complete. HR will contact you with next operational steps.</p>
               ) : selectedStageIsRejected ? (
-                <p className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">Final HR approval was not completed. Follow instructions from Zentric Analytics LTD.</p>
+                <p className="mt-5 whitespace-pre-wrap rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">{stageEightNote ?? 'Final HR approval was not completed. Contact the hiring team for more information.'}</p>
               ) : (
                 <p className="mt-5 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-semibold text-blue-900">Your application is in final HR review. Zentric Analytics LTD is reviewing your completed employee file.</p>
               )

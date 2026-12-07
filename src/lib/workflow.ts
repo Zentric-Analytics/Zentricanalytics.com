@@ -2,11 +2,14 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { stages, generateApplicationId } from './hiring';
 import { syncApprovedRecruitmentStage } from './hr/recruitment/stage-status';
+import type { StageOneCorrection } from './hr/recruitment/candidate-corrections';
+import { enqueueHrEmail } from './hr/notifications/outbox';
 
 export class StageActionError extends Error {
   constructor(public code: 'missing_application' | 'missing_stage' | 'action_failed', message: string) { super(message); this.name = 'StageActionError'; }
 }
 export function stageDecisionIsRepeat(app: { currentStageOrder: number; status: string }, stage: { stageOrder: number; status: string }, approving: boolean) {
+  if (['Rejected', 'Withdrawn'].includes(app.status)) throw new StageActionError('action_failed', 'This application is closed.');
   if (approving && ['Approved', 'Completed'].includes(stage.status)) return true;
   if (app.currentStageOrder > stage.stageOrder || app.status === 'Hired' || ['Approved', 'Completed', 'Locked'].includes(stage.status)) {
     throw new StageActionError('action_failed', 'This stage is closed; historical decisions cannot regress the application.');
@@ -36,7 +39,7 @@ export async function createStageRows(applicationId: string, tx: Prisma.Transact
 export async function approveStage1(applicationId: string, adminEmail: string, notes?: string, authorize?: (tx: Prisma.TransactionClient) => Promise<unknown>) {
   return prisma.$transaction(async (tx) => {
     await authorize?.(tx);
-    const app = await tx.jobApplication.findUnique({ where: { id: applicationId } });
+    const app = await tx.jobApplication.findUnique({ where: { id: applicationId }, include: { applicant: { select: { email: true } } } });
     if (!app) throw new StageActionError('missing_application', 'Application not found.');
     const [stage1, stage2] = await Promise.all([
       tx.hiringStage.findFirst({ where: { applicationId, stageOrder: 1 } }),
@@ -45,29 +48,56 @@ export async function approveStage1(applicationId: string, adminEmail: string, n
     if (!stage1 || !stage2) throw new StageActionError('missing_stage', 'Required stage row is missing.');
     const alreadyApproved = stageDecisionIsRepeat(app, stage1, true);
     if (alreadyApproved) return { alreadyApproved, stage1Found: true, stage2Found: true, previousStage1Status: stage1.status };
+    if (stage1.status !== 'Under Review') throw new StageActionError('action_failed', 'Wait for the requested Stage 1 correction before approval.');
     await syncApprovedRecruitmentStage(tx, app, 1, adminEmail);
     if (!alreadyApproved) await tx.hiringStage.update({ where: { id: stage1.id }, data: { status: 'Approved', approvedAt: new Date() } });
     if (stage2.status === 'Locked') await tx.hiringStage.update({ where: { id: stage2.id }, data: { status: 'Available', unlockedAt: stage2.unlockedAt ?? new Date() } });
     await tx.jobApplication.update({ where: { id: applicationId }, data: { status: 'Candidate Information Required', currentStageOrder: 2 } });
-    if (!alreadyApproved) await tx.stageApproval.create({ data: { stageId: stage1.id, action: 'Approved', adminEmail, notes } });
+    const reviewed = await tx.stageSubmission.findFirst({ where: { stageId: stage1.id }, orderBy: { version: 'desc' }, select: { id: true } });
+    if (!alreadyApproved) await tx.stageApproval.create({ data: { stageId: stage1.id, action: 'Approved', adminEmail, notes, reviewedSubmissionId: reviewed?.id } });
+    if (app.organizationId) await tx.hrApplicationReviewTask.updateMany({
+      where: { organizationId: app.organizationId, applicationId, status: 'OPEN' },
+      data: { status: 'COMPLETED', completedAt: new Date() },
+    });
+    if (app.organizationId) await enqueueHrEmail(tx, { organizationId: app.organizationId,
+      recipient: app.applicant.email, template: 'stage-2-unlocked', subject: 'Your next application step is available',
+      payload: { href: '/track', applicationReference: app.applicationReference ?? app.applicationId },
+      idempotencyKey: `stage-1-approved:${applicationId}:${reviewed?.id ?? 'legacy'}` });
     await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminEmail, action: alreadyApproved ? 'Admin approval skipped; Stage 1 already approved' : 'Admin approved Stage 1', metadata: { alreadyApproved } } });
     return { alreadyApproved, stage1Found: true, stage2Found: true, previousStage1Status: stage1.status };
   }, { isolationLevel: 'Serializable' });
 }
 
-export async function recordAdminStage1Action(applicationId: string, action: 'Rejected' | 'Correction Requested', adminEmail: string, notes?: string, authorize?: (tx: Prisma.TransactionClient) => Promise<unknown>) {
+export async function recordAdminStage1Action(applicationId: string, action: 'Rejected' | 'Correction Requested', adminEmail: string, notes?: string, authorize?: (tx: Prisma.TransactionClient) => Promise<unknown>, correction?: StageOneCorrection) {
   return prisma.$transaction(async (tx) => {
     await authorize?.(tx);
-    const app = await tx.jobApplication.findUnique({ where: { id: applicationId } });
+    const app = await tx.jobApplication.findUnique({ where: { id: applicationId }, include: { applicant: { select: { email: true } } } });
     if (!app) throw new StageActionError('missing_application', 'Application not found.');
     const stage1 = await tx.hiringStage.findFirst({ where: { applicationId, stageOrder: 1 } });
     if (!stage1) throw new StageActionError('missing_stage', 'Stage 1 row is missing.');
-    stageDecisionIsRepeat(app, stage1, false);
     const alreadySameStatus = stage1.status === action;
     if (alreadySameStatus) return { alreadySameStatus, stage1Found: true, stage2Found: null, previousStage1Status: stage1.status };
-    if (!alreadySameStatus) await tx.hiringStage.update({ where: { id: stage1.id }, data: { status: action } });
-    await tx.jobApplication.update({ where: { id: applicationId }, data: { status: action === 'Rejected' ? 'Rejected' : 'Application Submitted' } });
-    if (!alreadySameStatus) await tx.stageApproval.create({ data: { stageId: stage1.id, action, adminEmail, notes } });
+    stageDecisionIsRepeat(app, stage1, false);
+    const reviewed = await tx.stageSubmission.findFirst({ where: { stageId: stage1.id }, orderBy: { version: 'desc' }, select: { id: true } });
+    if (action === 'Correction Requested' && (!correction || !reviewed || correction.submissionId !== reviewed.id)) {
+      throw new StageActionError('action_failed', 'Current evidence and candidate correction instructions are required.');
+    }
+    await tx.hiringStage.update({ where: { id: stage1.id }, data: { status: action,
+      metadata: correction ? { stageOneCorrection: correction } : undefined } });
+    await tx.jobApplication.update({ where: { id: applicationId }, data: { status: action,
+      recruitmentStatus: app.recruitmentStatus ? (action === 'Rejected' ? 'REJECTED' : 'INFORMATION_REQUESTED') : undefined,
+      version: { increment: 1 } } });
+    await tx.stageApproval.create({ data: { stageId: stage1.id, action, adminEmail, notes,
+      reviewedSubmissionId: reviewed?.id, candidateFacingNote: correction?.instructions } });
+    if (app.organizationId) await tx.hrApplicationReviewTask.updateMany({
+      where: { organizationId: app.organizationId, applicationId, status: 'OPEN' },
+      data: { status: action === 'Rejected' ? 'COMPLETED' : 'WAITING_ON_CANDIDATE', completedAt: action === 'Rejected' ? new Date() : null },
+    });
+    if (app.organizationId) await enqueueHrEmail(tx, { organizationId: app.organizationId,
+      recipient: app.applicant.email, template: action === 'Rejected' ? 'application-rejected' : 'correction-requested',
+      subject: 'An update is available for your application',
+      payload: { href: '/track', applicationReference: app.applicationReference ?? app.applicationId },
+      idempotencyKey: `stage-1-decision:${applicationId}:${reviewed?.id ?? 'legacy'}:${action}` });
     await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminEmail, action: action === 'Rejected' ? 'Admin rejected Stage 1' : 'Admin requested correction', metadata: { alreadySameStatus } } });
     return { alreadySameStatus, stage1Found: true, stage2Found: null, previousStage1Status: stage1.status };
   });
@@ -89,7 +119,8 @@ export async function approveStage2(applicationId: string, adminEmail: string, n
     if (!alreadyApproved) await tx.hiringStage.update({ where: { id: stage2.id }, data: { status: 'Approved', approvedAt: new Date() } });
     if (stage3.status === 'Locked') await tx.hiringStage.update({ where: { id: stage3.id }, data: { status: 'Available', unlockedAt: stage3.unlockedAt ?? new Date() } });
     await tx.jobApplication.update({ where: { id: applicationId }, data: { status: 'Screening', currentStageOrder: 3 } });
-    if (!alreadyApproved) await tx.stageApproval.create({ data: { stageId: stage2.id, action: 'Approved', adminEmail, notes } });
+    const reviewed = await tx.stageSubmission.findFirst({ where: { stageId: stage2.id }, orderBy: { version: 'desc' }, select: { id: true } });
+    if (!alreadyApproved) await tx.stageApproval.create({ data: { stageId: stage2.id, action: 'Approved', adminEmail, notes, reviewedSubmissionId: reviewed?.id } });
     await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminEmail, action: alreadyApproved ? 'Admin approval skipped; Stage 2 already approved' : 'Admin approved Stage 2', metadata: { alreadyApproved } } });
     return { alreadyApproved, stage2Found: true, stage3Found: true, previousStage2Status: stage2.status };
   }, { isolationLevel: 'Serializable' });
@@ -102,9 +133,9 @@ export async function recordAdminStage2Action(applicationId: string, action: 'Re
     if (!app || app.deletedAt) throw new StageActionError('missing_application', 'Application not found.');
     const stage2 = await tx.hiringStage.findFirst({ where: { applicationId, stageOrder: 2 } });
     if (!stage2) throw new StageActionError('missing_stage', 'Stage 2 row is missing.');
-    stageDecisionIsRepeat(app, stage2, false);
     const alreadySameStatus = stage2.status === action;
     if (alreadySameStatus) return { alreadySameStatus, stage2Found: true, previousStage2Status: stage2.status };
+    stageDecisionIsRepeat(app, stage2, false);
     if (!alreadySameStatus) await tx.hiringStage.update({ where: { id: stage2.id }, data: { status: action } });
     await tx.jobApplication.update({ where: { id: applicationId }, data: { status: action === 'Rejected' ? 'Rejected' : 'Candidate Information Required' } });
     if (!alreadySameStatus) await tx.stageApproval.create({ data: { stageId: stage2.id, action, adminEmail, notes } });
@@ -129,7 +160,8 @@ export async function approveStage3(applicationId: string, adminEmail: string, n
     if (!alreadyApproved) await tx.hiringStage.update({ where: { id: stage3.id }, data: { status: 'Approved', approvedAt: new Date() } });
     if (stage4.status === 'Locked') await tx.hiringStage.update({ where: { id: stage4.id }, data: { status: 'Available', unlockedAt: stage4.unlockedAt ?? new Date() } });
     await tx.jobApplication.update({ where: { id: applicationId }, data: { status: 'Offer Pending', currentStageOrder: 4 } });
-    if (!alreadyApproved) await tx.stageApproval.create({ data: { stageId: stage3.id, action: 'Approved', adminEmail, notes } });
+    const reviewed = await tx.stageSubmission.findFirst({ where: { stageId: stage3.id }, orderBy: { version: 'desc' }, select: { id: true } });
+    if (!alreadyApproved) await tx.stageApproval.create({ data: { stageId: stage3.id, action: 'Approved', adminEmail, notes, reviewedSubmissionId: reviewed?.id } });
     await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminEmail, action: alreadyApproved ? 'Admin approval skipped; Stage 3 already approved' : 'Admin approved Stage 3', metadata: { alreadyApproved } } });
     return { alreadyApproved, stage3Found: true, stage4Found: true, previousStage3Status: stage3.status };
   }, { isolationLevel: 'Serializable' });
@@ -142,9 +174,9 @@ export async function recordAdminStage3Action(applicationId: string, action: 'Re
     if (!app || app.deletedAt) throw new StageActionError('missing_application', 'Application not found.');
     const stage3 = await tx.hiringStage.findFirst({ where: { applicationId, stageOrder: 3 } });
     if (!stage3) throw new StageActionError('missing_stage', 'Stage 3 row is missing.');
-    stageDecisionIsRepeat(app, stage3, false);
     const alreadySameStatus = stage3.status === action;
     if (alreadySameStatus) return { alreadySameStatus, stage3Found: true, previousStage3Status: stage3.status };
+    stageDecisionIsRepeat(app, stage3, false);
     if (!alreadySameStatus) await tx.hiringStage.update({ where: { id: stage3.id }, data: { status: action } });
     await tx.jobApplication.update({ where: { id: applicationId }, data: { status: action === 'Rejected' ? 'Rejected' : 'Screening', currentStageOrder: 3 } });
     if (!alreadySameStatus) await tx.stageApproval.create({ data: { stageId: stage3.id, action, adminEmail, notes } });

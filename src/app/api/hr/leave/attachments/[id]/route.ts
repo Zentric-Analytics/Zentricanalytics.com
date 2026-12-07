@@ -14,7 +14,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const attachment = await prisma.hrLeaveAttachment.findFirst({ where: { id, request: { organizationId: auth.user.organizationId } }, include: { request: { select: { employeeId: true } } } });
   if (!attachment) return NextResponse.json({ error: "Not found" }, { status: 404 });
   let allowed = auth.user.employee?.id === attachment.request.employeeId || auth.permissions.has("leave.read_all") || auth.permissions.has("document.read_employee");
-  if (!allowed && auth.user.employee) {
+  if (!allowed && auth.user.employee && auth.permissions.has("supervisor.read_team")) {
     const employeeIds = await supervisedEmployeeIds(prisma, { organizationId: auth.user.organizationId, supervisorEmployeeId: auth.user.employee.id });
     allowed = employeeIds.includes(attachment.request.employeeId);
   }

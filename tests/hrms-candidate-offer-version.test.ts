@@ -10,12 +10,27 @@ vi.mock("@/lib/workflow", () => ({ acceptOffer: vi.fn(), StageActionError: class
 vi.mock("@/lib/storage", () => ({}));
 vi.mock("@/lib/email", () => ({ sendAndRecordEmail: vi.fn() }));
 import { submitOfferDecision } from "../src/app/track/actions";
+
+const application = {
+  id: "app", applicationId: "synthetic", organizationId: "org", applicantId: "candidate", status: "Offer Sent", currentStageOrder: 4,
+  applicant: { email: "candidate@example.invalid", fullName: "Synthetic" }, offer: null,
+  stages: [{ id: "stage-3", stageOrder: 3, status: "Approved" }, { id: "stage-4", stageOrder: 4, status: "Available" }],
+};
+const access = { id: "candidate-access", application };
+function candidateTransaction() {
+  return {
+    $queryRaw: vi.fn().mockResolvedValue([]),
+    applicationAccessCode: { findFirst: vi.fn().mockResolvedValueOnce(access).mockResolvedValueOnce({ id: access.id }) },
+  };
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.accept.mockResolvedValue(undefined);
   mocks.prisma.hrRecruitmentOfferDecline.findFirst.mockResolvedValue(null);
-  mocks.prisma.applicationAccessCode.findFirst.mockResolvedValue({ application: { id: "app", organizationId: "org", applicantId: "candidate" } });
-  mocks.prisma.hrRecruitmentOffer.findUnique.mockResolvedValue({ id: "offer", status: "ISSUED", activeVersionId: "current", activeVersion: { id: "current" } });
-  mocks.prisma.$transaction.mockImplementation(async run => run({}));
+  mocks.prisma.applicationAccessCode.findFirst.mockResolvedValue(access);
+  mocks.prisma.hrRecruitmentOffer.findUnique.mockResolvedValue({ id: "offer", status: "ISSUED", version: 1, activeVersionId: "current", activeVersion: { id: "current" } });
+  mocks.prisma.$transaction.mockImplementation(async run => run(candidateTransaction()));
 });
 function form(version: string | null) {
   const data = new FormData(); data.set("session", "synthetic-session-for-test"); data.set("decision", "accept"); data.set("confirmation", "on");
@@ -28,8 +43,12 @@ it.each(["old", null])("rejects stale or absent displayed version %s before acce
   expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
 });
 it("passes the displayed matching version into acceptance", async () => {
+  const tx = candidateTransaction();
+  mocks.prisma.$transaction.mockImplementation(async run => run(tx));
   await expect(submitOfferDecision(form("current"))).rejects.toThrow("offer_accepted");
-  expect(mocks.accept).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ offerVersionId: "current", applicantId: "candidate" }));
+  expect(mocks.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+  expect(tx.applicationAccessCode.findFirst).toHaveBeenLastCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: access.id, applicationId: application.id }) }));
+  expect(mocks.accept).toHaveBeenCalledWith(tx, expect.objectContaining({ offerVersionId: "current", applicantId: "candidate" }));
 });
 it("rejects a stale decline before any transaction", async () => {
   const data = form("old"); data.set("decision", "decline");
@@ -39,10 +58,12 @@ it("rejects a stale decline before any transaction", async () => {
 it("conditionally claims the exact issued version before recording a decline", async () => {
   const updateMany = vi.fn().mockResolvedValue({ count: 0 });
   const upsert = vi.fn();
-  mocks.prisma.$transaction.mockImplementation(async run => run({ hrRecruitmentOffer: { updateMany }, hrRecruitmentOfferDecline: { upsert } }));
+  mocks.prisma.$transaction.mockImplementation(async run => run({ ...candidateTransaction(), hrRecruitmentOffer: { updateMany }, hrRecruitmentOfferDecline: { upsert } }));
   const data = form("current"); data.set("decision", "decline");
   await expect(submitOfferDecision(data)).rejects.toThrow("offer_changed");
-  expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ organizationId: "org", status: "ISSUED", activeVersionId: "current" }) }));
+  expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({
+    organizationId: "org", status: "ISSUED", version: 1, activeVersionId: "current", activeVersion: { expiresAt: { gt: expect.any(Date) } },
+  }) }));
   expect(upsert).not.toHaveBeenCalled();
 });
 it("blocks a decline after acceptance without opening a transaction", async () => {
@@ -59,15 +80,13 @@ it.each(["accept", "decline"])("blocks %s without a valid candidate session", as
   expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
 });
 it("records a current decline once and preserves its success on replay", async () => {
-  const application = { id: "app", applicationId: "synthetic", organizationId: "org", applicantId: "candidate", applicant: { email: "candidate@example.invalid", fullName: "Synthetic" }, stages: [{ stageOrder: 4, status: "Available" }], offer: null };
-  mocks.prisma.applicationAccessCode.findFirst.mockResolvedValue({ application });
   const offer = { id: "offer", status: "ISSUED", version: 1, activeVersionId: "current", activeVersion: { id: "current" } };
   mocks.prisma.hrRecruitmentOffer.findUnique.mockImplementation(async () => ({ ...offer }));
   const updateMany = vi.fn().mockImplementation(async () => { offer.status = "DECLINED"; offer.version++; return { count: 1 }; });
   const upsert = vi.fn().mockResolvedValue({ id: "decline", applicantId: "candidate", offerVersionId: "current" });
   mocks.prisma.hrRecruitmentOfferDecline.findFirst.mockResolvedValue({ id: "decline" });
   const outbox = vi.fn().mockImplementation(async ({ create }) => ({ id: "email", ...create }));
-  mocks.prisma.$transaction.mockImplementation(async run => run({ hrRecruitmentOffer: { updateMany }, hrRecruitmentOfferDecline: { upsert }, jobApplication: { update: vi.fn() }, hrUser: { findFirst: vi.fn().mockResolvedValue(null) }, hrEmailOutbox: { upsert: outbox } }));
+  mocks.prisma.$transaction.mockImplementation(async run => run({ ...candidateTransaction(), hrRecruitmentOffer: { updateMany }, hrRecruitmentOfferDecline: { upsert }, jobApplication: { update: vi.fn() }, hrUser: { findFirst: vi.fn().mockResolvedValue(null) }, hrEmailOutbox: { upsert: outbox } }));
   const data = form("current"); data.set("decision", "decline");
   await expect(submitOfferDecision(data)).rejects.toThrow("offer_declined");
   await expect(submitOfferDecision(data)).rejects.toThrow("offer_declined");
@@ -86,10 +105,12 @@ it.each(["accept", "decline"])("does not permit %s on a declined offer without a
 
 it("returns safe feedback when governed acceptance fails", async () => {
   mocks.accept.mockRejectedValueOnce(new Error("internal database detail"));
-  await expect(submitOfferDecision(form("current"))).rejects.toThrow("offer_decision_failed");
+  await expect(submitOfferDecision(form("current"))).rejects.toThrow(/^\/track\/portal\?stage=4&error=offer_decision_failed$/);
+  expect(mocks.accept).toHaveBeenCalledTimes(1);
 });
 it("returns safe feedback when governed decline persistence fails", async () => {
   mocks.prisma.$transaction.mockRejectedValueOnce(new Error("internal database detail"));
   const data = form("current"); data.set("decision", "decline");
-  await expect(submitOfferDecision(data)).rejects.toThrow("offer_decision_failed");
+  await expect(submitOfferDecision(data)).rejects.toThrow(/^\/track\/portal\?stage=4&error=offer_decision_failed$/);
+  expect(mocks.prisma.$transaction).toHaveBeenCalledTimes(1);
 });

@@ -1,11 +1,16 @@
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
+import { supervisedEmployeeIds } from "@/lib/hr/supervisors/scope";
 import { reviewLeaveRequestAction } from "./actions";
 
 export default async function SupervisorLeavePage() {
   const auth = await requireAuthenticatedUser();
+  const organizationId = auth.user.organizationId;
+  const employeeIds = !auth.permissions.has("leave.read_all") && auth.user.employee
+    ? await supervisedEmployeeIds(prisma, { organizationId, supervisorEmployeeId: auth.user.employee.id })
+    : [];
   const requests = await prisma.hrLeaveRequest.findMany({
-    where: { organizationId: auth.user.organizationId, status: "PENDING", ...(auth.permissions.has("leave.read_all") ? {} : { currentReviewerId: auth.user.id }) },
+    where: { organizationId, status: "PENDING", ...(auth.permissions.has("leave.read_all") ? {} : { currentReviewerId: auth.user.id, employeeId: { in: employeeIds } }) },
     include: { employee: true, leaveType: true, balance: true, HrLeaveRequestVersion: { include: { segments: { orderBy: { sequence: "asc" } }, evidence: { select: { status: true } } }, orderBy: { version: "desc" }, take: 1 } },
     orderBy: { submittedAt: "asc" }, take: 100,
   });

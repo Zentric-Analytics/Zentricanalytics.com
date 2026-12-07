@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { changePreHireState, updateOnboardingTask } from "@/lib/hr/recruitment/onboarding";
-import { activateReadyEmployee } from "@/lib/hr/recruitment/prehire";
+import { runEmployeeActivation } from "@/lib/hr/recruitment/activation-runner";
 import { prisma } from "@/lib/prisma";
 
 export type OnboardingActionState = { status: "idle" | "success" | "error"; message?: string };
@@ -48,12 +48,17 @@ export async function onboardingAction(_state: OnboardingActionState, formData: 
       }), { isolationLevel: "Serializable" });
     } else {
       const auth = await requirePermission("employee.activate");
-      await prisma.$transaction((tx) => activateReadyEmployee(tx, {
+      const result = await runEmployeeActivation({
         employeeId,
         organizationId: auth.user.organizationId,
         actorUserId: auth.user.id,
         source: "USER",
-      }), { isolationLevel: "Serializable" });
+      });
+      if (result.status !== "ACTIVATED" && result.status !== "ALREADY_ACTIVE") {
+        revalidatePath(`/hr/admin/onboarding/${employeeId}`);
+        const detail = result.reasonCode?.toLowerCase().replaceAll("_", " ").replaceAll(",", ", ");
+        return { status: "error", message: detail ? `Activation blocked: ${detail}.` : "Activation is already being checked. Reload before retrying." };
+      }
     }
     revalidatePath(`/hr/admin/onboarding/${employeeId}`);
     revalidatePath(`/hr/admin/employees/${employeeId}`);

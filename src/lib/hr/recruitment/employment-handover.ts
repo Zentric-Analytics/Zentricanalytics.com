@@ -20,11 +20,12 @@ export async function reconcileRecruitmentEmployment(tx: Prisma.TransactionClien
   });
   const offer = await tx.hrRecruitmentOffer.findFirstOrThrow({
     where: { applicationId: application.id, organizationId: input.organizationId, status: "ACCEPTED" },
-    include: { acceptedVersion: true, acceptance: true, approvals: true },
+    include: { acceptedVersion: true, approvals: true },
   });
   const terms = offer.acceptedVersion;
-  if (!terms?.positionId || offer.acceptance?.offerVersionId !== terms.id ||
-      offer.acceptance.applicantId !== application.applicantId ||
+  const acceptance = terms ? await tx.hrRecruitmentOfferAcceptance.findUnique({ where: { offerVersionId: terms.id } }) : null;
+  if (!terms?.positionId || acceptance?.offerId !== offer.id || acceptance.offerVersionId !== terms.id ||
+      acceptance.applicantId !== application.applicantId ||
       !offer.approvals.some(approval => approval.offerVersionId === terms.id && approval.decision === "APPROVED")) {
     throw new Error("An approved, accepted offer version for this applicant is required.");
   }
@@ -48,6 +49,7 @@ export async function reconcileRecruitmentEmployment(tx: Prisma.TransactionClien
   if (assignment && (assignment.positionId !== position.id || assignment.departmentId !== terms.departmentId ||
       assignment.legalEntityId !== terms.legalEntityId || assignment.employmentType !== terms.employmentType ||
       assignment.location !== terms.location ||
+      (terms.startWorksiteId && assignment.locationId !== terms.startWorksiteId) ||
       assignment.effectiveFrom.getTime() !== terms.startDate.getTime() || assignment.status !== "ACTIVE")) {
     throw new Error("The recruitment assignment has changed. Use governed HR review.");
   }
@@ -62,7 +64,7 @@ export async function reconcileRecruitmentEmployment(tx: Prisma.TransactionClien
       organizationId: input.organizationId, employeeId: employee.id, departmentId: terms.departmentId,
       teamId: position.teamId, positionId: position.id, legalEntityId: terms.legalEntityId,
       employmentType: terms.employmentType as "FULL_TIME" | "PART_TIME" | "CONTRACT" | "INTERN" | "TEMPORARY",
-      location: terms.location, effectiveFrom: terms.startDate, status: "ACTIVE", fte: 1,
+      location: terms.location, locationId: terms.startWorksiteId, effectiveFrom: terms.startDate, status: "ACTIVE", fte: 1,
       reason, createdById: input.actorUserId,
     } });
     await reconcilePositionOccupancy(tx, input, position.id);

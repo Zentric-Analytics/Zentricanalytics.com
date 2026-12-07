@@ -7,7 +7,9 @@ import { Ban, BriefcaseBusiness, Clock3, Send } from "lucide-react";
 
 export default async function VacanciesPage() {
   const auth = await requirePermission("vacancy.view");
-  const [vacancies, departments, hiringTeams, users] = await Promise.all([
+  const now = new Date();
+  const effective = { status: "ACTIVE" as const, effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] };
+  const [vacancies, departments, hiringTeams, users, worksites] = await Promise.all([
     prisma.hrVacancy.findMany({
       where: { organizationId: auth.user.organizationId },
       include: { department: true, hiringTeam: { include: { members: { where: { status: "ACTIVE", user: { status: "ACTIVE" } }, include: { user: true } } } }, responsibleHrTeam: true, responsibleHrUser: true, vacancyOwner: true, delegations: { where: { endedAt: null }, include: { delegateUser: true } } },
@@ -16,6 +18,9 @@ export default async function VacanciesPage() {
     prisma.hrDepartment.findMany({ where: { organizationId: auth.user.organizationId, status: "ACTIVE" }, orderBy: { name: "asc" } }),
     prisma.hrHiringTeam.findMany({ where: { organizationId: auth.user.organizationId, status: "ACTIVE" }, orderBy: { name: "asc" } }),
     prisma.hrUser.findMany({ where: { organizationId: auth.user.organizationId, status: "ACTIVE" }, include: { roles: { where: { revokedAt: null }, include: { role: true } } }, orderBy: { email: "asc" } }),
+    prisma.hrLocation.findMany({ where: { organizationId: auth.user.organizationId, ...effective,
+      legalEntity: { organizationId: auth.user.organizationId, ...effective } },
+      select: { id: true, name: true, legalEntity: { select: { name: true } } }, orderBy: { name: "asc" } }),
   ]);
   const published = vacancies.filter(vacancy => vacancy.status === "OPEN" && vacancy.careersVisible).length;
   const drafts = vacancies.filter(vacancy => vacancy.status === "DRAFT").length;
@@ -38,6 +43,9 @@ export default async function VacanciesPage() {
       <select className="input" name="employmentType" required>{["FULL_TIME","PART_TIME","CONTRACT","INTERN","TEMPORARY"].map((item) => <option value={item} key={item}>{item.replaceAll("_", " ")}</option>)}</select>
       <select className="input" name="workMode" required>{["ONSITE","HYBRID","REMOTE"].map((item) => <option key={item}>{item}</option>)}</select>
       <input className="input" name="numberOfOpenings" type="number" min={1} defaultValue={1} required />
+      <label>Application limit (optional)<input className="input" name="applicationLimit" type="number" min={1} /></label>
+      <label><input name="intakeHrFallbackEnabled" type="checkbox" /> Use the named responsible HR reviewer when no hiring-team reviewer is available</label>
+      <label>Contractual worksite<select className="input" name="locationId"><option value="">Choose a worksite to enable governed offers</option>{worksites.map((worksite) => <option key={worksite.id} value={worksite.id}>{worksite.name} · {worksite.legalEntity.name}</option>)}</select></label>
       <input className="input" name="locationLabel" placeholder="Public location" />
       <input className="input" name="opensAt" type="datetime-local" />
       <input className="input" name="applicationDeadline" type="datetime-local" />

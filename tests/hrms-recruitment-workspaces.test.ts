@@ -91,8 +91,9 @@ describe("Unit 3 connected recruitment workspaces", () => {
     expect(interviews).toContain("You are not assigned to this interview.");
     expect(interviews).toContain("Submitted interview feedback is locked.");
     expect(interviews).toContain("interviewerId: input.interviewerId");
-    expect(interviews).toContain('recruitmentStatus: { in: ["INTERVIEW_SCHEDULED", "INTERVIEW_PENDING"] }');
-    expect(page).toContain("!offer && ['SHORTLISTED', 'INTERVIEW_PENDING', 'FINAL_REVIEW'].includes(application.recruitmentStatus)");
+    expect(interviews).toContain("lockScreeningApplication(tx, input)");
+    expect(interviews).toContain("reconcileScreeningProgress(tx, input)");
+    expect(page).toContain("interviewReplacements.length > 0 || ['SHORTLISTED', 'INTERVIEW_PENDING', 'FINAL_REVIEW'].includes(application.recruitmentStatus)");
   });
 
   it("binds offer approval, issuance, and acceptance to exact immutable versions", () => {
@@ -127,7 +128,8 @@ describe("Unit 3 connected recruitment workspaces", () => {
     expect(page).toContain("Pre-hire eligibility:");
     expect(page).toContain("Pre-hire conversion: COMPLETED");
     expect(page).toContain("This handover has been converted to its linked employee and onboarding records.");
-    expect(page).toContain("Connect completed recruitment onboarding");
+    expect(page).toContain("Company hiring approval");
+    expect(page).toContain("Final approval connects the completed onboarding record");
     expect(actions).not.toContain("convertApprovedHandoverToPreHire");
     expect(page).toContain("entityId: { in: governedEntityIds }");
     expect(page).not.toContain('entityType: { in: ["HrRecruitmentRequirement", "HrRecruitmentDocumentReview"] }');
@@ -145,8 +147,9 @@ describe("Unit 3 connected recruitment workspaces", () => {
     const page = read("src/app/hr/admin/onboarding/[id]/page.tsx");
     const actions = read("src/app/hr/admin/onboarding/[id]/actions.ts");
     expect(onboarding).toContain("Complete dependencies first:");
-    expect(page).toContain("Activation readiness:");
-    expect(actions).toContain("activateReadyEmployee");
+    expect(page).toContain("Check readiness and activate");
+    expect(page).toContain("Latest readiness check:");
+    expect(actions).toContain("runEmployeeActivation");
     expect(actions).toContain('isolationLevel: "Serializable"');
   });
 

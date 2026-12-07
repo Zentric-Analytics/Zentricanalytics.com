@@ -14,6 +14,7 @@ const adminActions = readFileSync(
   "src/app/admin/applications/actions.ts",
   "utf8",
 );
+const governedOffers = readFileSync("src/lib/hr/recruitment/offers.ts", "utf8");
 const workflow = readFileSync("src/lib/workflow.ts", "utf8");
 const schema = readFileSync("prisma/schema.prisma", "utf8");
 
@@ -26,14 +27,15 @@ describe("Stage 4 offer workflow source checks", () => {
     expect(workflow).toContain("status: 'Available'");
   });
 
-  it("adds offer model decision/release fields and admin draft/release/withdraw actions", () => {
+  it("keeps legacy withdrawal and requires governed draft, approval and release for new offers", () => {
     expect(schema).toContain("candidateDecisionAt");
     expect(schema).toContain("releasedByAdminEmail");
     expect(adminPage).toContain("Stage 4 Offer Stage");
-    expect(adminActions).toContain("Admin saved draft offer");
-    expect(adminActions).toContain("Admin released offer");
-    expect(adminActions).toContain("Admin withdrew offer");
-    expect(adminActions).toContain("Your offer is ready for review");
+    expect(adminActions).toContain("governed_offer_required");
+    expect(adminActions).toContain("offer_withdrawn");
+    expect(governedOffers).toContain("hr.recruitment.offer.version_created");
+    expect(governedOffers).toContain("hr.recruitment.offer.approved");
+    expect(governedOffers).toContain("hr.recruitment.offer.issued");
   });
 
   it("renders released offers in the candidate portal and blocks unreleased/expired/withdrawn decisions", () => {
@@ -41,8 +43,10 @@ describe("Stage 4 offer workflow source checks", () => {
       "Offer details will appear here when released by admin.",
     );
     expect(portal).toContain("Offer details");
-    expect(portal).toContain("Accept Offer");
-    expect(portal).toContain("Decline Offer");
+    expect(portal).toContain("Accept exact offer");
+    expect(portal).toContain("Decline offer");
+    expect(portal).toContain('governedOffer.status === "ISSUED"');
+    expect(governedOffers).toContain("offer.activeVersion.expiresAt <= now");
     expect(trackActions).toContain('offer.status !== "Released"');
     expect(trackActions).toContain("offerExpiryDate");
     expect(trackActions).toContain("offer_not_open");

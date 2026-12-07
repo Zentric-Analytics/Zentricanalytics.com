@@ -7,7 +7,7 @@ import { beginMfaEnrollmentAction, disableMfaAction, enableMfaAction } from "./a
 import { CopyAuthenticatorValue } from "./CopyAuthenticatorValue";
 
 export default async function HrSecurityPage({ searchParams }: { searchParams: Promise<{ onboarding?: string }> }) {
-  const auth = await requireAuthenticatedUser({ allowMfaEnrollment: true });
+  const auth = await requireAuthenticatedUser({ allowMfaEnrollment: true, allowEmployeePreparation: true });
   const { onboarding } = await searchParams;
   const pendingSecret = !auth.user.mfaEnabled && auth.user.mfaSecretEncrypted
     ? unsealHrCredential(auth.user.mfaSecretEncrypted)
@@ -61,7 +61,7 @@ export default async function HrSecurityPage({ searchParams }: { searchParams: P
             <button className="btn btn-primary w-full">Verify authenticator and continue</button>
           </form>
         </div>}
-        {auth.user.mfaEnabled && <form action={disableMfaAction} className="mt-4 grid gap-3">
+        {auth.user.mfaEnabled && auth.accessMode === "operational" && !auth.user.employee?.recruitmentApplicationId && <form action={disableMfaAction} className="mt-4 grid gap-3">
           <p className="text-sm text-slate-600">Disabling MFA requires your password and a current authenticator code, then revokes every session.</p>
           <input className="input" name="password" type="password" autoComplete="current-password" placeholder="Current password" required />
           <input className="input" name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" placeholder="6-digit code" required />

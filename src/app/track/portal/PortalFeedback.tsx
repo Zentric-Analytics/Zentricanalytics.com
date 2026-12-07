@@ -1,4 +1,12 @@
 const errors: Record<string, string> = {
+  amendment_validation: 'Review the exact proposal and confirm your decision before submitting.',
+  amendment_held: 'This amendment cannot proceed now. Your existing accepted terms remain in effect.',
+  amendment_not_saved: 'Your decision was not saved. Reload the current proposal before trying again.',
+  governed_offer_required: 'Contact HR for a current governed offer before accepting.',
+  stage1_correction_changed: 'Reload your application and check the current correction request before resubmitting.',
+  stage1_correction_validation: 'Complete the requested fields and electronic signature. If a résumé was requested, use a supported document.',
+  withdrawal_not_available: 'Review your current application status. Contact HR if you need help withdrawing.',
+  exception_request_unavailable: 'A review request could not be recorded for this case. Refresh the tracker or contact recruitment.',
   offer_changed: 'The offer has changed. Reload and review the current offer when available before submitting your decision. No decision was saved.',
   offer_expired: 'This offer has expired. Contact the hiring team for an updated offer.',
   stage3_response_required: 'Enter your availability or confirmation before submitting.',
@@ -7,6 +15,11 @@ const errors: Record<string, string> = {
   replacement_file_invalid: 'Choose a supported document of 20 MB or less.',
 };
 const successes: Record<string, string> = {
+  amendment_accepted: 'Your amended terms are recorded. Review and sign the revised agreement when it becomes available.',
+  amendment_declined: 'You declined the proposed amendment. Your previously accepted terms remain in effect.',
+  stage1_correction_submitted: 'Your corrected application has been submitted for review.',
+  application_withdrawn: 'Your application has been withdrawn.',
+  exception_request_recorded: 'Your review request has been recorded.',
   stage2_submitted: 'Your candidate information has been submitted for review.',
   stage3_submitted: 'Your screening response has been submitted for review.',
   stage5_submitted: 'Your signed agreement has been submitted for review.',

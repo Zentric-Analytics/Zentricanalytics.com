@@ -6,6 +6,7 @@ import { StageAuthorityError } from './stage-authority-error';
 import { lockNamedHrEligibility } from './hr-authority-lock';
 import { lockHiringTeamAuthority } from './team-authority-lock';
 import { assertStageSubmissionSnapshot } from './stage-submission-guard';
+import { intakeHrFallback, intakeTeamMembership, lockIntakeReviewGrant } from './vacancy-intake';
 export async function recruitmentOversight() {
   const auth = await requireAuthenticatedUser();
   if (!auth.roles.some((role) => role === 'ADMIN' || role === 'HR_ADMIN')) throw new Error('Recruitment oversight requires an admin role.');
@@ -59,6 +60,9 @@ export async function assertRecruitmentStageAccess(tx: Prisma.TransactionClient,
 }) {
   if (!Number.isInteger(input.stage) || input.stage < 1 || input.stage > 8) throw new Error('Invalid recruitment stage.');
   const application = await tx.jobApplication.findFirstOrThrow({ where: { id: input.applicationId, organizationId: input.organizationId, deletedAt: null } });
+  if (application.status === 'Withdrawn' || application.recruitmentStatus === 'WITHDRAWN') {
+    throw new StageAuthorityError('This application has been withdrawn.');
+  }
   if (!application.vacancyId) throw new Error('Application requires a reviewed vacancy link before migration.');
   if (input.stage <= 3 || input.stage === 5) await lockHiringTeamAuthority(tx, input.organizationId, application.vacancyId, input.actorUserId);
   if (input.stage >= 6) await lockNamedHrEligibility(tx, input.organizationId, application.vacancyId, input.actorUserId);
@@ -77,7 +81,22 @@ export async function assertRecruitmentStageAccess(tx: Prisma.TransactionClient,
       effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }],
       hiringTeam: { organizationId: input.organizationId, status: 'ACTIVE' },
     } });
-    if (!member) {
+    if (input.stage === 1) {
+      await lockIntakeReviewGrant(tx, vacancy, input.actorUserId);
+      const reviewGrant = member && await tx.hrHiringTeamMember.findFirst({
+        where: { ...intakeTeamMembership(vacancy, now), id: member.id },
+        select: { id: true },
+      });
+      if (!reviewGrant) {
+        if (application.applicationOwnerId !== input.actorUserId || vacancy.responsibleHrUserId !== input.actorUserId) {
+          throw new StageAuthorityError('Only an eligible hiring-team reviewer or the assigned HR fallback may review Stage 1.');
+        }
+        await lockNamedHrEligibility(tx, input.organizationId, vacancy.id, input.actorUserId);
+        if (!await tx.hrUser.findFirst({ where: intakeHrFallback(vacancy), select: { id: true } })) {
+          throw new StageAuthorityError('The assigned HR fallback is no longer eligible.');
+        }
+      }
+    } else if (!member) {
       if (input.stage !== 5) throw new StageAuthorityError('Only an active assigned hiring-team member may review this stage.');
       await assertVacancyCreatorOrDelegate(tx, { ...input, vacancyId: vacancy.id });
     }

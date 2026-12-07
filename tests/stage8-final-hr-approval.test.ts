@@ -18,15 +18,18 @@ describe("Stage 8 final HR approval", () => {
     const actions = fs.readFileSync("src/app/admin/applications/actions.ts", "utf8");
     expect(actions).toContain("export async function adminStage8Action");
     expect(actions).toContain("getAdminSession");
-    expect(actions).toContain("stage8_prior_stages_incomplete");
+    expect(actions).toContain("requireIndependentCompanyApproval(tx, reviewer)");
+    expect(actions).toContain("expectedHiringEvidenceDigest");
+    expect(actions).toContain("reviewedSubmissionId: finalSubmission.id");
     expect(actions).toContain("status: 'Approved'");
     expect(actions).toContain("stageApproval.create");
     expect(actions).toContain("status: 'Hired', currentStageOrder: 8");
     expect(actions).toContain("Admin requested Stage 8 correction");
     expect(actions).toContain("status: 'Correction Requested'");
     expect(actions).toContain("Admin rejected Stage 8");
-    expect(actions).toContain("status: 'Rejected', currentStageOrder: 8");
+    expect(actions).toContain("status: 'Rejected', recruitmentStatus: 'REJECTED', currentStageOrder: 8");
     expect(actions).toContain("metadata: { checklistConfirmed: true");
+    expect(actions).toContain("candidateFacingNote: candidateFacingNote || null");
     expect(actions).not.toContain("metadata: { finalHrNotes");
   });
 

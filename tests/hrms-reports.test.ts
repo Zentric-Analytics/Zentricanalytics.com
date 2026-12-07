@@ -1,8 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { openingHeadcount, percentage, reportPeriod, safeReportFileName, turnoverRate } from "../src/lib/hr/reports/metrics";
 import { permissionsForRole } from "../src/lib/hr/permissions/catalog";
+import { GET } from "../src/app/api/hr/reports/[report]/route";
+
+const mocks = vi.hoisted(() => ({ auth: vi.fn(), groupBy: vi.fn(), audit: vi.fn() }));
+vi.mock("@/lib/hr/auth/session", () => ({ getAuthenticatedHrUser: mocks.auth }));
+vi.mock("@/lib/prisma", () => ({ prisma: { jobApplication: { groupBy: mocks.groupBy } } }));
+vi.mock("@/lib/hr/audit", () => ({ appendHrAudit: mocks.audit }));
 
 const root = process.cwd();
 const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
@@ -40,12 +46,30 @@ describe("HRMS reports and analytics", () => {
     expect(route).toContain("new Prisma.Decimal(0)");
     expect(route).not.toContain("Number(item.netPay)");
   });
-  it("tenant-links recruitment data before exposing pipeline analytics", () => {
+  it("enforces the database tenant link and scopes pipeline export to the authenticated tenant", async () => {
     const migration = read("prisma/migrations/20260730060000_hrms_reports_analytics/migration.sql");
-    const apply = read("src/app/apply/actions.ts");
     expect(migration).toContain('ALTER TABLE "JobApplication" ADD COLUMN "organizationId"');
     expect(migration).toContain("JobApplication_organizationId_fkey");
-    expect(apply).toContain("organizationId: hrOrganization?.id");
+
+    const perms = new Set(["report.export"]);
+    mocks.auth.mockResolvedValue({ user: { organizationId: "verified-tenant", id: "reporter", mfaEnabled: true }, roles: ["HR_ADMIN"], permissions: perms });
+    mocks.groupBy.mockResolvedValue([{ status: "Pending Review", _count: { _all: 2 } }]);
+    const request = new Request("http://127.0.0.1:3186/api/hr/reports/recruitment?organizationId=unrelated-tenant");
+    const context = { params: Promise.resolve({ report: "recruitment" }) };
+    expect((await GET(request, context)).status).toBe(403);
+    expect(mocks.groupBy).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+
+    perms.add("employee.read_all");
+    const result = await GET(request, context);
+    expect(result.status).toBe(200);
+    expect(result.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await result.text()).toContain('"Pending Review","2"');
+    expect(mocks.groupBy).toHaveBeenCalledExactlyOnceWith({
+      by: ["status"], where: { organizationId: "verified-tenant", deletedAt: null, createdAt: { gte: expect.any(Date), lt: expect.any(Date) } },
+      _count: { _all: true },
+    });
+    expect(mocks.audit).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ organizationId: "verified-tenant", actorUserId: "reporter", action: "hr.report.exported" }));
   });
   it("provides every blueprint report family", () => {
     const route = read("src/app/api/hr/reports/[report]/route.ts");

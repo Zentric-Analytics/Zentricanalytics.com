@@ -1,5 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "fs";
+import { adminStage5AgreementAction } from "@/app/admin/applications/actions";
+
+const mocks = vi.hoisted(() => ({ prisma: {} as Record<string, unknown>, requireTerms: vi.fn(), enqueue: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/navigation", () => ({ redirect: (target: string) => { throw Object.assign(new Error("NEXT_REDIRECT"), { target }); } }));
+vi.mock("@/lib/prisma", () => ({ prisma: mocks.prisma }));
+vi.mock("@/lib/hr/permissions/authorize", () => ({ requireAuthenticatedUser: async () => ({ user: { id: "reviewer", organizationId: "org", email: "reviewer@example.invalid" } }) }));
+vi.mock("@/lib/hr/recruitment/stage-access", () => ({ assertRecruitmentStageAccess: vi.fn() }));
+vi.mock("@/lib/hr/notifications/outbox", () => ({ enqueueHrEmail: mocks.enqueue }));
+vi.mock("@/lib/hr/recruitment/agreement-revisions", async (original) => ({
+  ...await original<typeof import("@/lib/hr/recruitment/agreement-revisions")>(), requireAgreementOffer: mocks.requireTerms,
+}));
 
 describe("Stage 5 employment agreement workflow source checks", () => {
   const schema = readFileSync("prisma/schema.prisma", "utf8");
@@ -43,5 +55,47 @@ describe("Stage 5 employment agreement workflow source checks", () => {
     expect(portal).toContain("Your employment agreement is being prepared.");
     expect(portal).toContain("action={submitStage5}");
     for (const template of ["stage5AgreementReleasedEmail", "stage5CorrectionRequestedEmail", "stage5RejectedEmail", "stage6UnlockedEmail"]) expect(emails).toContain(template);
+  });
+});
+
+describe("governed agreement release history", () => {
+  it.each([
+    { prior: { version: 1 }, legacyVersion: 1, releasedAt: null, next: 2 },
+    { prior: null, legacyVersion: 5, releasedAt: new Date("2026-12-06"), next: 6 },
+  ])("allocates immutable v$next with no active revision", async ({ prior, legacyVersion, releasedAt, next }) => {
+    const updatedAt = new Date("2026-12-07T10:55:00Z");
+    const current = { id: "agreement", updatedAt, status: "Draft", activeRevision: null, version: legacyVersion, releasedAt };
+    const stage = { id: "stage-five", stageOrder: 5, status: "Available" };
+    const app = { id: "case", currentStageOrder: 5, status: "Agreement Pending", applicationId: "synthetic-case",
+      applicant: { email: "applicant@example.invalid" }, stages: [stage], offer: { status: "Accepted" }, employmentAgreement: current };
+    const tx = {
+      $queryRaw: vi.fn().mockResolvedValue([{ id: "case" }]),
+      jobApplication: { findUniqueOrThrow: vi.fn().mockResolvedValue(app), update: vi.fn() },
+      hiringStage: { findFirstOrThrow: vi.fn().mockResolvedValue(stage), update: vi.fn() },
+      employmentAgreement: { findUnique: vi.fn().mockResolvedValue(current), upsert: vi.fn().mockResolvedValue(current), update: vi.fn() },
+      employmentAgreementRevision: { findFirst: vi.fn().mockResolvedValue(prior), create: vi.fn().mockResolvedValue({ id: "renewed", version: next, releasedAt: updatedAt }) },
+      auditLog: { create: vi.fn() },
+    };
+    Object.assign(mocks.prisma, { jobApplication: { findUnique: vi.fn().mockResolvedValue(app) },
+      $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx) });
+    mocks.requireTerms.mockResolvedValue({ id: "accepted-offer-v2", positionTitle: "Analyst", startLocalDate: "2026-12-08", salary: 53000, currency: "USD", workMode: "HYBRID" });
+    const form = new FormData();
+    const inputs = { applicationDbId: "case", action: "release", expectedAgreementRevision: updatedAt.toISOString(),
+      title: "Employment agreement", version: String(legacyVersion), agreementText: "Current approved employment terms for the synthetic role.",
+      roleOffered: "Analyst", startDate: "2026-12-08", workMode: "HYBRID", compensationSalary: "53000 USD",
+      workingHours: "40 hours", dutiesAndResponsibilities: "Synthetic duties", confidentialityAndDataProtection: "Protect information",
+      equipmentAndSystemAccess: "Approved equipment" };
+    for (const [name, value] of Object.entries(inputs)) form.set(name, value);
+
+    await expect(adminStage5AgreementAction(form)).rejects.toMatchObject({ target: "/hr/recruitment/case?success=stage5_released" });
+    expect(tx.employmentAgreementRevision.findFirst).toHaveBeenCalledExactlyOnceWith({
+      where: { agreementId: "agreement" }, orderBy: { version: "desc" }, select: { version: true },
+    });
+    expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(tx.employmentAgreementRevision.findFirst.mock.invocationCallOrder[0]);
+    expect(tx.employmentAgreementRevision.create).toHaveBeenCalledExactlyOnceWith({ data: expect.objectContaining({
+      agreementId: "agreement", acceptedOfferVersionId: "accepted-offer-v2", version: next,
+    }) });
+    expect(tx.employmentAgreement.update).toHaveBeenCalledWith({ where: { id: "agreement" },
+      data: expect.objectContaining({ activeRevisionId: "renewed", version: next }) });
   });
 });

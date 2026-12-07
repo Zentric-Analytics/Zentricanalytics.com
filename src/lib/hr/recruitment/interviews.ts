@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
+import { lockScreeningApplication, reconcileScreeningProgress, requireReplacementSelection, screeningProgress } from "./screening-progress";
 
 type Client = Prisma.TransactionClient;
 
@@ -16,6 +17,7 @@ export const interviewInput = z.object({
   location: z.string().trim().max(300).optional(),
   meetingUrl: z.string().url().max(2048).optional(),
   participantUserIds: z.array(z.string().cuid()).min(1).max(30),
+  replacesInterviewId: z.string().cuid().optional(),
 }).refine((value) => value.endsAt > value.startsAt, { path: ["endsAt"], message: "Interview must end after it starts." });
 
 export async function scheduleInterview(
@@ -23,10 +25,10 @@ export async function scheduleInterview(
   raw: z.input<typeof interviewInput> & { actorUserId: string; actorRole?: string },
 ) {
   const input = interviewInput.parse(raw);
-  const application = await tx.jobApplication.findFirstOrThrow({
-    where: { id: input.applicationId, organizationId: input.organizationId },
-  });
-  if (application.deletedAt || !['SHORTLISTED', 'INTERVIEW_PENDING', 'FINAL_REVIEW'].includes(application.recruitmentStatus ?? '')) {
+  const application = await lockScreeningApplication(tx, input);
+  const { interviewReplacements } = await screeningProgress(tx, input);
+  const replacesInterviewId = requireReplacementSelection(interviewReplacements, input.replacesInterviewId);
+  if (!replacesInterviewId && !['SHORTLISTED', 'INTERVIEW_PENDING', 'FINAL_REVIEW'].includes(application.recruitmentStatus ?? '')) {
     throw new Error('Interview scheduling requires an eligible application before the offer stage.');
   }
   if (await tx.hrRecruitmentOffer.findUnique({ where: { applicationId: application.id } }) ||
@@ -48,17 +50,12 @@ export async function scheduleInterview(
       timeZone: input.timeZone,
       location: input.location,
       meetingUrl: input.meetingUrl,
+      replacesInterviewId,
       createdById: raw.actorUserId,
       participants: { create: participants.map((user) => ({ userId: user.id, role: "INTERVIEWER" })) },
     },
   });
-  {
-    const changed = await tx.jobApplication.updateMany({
-      where: { id: application.id, organizationId: input.organizationId, version: application.version, recruitmentStatus: application.recruitmentStatus },
-      data: { recruitmentStatus: "INTERVIEW_SCHEDULED", version: { increment: 1 } },
-    });
-    if (changed.count !== 1) throw new Error('Application changed concurrently. Reload and try again.');
-  }
+  await reconcileScreeningProgress(tx, input);
   for (const user of participants) {
     await enqueueHrEmail(tx, {
       organizationId: input.organizationId,
@@ -84,7 +81,7 @@ export async function scheduleInterview(
     entityType: "HrInterview",
     entityId: interview.id,
     action: "hr.recruitment.interview.scheduled",
-    newValues: { applicationId: application.id, startsAt: input.startsAt, timeZone: input.timeZone },
+    newValues: { applicationId: application.id, startsAt: input.startsAt, timeZone: input.timeZone, replacesInterviewId },
     reason: "Interview scheduled",
     correlationId: crypto.randomUUID(),
   });
@@ -140,7 +137,8 @@ export async function changeInterview(
     where: { id: input.interviewId, organizationId: input.organizationId },
     include: { participants: true },
   });
-  const application = await tx.jobApplication.findFirstOrThrow({ where: { id: interview.applicationId, organizationId: input.organizationId } });
+  const scope = { applicationId: interview.applicationId, organizationId: input.organizationId };
+  const application = await lockScreeningApplication(tx, scope);
   const applicant = await tx.applicant.findUniqueOrThrow({ where: { id: application.applicantId } });
   if (interview.status === "CANCELLED") throw new Error("A cancelled interview cannot be changed.");
   if (interview.status === "COMPLETED") throw new Error("A completed interview is locked.");
@@ -151,7 +149,7 @@ export async function changeInterview(
   }
   const status = input.action === "CANCEL" ? "CANCELLED" : input.action === "COMPLETE" ? "COMPLETED" : interview.status;
   const result = await tx.hrInterview.updateMany({
-    where: { id: interview.id, organizationId: input.organizationId, version: input.expectedVersion },
+    where: { id: interview.id, organizationId: input.organizationId, version: input.expectedVersion, status: interview.status },
     data: {
       status,
       startsAt: input.startsAt ?? interview.startsAt,
@@ -172,16 +170,7 @@ export async function changeInterview(
       idempotencyKey: `candidate-interview-${input.action.toLowerCase()}:${interview.id}:${interview.version + 1}`,
     });
   }
-  if (input.action === "COMPLETE") {
-    await tx.jobApplication.updateMany({
-      where: {
-        id: interview.applicationId,
-        organizationId: input.organizationId,
-        recruitmentStatus: { in: ["INTERVIEW_SCHEDULED", "INTERVIEW_PENDING"] },
-      },
-      data: { recruitmentStatus: "INTERVIEW_COMPLETED", version: { increment: 1 } },
-    });
-  }
+  await reconcileScreeningProgress(tx, scope);
   await appendHrAudit(tx, {
     organizationId: input.organizationId,
     actorUserId: input.actorUserId,

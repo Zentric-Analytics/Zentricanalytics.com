@@ -14,7 +14,7 @@ export async function lockCandidateStage(tx: Prisma.TransactionClient, input: {
   const app = access?.application;
   const stage = app?.stages.find(item => item.id === input.stageId);
   if (!app || !stage || app.currentStageOrder > input.stageOrder ||
-      ['Hired', 'Rejected', 'Withdrawn'].includes(app.status) ||
+      ['Hired', 'Rejected', 'Withdrawn'].includes(app.status) || app.recruitmentStatus === 'WITHDRAWN' ||
       !['Available', 'In Progress', 'Correction Requested'].includes(stage.status)) {
     throw new Error('Candidate stage is no longer open.');
   }

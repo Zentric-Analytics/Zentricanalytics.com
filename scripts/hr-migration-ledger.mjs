@@ -38,9 +38,10 @@ export function assertReleaseMigrationLedger(source, ledger, organizationVariant
     }
     completed.add(row.name);
   }
+  return completed.size;
 }
 
-export async function verifyReleaseMigrationLedger(prisma, source, environment) {
+export async function verifyReleaseMigrationLedger(prisma, source, environment, { requireComplete = false } = {}) {
   await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SET TRANSACTION READ ONLY`;
     const [catalog] = await tx.$queryRaw`
@@ -53,6 +54,7 @@ export async function verifyReleaseMigrationLedger(prisma, source, environment) 
     if (!catalog.publicSchema) throw new Error("Release database is not using the expected public schema.");
     if (!catalog.hasLedger) {
       if (catalog.hasObjects) throw new Error("Release database has objects but no Prisma migration ledger.");
+      if (requireComplete) throw new Error("Release migration ledger is incomplete after migration.");
       return;
     }
     const ledger = await tx.$queryRaw`
@@ -69,7 +71,8 @@ export async function verifyReleaseMigrationLedger(prisma, source, environment) 
         row.checksum === originalOrganizationChecksum) &&
       ledger.some((row) => row.name === organizationBackfill && row.finished && !row.rolledBack);
     const organizationVariantVerified = needsOrganizationVerification && await verifyStagingOrganizationShape(tx);
-    assertReleaseMigrationLedger(source, ledger, organizationVariantVerified);
+    const completed = assertReleaseMigrationLedger(source, ledger, organizationVariantVerified);
+    if (requireComplete && completed !== source.length) throw new Error("Release migration ledger is incomplete after migration.");
   }, { isolationLevel: "RepeatableRead" });
 }
 

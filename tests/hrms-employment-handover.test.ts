@@ -11,17 +11,19 @@ const startDate = new Date("2027-01-05T00:00:00Z");
 function fixture() {
   const terms = { id: "terms", positionId: "position", departmentId: "department", legalEntityId: "entity", employmentType: "FULL_TIME", workMode: "REMOTE", startDate, location: "Remote" };
   const employee = { id: "employee", userId: "existing-login", employmentStatus: "DRAFT", employmentAssignments: [], hireDate: null, startDate: null, workMode: null };
-  const offer = { acceptedVersion: terms, acceptance: { offerVersionId: "terms", applicantId: "person" }, approvals: [{ offerVersionId: "terms", decision: "APPROVED" }] };
+  const offer = { id: "offer", acceptedVersion: terms, approvals: [{ offerVersionId: "terms", decision: "APPROVED" }] };
+  const acceptance = { offerId: offer.id, offerVersionId: terms.id, applicantId: "person" };
   const tx = {
     jobApplication: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: "app", applicantId: "person" }) },
     hrEmployee: { findFirstOrThrow: vi.fn().mockResolvedValue(employee), update: vi.fn().mockResolvedValue(employee) },
     hrRecruitmentOffer: { findFirstOrThrow: vi.fn().mockResolvedValue(offer) },
+    hrRecruitmentOfferAcceptance: { findUnique: vi.fn().mockResolvedValue(acceptance) },
     hrPosition: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: "position", teamId: "team", lifecycleStatus: "OPEN", headcountLimit: 1, fullTimeEquivalent: 1 }) },
     hrLegalEntity: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: "entity" }) },
     hrPreHireConversion: { findUnique: vi.fn().mockResolvedValue(null) },
     hrEmployeeAssignment: { findMany: vi.fn().mockResolvedValue([]), create: vi.fn() },
   };
-  return { tx, employee, offer, run: () => reconcileRecruitmentEmployment(tx as unknown as Prisma.TransactionClient, input) };
+  return { tx, employee, offer, acceptance, run: () => reconcileRecruitmentEmployment(tx as unknown as Prisma.TransactionClient, input) };
 }
 describe("accepted employment reconciliation", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -37,6 +39,7 @@ describe("accepted employment reconciliation", () => {
     const f = fixture(); await f.run();
     expect(m.access).toHaveBeenCalledWith(f.tx, { ...input, stage: 8 });
     expect(f.tx.jobApplication.findFirstOrThrow).toHaveBeenCalledWith({ where: expect.objectContaining({ organizationId: "org", status: "Hired", deletedAt: null, stages: { some: { stageOrder: 8, status: "Approved" } } }) });
+    expect(f.tx.hrRecruitmentOfferAcceptance.findUnique).toHaveBeenCalledWith({ where: { offerVersionId: "terms" } });
   });
   it("refuses unauthorized repair before reading records", async () => {
     const f = fixture(); m.access.mockRejectedValueOnce(new Error("Not assigned HR"));
@@ -44,7 +47,7 @@ describe("accepted employment reconciliation", () => {
     expect(f.tx.hrEmployee.update).not.toHaveBeenCalled();
   });
   it("refuses a different accepted version", async () => {
-    const f = fixture(); f.offer.acceptance.offerVersionId = "other";
+    const f = fixture(); f.acceptance.offerVersionId = "other";
     await expect(f.run()).rejects.toThrow("approved, accepted");
     expect(f.tx.hrEmployeeAssignment.create).not.toHaveBeenCalled();
   });

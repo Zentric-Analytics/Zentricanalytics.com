@@ -38,7 +38,7 @@ async function tick() {
   try {
     const results = await runWorkerSweep([
       ["/api/internal/hr/outbox", process.env.EMAIL_WORKER_SECRET],
-      ["/api/internal/hr/recruitment-activation", process.env.ORGANIZATION_WORKER_SECRET],
+      ["/api/internal/hr/recruitment-activation", process.env.RECRUITMENT_ACTIVATION_WORKER_SECRET],
       ["/api/internal/hr/vacancy-publication", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/workforce-events", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/organization-changes", process.env.ORGANIZATION_WORKER_SECRET],
@@ -59,12 +59,10 @@ async function tick() {
   }
 }
 
-const initialTimer = setTimeout(() => {
-  void tick();
-}, initialDelayMs);
-const interval = setInterval(() => {
-  void tick();
-}, intervalMs);
+const workersEnabled = process.env.HR_WORKERS_ENABLED === "true";
+const initialTimer = workersEnabled ? setTimeout(() => { void tick(); }, initialDelayMs) : undefined;
+const interval = workersEnabled ? setInterval(() => { void tick(); }, intervalMs) : undefined;
+if (!workersEnabled) console.info("[hr-worker] in-process worker sweep is disabled.");
 
 function shutdown(signal) {
   stopped = true;

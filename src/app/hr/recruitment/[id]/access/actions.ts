@@ -3,15 +3,15 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
-import { appendHrAudit } from "@/lib/hr/audit";
-import { renderMailboxWelcome } from "@/lib/hr/recruitment/mailbox-welcome";
-import { sendAndRecordEmail } from "@/lib/email";
+import { requireAuthenticatedUser, requirePermission } from "@/lib/hr/permissions/authorize";
+import { requireEmployeeAccountGrant } from "@/lib/hr/auth/employee-account-grants";
 import { createLinkedEmployeeInvitation } from "@/lib/hr/recruitment/employee-access";
 import { reconcileRecruitmentEmployment } from "@/lib/hr/recruitment/employment-handover";
 import { completeReviewedRecruitment } from "@/lib/hr/recruitment/reviewed-completion";
 import { reconcileApprovedStageEvidence } from "@/lib/hr/recruitment/stage-evidence";
 import { lockNamedHrEligibility } from "@/lib/hr/recruitment/hr-authority-lock";
+import { recordVerifiedEmployeeMailbox } from "@/lib/hr/recruitment/mailbox-proof";
+import { requireFinalizedRecruitmentConversionAuthority } from "@/lib/hr/recruitment/final-hiring";
 
 export async function reconcileReviewedFlowAction(_previous: { message: string }, formData: FormData) {
   const auth = await requireAuthenticatedUser();
@@ -45,70 +45,46 @@ export async function reconcileEmploymentAction(formData: FormData) {
 }
 
 export async function sendLinkedInvitationAction(formData: FormData) {
-  const auth = await requireAuthenticatedUser();
+  const auth = await requirePermission("user.invite");
   const employeeId = z.string().cuid().parse(formData.get("employeeId"));
   await createLinkedEmployeeInvitation({ employeeId, organizationId: auth.user.organizationId, actorUserId: auth.user.id });
   revalidatePath("/hr/recruitment");
 }
 
-export async function sendMailboxWelcomeAction(formData: FormData) {
-  const auth = await requireAuthenticatedUser();
-  if (!auth.roles.some(role => role === "ADMIN" || role === "HR_ADMIN")) throw new Error("An active HR or admin role is required.");
+export async function recordMailboxProofAction(formData: FormData) {
+  const auth = await requirePermission("user.update");
   const input = z.object({
     applicationId: z.string().cuid(),
-    companyEmail: z.string().trim().email().transform(s => s.toLowerCase()).refine(s => s.endsWith("@zentricanalytics.com")),
-    temporaryPassword: z.string().min(1).max(256),
-    replyTo: z.string().trim().email().transform(s => s.toLowerCase()),
+    signedReceipt: z.string().trim().min(1).max(3200),
   }).parse(Object.fromEntries(formData));
-  const app = await prisma.jobApplication.findFirstOrThrow({ where: {
-    id: input.applicationId, organizationId: auth.user.organizationId, deletedAt: null, status: "Hired",
-    stages: { some: { stageOrder: 8, status: "Approved" } },
-  }, include: { applicant: true, hrEmployee: true } });
-  if (!app.vacancyId || !app.hrEmployee) throw new Error("A linked completed employee record is required.");
-  const vacancy = await prisma.hrVacancy.findFirstOrThrow({ where: { id: app.vacancyId, organizationId: auth.user.organizationId } });
-  if (vacancy.responsibleHrUserId !== auth.user.id && !auth.user.isPrimaryAdmin) throw new Error("Only the assigned HR person or primary administrator may send mailbox details.");
-  const replyUser = await prisma.hrUser.findFirst({ where: { organizationId: auth.user.organizationId, email: input.replyTo, status: "ACTIVE", id: { in: [auth.user.id, vacancy.responsibleHrUserId ?? ""] } } });
-  if (!replyUser) throw new Error("Reply-To must be your or the assigned HR person's active work email.");
-  const verified = await prisma.applicationAccessCode.findFirst({ where: { applicationId: app.id, usedAt: { not: null } } });
-  if (!verified) throw new Error("The applicant's personal email has not been verified through the portal.");
-  if (app.hrEmployee.userId) throw new Error("This employee already has an HRMS account. Use the governed account-management flow.");
-  const message = renderMailboxWelcome(input);
-  await prisma.$transaction(async tx => {
-    await lockNamedHrEligibility(tx, auth.user.organizationId, app.vacancyId!, auth.user.id);
-    const actor = await tx.hrUser.findFirst({ where: {
-      id: auth.user.id, organizationId: auth.user.organizationId, status: "ACTIVE",
-    }, include: { roles: { where: { revokedAt: null }, include: { role: true } } } });
-    const currentRoles = actor?.roles.map(grant => grant.role.key) ?? [];
-    if (!actor || !currentRoles.some(role => role === "ADMIN" || role === "HR_ADMIN")) {
-      throw new Error("An active HR or admin role is required. Reload before sending.");
+  await prisma.$transaction(async (tx) => {
+    const app = await tx.jobApplication.findFirstOrThrow({ where: {
+      id: input.applicationId, organizationId: auth.user.organizationId, deletedAt: null, status: "Hired",
+    }, select: { vacancyId: true, hrEmployee: true } });
+    const employee = app.hrEmployee;
+    if (!app.vacancyId || !employee || employee.organizationId !== auth.user.organizationId) {
+      throw new Error("A linked final conversion and an assigned vacancy are required.");
     }
-    const completed = await tx.jobApplication.findFirstOrThrow({ where: {
-      id: app.id, organizationId: auth.user.organizationId, deletedAt: null, status: "Hired",
-      stages: { some: { stageOrder: 8, status: "Approved" } },
-    }, include: { applicant: true } });
-    if (completed.vacancyId !== app.vacancyId || completed.applicant.email !== app.applicant.email) throw new Error("Application details changed. Reload before sending.");
-    const currentVerification = await tx.applicationAccessCode.findFirst({ where: { applicationId: app.id, usedAt: { not: null } } });
-    if (!currentVerification) throw new Error("The applicant's personal email verification is no longer available.");
-    const current = await tx.hrVacancy.findFirstOrThrow({ where: { id: app.vacancyId!, organizationId: auth.user.organizationId } });
-    if (current.responsibleHrUserId !== actor.id && !(actor.isPrimaryAdmin && currentRoles.includes("ADMIN"))) throw new Error("The assigned HR person changed. Reload before sending.");
-    const employee = await tx.hrEmployee.findFirstOrThrow({ where: { id: app.hrEmployee!.id, organizationId: auth.user.organizationId } });
-    if (employee.userId) throw new Error("This employee already has an HRMS account.");
-    if (employee.recruitmentApplicationId !== app.id || !["DRAFT", "PRE_HIRE", "ONBOARDING", "ACTIVE"].includes(employee.employmentStatus)) throw new Error("Employee linkage or employment status no longer permits setup.");
-    await tx.hrEmployee.update({ where: { id: app.hrEmployee!.id }, data: { companyEmail: input.companyEmail } });
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id,
-      entityType: "HrEmployee", entityId: app.hrEmployee!.id, action: "hr.employee.mailbox_welcome.requested",
-      newValues: { applicationId: app.id, companyEmail: input.companyEmail, recipient: app.applicant.email, replyTo: input.replyTo, templateVersion: 1 },
+    await lockNamedHrEligibility(tx, auth.user.organizationId, app.vacancyId, auth.user.id);
+    const vacancy = await tx.hrVacancy.findFirstOrThrow({
+      where: { id: app.vacancyId, organizationId: auth.user.organizationId },
+      select: { responsibleHrUserId: true },
     });
+    const actor = await tx.hrUser.findFirstOrThrow({
+      where: { id: auth.user.id, organizationId: auth.user.organizationId, status: "ACTIVE" },
+      select: { isPrimaryAdmin: true, roles: { where: { revokedAt: null, role: { organizationId: auth.user.organizationId, key: "ADMIN" } }, select: { id: true } } },
+    });
+    if (vacancy.responsibleHrUserId !== auth.user.id && !(actor.isPrimaryAdmin && actor.roles.length)) {
+      throw new Error("Mailbox verification requires the assigned HR reviewer or the primary administrator.");
+    }
+    await requireEmployeeAccountGrant(tx, {
+      organizationId: auth.user.organizationId, actorUserId: auth.user.id, targetEmployeeId: employee.id,
+      targetUserId: employee.userId ?? undefined,
+    }, "MAILBOX_VERIFY");
+    await requireFinalizedRecruitmentConversionAuthority(tx, {
+      organizationId: auth.user.organizationId, applicationId: input.applicationId, employeeId: employee.id,
+    });
+    await recordVerifiedEmployeeMailbox(tx, employee, auth.user.id, input.signedReceipt);
   }, { isolationLevel: "Serializable" });
-  // The credential-bearing body exists only for delivery, never in notes/outbox/audit history.
-  const result = await sendAndRecordEmail({ to: app.applicant.email, applicationId: app.id,
-    template: "hr-mailbox-welcome", subject: message.subject, body: message.text, html: message.html,
-    replyTo: input.replyTo, sensitiveBody: true,
-  });
-  await appendHrAudit(prisma, { organizationId: auth.user.organizationId, actorUserId: auth.user.id,
-    entityType: "HrEmployee", entityId: app.hrEmployee.id, action: "hr.employee.mailbox_welcome.result",
-    newValues: { applicationId: app.id, status: result.status, notificationId: result.id },
-  });
-  if (result.status !== "sent") throw new Error("Mailbox message was not sent. Check the email configuration before retrying.");
-  revalidatePath(`/hr/recruitment/${app.id}/access`);
+  revalidatePath(`/hr/recruitment/${input.applicationId}/access`);
 }

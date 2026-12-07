@@ -6,8 +6,17 @@ vi.mock("../src/lib/hr/notifications/outbox", () => ({ enqueueHrEmail: vi.fn() }
 vi.mock("../src/lib/hr/recruitment/handover", () => ({ initializeHandoverRequirements: vi.fn() }));
 const input = { organizationId: "org", offerId: "offer", actorUserId: "actor", recipient: "fixture@example.invalid", expectedVersion: 3 };
 function fixture() {
-  const offer = { id: "offer", applicationId: "app", version: 3, status: "APPROVED", activeVersionId: "v1", activeVersion: { id: "v1", expiresAt: new Date("2099-01-01"), positionTitle: "Test" }, approvals: [{ offerVersionId: "v1", decision: "APPROVED" }] };
+  const activeVersion = {
+    id: "v1", expiresAt: new Date("2099-01-01"), positionTitle: "Test", startDate: new Date("2099-02-01T09:00:00Z"),
+    startKind: "DATE_ONLY", startLocalDate: "2099-02-01", startTimezone: "UTC", startWorksiteId: "worksite",
+    startPolicyId: "start-policy", startLateMode: "RUN_WHEN_READY", startGraceMinutes: 15,
+  };
+  const offer = { id: "offer", applicationId: "app", version: 3, status: "APPROVED", activeVersionId: "v1", activeVersion, approvals: [{ offerVersionId: "v1", decision: "APPROVED" }] };
   const mocks = {
+    $queryRaw: vi.fn().mockResolvedValueOnce([{ id: "actor" }]).mockResolvedValueOnce([{ id: "role-grant" }]).mockResolvedValueOnce([{ id: "app" }]),
+    hrUserRole: { findFirst: vi.fn().mockResolvedValue({ id: "role-grant" }) },
+    hrFinalHiringOwner: { findUnique: vi.fn().mockResolvedValue({ userId: "owner" }) },
+    hrEmploymentStartPolicy: { findFirst: vi.fn().mockResolvedValue({ id: "start-policy" }) },
     hrRecruitmentOffer: { findFirstOrThrow: vi.fn().mockResolvedValue(offer), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     hrRecruitmentOfferDelivery: { upsert: vi.fn() },
     jobApplication: { findFirstOrThrow: vi.fn().mockResolvedValue({ applicationId: "test", applicant: { fullName: "Test" } }), updateMany: vi.fn() },
@@ -32,6 +41,9 @@ it("rejects a competing change before delivery or email", async () => {
 it("claims the exact approved version before sending", async () => {
   const { tx, mocks } = fixture();
   await expect(issueOffer(tx, input)).resolves.toMatchObject({ status: "ISSUED", version: 4 });
+  expect(mocks.hrEmploymentStartPolicy.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({
+    id: "start-policy", organizationId: "org", worksiteId: "worksite", approvedById: "owner", timezone: "UTC",
+  }) }));
   expect(mocks.hrRecruitmentOffer.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "offer", organizationId: "org", status: "APPROVED", version: 3, activeVersionId: "v1" } }));
   expect(enqueueHrEmail).toHaveBeenCalledTimes(1);
   expect(mocks.hrRecruitmentOffer.updateMany.mock.invocationCallOrder[0]).toBeLessThan(mocks.hrRecruitmentOfferDelivery.upsert.mock.invocationCallOrder[0]);

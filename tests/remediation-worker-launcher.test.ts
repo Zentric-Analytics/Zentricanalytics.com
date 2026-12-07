@@ -10,7 +10,9 @@ beforeEach(() => {
   child = Object.assign(new EventEmitter(), { killed: false, kill: vi.fn(() => { child.killed = true; return true; }) });
   mocks.spawn.mockReturnValue(child);
   vi.stubEnv('HR_WORKER_INTERVAL_MS', '5000'); vi.stubEnv('HR_WORKER_INITIAL_DELAY_MS', '1000');
+  vi.stubEnv('HR_WORKERS_ENABLED', 'true');
   vi.stubEnv('EMAIL_WORKER_SECRET', 'synthetic-email'); vi.stubEnv('ORGANIZATION_WORKER_SECRET', 'synthetic-organization');
+  vi.stubEnv('RECRUITMENT_ACTIVATION_WORKER_SECRET', 'synthetic-activation');
 });
 afterEach(() => {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -20,6 +22,15 @@ afterEach(() => {
   vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks();
 });
 async function start() { const modulePath = '../scripts/start-with-hr-workers.mjs'; await import(modulePath); }
+it('does not invoke internal jobs when the worker sweep is disabled', async () => {
+  vi.stubEnv('HR_WORKERS_ENABLED', 'false');
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  await start();
+  await vi.advanceTimersByTimeAsync(30000);
+  expect(mocks.spawn).toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+});
 it('starts Next through Node, prevents overlap, and aborts the in-flight request on shutdown', async () => {
   const fetch = vi.fn((_url: string, options: RequestInit) => new Promise<Response>((_resolve, reject) => options.signal!.addEventListener('abort', () => reject(new Error('synthetic shutdown')), { once: true })));
   vi.stubGlobal('fetch', fetch);
