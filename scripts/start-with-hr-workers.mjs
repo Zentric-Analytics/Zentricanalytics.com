@@ -2,6 +2,18 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { summarizeWorkerResult } from './hr-worker-result.mjs';
 import { runWorkerSweep } from "./hr-worker-sweep.mjs";
+import { readStagingReleasePhase, serveStagingMaintenance, verifyStagingMaintenanceRelease } from "./hr-staging-maintenance.mjs";
+
+try {
+  if (readStagingReleasePhase(process.env) === "maintenance") {
+    const release = await verifyStagingMaintenanceRelease(process.env);
+    await serveStagingMaintenance(release, process.env.PORT);
+    process.exit(0);
+  }
+} catch {
+  console.error("BLOCKED staging maintenance runtime could not start or verify its source.");
+  process.exit(1);
+}
 
 const port = process.env.PORT || "3000";
 const intervalMs = Math.max(5_000, Number(process.env.HR_WORKER_INTERVAL_MS) || 30_000);

@@ -1,0 +1,106 @@
+import { describe, expect, it, vi } from "vitest";
+import type { PrismaClient } from "@prisma/client";
+import { verifyStagingMigrationCompatibility } from "../scripts/hr-staging-migration-preflight.mjs";
+import { verifyStagingRecruitmentHistory } from "../scripts/hr-recruitment-release.mjs";
+
+const initialShape = {
+  hasRetentionPolicies: false,
+  createdRetentionPolicies: false,
+  updatedRetentionConstraint: false,
+  replacedOfferIndex: false,
+  hasOfferHistoryIndex: false,
+  hasOfferVersionUniqueness: true,
+  hasOriginalOfferIndex: true,
+  hasOriginalOfferIndexObject: true,
+};
+
+function stagingDatabase(shape = initialShape, incompatible = false) {
+  const tx = {
+    $executeRaw: vi.fn(),
+    $queryRaw: vi.fn().mockResolvedValueOnce([shape]).mockResolvedValueOnce([{ incompatible }]),
+  };
+  const $transaction = vi.fn(async (work: (client: typeof tx) => Promise<void>) => work(tx));
+  return { tx, client: { $transaction } as unknown as PrismaClient, $transaction };
+}
+
+describe("shared staging migration data checks", () => {
+  it("admits the expected starting catalog through a read-only transaction", async () => {
+    const { client, tx, $transaction } = stagingDatabase();
+    await expect(verifyStagingMigrationCompatibility(client)).resolves.toBeUndefined();
+    expect(tx.$executeRaw).toHaveBeenCalledWith(["SET TRANSACTION READ ONLY"]);
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    expect($transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "RepeatableRead", timeout: 30_000 });
+  });
+
+  it("refuses to replace the aggregate index without a valid version-level uniqueness rule", async () => {
+    const { client } = stagingDatabase({ ...initialShape, hasOfferVersionUniqueness: false });
+    await expect(verifyStagingMigrationCompatibility(client)).rejects.toThrow("offer acceptance indexes");
+  });
+
+  it("refuses an unexpected new history index or a retention table outside the migration ledger", async () => {
+    const overlap = stagingDatabase({ ...initialShape, hasOfferHistoryIndex: true });
+    await expect(verifyStagingMigrationCompatibility(overlap.client)).rejects.toThrow("offer acceptance indexes");
+    const retention = stagingDatabase({ ...initialShape, hasRetentionPolicies: true });
+    await expect(verifyStagingMigrationCompatibility(retention.client)).rejects.toThrow("retention catalog and ledger");
+  });
+
+  it("checks retention data when resuming between the two retention migrations", async () => {
+    const shape = { ...initialShape, hasRetentionPolicies: true, createdRetentionPolicies: true };
+    await expect(verifyStagingMigrationCompatibility(stagingDatabase(shape, true).client))
+      .rejects.toThrow("retention policies conflict");
+    await expect(verifyStagingMigrationCompatibility(stagingDatabase(shape).client)).resolves.toBeUndefined();
+  });
+
+  it("admits a completed transition with the old aggregate index gone", async () => {
+    const shape = {
+      hasRetentionPolicies: true,
+      createdRetentionPolicies: true,
+      updatedRetentionConstraint: true,
+      replacedOfferIndex: true,
+      hasOfferHistoryIndex: true,
+      hasOfferVersionUniqueness: true,
+      hasOriginalOfferIndex: false,
+      hasOriginalOfferIndexObject: false,
+    };
+    await expect(verifyStagingMigrationCompatibility(stagingDatabase(shape).client)).resolves.toBeUndefined();
+  });
+});
+
+function historyDatabase(globalCounter: boolean, ledgerFinished: boolean, counterAnomalies = 0, missingReference = false) {
+  const columns = [
+    { table: "Applicant", column: "applicantNumber" },
+    { table: "JobApplication", column: "applicationId" },
+    { table: "JobApplication", column: "applicationReference" },
+    { table: "HrVacancy", column: "vacancyNumber" },
+    { table: "HrRecruitmentNumberSequence", column: "lastValue" },
+    { table: "HrVacancyNumberSequence", column: "lastValue" },
+    { table: "_prisma_migrations", column: "migration_name" },
+  ];
+  if (missingReference) columns.shift();
+  if (globalCounter) columns.push({ table: "HrRecruitmentGlobalNumberSequence", column: "lastValue" });
+  const query = vi.fn().mockResolvedValueOnce(columns);
+  for (let reference = 0; reference < (missingReference ? 3 : 4); reference++) {
+    query.mockResolvedValueOnce([{ anomalies: 0 }]);
+  }
+  query
+    .mockResolvedValueOnce([{ anomalies: counterAnomalies }])
+    .mockResolvedValueOnce([{ anomalies: 0 }]);
+  if (globalCounter) query.mockResolvedValueOnce([{ anomalies: 0 }]);
+  query.mockResolvedValueOnce([{ finished: ledgerFinished }]);
+  const tx = { $executeRawUnsafe: vi.fn(), $queryRawUnsafe: query };
+  return { $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)) } as unknown as PrismaClient;
+}
+
+describe("shared staging recruitment ledger and counters", () => {
+  it("checks both legacy counters before cutover and accepts a matching global counter after cutover", async () => {
+    await expect(verifyStagingRecruitmentHistory(historyDatabase(false, false))).resolves.toMatchObject({ pendingCutover: true });
+    await expect(verifyStagingRecruitmentHistory(historyDatabase(true, true))).resolves.toMatchObject({ pendingCutover: false });
+  });
+
+  it("refuses partial allocator state and exhausted counters", async () => {
+    await expect(verifyStagingRecruitmentHistory(historyDatabase(true, false))).rejects.toThrow("catalog and ledger disagree");
+    await expect(verifyStagingRecruitmentHistory(historyDatabase(false, true))).rejects.toThrow("catalog and ledger disagree");
+    await expect(verifyStagingRecruitmentHistory(historyDatabase(false, false, 1))).rejects.toThrow("safe allocation capacity");
+    await expect(verifyStagingRecruitmentHistory(historyDatabase(false, false, 0, true))).rejects.toThrow("reference catalog is incomplete");
+  });
+});

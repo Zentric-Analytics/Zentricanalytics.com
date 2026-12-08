@@ -17,6 +17,49 @@ export function parseRecruitmentCutoverManifest(value) {
   } catch { throw new Error('Release recruitment cutover manifest is required or invalid.'); }
 }
 
+export function verifyStagingRecruitmentHistory(prisma) {
+  return prisma.$transaction(async tx => {
+    await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
+    const history = await inspectNumericHistory(tx);
+    if (history.inspected !== referenceSources.length) {
+      throw new Error('Release staging recruitment reference catalog is incomplete.');
+    }
+    if (history.legacyCounterCount !== 2 || history.globalCounterExists !== history.applied) {
+      throw new Error('Release staging recruitment counter catalog and ledger disagree.');
+    }
+    return { inspectedReferenceColumns: history.inspected, pendingCutover: !history.applied };
+  }, { isolationLevel: 'RepeatableRead' });
+}
+
+async function inspectNumericHistory(tx) {
+  const columns = await tx.$queryRawUnsafe(`SELECT table_name AS "table", column_name AS "column" FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('Applicant','JobApplication','HrVacancy','HrRecruitmentNumberSequence','HrVacancyNumberSequence','HrRecruitmentGlobalNumberSequence','_prisma_migrations')`);
+  const exists = (table, column) => columns.some(row => row.table === table && row.column === column);
+  let inspected = 0;
+  for (const [table, column, prefix] of referenceSources) {
+    if (!exists(table, column)) continue;
+    // The SQL identifiers and reference prefixes are fixed source constants.
+    const [row] = await tx.$queryRawUnsafe(`WITH normalized AS (
+      SELECT coalesce(nullif(ltrim(substring("${column}" FROM '^${prefix}-[0-9]{4}-([0-9]+)$'),'0'),''),'0') AS suffix
+      FROM public."${table}" WHERE "${column}" ~ '^${prefix}-[0-9]{4}-[0-9]+$'
+    ) SELECT count(*)::integer AS anomalies FROM normalized
+      WHERE length(suffix)>19 OR (length(suffix)=19 AND suffix COLLATE "C">='${maximum}')`);
+    if (row.anomalies) throw new Error('Release recruitment history contains unsafe numeric suffixes.');
+    inspected++;
+  }
+  for (const table of counters) if (exists(table, 'lastValue')) {
+    const [row] = await tx.$queryRawUnsafe(`SELECT count(*)::integer AS anomalies FROM public."${table}" WHERE "lastValue"<0 OR "lastValue">=${maximum}`);
+    if (row.anomalies) throw new Error('Release recruitment counters lack safe allocation capacity.');
+  }
+  const ledger = exists('_prisma_migrations', 'migration_name') ? await tx.$queryRawUnsafe('SELECT finished_at IS NOT NULL AND rolled_back_at IS NULL AS finished FROM public._prisma_migrations WHERE migration_name=$1', globalMigration) : [];
+  return {
+    inspected,
+    legacyCounterCount: counters.slice(0, 2).filter(table => exists(table, 'lastValue')).length,
+    globalCounterExists: exists('HrRecruitmentGlobalNumberSequence', 'lastValue'),
+    applied: ledger.some(row => row.finished),
+    exists,
+  };
+}
+
 /** Read-only admission. An operator manifest is not itself owner authorization. */
 export async function verifyRecruitmentReleaseSafety(prisma, env = process.env, runtimePrisma) {
   return prisma.$transaction(async tx => {
@@ -33,30 +76,9 @@ export async function verifyRecruitmentReleaseSafety(prisma, env = process.env, 
       if (['database', 'address', 'port'].some(key => runtimeIdentity[key] !== identity[key])) throw new Error('Release recruitment runtime binding does not match the isolated cutover target.');
       if (runtimeIdentity.role === identity.role) throw new Error('Release migration and runtime connections must authenticate as different database roles.');
     }
-    const columns = await tx.$queryRawUnsafe(`SELECT table_name AS "table", column_name AS "column" FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('Applicant','JobApplication','HrVacancy','HrRecruitmentNumberSequence','HrVacancyNumberSequence','HrRecruitmentGlobalNumberSequence','_prisma_migrations')`);
-    const exists = (table, column) => columns.some(row => row.table === table && row.column === column);
-    let inspected = 0;
-    for (const [table, column, prefix] of referenceSources) {
-      if (!exists(table, column)) continue;
-      // All SQL identifiers/prefixes here are fixed source constants. No
-      // historical identifier or URL is returned or included in an error.
-      const [row] = await tx.$queryRawUnsafe(`WITH normalized AS (
-        SELECT coalesce(nullif(ltrim(substring("${column}" FROM '^${prefix}-[0-9]{4}-([0-9]+)$'),'0'),''),'0') AS suffix
-        FROM public."${table}" WHERE "${column}" ~ '^${prefix}-[0-9]{4}-[0-9]+$'
-      ) SELECT count(*)::integer AS anomalies FROM normalized
-        WHERE length(suffix)>19 OR (length(suffix)=19 AND suffix COLLATE "C">='${maximum}')`);
-      if (row.anomalies) throw new Error('Release recruitment history contains unsafe numeric suffixes.');
-      inspected++;
-    }
-    for (const table of counters) if (exists(table, 'lastValue')) {
-      const [row] = await tx.$queryRawUnsafe(`SELECT count(*)::integer AS anomalies FROM public."${table}" WHERE "lastValue"<0 OR "lastValue">=${maximum}`);
-      if (row.anomalies) throw new Error('Release recruitment counters lack safe allocation capacity.');
-    }
-    const hasLegacy = counters.slice(0, 2).some(table => exists(table, 'lastValue'));
-    const ledger = exists('_prisma_migrations', 'migration_name') ? await tx.$queryRawUnsafe('SELECT finished_at IS NOT NULL AND rolled_back_at IS NULL AS finished FROM public._prisma_migrations WHERE migration_name=$1', globalMigration) : [];
-    const applied = ledger.some(row => row.finished);
-    if (applied && !exists('HrRecruitmentGlobalNumberSequence', 'lastValue')) throw new Error('Release recruitment ledger and catalog disagree.');
-    if (!hasLegacy || applied) return { inspectedReferenceColumns: inspected, pendingCutover: false };
+    const { inspected, legacyCounterCount, globalCounterExists, applied, exists } = await inspectNumericHistory(tx);
+    if (applied && !globalCounterExists) throw new Error('Release recruitment ledger and catalog disagree.');
+    if (!legacyCounterCount || applied) return { inspectedReferenceColumns: inspected, pendingCutover: false };
     const manifest = parseRecruitmentCutoverManifest(env.HR_RECRUITMENT_CUTOVER_MANIFEST);
     if (identity.role !== manifest.migrationRole) throw new Error('Release recruitment migration role does not match the cutover manifest.');
     if (!runtimeIdentity) throw new Error('Release recruitment requires separate migration and runtime bindings.');
