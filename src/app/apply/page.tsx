@@ -7,12 +7,13 @@ import { prisma } from '@/lib/prisma';
 import { publicVacancyAvailability, publicVacancyLinkFilter } from '@/lib/hr/recruitment/vacancy-intake';
 import { candidateIntakeSessionToken } from '@/lib/candidate-intake-session';
 import { readVerifiedCandidateIntake } from '@/lib/hr/recruitment/candidate-intake-identity';
-import { currentStagingIntakeFixture } from '@/lib/hr/recruitment/candidate-intake-policy';
+import { currentIntakePolicy, currentStagingIntakeFixture, STAGING_EMAIL_OTP } from '@/lib/hr/recruitment/candidate-intake-policy';
 import { redeemCandidateAccessKey } from './actions';
+import { requestCandidateEmailCode, verifyCandidateEmailCode } from './email-verification-actions';
 
 export const dynamic = "force-dynamic";
 
-export default async function Apply({ searchParams }: { searchParams: Promise<{ submitted?: string; vacancy?: string; proof?: string }> }) {
+export default async function Apply({ searchParams }: { searchParams: Promise<{ submitted?: string; vacancy?: string; proof?: string; emailVerification?: string }> }) {
   const params = await searchParams;
   const vacancy = params.vacancy ? await prisma.hrVacancy.findFirst({
     where: { ...publicVacancyLinkFilter, publicSlug: params.vacancy, organization: { slug: 'zentric-analytics' } },
@@ -28,6 +29,8 @@ export default async function Apply({ searchParams }: { searchParams: Promise<{ 
     vacancy?.id ?? (!params.vacancy ? stagingReceipt?.vacancyId : undefined),
   ) : null;
   const applicant = proof?.identity.applicant;
+  const emailPolicy = vacancy && availability?.available ? await currentIntakePolicy(prisma, vacancy.organizationId, now, vacancy.id) : null;
+  const selfService = emailPolicy?.identityMode === STAGING_EMAIL_OTP;
   const receipt = proof && params.submitted ? await prisma.jobApplication.findFirst({
     where: { organizationId: proof.identity.organizationId, candidateIdentityId: proof.identity.id, applicantId: proof.identity.applicantId,
       ...(stagingReceipt ? { vacancyId: stagingReceipt.vacancyId } : {}),
@@ -75,7 +78,30 @@ export default async function Apply({ searchParams }: { searchParams: Promise<{ 
                 publicSlug: vacancy.publicSlug, title: vacancy.title, vacancyNumber: vacancy.vacancyNumber,
                 applicationDeadline: vacancy.applicationDeadline,
               }}
-                verifiedApplicant={{ firstName: applicant.firstName, lastName: applicant.lastName, email: applicant.email }} /> : (
+                verifiedApplicant={{ firstName: applicant.firstName, lastName: applicant.lastName, email: applicant.email }} /> : selfService ? (
+                <section className="space-y-5 rounded-xl border p-5" aria-label="Email verification">
+                  <h2 className="text-xl font-semibold">Verify your email</h2>
+                  <p>Enter your name and email to receive a six-digit verification code. You do not need an access key from recruitment.</p>
+                  {params.emailVerification === 'requested' && <p role="status">If your email can receive verification messages in this environment, a code will arrive shortly. Check your inbox and spam folder.</p>}
+                  {params.emailVerification === 'invalid' && <p role="alert">Enter a valid name and email and confirm consent.</p>}
+                  {params.emailVerification === 'unavailable' && <p role="alert">The code could not be accepted. Check the code or request a new one. If you have an existing application, use the tracking page.</p>}
+                  <form action={requestCandidateEmailCode} className="space-y-3">
+                    <input type="hidden" name="vacancySlug" value={vacancy.publicSlug} />
+                    <label className="block font-semibold">First name<input className="input mt-1" name="firstName" autoComplete="given-name" maxLength={80} required /></label>
+                    <label className="block font-semibold">Last name<input className="input mt-1" name="lastName" autoComplete="family-name" maxLength={80} required /></label>
+                    <label className="block font-semibold">Email<input className="input mt-1" name="email" type="email" autoComplete="email" maxLength={254} required /></label>
+                    <label className="flex items-start gap-2"><input name="consent" type="checkbox" required /> I agree that my name and email may be processed to verify my mailbox and start my job application.</label>
+                    <button className="btn btn-primary" type="submit">Send verification code</button>
+                  </form>
+                  {(params.emailVerification === 'requested' || params.emailVerification === 'unavailable') && <form action={verifyCandidateEmailCode} className="space-y-3">
+                    <input type="hidden" name="vacancySlug" value={vacancy.publicSlug} />
+                    <label className="block font-semibold">Verification code<input className="input mt-1" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required /></label>
+                    <button className="btn btn-primary" type="submit">Verify email and continue</button>
+                  </form>}
+                  <p className="text-sm">Codes expire after 10 minutes. Email verification does not replace the identity review at Stage 2.</p>
+                  <Link className="underline" href="/track">Track an existing application</Link>
+                </section>
+              ) : (
                 <form action={redeemCandidateAccessKey} className="space-y-3 rounded-xl border p-5">
                   <h2 className="text-xl font-semibold">Verify applicant identity</h2>
                   {params.proof === 'unavailable' && <p role="alert">The access key could not be accepted. Check the key or contact recruitment.</p>}
