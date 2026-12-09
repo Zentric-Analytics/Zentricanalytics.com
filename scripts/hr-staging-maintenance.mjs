@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { evaluateRuntimeEmailPolicy } from "../src/lib/email-runtime-policy.mjs";
+import { evaluateRuntimeEmailPolicy, permitsOpenStagingCandidateOtpDelivery } from "../src/lib/email-runtime-policy.mjs";
 import { assertApprovedReleaseProvenance, readReleaseProvenance } from "./hr-release-provenance.mjs";
 
 export const stagingMaintenancePath = "/.well-known/zentric-hrms-staging-maintenance";
@@ -18,7 +18,7 @@ export function readStagingReleasePhase(env) {
 }
 
 /** Keep the shared staging cutover contained while permitting explicitly
- * allowlisted real email delivery through the existing final send boundary.
+ * allowlisted delivery or the explicitly opted-in fresh candidate OTP transport.
  * This does not enable workers or authorize any particular message. */
 export function assertSharedStagingApplicationServices(env) {
   if (readStagingReleasePhase(env) !== "shared-default" || env.MIGRATION_DATABASE_URL ||
@@ -28,6 +28,12 @@ export function assertSharedStagingApplicationServices(env) {
   if (env.EMAIL_PROVIDER === "console") return;
   if (env.EMAIL_PROVIDER !== "resend" || !env.RESEND_API_KEY?.trim()) {
     throw new Error("Release shared staging requires console email or configured allowlisted Resend delivery.");
+  }
+  if (env.STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS === "true") {
+    if (!permitsOpenStagingCandidateOtpDelivery(env)) {
+      throw new Error("Release shared staging requires contained candidate OTP configuration.");
+    }
+    return;
   }
   let recipients;
   try {

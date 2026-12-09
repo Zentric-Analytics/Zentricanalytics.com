@@ -114,6 +114,32 @@ describe('email provider abstraction', () => {
     const {sendHiringEmail}=await loadEmailModule();
     expect(await sendHiringEmail({applicationId:'app',to:'unapproved@gmail.com',template:'access-code',subject:'Synthetic'})).toMatchObject({status:'held',invoked:false});expect(fetchMock).not.toHaveBeenCalled();
   });
+  it('opens only the dedicated fixed candidate OTP transport on the verified staging service', async () => {
+    for (const [key,value] of Object.entries({
+      EMAIL_PROVIDER:'resend',RESEND_API_KEY:'synthetic-key',AUTH_SECRET:'offline-auth-secret-1234567890123456',
+      RENDER_SERVICE_ID:'srv-d8s6ovvavr4c73fctksg',RENDER_GIT_BRANCH:'dev',APP_ENV:'staging',
+      APPLICATION_BASE_URL:'https://staging.zentricanalytics.com',HR_STAGING_RELEASE_PHASE:'shared-default',
+      HR_WORKERS_ENABLED:'false',HR_STAGING_INTAKE_FIXTURE:'',STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS:'true',
+      STAGING_EMAIL_RECIPIENT_ALLOWLIST:'[]',
+    })) vi.stubEnv(key,value);
+    const fetchMock=vi.fn(async()=>new Response(JSON.stringify({id:'otp_accepted'}),{status:200}));
+    vi.stubGlobal('fetch',fetchMock);
+    const {sendCandidateEmailVerificationCode,sendHiringEmail,sendAndRecordEmail}=await loadEmailModule();
+    const to='unlisted@example.com', nonce='a'.repeat(64);
+    const arbitrary={applicationId:nonce,to,template:'access-code',subject:'Arbitrary message',body:'Arbitrary content',sensitiveBody:true};
+    expect(await sendHiringEmail(arbitrary)).toMatchObject({status:'configuration_blocked',invoked:false});
+    expect(await sendAndRecordEmail(arbitrary)).toMatchObject({status:'configuration_blocked'});
+    expect(await sendCandidateEmailVerificationCode(to,'123456','invalid')).toMatchObject({status:'configuration_blocked',invoked:false});
+    expect(await sendCandidateEmailVerificationCode('test@example.invalid','123456',nonce)).toMatchObject({status:'held',invoked:false});
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await sendCandidateEmailVerificationCode(to,'123456',nonce)).toMatchObject({status:'sent',providerMessageId:'otp_accepted'});
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const request=JSON.parse(String((fetchMock.mock.calls as unknown as Array<[string,RequestInit]>)[0]?.[1]?.body));
+    expect(request).toMatchObject({to:[to],subject:'Verify your Zentric Careers email',text:expect.stringContaining('123456')});
+    vi.stubEnv('STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS','false');
+    expect(await sendCandidateEmailVerificationCode(to,'123456',nonce)).toMatchObject({status:'configuration_blocked',invoked:false});
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
   it('unknown identity cannot use configured provider credentials', async () => {
     vi.stubEnv('EMAIL_PROVIDER','resend');vi.stubEnv('RESEND_API_KEY','synthetic-key');vi.stubEnv('RENDER_SERVICE_ID','unknown');const fetchMock=vi.fn();vi.stubGlobal('fetch',fetchMock);const {sendHiringEmail}=await loadEmailModule();expect(await sendHiringEmail({applicationId:'app',to:'candidate@gmail.com',template:'access-code',subject:'Synthetic'})).toMatchObject({status:'configuration_blocked',invoked:false});expect(fetchMock).not.toHaveBeenCalled();
   });

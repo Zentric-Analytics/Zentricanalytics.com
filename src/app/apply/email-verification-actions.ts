@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { sha256 } from "@/lib/security";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { sendHiringEmail } from "@/lib/email";
-import { evaluateRuntimeEmailPolicy } from "@/lib/email-runtime-policy.mjs";
+import { sendCandidateEmailVerificationCode } from "@/lib/email";
+import { evaluateCandidateEmailOtpPolicy } from "@/lib/email-runtime-policy.mjs";
 import { setCandidateIntakeSession } from "@/lib/candidate-intake-session";
 import { currentIntakePolicy, STAGING_EMAIL_OTP } from "@/lib/hr/recruitment/candidate-intake-policy";
 import { publicVacancyAvailability } from "@/lib/hr/recruitment/vacancy-intake";
@@ -39,12 +39,14 @@ export async function requestCandidateEmailCode(form: FormData) {
       if (vacancy && (await publicVacancyAvailability(prisma, vacancy, new Date())).available) {
         const policy = await currentIntakePolicy(prisma, vacancy.organizationId, new Date(), vacancy.id);
         if (policy?.identityMode === STAGING_EMAIL_OTP) {
-          const challenge = createEmailIntakeChallenge(input, { organizationId: vacancy.organizationId, vacancyId: vacancy.id, policyId: policy.id });
-          if (!input.email.endsWith(".invalid") && evaluateRuntimeEmailPolicy(process.env, input.email).decision === "ALLOW") {
-            const delivery = await sendHiringEmail({ to: input.email, subject: "Verify your Zentric Careers email",
-              applicationId: challenge.nonce, template: "access-code", sensitiveBody: true, dispatchKey: challenge.nonce,
-              body: "Your Zentric Careers verification code is " + challenge.code + ". It expires in 10 minutes. Do not share it. If you did not request this, ignore this email." });
-            if (delivery.status === "sent") jar.set(COOKIE, challenge.envelope, { ...cookieOptions, maxAge: EMAIL_OTP_SECONDS });
+          if (evaluateCandidateEmailOtpPolicy(process.env, input.email).decision === "ALLOW") {
+            // Bound aggregate staging sends even if clients distribute requests over many IPs/mailboxes.
+            const globalLimit = await checkRateLimit({ scope: "candidate-email-otp-send-global", key: "staging-candidate-otp", limit: 100, windowMs: 60 * 60 * 1000 });
+            if (globalLimit.allowed) {
+              const challenge = createEmailIntakeChallenge(input, { organizationId: vacancy.organizationId, vacancyId: vacancy.id, policyId: policy.id });
+              const delivery = await sendCandidateEmailVerificationCode(input.email, challenge.code, challenge.nonce);
+              if (delivery.status === "sent") jar.set(COOKIE, challenge.envelope, { ...cookieOptions, maxAge: EMAIL_OTP_SECONDS });
+            }
           }
         }
       }

@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { randomDigits, sha256 } from "@/lib/security";
 import { sealHrCredential, unsealHrCredential } from "@/lib/hr/auth/crypto";
-import { evaluateRuntimeEmailPolicy } from "@/lib/email-runtime-policy.mjs";
+import { evaluateCandidateEmailOtpPolicy } from "@/lib/email-runtime-policy.mjs";
 import { appendHrAudit } from "../audit";
 import { CandidateIntakeUnavailable, lockIntakePolicy, STAGING_EMAIL_OTP } from "./candidate-intake-policy";
 import { EMAIL_OTP_PROOF_ACTOR, INTAKE_SESSION_SECONDS, stagingEmailProofReference } from "./candidate-intake-identity";
@@ -64,7 +64,7 @@ export async function verifyEmailIntakeChallenge(tx: Prisma.TransactionClient, e
   const c = readEmailIntakeChallenge(envelope, now);
   if (!c || c.organizationId !== scope.organizationId || c.vacancyId !== scope.vacancyId ||
       !emailIntakeCodeMatches(c, code) || c.email.endsWith(".invalid") ||
-      evaluateRuntimeEmailPolicy(process.env, c.email).decision !== "ALLOW") throw new CandidateIntakeUnavailable();
+      evaluateCandidateEmailOtpPolicy(process.env, c.email).decision !== "ALLOW") throw new CandidateIntakeUnavailable();
   const policy = await lockIntakePolicy(tx, scope.organizationId, now, scope.vacancyId);
   if (policy.identityMode !== STAGING_EMAIL_OTP || policy.id !== c.policyId ||
       c.issuedAt < policy.approvedAt.getTime() || c.issuedAt < policy.effectiveFrom.getTime()) throw new CandidateIntakeUnavailable();
