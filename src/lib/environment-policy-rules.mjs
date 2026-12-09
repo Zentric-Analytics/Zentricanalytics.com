@@ -122,3 +122,13 @@ export function evaluateOutgoingEmailRecipientEligibility(resolution, recipient,
     ? decision(true, "STAGING_RECIPIENT_ALLOWLISTED")
     : decision(false, "STAGING_RECIPIENT_NOT_ALLOWLISTED");
 }
+
+/** Separate eligibility for a newly requested staging candidate OTP only.
+ * Does not authorize dispatch, general email, fixtures or any historical queue entry. */
+export function evaluateStagingCandidateOtpRecipientEligibility(resolution, recipient) {
+  const environment = webEnvironment(resolution);
+  if (environment !== "staging") return decision(false, environment === "production" ? "STAGING_OTP_ONLY" : environment);
+  const normalized = normalizedEmail(recipient);
+  if (!normalized || normalized.endsWith(".invalid")) return decision(false, "INVALID_EMAIL_ADDRESS");
+  return decision(true, "STAGING_CANDIDATE_OTP_RECIPIENT_ELIGIBLE");
+}

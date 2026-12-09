@@ -1,19 +1,21 @@
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { evaluateRuntimeEmailPolicy } from '@/lib/email-runtime-policy.mjs';
+import { evaluateRuntimeEmailPolicy, permitsOpenStagingCandidateOtpDelivery } from '@/lib/email-runtime-policy.mjs';
 
 type PolicyStore = Pick<Prisma.TransactionClient, 'hrCandidateIntakePolicy' | 'hrFinalHiringOwner' | 'hrUser'>;
 export const STAGING_FIXTURE_PRIOR_PROOF = 'STAGING_FIXTURE_PRIOR_PROOF';
 export const STAGING_EMAIL_OTP = 'STAGING_EMAIL_OTP';
 
 /** Owner-approved self-service email verification is distinct from a synthetic fixture.
- * Keep both the deployment binding and the existing recipient safety policy. */
+ * Keep the deployment binding and allowlisted default; explicitly configured open
+ * recipients are confined to newly requested candidate OTP messages. */
 export function permitsReviewedStagingIntake(environment: Readonly<Record<string, string | undefined>> = process.env) {
   if (environment.APP_ENV !== 'staging' || environment.RENDER !== 'true' ||
       environment.IS_PULL_REQUEST !== 'false' || environment.RENDER_SERVICE_ID !== 'srv-d8s6ovvavr4c73fctksg' ||
       environment.RENDER_SERVICE_TYPE !== 'web' || environment.RENDER_GIT_REPO_SLUG !== 'Zentric-Analytics/Zentricanalytics.com' ||
       environment.RENDER_GIT_BRANCH !== 'dev' || !['https://staging.zentricanalytics.com', 'https://staging.zentricanalytics.com/'].includes(environment.APPLICATION_BASE_URL ?? '') ||
       environment.EMAIL_PROVIDER !== 'resend' || !environment.RESEND_API_KEY?.trim() || (environment.AUTH_SECRET?.length ?? 0) < 32) return false;
+  if (environment.STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS === 'true') return permitsOpenStagingCandidateOtpDelivery(environment);
   try {
     const allowlist: unknown = JSON.parse(environment.STAGING_EMAIL_RECIPIENT_ALLOWLIST ?? '[]');
     return Array.isArray(allowlist) && allowlist.some(email => typeof email === 'string' &&

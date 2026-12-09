@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { HrCandidateIntakePolicy, Prisma } from '@prisma/client';
 import { sha256 } from '@/lib/security';
-import { evaluateRuntimeEmailPolicy } from '@/lib/email-runtime-policy.mjs';
+import { evaluateCandidateEmailOtpPolicy } from '@/lib/email-runtime-policy.mjs';
 import {
   CandidateIntakeUnavailable,
   currentIntakePolicy,
@@ -35,7 +35,7 @@ function carriesPriorProof(identity: {
       identity.proofedByUserId === EMAIL_OTP_PROOF_ACTOR &&
       identity.provedAt >= policy.approvedAt && identity.provedAt >= policy.effectiveFrom && identity.provedAt <= now &&
       !identity.applicant.email.toLowerCase().endsWith('.invalid') &&
-      evaluateRuntimeEmailPolicy(process.env, identity.applicant.email).decision === 'ALLOW';
+      evaluateCandidateEmailOtpPolicy(process.env, identity.applicant.email).decision === 'ALLOW';
   }
   if (policy.identityMode !== STAGING_FIXTURE_PRIOR_PROOF) return false;
   const fixture = currentStagingIntakeFixture(process.env, now);

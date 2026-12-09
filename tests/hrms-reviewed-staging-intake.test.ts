@@ -24,7 +24,7 @@ const environment = {
   RENDER_GIT_REPO_SLUG: "Zentric-Analytics/Zentricanalytics.com", RENDER_GIT_BRANCH: "dev",
   APPLICATION_BASE_URL: "https://staging.zentricanalytics.com", EMAIL_PROVIDER: "resend",
   RESEND_API_KEY: "offline-test-placeholder", STAGING_EMAIL_RECIPIENT_ALLOWLIST: JSON.stringify([email]),
-  HR_STAGING_INTAKE_FIXTURE: "", MISSION2_DISPOSABLE: "", AUTH_SECRET: "offline-only-auth-secret-for-otp-tests-123456789",
+  HR_STAGING_INTAKE_FIXTURE: "", MISSION2_DISPOSABLE: "", HR_WORKERS_ENABLED: "false", HR_STAGING_RELEASE_PHASE: "shared-default", STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS: "false", AUTH_SECRET: "offline-only-auth-secret-for-otp-tests-123456789",
 };
 const policy = {
   id: "policy", organizationId, version: 1, approvedByUserId: "owner", ownerRevision: 1,
@@ -74,6 +74,23 @@ describe("reviewed staging candidate intake without a single vacancy fixture", (
       ["IS_PULL_REQUEST", "true"], ["APPLICATION_BASE_URL", "https://other.example.com"],
       ["EMAIL_PROVIDER", "console"], ["RESEND_API_KEY", ""], ["AUTH_SECRET", "short"], ["STAGING_EMAIL_RECIPIENT_ALLOWLIST", "[]"],
     ]) expect(permitsReviewedStagingIntake({ ...environment, [key]: value })).toBe(false);
+  });
+  it("supports unlisted candidate OTPs only with explicit open mode and current owner approval", async () => {
+    const open = { ...environment, STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS: "true", STAGING_EMAIL_RECIPIENT_ALLOWLIST: "[]" };
+    expect(permitsReviewedStagingIntake(open)).toBe(true);
+    expect(permitsReviewedStagingIntake({ ...open, HR_WORKERS_ENABLED: "true" })).toBe(false);
+    expect(permitsReviewedStagingIntake({ ...open, STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS: "false" })).toBe(false);
+    for (const [key, value] of Object.entries(open)) vi.stubEnv(key, value);
+    const { db, tx } = store();
+    db.hrCandidateIntakePolicy.findMany.mockResolvedValueOnce([]);
+    await expect(currentIntakePolicy(tx, organizationId, now, vacancyId)).resolves.toBeNull();
+    await expect(currentIntakePolicy(tx, organizationId, now, vacancyId)).resolves.toEqual(policy);
+    const newEmail = "unlisted@example.com";
+    const issued = createEmailIntakeChallenge({ ...input, email: newEmail }, { organizationId, vacancyId, policyId: policy.id }, now);
+    await expect(verifyEmailIntakeChallenge(tx, issued.envelope, issued.code, { organizationId, vacancyId }, now)).resolves.toMatch(/^[0-9a-f]{64}$/);
+    expect(db.applicant.create).toHaveBeenCalledWith({ data: expect.objectContaining({ email: newEmail, normalizedEmail: newEmail }) });
+    db.hrCandidateIdentityClaim.findFirst.mockResolvedValueOnce({ id: "claim", identity: { ...identity, proofReference: stagingEmailProofReference(organizationId, newEmail), applicant: { ...applicant, email: newEmail } } });
+    await expect(readVerifiedCandidateIntake(tx, organizationId, token, now, vacancyId)).resolves.toMatchObject({ identity: { applicant: { email: newEmail } } });
   });
   it("requires current owner approval and does not restrict the reviewed policy to one vacancy", async () => {
     const { db, tx } = store();

@@ -3,3 +3,6 @@ export type RuntimeEmailPolicy = Readonly<{
  reasonCode: string;
 }>;
 export function evaluateRuntimeEmailPolicy(env: Readonly<Record<string,string|undefined>>, recipient: unknown): RuntimeEmailPolicy;
+
+export function permitsOpenStagingCandidateOtpDelivery(env: Readonly<Record<string,string|undefined>>): boolean;
+export function evaluateCandidateEmailOtpPolicy(env: Readonly<Record<string,string|undefined>>, recipient: unknown): RuntimeEmailPolicy;

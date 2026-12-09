@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {describe,it} from './offline-test-api.mjs';
-import {evaluateRuntimeEmailPolicy as decide} from '../src/lib/email-runtime-policy.mjs';
+import {evaluateRuntimeEmailPolicy as decide,evaluateCandidateEmailOtpPolicy as otp,permitsOpenStagingCandidateOtpDelivery as permitsOpenOtp} from '../src/lib/email-runtime-policy.mjs';
 const staging={RENDER:'true',IS_PULL_REQUEST:'false',RENDER_SERVICE_ID:'srv-d8s6ovvavr4c73fctksg',RENDER_SERVICE_TYPE:'web',RENDER_GIT_REPO_SLUG:'Zentric-Analytics/Zentricanalytics.com',RENDER_GIT_BRANCH:'dev',APP_ENV:'staging',APPLICATION_BASE_URL:'https://staging.zentricanalytics.com',STAGING_EMAIL_RECIPIENT_ALLOWLIST:'["tester@example.invalid"]'};
 const production={...staging,RENDER_SERVICE_ID:'srv-d8s89fbeo5us73e7ljk0',RENDER_GIT_BRANCH:'main',APP_ENV:'production',APPLICATION_BASE_URL:'https://www.zentricanalytics.com'};
 describe('server runtime email policy',()=>{
@@ -14,4 +14,25 @@ describe('server runtime email policy',()=>{
  it('local labels cannot bypass a recognized protected service',()=>assert.equal(decide({NODE_ENV:'test',RENDER_SERVICE_ID:production.RENDER_SERVICE_ID},'tester@example.invalid').decision,'CONFIGURATION_BLOCKED'));
  it('request-like metadata is not used as identity',()=>assert.equal(decide({NODE_ENV:'production',host:production.APPLICATION_BASE_URL},'tester@example.invalid').decision,'CONFIGURATION_BLOCKED'));
  it('does not mutate configuration and returns immutable deterministic decisions',()=>{const env=Object.freeze({...staging});const a=decide(env,'tester@example.invalid');assert.deepEqual(a,decide(env,'tester@example.invalid'));assert.ok(Object.isFrozen(a));});
+});
+
+describe('explicitly enabled candidate OTP recipient exception',()=>{
+ const open={...staging,EMAIL_PROVIDER:'resend',RESEND_API_KEY:'offline-key',AUTH_SECRET:'offline-test-auth-secret-1234567890',HR_WORKERS_ENABLED:'false',HR_STAGING_RELEASE_PHASE:'shared-default',STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS:'true',STAGING_EMAIL_RECIPIENT_ALLOWLIST:'[]'};
+ it('allows fresh candidate OTPs without allowing arbitrary other messages',()=>{
+  assert.equal(permitsOpenOtp(open),true);
+  assert.equal(otp(open,'candidate@gmail.com').decision,'ALLOW');
+  assert.equal(decide(open,'candidate@gmail.com').decision,'CONFIGURATION_BLOCKED');
+  assert.equal(decide({...open,STAGING_EMAIL_RECIPIENT_ALLOWLIST:'["tester@example.com"]'},'candidate@gmail.com').decision,'HOLD');
+ });
+ it('preserves allowlisted behavior when the feature is disabled',()=>{
+  const closed={...open,STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS:'false',STAGING_EMAIL_RECIPIENT_ALLOWLIST:'["tester@example.com"]'};
+  assert.equal(otp(closed,'tester@example.com').decision,'ALLOW');
+  assert.equal(otp(closed,'candidate@gmail.com').decision,'HOLD');
+ });
+ for(const recipient of ['invalid','test@example.invalid','a@example.com,b@example.com','x\n@example.com'])it('rejects invalid or synthetic recipient '+JSON.stringify(recipient),()=>assert.equal(otp(open,recipient).decision,'INVALID_RECIPIENT'));
+ for(const [key,value] of [['APP_ENV','production'],['RENDER_SERVICE_ID','unknown'],['RENDER_SERVICE_TYPE','cron'],['IS_PULL_REQUEST','true'],['RENDER_GIT_BRANCH','main'],['APPLICATION_BASE_URL','https://other.example.com'],['HR_WORKERS_ENABLED','true'],['HR_STAGING_INTAKE_FIXTURE','{}'],['HR_STAGING_RELEASE_PHASE','maintenance'],['EMAIL_PROVIDER','console'],['RESEND_API_KEY',''],['AUTH_SECRET','short']])it('blocks open candidate OTP for '+key,()=>assert.notEqual(otp({...open,[key]:value},'candidate@gmail.com').decision,'ALLOW'));
+ it('never authorizes a candidate OTP in production or local runtime through this exception',()=>{
+  assert.notEqual(otp({...open,...production},'candidate@gmail.com').decision,'ALLOW');
+  assert.notEqual(otp({NODE_ENV:'test',STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS:'true'},'candidate@gmail.com').decision,'ALLOW');
+ });
 });
