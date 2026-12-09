@@ -19,18 +19,21 @@ const staging = {
 };
 
 function database({
-  identity = true, clients = [true, true, true],
+  identity = true, clients = [true, true, true], prepared = [true, true, true],
   tableRows = tables.map((name) => ({ name, valid: true })),
   exists = false, badCatalog = false, partialCatalog = false,
 }: {
   identity?: boolean;
-  clients?: readonly boolean[];
+  clients?: readonly unknown[];
+  prepared?: readonly unknown[];
   tableRows?: readonly { name: string; valid: boolean }[];
   exists?: boolean;
   badCatalog?: boolean;
   partialCatalog?: boolean;
 } = {}) {
   const calls: string[] = [];
+  const lifecycle: string[] = [];
+  const transactions: object[] = [];
   let installed = exists;
   let clientCheck = 0;
   const $executeRawUnsafe = vi.fn(async (sql: string) => {
@@ -42,7 +45,10 @@ function database({
     calls.push(sql);
     if (sql.includes("pg_catalog.pg_database")) return [{ valid: identity }];
     if (sql.includes("pg_stat_clear_snapshot")) return [{ cleared: false }];
-    if (sql.includes("pg_stat_activity")) return [{ clear: clients[clientCheck++] }];
+    if (sql.includes("pg_stat_activity")) {
+      const index = clientCheck++;
+      return [{ clients_clear: clients[index], prepared_clear: prepared[index] }];
+    }
     if (sql.includes("pg_catalog.pg_inherits")) return tableRows;
     if (sql.includes("pg_catalog.pg_proc p") && sql.includes("pronargdefaults")) {
       return installed ? [{ exact: !badCatalog }] : [];
@@ -53,8 +59,18 @@ function database({
     throw new Error("Unexpected query");
   });
   const tx = { $executeRawUnsafe, $queryRawUnsafe };
-  const $transaction = vi.fn(async (action: (transaction: typeof tx) => Promise<unknown>, _options: unknown) => action(tx));
-  return { $transaction, $executeRawUnsafe, $queryRawUnsafe, calls };
+  const $transaction = vi.fn(async (action: (transaction: typeof tx) => Promise<unknown>, _options: unknown) => {
+    const current = { ...tx };
+    transactions.push(current);
+    lifecycle.push("begin");
+    try {
+      return await action(current);
+    } finally {
+      lifecycle.push("settled");
+    }
+  });
+  const $disconnect = vi.fn(async () => { lifecycle.push("disconnect"); });
+  return { $transaction, $disconnect, $executeRawUnsafe, $queryRawUnsafe, calls, lifecycle, transactions };
 }
 
 it.each([
@@ -143,4 +159,128 @@ it("verifies the post-migration fence in a read-only transaction and never recre
   const absent = database();
   await expect(verifyStagingLegacyCounterFence(absent, staging)).rejects.toThrow("fence is absent");
   expect(absent.$executeRawUnsafe.mock.calls).toHaveLength(2);
+});
+
+async function withRetryClock(run: () => Promise<void>) {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+  try {
+    await run();
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+it("retries a transient other-client conflict using a complete fresh read-only transaction", async () => {
+  await withRetryClock(async () => {
+    const db = database({ exists: true, clients: [false, true] });
+    const result = expect(verifyStagingLegacyCounterFence(db, staging)).resolves.toEqual({ verifiedTables: 2 });
+    await vi.advanceTimersByTimeAsync(1_499);
+    expect(db.$transaction).toHaveBeenCalledTimes(1);
+    expect(db.lifecycle).toEqual(["begin", "settled", "disconnect"]);
+    await vi.advanceTimersByTimeAsync(1);
+    await result;
+    expect(db.$transaction).toHaveBeenCalledTimes(2);
+    expect(db.$disconnect).toHaveBeenCalledOnce();
+    expect(db.transactions[0]).not.toBe(db.transactions[1]);
+    expect(db.lifecycle).toEqual(["begin", "settled", "disconnect", "begin", "settled"]);
+    for (const sql of ["SET TRANSACTION READ ONLY", "pg_catalog.pg_database", "pg_catalog.pg_inherits", "pronargdefaults", "pg_catalog.pg_trigger", "pg_stat_clear_snapshot", "pg_stat_activity", "pg_prepared_xacts"]) {
+      expect(db.calls.filter((call) => call.includes(sql))).toHaveLength(2);
+    }
+    expect(db.$executeRawUnsafe.mock.calls.flat()).not.toContainEqual(expect.stringMatching(/^CREATE|^REVOKE|^ALTER|^LOCK/));
+    for (const [, options] of db.$transaction.mock.calls) {
+      expect(options).toMatchObject({ isolationLevel: "RepeatableRead" });
+    }
+  });
+});
+
+it("fails closed after at most three attempts and shares one total Prisma timing budget", async () => {
+  await withRetryClock(async () => {
+    const db = database({ exists: true, clients: [false, false, false] });
+    const result = expect(verifyStagingLegacyCounterFence(db, staging)).rejects.toThrow("another client or prepared transaction");
+    await vi.advanceTimersByTimeAsync(4_500);
+    await result;
+    expect(db.$transaction).toHaveBeenCalledTimes(3);
+    expect(db.$disconnect).toHaveBeenCalledTimes(2);
+    const elapsed = [0, 1_500, 4_500];
+    db.$transaction.mock.calls.forEach(([, options], index) => {
+      const { maxWait, timeout } = options as { maxWait: number; timeout: number };
+      expect(maxWait).toBeGreaterThan(0);
+      expect(timeout).toBeGreaterThan(0);
+      expect(maxWait + timeout).toBeLessThanOrEqual(12_000 - elapsed[index]);
+    });
+  });
+});
+
+it.each([
+  [true, false], [false, false], [false, undefined], [undefined, true], ["false", true],
+])("never retries prepared transactions or unknown clearance results (%j, %j)", async (clientsClear, preparedClear) => {
+  const db = database({ exists: true, clients: [clientsClear], prepared: [preparedClear] });
+  await expect(verifyStagingLegacyCounterFence(db, staging)).rejects.toThrow("another client or prepared transaction");
+  expect(db.$transaction).toHaveBeenCalledOnce();
+  expect(db.$disconnect).not.toHaveBeenCalled();
+});
+
+it.each([
+  [{ identity: false }, "ownership is unverified"],
+  [{ tableRows: [{ name: tables[0], valid: true }] }, "table catalog differs"],
+  [{ exists: true, badCatalog: true }, "unexpected objects"],
+  [{ exists: false }, "fence is absent"],
+] as const)("does not retry identity or catalog failures (%j)", async (options, message) => {
+  const db = database({ exists: true, ...options });
+  await expect(verifyStagingLegacyCounterFence(db, staging)).rejects.toThrow(message);
+  expect(db.$transaction).toHaveBeenCalledOnce();
+  expect(db.$disconnect).not.toHaveBeenCalled();
+});
+
+it("sanitizes query errors instead of retrying them", async () => {
+  const db = database({ exists: true });
+  db.$queryRawUnsafe.mockRejectedValueOnce(new Error(staging.DATABASE_URL));
+  await expect(verifyStagingLegacyCounterFence(db, staging)).rejects.toThrow(/^Release staging counter fence verification failed\.$/);
+  expect(db.$transaction).toHaveBeenCalledOnce();
+  expect(db.$disconnect).not.toHaveBeenCalled();
+});
+
+it("fails closed if disconnect fails before a retry", async () => {
+  const db = database({ exists: true, clients: [false, true] });
+  db.$disconnect.mockRejectedValueOnce(new Error(staging.DATABASE_URL));
+  await expect(verifyStagingLegacyCounterFence(db, staging)).rejects.toThrow(/^Release staging counter fence verification failed\.$/);
+  expect(db.$transaction).toHaveBeenCalledOnce();
+  expect(db.$disconnect).toHaveBeenCalledOnce();
+});
+
+it("rejects a successful transaction returned after the total deadline", async () => {
+  await withRetryClock(async () => {
+    const db = database({ exists: true });
+    db.$transaction.mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 12_000));
+      return { verifiedTables: 2 };
+    });
+    const result = expect(verifyStagingLegacyCounterFence(db, staging)).rejects.toThrow("verification deadline exceeded");
+    await vi.advanceTimersByTimeAsync(12_000);
+    await result;
+    expect(db.$transaction).toHaveBeenCalledOnce();
+    expect(db.$disconnect).not.toHaveBeenCalled();
+  });
+});
+
+it("does not start a second transaction if disconnect consumes the deadline", async () => {
+  await withRetryClock(async () => {
+    const db = database({ exists: true, clients: [false, true] });
+    db.$disconnect.mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 12_000));
+    });
+    const result = expect(verifyStagingLegacyCounterFence(db, staging)).rejects.toThrow("verification deadline exceeded");
+    await vi.advanceTimersByTimeAsync(12_000);
+    await result;
+    expect(db.$transaction).toHaveBeenCalledOnce();
+    expect(db.$disconnect).toHaveBeenCalledOnce();
+  });
+});
+
+it("does not retry installation when a client conflict is observed", async () => {
+  const db = database({ exists: false, clients: [false, true] });
+  await expect(installStagingLegacyCounterFence(db, staging)).rejects.toThrow("another client or prepared transaction");
+  expect(db.$transaction).toHaveBeenCalledOnce();
+  expect(db.$disconnect).not.toHaveBeenCalled();
+  expect(db.$executeRawUnsafe.mock.calls.flat()).not.toContainEqual(expect.stringMatching(/^CREATE|^REVOKE|^ALTER/));
 });
