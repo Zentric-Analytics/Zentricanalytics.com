@@ -33,18 +33,18 @@ export async function requestCandidateEmailCode(form: FormData) {
   jar.set(COOKIE, "", { ...cookieOptions, maxAge: 0 });
   try {
     const ipLimit = await checkRateLimit({ scope: "candidate-email-otp-send-ip", key: ip, limit: 10, windowMs: 60 * 60 * 1000 });
-    const emailLimit = await checkRateLimit({ scope: "candidate-email-otp-send-email", key: input.email, limit: 3, windowMs: 60 * 60 * 1000 });
-    if (ipLimit.allowed && emailLimit.allowed) {
+    const emailLimit = ipLimit.allowed ? await checkRateLimit({ scope: "candidate-email-otp-send-email", key: input.email, limit: 3, windowMs: 60 * 60 * 1000 }) : null;
+    if (emailLimit?.allowed) {
       const vacancy = await vacancyFor(slug);
       if (vacancy && (await publicVacancyAvailability(prisma, vacancy, new Date())).available) {
         const policy = await currentIntakePolicy(prisma, vacancy.organizationId, new Date(), vacancy.id);
         if (policy?.identityMode === STAGING_EMAIL_OTP) {
           const challenge = createEmailIntakeChallenge(input, { organizationId: vacancy.organizationId, vacancyId: vacancy.id, policyId: policy.id });
-          jar.set(COOKIE, challenge.envelope, { ...cookieOptions, maxAge: EMAIL_OTP_SECONDS });
           if (!input.email.endsWith(".invalid") && evaluateRuntimeEmailPolicy(process.env, input.email).decision === "ALLOW") {
-            await sendHiringEmail({ to: input.email, subject: "Verify your Zentric Careers email",
+            const delivery = await sendHiringEmail({ to: input.email, subject: "Verify your Zentric Careers email",
               applicationId: challenge.nonce, template: "access-code", sensitiveBody: true, dispatchKey: challenge.nonce,
               body: "Your Zentric Careers verification code is " + challenge.code + ". It expires in 10 minutes. Do not share it. If you did not request this, ignore this email." });
+            if (delivery.status === "sent") jar.set(COOKIE, challenge.envelope, { ...cookieOptions, maxAge: EMAIL_OTP_SECONDS });
           }
         }
       }
