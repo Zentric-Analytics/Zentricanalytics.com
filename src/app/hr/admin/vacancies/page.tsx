@@ -5,7 +5,7 @@ import { createVacancyAction, vacancyDelegationAction, assignResponsibleHrAction
 import { VacancyTransitionForm, VacancyHrFallbackForm } from "./VacancyTransitionForm";
 import { Ban, BriefcaseBusiness, Clock3, Send } from "lucide-react";
 import { StagingIntakePanel } from "./StagingIntakePanel";
-import { currentIntakePolicy, currentStagingIntakeFixture, permitsReviewedStagingIntake, STAGING_REVIEWED_PRIOR_PROOF } from "@/lib/hr/recruitment/candidate-intake-policy";
+import { currentIntakePolicy, currentStagingIntakeFixture, permitsReviewedStagingIntake, STAGING_EMAIL_OTP } from "@/lib/hr/recruitment/candidate-intake-policy";
 
 export default async function VacanciesPage() {
   const auth = await requirePermission("vacancy.view");
@@ -38,7 +38,7 @@ export default async function VacanciesPage() {
     <p className="mt-2 text-slate-600">Only approved, explicitly published vacancies become visible on the public Careers page.</p>
     <div className="hr-grid-4">{[{label:"Total vacancies",value:vacancies.length,icon:BriefcaseBusiness},{label:"Published / open",value:published,icon:Send},{label:"Draft",value:drafts,icon:Clock3},{label:"Closed",value:closed,icon:Ban}].map(({label,value,icon:Icon}) => <article className="hr-card hr-stat" key={label}><span className="hr-icon"><Icon /></span><span><strong>{value}</strong><p>{label}</p></span></article>)}</div>
 
-    {canManageIntake && <StagingIntakePanel approved={intakePolicy?.identityMode === STAGING_REVIEWED_PRIOR_PROOF} />}
+    {canManageIntake && <StagingIntakePanel approved={intakePolicy?.identityMode === STAGING_EMAIL_OTP} />}
     {showStagingIntake && auth.user.isPrimaryAdmin && !intakeOwner && <p role="status" className="mt-3 text-sm">Company owner authority must be configured before approving staging candidate intake.</p>}
     {auth.permissions.has("vacancy.create") ? <form action={createVacancyAction} className="mt-7 grid gap-3 rounded-2xl border bg-white p-5 md:grid-cols-2">
       <h2 className="text-xl font-bold md:col-span-2">Create vacancy</h2>
