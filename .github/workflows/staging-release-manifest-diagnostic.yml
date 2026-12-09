@@ -1,0 +1,18 @@
+name: Staging release manifest diagnostic
+on:
+  push:
+    branches:
+      - diagnostics/staging-release-manifest-20261209
+permissions:
+  contents: read
+jobs:
+  calculate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@v4
+        with:
+          ref: 0a84e52ed01bbb62adf64ac5ce0d4727988c7608
+          persist-credentials: false
+      - name: Print source manifest (no secrets)
+        run: node scripts/hr-release-provenance.mjs
