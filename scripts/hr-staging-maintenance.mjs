@@ -1,5 +1,4 @@
 import { createServer } from "node:http";
-import { evaluateRuntimeEmailPolicy } from "../src/lib/email-runtime-policy.mjs";
 import { assertApprovedReleaseProvenance, readReleaseProvenance } from "./hr-release-provenance.mjs";
 
 export const stagingMaintenancePath = "/.well-known/zentric-hrms-staging-maintenance";
@@ -15,31 +14,6 @@ export function readStagingReleasePhase(env) {
     throw new Error("Release requires the exact staging Render service and an approved phase.");
   }
   return phase;
-}
-
-/** Keep the shared staging cutover contained while permitting explicitly
- * allowlisted real email delivery through the existing final send boundary.
- * This does not enable workers or authorize any particular message. */
-export function assertSharedStagingApplicationServices(env) {
-  if (readStagingReleasePhase(env) !== "shared-default" || env.MIGRATION_DATABASE_URL ||
-    env.HR_WORKERS_ENABLED !== "false" || env.HR_STAGING_INTAKE_FIXTURE) {
-    throw new Error("Release shared staging requires its existing connection and contained application services.");
-  }
-  if (env.EMAIL_PROVIDER === "console") return;
-  if (env.EMAIL_PROVIDER !== "resend" || !env.RESEND_API_KEY?.trim()) {
-    throw new Error("Release shared staging requires console email or configured allowlisted Resend delivery.");
-  }
-  let recipients;
-  try {
-    recipients = JSON.parse(env.STAGING_EMAIL_RECIPIENT_ALLOWLIST ?? "");
-  } catch {
-    throw new Error("Release shared staging requires a valid email recipient allowlist.");
-  }
-  if (!Array.isArray(recipients) || !recipients.some(recipient =>
-    typeof recipient === "string" && !recipient.trim().toLowerCase().endsWith(".invalid") &&
-    evaluateRuntimeEmailPolicy(env, recipient).decision === "ALLOW")) {
-    throw new Error("Release shared staging requires a valid email recipient allowlist.");
-  }
 }
 
 export async function verifyStagingMaintenanceRelease(env) {
