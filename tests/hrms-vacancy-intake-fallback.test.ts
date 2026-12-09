@@ -75,8 +75,9 @@ describe("existing vacancy Stage 1 fallback recovery", () => {
   it("rejects stale version and does not audit an unsuccessful compare-and-set", async () => {
     const f = fixture(); await expect(f.run({ expectedVersion: 2 })).rejects.toThrow("vacancy changed");
     f.noWrites();
-    f.db.hrVacancy.updateMany.mockResolvedValueOnce({ count: 0 });
-    await expect(f.run()).rejects.toThrow("vacancy changed");
+    const concurrent = fixture();
+    concurrent.db.hrVacancy.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(concurrent.run()).rejects.toThrow("vacancy changed");
     expect(appendHrAudit).not.toHaveBeenCalled();
   });
 });
