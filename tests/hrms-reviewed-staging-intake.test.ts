@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "@prisma/client";
-import { currentIntakePolicy, permitsReviewedStagingIntake, STAGING_REVIEWED_PRIOR_PROOF } from "../src/lib/hr/recruitment/candidate-intake-policy";
-import { readVerifiedCandidateIntake, redeemCandidateIntakeClaim } from "../src/lib/hr/recruitment/candidate-intake-identity";
-import { approveReviewedStagingIntake, issueReviewedStagingCandidateKey } from "../src/lib/hr/recruitment/staging-reviewed-intake";
+import { currentIntakePolicy, permitsReviewedStagingIntake, STAGING_EMAIL_OTP } from "../src/lib/hr/recruitment/candidate-intake-policy";
+import { readVerifiedCandidateIntake, redeemCandidateIntakeClaim, EMAIL_OTP_PROOF_ACTOR, stagingEmailProofReference } from "../src/lib/hr/recruitment/candidate-intake-identity";
+import { approveReviewedStagingIntake } from "../src/lib/hr/recruitment/staging-reviewed-intake";
 import { sha256 } from "../src/lib/security";
+import { createEmailIntakeChallenge, readEmailIntakeChallenge, emailIntakeCodeMatches, verifyEmailIntakeChallenge } from "../src/lib/hr/recruitment/candidate-email-intake";
+import { requireVacancyIntake } from "../src/lib/hr/recruitment/vacancy-intake";
 import { appendHrAudit } from "../src/lib/hr/audit";
 
 vi.mock("../src/lib/hr/audit", () => ({ appendHrAudit: vi.fn() }));
 vi.mock("../src/lib/hr/recruitment/hr-authority-lock", () => ({ lockHrAccountEligibility: vi.fn() }));
 vi.mock("../src/lib/hr/recruitment/public-number", () => ({ nextRecruitmentPublicNumber: vi.fn().mockResolvedValue("APP-2026-000001") }));
+vi.mock("../src/lib/hr/recruitment/vacancy-intake", () => ({ requireVacancyIntake: vi.fn().mockResolvedValue({}) }));
 
 const organizationId = "c" + "o".repeat(24);
 const vacancyId = "c" + "v".repeat(24);
@@ -21,20 +24,20 @@ const environment = {
   RENDER_GIT_REPO_SLUG: "Zentric-Analytics/Zentricanalytics.com", RENDER_GIT_BRANCH: "dev",
   APPLICATION_BASE_URL: "https://staging.zentricanalytics.com", EMAIL_PROVIDER: "resend",
   RESEND_API_KEY: "offline-test-placeholder", STAGING_EMAIL_RECIPIENT_ALLOWLIST: JSON.stringify([email]),
-  HR_STAGING_INTAKE_FIXTURE: "", MISSION2_DISPOSABLE: "",
+  HR_STAGING_INTAKE_FIXTURE: "", MISSION2_DISPOSABLE: "", AUTH_SECRET: "offline-only-auth-secret-for-otp-tests-123456789",
 };
 const policy = {
   id: "policy", organizationId, version: 1, approvedByUserId: "owner", ownerRevision: 1,
-  identityMode: STAGING_REVIEWED_PRIOR_PROOF, activeApplicationMode: "ONE_ACTIVE_PER_VACANCY",
+  identityMode: STAGING_EMAIL_OTP, activeApplicationMode: "ONE_ACTIVE_PER_VACANCY",
   applicationLimitMode: "COMMITTED_APPLICATIONS", approvedAt: new Date("2026-12-09T09:00:00Z"),
   effectiveFrom: new Date("2026-12-09T09:00:00Z"), effectiveTo: null, reapplicationMode: null, appealMode: null,
 };
 const applicant = { id: "applicant", organizationId, email, firstName: "Verified", lastName: "Candidate" };
 const identity = { id: "identity", organizationId, applicantId: applicant.id, policyId: policy.id,
-  proofReference: "STAGING_REVIEWED:" + "b".repeat(64), proofedByUserId: "owner", provedAt: now, revokedAt: null, applicant };
+  proofReference: stagingEmailProofReference(organizationId, email), proofedByUserId: EMAIL_OTP_PROOF_ACTOR, provedAt: now, revokedAt: null, applicant };
 const token = "a".repeat(64);
 const actor = { organizationId, actorUserId: "owner" };
-const input = { firstName: applicant.firstName, lastName: applicant.lastName, email, verified: true as const };
+const input = { firstName: applicant.firstName, lastName: applicant.lastName, email, consent: "on" as const };
 
 function store() {
   const db = {
@@ -46,6 +49,7 @@ function store() {
     applicant: { findMany: vi.fn().mockResolvedValue([]), create: vi.fn().mockResolvedValue(applicant) },
     hrCandidateIdentity: { create: vi.fn().mockResolvedValue(identity), findFirst: vi.fn().mockResolvedValue(identity) },
     hrCandidateIdentityClaim: {
+      findUnique: vi.fn().mockResolvedValue(null),
       findFirst: vi.fn().mockResolvedValue({ id: "claim", expiresAt: new Date("2026-12-10T10:00:00Z"), identity }),
       create: vi.fn().mockResolvedValue({ id: "claim" }), updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
@@ -55,6 +59,7 @@ function store() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(requireVacancyIntake).mockResolvedValue({} as never);
   for (const [key, value] of Object.entries(environment)) vi.stubEnv(key, value);
   vi.useFakeTimers();
   vi.setSystemTime(now);
@@ -67,7 +72,7 @@ describe("reviewed staging candidate intake without a single vacancy fixture", (
     for (const [key, value] of [
       ["APP_ENV", "production"], ["RENDER_SERVICE_ID", "production"], ["RENDER_GIT_BRANCH", "main"],
       ["IS_PULL_REQUEST", "true"], ["APPLICATION_BASE_URL", "https://other.example.com"],
-      ["EMAIL_PROVIDER", "console"], ["RESEND_API_KEY", ""], ["STAGING_EMAIL_RECIPIENT_ALLOWLIST", "[]"],
+      ["EMAIL_PROVIDER", "console"], ["RESEND_API_KEY", ""], ["AUTH_SECRET", "short"], ["STAGING_EMAIL_RECIPIENT_ALLOWLIST", "[]"],
     ]) expect(permitsReviewedStagingIntake({ ...environment, [key]: value })).toBe(false);
   });
   it("requires current owner approval and does not restrict the reviewed policy to one vacancy", async () => {
@@ -91,7 +96,7 @@ describe("reviewed staging candidate intake without a single vacancy fixture", (
     await expect(approveReviewedStagingIntake(tx, actor)).rejects.toThrow("approved staging service");
     expect(db.hrCandidateIntakePolicy.create).not.toHaveBeenCalled();
   });
-  it("accepts only current owner-proved allowlisted identity", async () => {
+  it("accepts only current email-proved allowlisted identity", async () => {
     const { db, tx } = store();
     await expect(readVerifiedCandidateIntake(tx, organizationId, token, now, vacancyId)).resolves.toMatchObject({ identity });
     await expect(readVerifiedCandidateIntake(tx, organizationId, token, now, anotherVacancy)).resolves.toMatchObject({ identity });
@@ -105,23 +110,17 @@ describe("reviewed staging candidate intake without a single vacancy fixture", (
       await expect(readVerifiedCandidateIntake(tx, organizationId, token, now, vacancyId)).resolves.toBeNull();
     }
   });
-  it("requires an unexpired claim and rejects a concurrent repeated redemption", async () => {
+  it("disallows manual access keys under the OTP policy", async () => {
     const { db, tx } = store();
-    await expect(redeemCandidateIntakeClaim(tx, token, organizationId, now, vacancyId)).resolves.toMatch(/^[0-9a-f]{64}$/);
-    expect(db.hrCandidateIdentityClaim.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({
-      claimDigest: sha256(token), consumedAt: null, revokedAt: null, expiresAt: { gt: now },
-    }) }));
-    db.hrCandidateIdentityClaim.updateMany.mockResolvedValueOnce({ count: 0 });
     await expect(redeemCandidateIntakeClaim(tx, token, organizationId, now, vacancyId)).rejects.toThrow("Applications cannot be accepted");
-    db.hrCandidateIdentityClaim.findFirst.mockResolvedValueOnce(null);
-    await expect(redeemCandidateIntakeClaim(tx, token, organizationId, now, vacancyId)).rejects.toThrow("Applications cannot be accepted");
+    expect(db.hrCandidateIdentityClaim.findFirst).not.toHaveBeenCalled();
   });
   it("creates a policy only on explicit authorized owner approval and does not replace another policy", async () => {
     const { db, tx } = store();
     db.hrCandidateIntakePolicy.findMany.mockResolvedValueOnce([]);
     await expect(approveReviewedStagingIntake(tx, actor)).resolves.toEqual(policy);
     expect(db.hrCandidateIntakePolicy.create).toHaveBeenCalledWith({ data: expect.objectContaining({
-      organizationId, approvedByUserId: "owner", identityMode: STAGING_REVIEWED_PRIOR_PROOF,
+      organizationId, approvedByUserId: "owner", identityMode: STAGING_EMAIL_OTP,
       activeApplicationMode: "ONE_ACTIVE_PER_VACANCY", applicationLimitMode: "COMMITTED_APPLICATIONS",
     }) });
     db.hrCandidateIntakePolicy.create.mockClear();
@@ -131,35 +130,68 @@ describe("reviewed staging candidate intake without a single vacancy fixture", (
     expect(db.hrCandidateIntakePolicy.create).not.toHaveBeenCalled();
     await expect(approveReviewedStagingIntake(tx, { ...actor, actorUserId: "other" })).rejects.toThrow("configured company owner");
   });
-  it("registers only a verified candidate and persists a digest rather than the one-use key", async () => {
+  it("seals the scoped challenge and rejects tampering, incorrect codes and expiry", () => {
+    const issued = createEmailIntakeChallenge(input, { organizationId, vacancyId, policyId: policy.id }, now);
+    const challenge = readEmailIntakeChallenge(issued.envelope, now);
+    expect(challenge).not.toBeNull();
+    expect(challenge).toMatchObject({ organizationId, vacancyId, email, policyId: policy.id });
+    expect(challenge?.codeDigest).not.toBe(issued.code);
+    expect(emailIntakeCodeMatches(challenge!, issued.code)).toBe(true);
+    expect(emailIntakeCodeMatches(challenge!, issued.code === "123456" ? "123457" : "123456")).toBe(false);
+    const tampered = (issued.envelope[0] === "A" ? "B" : "A") + issued.envelope.slice(1);
+    expect(readEmailIntakeChallenge(tampered, now)).toBeNull();
+    expect(readEmailIntakeChallenge(issued.envelope, new Date(now.getTime() + 600_000))).toBeNull();
+  });
+  it("registers only after successful OTP and persists consumed nonce and session digests", async () => {
     const { db, tx } = store();
-    const result = await issueReviewedStagingCandidateKey(tx, actor, input);
-    expect(result.key).toMatch(/^[0-9a-f]{64}$/);
+    const issued = createEmailIntakeChallenge(input, { organizationId, vacancyId, policyId: policy.id }, now);
+    const result = await verifyEmailIntakeChallenge(tx, issued.envelope, issued.code, { organizationId, vacancyId }, now);
+    expect(result).toMatch(/^[0-9a-f]{64}$/);
     expect(db.applicant.create).toHaveBeenCalledWith({ data: expect.objectContaining({ organizationId, email, normalizedEmail: email }) });
     expect(db.hrCandidateIdentity.create).toHaveBeenCalledWith({ data: expect.objectContaining({
-      organizationId, applicantId: applicant.id, policyId: policy.id, proofedByUserId: actor.actorUserId,
+      organizationId, applicantId: applicant.id, policyId: policy.id, proofedByUserId: EMAIL_OTP_PROOF_ACTOR,
     }) });
+    expect(requireVacancyIntake).toHaveBeenCalledWith(tx, vacancyId, organizationId);
     expect(db.hrCandidateIdentityClaim.create).toHaveBeenCalledWith({ data: {
-      identityId: identity.id, claimDigest: sha256(result.key), expiresAt: new Date("2026-12-10T10:00:00Z"),
+      identityId: identity.id, claimDigest: sha256("email-otp:" + issued.nonce), expiresAt: new Date(now.getTime() + 600_000),
+      consumedAt: now, sessionDigest: sha256(result), sessionExpiresAt: new Date(now.getTime() + 1_200_000),
     } });
-    expect(JSON.stringify(vi.mocked(appendHrAudit).mock.calls)).not.toContain(result.key);
+    expect(JSON.stringify(vi.mocked(appendHrAudit).mock.calls)).not.toContain(result);
   });
-  it("refuses unapproved mailboxes and historical identities rather than merging them", async () => {
+  it("rejects replay, wrong vacancy, incorrect code and unauthorized mailbox without creating a session", async () => {
     const { db, tx } = store();
-    await expect(issueReviewedStagingCandidateKey(tx, actor, { ...input, email: "unapproved@example.com" })).rejects.toThrow("email safety policy");
-    db.applicant.findMany.mockResolvedValueOnce([{ ...applicant, candidateIdentity: null }]);
-    await expect(issueReviewedStagingCandidateKey(tx, actor, input)).rejects.toThrow("historical record");
+    const issued = createEmailIntakeChallenge(input, { organizationId, vacancyId, policyId: policy.id }, now);
+    await expect(verifyEmailIntakeChallenge(tx, issued.envelope, issued.code, { organizationId, vacancyId: anotherVacancy }, now)).rejects.toThrow("Applications cannot be accepted");
+    await expect(verifyEmailIntakeChallenge(tx, issued.envelope, issued.code === "123456" ? "123457" : "123456", { organizationId, vacancyId }, now)).rejects.toThrow("Applications cannot be accepted");
+    db.hrCandidateIdentityClaim.findUnique.mockResolvedValueOnce({ id: "already-consumed" });
+    await expect(verifyEmailIntakeChallenge(tx, issued.envelope, issued.code, { organizationId, vacancyId }, now)).rejects.toThrow("Applications cannot be accepted");
+    const held = createEmailIntakeChallenge({ ...input, email: "unapproved@example.com" }, { organizationId, vacancyId, policyId: policy.id }, now);
+    await expect(verifyEmailIntakeChallenge(tx, held.envelope, held.code, { organizationId, vacancyId }, now)).rejects.toThrow("Applications cannot be accepted");
     expect(db.applicant.create).not.toHaveBeenCalled();
     expect(db.hrCandidateIdentityClaim.create).not.toHaveBeenCalled();
   });
-  it("reissues a key for the same reviewed identity and revokes previous sessions", async () => {
+  it("refuses historical candidate identity rather than merging it", async () => {
     const { db, tx } = store();
+    const issued = createEmailIntakeChallenge(input, { organizationId, vacancyId, policyId: policy.id }, now);
+    db.applicant.findMany.mockResolvedValueOnce([{ ...applicant, candidateIdentity: null }]);
+    await expect(verifyEmailIntakeChallenge(tx, issued.envelope, issued.code, { organizationId, vacancyId }, now)).rejects.toThrow("Applications cannot be accepted");
+    expect(db.applicant.create).not.toHaveBeenCalled();
+    expect(db.hrCandidateIdentityClaim.create).not.toHaveBeenCalled();
+  });
+  it("reuses the same current email-proved identity without overwriting applicant data", async () => {
+    const { db, tx } = store();
+    const issued = createEmailIntakeChallenge(input, { organizationId, vacancyId, policyId: policy.id }, now);
     db.applicant.findMany.mockResolvedValueOnce([{ ...applicant, candidateIdentity: identity }]);
-    await issueReviewedStagingCandidateKey(tx, actor, input);
-    expect(db.hrCandidateIdentityClaim.updateMany).toHaveBeenCalledWith({
-      where: { identityId: identity.id, revokedAt: null }, data: { revokedAt: now },
-    });
+    await verifyEmailIntakeChallenge(tx, issued.envelope, issued.code, { organizationId, vacancyId }, now);
     expect(db.applicant.create).not.toHaveBeenCalled();
     expect(db.hrCandidateIdentity.create).not.toHaveBeenCalled();
+    expect(db.hrCandidateIdentityClaim.create).toHaveBeenCalledWith({ data: expect.objectContaining({ identityId: identity.id }) });
+  });
+  it("does not issue a session when vacancy intake is blocked", async () => {
+    const { db, tx } = store();
+    const issued = createEmailIntakeChallenge(input, { organizationId, vacancyId, policyId: policy.id }, now);
+    vi.mocked(requireVacancyIntake).mockRejectedValueOnce(new Error("Vacancy closed"));
+    await expect(verifyEmailIntakeChallenge(tx, issued.envelope, issued.code, { organizationId, vacancyId }, now)).rejects.toThrow("Vacancy closed");
+    expect(db.hrCandidateIdentityClaim.create).not.toHaveBeenCalled();
   });
 });
