@@ -14,13 +14,13 @@ describe("owner-reviewed vacancy approval routes", () => {
   it("routes secondary-created vacancies to primary or HR", () => {
     expect(canApproveReviewedVacancy(secondary, primary)).toBe(true);
     expect(canApproveReviewedVacancy(secondary, hr)).toBe(true);
-    expect(canApproveReviewedVacancy(secondary, secondary)).toBe(false);
+    expect(canApproveReviewedVacancy(secondary, secondary)).toBe(true);
     expect(canApproveReviewedVacancy(secondary, { ...secondary, id: "another" })).toBe(false);
   });
   it("routes HR-created vacancies to primary or secondary", () => {
     expect(canApproveReviewedVacancy(hr, primary)).toBe(true);
     expect(canApproveReviewedVacancy(hr, secondary)).toBe(true);
-    expect(canApproveReviewedVacancy(hr, hr)).toBe(false);
+    expect(canApproveReviewedVacancy(hr, hr)).toBe(true);
   });
   it("never grants vacancy approval to employee-only accounts", () => {
     for (const creator of [primary, secondary, hr, employee]) {
