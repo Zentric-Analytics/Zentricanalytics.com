@@ -12,6 +12,12 @@ const fenceBody = [
 const triggerType = 2 + 4 + 8 + 16 + 32; // BEFORE STATEMENT INSERT/DELETE/UPDATE/TRUNCATE
 
 class StagingFenceError extends Error {}
+class StagingClientConflictError extends StagingFenceError {}
+
+const verificationBudgetMs = 12_000;
+const verificationRetryDelaysMs = [1_500, 3_000];
+const verificationDeadlineError = () => new StagingFenceError("Release staging counter fence verification deadline exceeded.");
+const remainingVerificationMs = (deadline) => Math.floor(deadline - performance.now());
 
 function stagingRole(env) {
   if (
@@ -74,17 +80,24 @@ export async function assertSharedStagingDatabase(prisma, env = process.env) {
 async function assertNoOtherClients(tx) {
   // pg_stat_activity can cache a snapshot for the rest of a transaction.
   await tx.$queryRawUnsafe("SELECT pg_catalog.pg_stat_clear_snapshot() IS NULL AS cleared");
-  const [state] = await tx.$queryRawUnsafe(`
+  const rows = await tx.$queryRawUnsafe(`
     SELECT NOT EXISTS (
       SELECT 1 FROM pg_catalog.pg_stat_activity
       WHERE datname = current_database() AND pid <> pg_catalog.pg_backend_pid()
         AND (backend_type IS NULL OR backend_type IN ('client backend', 'logical replication worker', 'background worker'))
-    ) AND NOT EXISTS (
+    ) AS clients_clear, NOT EXISTS (
       SELECT 1 FROM pg_catalog.pg_prepared_xacts WHERE database = current_database()
-    ) AS clear
+    ) AS prepared_clear
   `);
-  if (state?.clear !== true) {
-    throw new StagingFenceError("Release staging counter fence found another client or prepared transaction.");
+  const state = Array.isArray(rows) && rows.length === 1 ? rows[0] : undefined;
+  const conflictMessage = "Release staging counter fence found another client or prepared transaction.";
+  // Only a definite other-client conflict can be retried. A prepared transaction
+  // (even alongside another client) or an unexpected result always fails closed.
+  if (state?.prepared_clear !== true || typeof state?.clients_clear !== "boolean") {
+    throw new StagingFenceError(conflictMessage);
+  }
+  if (state.clients_clear === false) {
+    throw new StagingClientConflictError(conflictMessage);
   }
 }
 
@@ -188,19 +201,45 @@ export async function installStagingLegacyCounterFence(prisma, env = process.env
 
 /** Verify after Prisma migrates. A missing fence here is a failure, not a reason to create one. */
 export async function verifyStagingLegacyCounterFence(prisma, env = process.env) {
-  const role = stagingRole(env);
+  const deadline = performance.now() + verificationBudgetMs;
   try {
-    return await prisma.$transaction(async (tx) => {
-      await tx.$executeRawUnsafe("SET TRANSACTION READ ONLY");
-      await tx.$executeRawUnsafe("SET LOCAL statement_timeout = '5000ms'");
-      await assertDatabaseTarget(tx, role);
-      await assertCounterTables(tx);
-      if (!(await inspectFence(tx))) {
-        throw new StagingFenceError("Release staging counter fence is absent.");
+    for (let attempt = 0; attempt <= verificationRetryDelaysMs.length; attempt++) {
+      const role = stagingRole(env);
+      const remaining = remainingVerificationMs(deadline);
+      if (remaining < 2) throw verificationDeadlineError();
+      // Bound admission plus execution against one monotonic budget. Prisma
+      // cleanup/disconnect cannot be forcibly cancelled; reject any late result.
+      const maxWait = Math.min(2_000, Math.floor(remaining / 2));
+      const timeout = Math.min(12_000, remaining - maxWait);
+      try {
+        const result = await prisma.$transaction(async (tx) => {
+          await tx.$executeRawUnsafe("SET TRANSACTION READ ONLY");
+          await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '${Math.min(5_000, timeout)}ms'`);
+          await assertDatabaseTarget(tx, role);
+          await assertCounterTables(tx);
+          if (!(await inspectFence(tx))) {
+            throw new StagingFenceError("Release staging counter fence is absent.");
+          }
+          await assertNoOtherClients(tx);
+          return { verifiedTables: counters.length };
+        }, { isolationLevel: "RepeatableRead", maxWait, timeout });
+        if (performance.now() >= deadline) throw verificationDeadlineError();
+        return result;
+      } catch (error) {
+        if (!(error instanceof StagingClientConflictError)) throw error;
+        if (performance.now() >= deadline) throw verificationDeadlineError();
+        if (attempt === verificationRetryDelaysMs.length) throw error;
+        const delay = verificationRetryDelaysMs[attempt];
+        if (remainingVerificationMs(deadline) < delay + 2) throw verificationDeadlineError();
+        // The transaction has settled. Disconnect before waiting so the release
+        // pool does not keep a session attached. A failed disconnect is fatal.
+        await prisma.$disconnect();
+        if (remainingVerificationMs(deadline) < delay + 2) throw verificationDeadlineError();
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        // Revalidate identity and all catalogs in a fresh transaction on retry.
       }
-      await assertNoOtherClients(tx);
-      return { verifiedTables: counters.length };
-    }, { isolationLevel: "RepeatableRead", maxWait: 2_000, timeout: 12_000 });
+    }
+    throw verificationDeadlineError();
   } catch (error) {
     if (error instanceof StagingFenceError) throw error;
     throw new StagingFenceError("Release staging counter fence verification failed.");
