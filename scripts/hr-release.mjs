@@ -5,7 +5,7 @@ import { verifyReleaseMigrationLedger } from "./hr-migration-ledger.mjs";
 import { assertApprovedReleaseProvenance, readReleaseProvenance } from "./hr-release-provenance.mjs";
 import { acceptsArchivedRestoreForRelease } from "./hr-backup-policy.mjs";
 import { verifyRecruitmentReleaseSafety, verifyStagingRecruitmentHistory } from "./hr-recruitment-release.mjs";
-import { assertStagingMaintenanceIsLive, readStagingReleasePhase, verifyStagingMaintenanceRelease } from "./hr-staging-maintenance.mjs";
+import { assertSharedStagingApplicationServices, assertStagingMaintenanceIsLive, readStagingReleasePhase, verifyStagingMaintenanceRelease } from "./hr-staging-maintenance.mjs";
 import { verifyStagingMigrationCompatibility } from "./hr-staging-migration-preflight.mjs";
 
 let stagingReleasePhase;
@@ -43,10 +43,7 @@ try {
       throw new Error("Release requires explicit execution authorization.");
     }
     if (stagingSharedDefault) {
-      if (migrationUrl || process.env.HR_WORKERS_ENABLED !== "false"
-        || process.env.EMAIL_PROVIDER !== "console" || process.env.HR_STAGING_INTAKE_FIXTURE) {
-        throw new Error("Release shared staging requires its existing connection and contained application services.");
-      }
+      assertSharedStagingApplicationServices(process.env);
       await assertStagingMaintenanceIsLive(process.env);
     } else if (!migrationUrl) {
       throw new Error("Release requires explicit execution authorization and an independent migration connection.");
