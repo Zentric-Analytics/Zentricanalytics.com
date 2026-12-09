@@ -2,8 +2,10 @@ import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { prisma } from "@/lib/prisma";
 import { recruitmentTransitionMaps } from "@/lib/hr/recruitment/states";
 import { createVacancyAction, vacancyDelegationAction, assignResponsibleHrAction } from "./actions";
-import { VacancyTransitionForm } from "./VacancyTransitionForm";
+import { VacancyTransitionForm, VacancyHrFallbackForm } from "./VacancyTransitionForm";
 import { Ban, BriefcaseBusiness, Clock3, Send } from "lucide-react";
+import { StagingIntakePanel } from "./StagingIntakePanel";
+import { currentIntakePolicy, currentStagingIntakeFixture, permitsReviewedStagingIntake, STAGING_EMAIL_OTP } from "@/lib/hr/recruitment/candidate-intake-policy";
 
 export default async function VacanciesPage() {
   const auth = await requirePermission("vacancy.view");
@@ -22,6 +24,10 @@ export default async function VacanciesPage() {
       legalEntity: { organizationId: auth.user.organizationId, ...effective } },
       select: { id: true, name: true, legalEntity: { select: { name: true } } }, orderBy: { name: "asc" } }),
   ]);
+  const showStagingIntake = permitsReviewedStagingIntake() && !currentStagingIntakeFixture(process.env, now) && auth.permissions.has("vacancy.publish");
+  const intakeOwner = showStagingIntake ? await prisma.hrFinalHiringOwner.findUnique({ where: { organizationId: auth.user.organizationId } }) : null;
+  const canManageIntake = intakeOwner?.userId === auth.user.id && auth.user.mfaEnabled;
+  const intakePolicy = canManageIntake ? await currentIntakePolicy(prisma, auth.user.organizationId, now) : null;
   const published = vacancies.filter(vacancy => vacancy.status === "OPEN" && vacancy.careersVisible).length;
   const drafts = vacancies.filter(vacancy => vacancy.status === "DRAFT").length;
   const closed = vacancies.filter(vacancy => ["CLOSED", "FILLED", "CANCELLED"].includes(vacancy.status)).length;
@@ -32,6 +38,8 @@ export default async function VacanciesPage() {
     <p className="mt-2 text-slate-600">Only approved, explicitly published vacancies become visible on the public Careers page.</p>
     <div className="hr-grid-4">{[{label:"Total vacancies",value:vacancies.length,icon:BriefcaseBusiness},{label:"Published / open",value:published,icon:Send},{label:"Draft",value:drafts,icon:Clock3},{label:"Closed",value:closed,icon:Ban}].map(({label,value,icon:Icon}) => <article className="hr-card hr-stat" key={label}><span className="hr-icon"><Icon /></span><span><strong>{value}</strong><p>{label}</p></span></article>)}</div>
 
+    {canManageIntake && <StagingIntakePanel approved={intakePolicy?.identityMode === STAGING_EMAIL_OTP} />}
+    {showStagingIntake && auth.user.isPrimaryAdmin && !intakeOwner && <p role="status" className="mt-3 text-sm">Company owner authority must be configured before approving staging candidate intake.</p>}
     {auth.permissions.has("vacancy.create") ? <form action={createVacancyAction} className="mt-7 grid gap-3 rounded-2xl border bg-white p-5 md:grid-cols-2">
       <h2 className="text-xl font-bold md:col-span-2">Create vacancy</h2>
       <input className="input" name="title" placeholder="Job title" required />
@@ -66,6 +74,8 @@ export default async function VacanciesPage() {
         </div>
         <p className="mt-3 text-sm text-slate-700">{vacancy.description}</p>
         <p>Responsible HR: {vacancy.responsibleHrUser?.email ?? "Not assigned — legacy record requires assignment"}</p>
+        <p>Stage 1 HR fallback: {vacancy.intakeHrFallbackEnabled ? "Enabled when no eligible team reviewer exists" : "Not enabled"}</p>
+        {!vacancy.intakeHrFallbackEnabled && vacancy.responsibleHrUserId && !["CLOSED", "FILLED", "CANCELLED"].includes(vacancy.status) && auth.permissions.has("vacancy.publish") && (vacancy.createdById === auth.user.id || auth.user.isPrimaryAdmin) && <VacancyHrFallbackForm key={`${vacancy.id}:${vacancy.version}`} vacancyId={vacancy.id} expectedVersion={vacancy.version} /> }
         {vacancy.status === "SCHEDULED" && <p>Scheduled publication: {vacancy.scheduledPublishAt?.toISOString().replace("T", " ").replace(".000Z", " UTC") ?? "Missing — automatic publication is blocked"}. Remains hidden until all publication checks pass.</p>}
         {(vacancy.createdById === auth.user.id || auth.user.isPrimaryAdmin) && <form action={assignResponsibleHrAction} className="flex gap-2"><input type="hidden" name="vacancyId" value={vacancy.id} /><select className="input" name="responsibleHrUserId" required defaultValue={vacancy.responsibleHrUserId ?? ""}><option value="">Assign responsible HR person</option>{users.filter(item => item.roles.some(({ role }) => ["ADMIN", "HR_ADMIN"].includes(role.key))).map(item => <option key={item.id} value={item.id}>{item.email}</option>)}</select><button className="btn">Save HR owner</button></form>}
         {vacancy.createdById === auth.user.id && <details className="mt-3"><summary>Approval delegation</summary>

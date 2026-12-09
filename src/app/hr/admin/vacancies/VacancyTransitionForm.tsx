@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import {
   transitionVacancyWithStateAction,
+  enableVacancyHrFallbackAction,
   type VacancyTransitionState,
 } from "./actions";
 
@@ -48,4 +49,15 @@ export function VacancyTransitionForm({
       </p>
     </form>
   );
+}
+
+export function VacancyHrFallbackForm({ vacancyId, expectedVersion }: { vacancyId: string; expectedVersion: number }) {
+  const [state, action, pending] = useActionState(enableVacancyHrFallbackAction, initialState);
+  return <form action={action} className="mt-3 flex flex-wrap items-center gap-2">
+    <input type="hidden" name="vacancyId" value={vacancyId} />
+    <input type="hidden" name="expectedVersion" value={expectedVersion} />
+    <label>Reason<input className="input" name="reason" required minLength={3} maxLength={1000} placeholder="Why HR fallback is needed" /></label>
+    <button className="btn btn-secondary" disabled={pending}>Enable responsible HR fallback</button>
+    <p className="basis-full text-sm" role={state.status === "error" ? "alert" : "status"}>{state.message}</p>
+  </form>;
 }

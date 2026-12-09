@@ -1,17 +1,25 @@
 import { randomBytes } from 'node:crypto';
 import type { HrCandidateIntakePolicy, Prisma } from '@prisma/client';
 import { sha256 } from '@/lib/security';
+import { evaluateRuntimeEmailPolicy } from '@/lib/email-runtime-policy.mjs';
 import {
   CandidateIntakeUnavailable,
   currentIntakePolicy,
   currentStagingIntakeFixture,
   lockIntakePolicy,
   STAGING_FIXTURE_PRIOR_PROOF,
+  STAGING_EMAIL_OTP,
 } from './candidate-intake-policy';
 
 type Tx = Prisma.TransactionClient;
 type IntakeReader = Pick<Tx, 'hrCandidateIntakePolicy' | 'hrFinalHiringOwner' | 'hrUser' | 'hrCandidateIdentityClaim'>;
 const validToken = /^[0-9a-f]{64}$/i;
+export const EMAIL_OTP_PROOF_ACTOR = 'SYSTEM_EMAIL_OTP';
+
+/** This proves mailbox control, not legal identity. Bind evidence to the exact tenant and mailbox. */
+export function stagingEmailProofReference(organizationId: string, email: string) {
+  return `STAGING_EMAIL_OTP:${sha256(JSON.stringify([organizationId, email.trim().toLowerCase()]))}`;
+}
 export const INTAKE_SESSION_SECONDS = 20 * 60;
 
 function carriesPriorProof(identity: {
@@ -21,6 +29,13 @@ function carriesPriorProof(identity: {
   if (identity.policyId !== policy.id || identity.applicant.organizationId !== identity.organizationId) return false;
   if (policy.identityMode === 'SYNTHETIC_PRIOR_PROOF') {
     return identity.proofReference.startsWith('SYNTHETIC_M2:') && identity.applicant.email.toLowerCase().endsWith('.invalid');
+  }
+  if (policy.identityMode === STAGING_EMAIL_OTP) {
+    return identity.proofReference === stagingEmailProofReference(identity.organizationId, identity.applicant.email) &&
+      identity.proofedByUserId === EMAIL_OTP_PROOF_ACTOR &&
+      identity.provedAt >= policy.approvedAt && identity.provedAt >= policy.effectiveFrom && identity.provedAt <= now &&
+      !identity.applicant.email.toLowerCase().endsWith('.invalid') &&
+      evaluateRuntimeEmailPolicy(process.env, identity.applicant.email).decision === 'ALLOW';
   }
   if (policy.identityMode !== STAGING_FIXTURE_PRIOR_PROOF) return false;
   const fixture = currentStagingIntakeFixture(process.env, now);
@@ -34,6 +49,8 @@ function carriesPriorProof(identity: {
 export async function redeemCandidateIntakeClaim(tx: Tx, accessKey: string, organizationId: string, now = new Date(), vacancyId?: string) {
   if (!validToken.test(accessKey)) throw new CandidateIntakeUnavailable();
   const policy = await lockIntakePolicy(tx, organizationId, now, vacancyId);
+  // Self-service email OTP sessions can only be issued by successful OTP verification.
+  if (policy.identityMode === STAGING_EMAIL_OTP) throw new CandidateIntakeUnavailable();
   const claim = await tx.hrCandidateIdentityClaim.findFirst({
     where: { claimDigest: sha256(accessKey), consumedAt: null, revokedAt: null, expiresAt: { gt: now },
       identity: { organizationId, policyId: policy.id, revokedAt: null, provedAt: { lte: now } } },

@@ -4,6 +4,22 @@ import { evaluateRuntimeEmailPolicy } from '@/lib/email-runtime-policy.mjs';
 
 type PolicyStore = Pick<Prisma.TransactionClient, 'hrCandidateIntakePolicy' | 'hrFinalHiringOwner' | 'hrUser'>;
 export const STAGING_FIXTURE_PRIOR_PROOF = 'STAGING_FIXTURE_PRIOR_PROOF';
+export const STAGING_EMAIL_OTP = 'STAGING_EMAIL_OTP';
+
+/** Owner-approved self-service email verification is distinct from a synthetic fixture.
+ * Keep both the deployment binding and the existing recipient safety policy. */
+export function permitsReviewedStagingIntake(environment: Readonly<Record<string, string | undefined>> = process.env) {
+  if (environment.APP_ENV !== 'staging' || environment.RENDER !== 'true' ||
+      environment.IS_PULL_REQUEST !== 'false' || environment.RENDER_SERVICE_ID !== 'srv-d8s6ovvavr4c73fctksg' ||
+      environment.RENDER_SERVICE_TYPE !== 'web' || environment.RENDER_GIT_REPO_SLUG !== 'Zentric-Analytics/Zentricanalytics.com' ||
+      environment.RENDER_GIT_BRANCH !== 'dev' || !['https://staging.zentricanalytics.com', 'https://staging.zentricanalytics.com/'].includes(environment.APPLICATION_BASE_URL ?? '') ||
+      environment.EMAIL_PROVIDER !== 'resend' || !environment.RESEND_API_KEY?.trim() || (environment.AUTH_SECRET?.length ?? 0) < 32) return false;
+  try {
+    const allowlist: unknown = JSON.parse(environment.STAGING_EMAIL_RECIPIENT_ALLOWLIST ?? '[]');
+    return Array.isArray(allowlist) && allowlist.some(email => typeof email === 'string' &&
+      !email.toLowerCase().endsWith('.invalid') && evaluateRuntimeEmailPolicy(environment, email).decision === 'ALLOW');
+  } catch { return false; }
+}
 
 const stagingIntakeFixtureSchema = z.strictObject({
   organizationId: z.string().cuid(),
@@ -47,8 +63,9 @@ export class CandidateIntakeUnavailable extends Error {
 export async function currentIntakePolicy(db: PolicyStore, organizationId: string, now: Date, vacancyId?: string) {
   const disposable = permitsSyntheticIntake();
   const fixture = disposable ? null : currentStagingIntakeFixture(process.env, now);
-  if (!disposable && (!fixture || fixture.organizationId !== organizationId || fixture.vacancyId !== vacancyId)) return null;
-  const identityMode = disposable ? 'SYNTHETIC_PRIOR_PROOF' : STAGING_FIXTURE_PRIOR_PROOF;
+  if (fixture && (fixture.organizationId !== organizationId || fixture.vacancyId !== vacancyId)) return null;
+  if (!disposable && !fixture && !permitsReviewedStagingIntake()) return null;
+  const identityMode = disposable ? 'SYNTHETIC_PRIOR_PROOF' : fixture ? STAGING_FIXTURE_PRIOR_PROOF : STAGING_EMAIL_OTP;
   const [owner, policies] = await Promise.all([
     db.hrFinalHiringOwner.findUnique({ where: { organizationId } }),
     db.hrCandidateIntakePolicy.findMany({
@@ -61,7 +78,10 @@ export async function currentIntakePolicy(db: PolicyStore, organizationId: strin
   if (!owner || !policy || owner.userId !== policy.approvedByUserId || owner.revision !== policy.ownerRevision ||
       policy.identityMode !== identityMode || policy.activeApplicationMode !== 'ONE_ACTIVE_PER_VACANCY') return null;
   if (fixture && (!policy.effectiveTo || policy.effectiveTo > fixture.expiresAt || policy.reapplicationMode || policy.appealMode)) return null;
-  if (!await db.hrUser.findFirst({ where: { id: owner.userId, organizationId, status: 'ACTIVE', deletedAt: null }, select: { id: true } })) return null;
+  if (identityMode === STAGING_EMAIL_OTP &&
+      (policy.applicationLimitMode !== 'COMMITTED_APPLICATIONS' || policy.reapplicationMode || policy.appealMode)) return null;
+  if (!await db.hrUser.findFirst({ where: { id: owner.userId, organizationId, status: 'ACTIVE', deletedAt: null,
+    ...(identityMode === STAGING_EMAIL_OTP ? { mfaEnabled: true, mfaSecretEncrypted: { not: null } } : {}) }, select: { id: true } })) return null;
   return policy;
 }
 
