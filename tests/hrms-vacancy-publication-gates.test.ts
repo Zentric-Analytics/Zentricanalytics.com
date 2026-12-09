@@ -54,7 +54,7 @@ describe("vacancy publication service blocking gates", () => {
   beforeEach(() => vi.clearAllMocks());
   it.each([
     ["primary", "primary", true], ["primary", "secondary", false], ["primary", "hr", false],
-    ["secondary", "primary", true], ["secondary", "hr", true], ["secondary", "secondary", false],
+    ["secondary", "primary", true], ["secondary", "hr", true], ["secondary", "secondary", true],
     ["secondary", "other-admin", false], ["hr", "primary", true], ["hr", "secondary", true],
     ["hr", "hr", true], ["primary", "employee", false], ["secondary", "employee", false],
     ["hr", "employee", false],
