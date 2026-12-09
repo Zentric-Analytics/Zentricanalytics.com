@@ -38,6 +38,12 @@ describe("governed vacancy input", () => {
     expect(result.scheduledPublishAt).toBeUndefined();
   });
 
+  it("treats optional blank salary fields as absent rather than zero", () => {
+    const value = vacancyInput.parse({ ...valid, salaryMinimum: "100", salaryMaximum: "" });
+    expect(value.salaryMinimum).toBe(100);
+    expect(value.salaryMaximum).toBeUndefined();
+  });
+
   it("rejects invalid date and salary ranges", () => {
     expect(() => vacancyInput.parse({
       ...valid,
