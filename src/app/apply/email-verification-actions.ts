@@ -40,13 +40,9 @@ export async function requestCandidateEmailCode(form: FormData) {
         const policy = await currentIntakePolicy(prisma, vacancy.organizationId, new Date(), vacancy.id);
         if (policy?.identityMode === STAGING_EMAIL_OTP) {
           if (evaluateCandidateEmailOtpPolicy(process.env, input.email).decision === "ALLOW") {
-            // Bound aggregate staging sends even if clients distribute requests over many IPs/mailboxes.
-            const globalLimit = await checkRateLimit({ scope: "candidate-email-otp-send-global", key: "staging-candidate-otp", limit: 100, windowMs: 60 * 60 * 1000 });
-            if (globalLimit.allowed) {
-              const challenge = createEmailIntakeChallenge(input, { organizationId: vacancy.organizationId, vacancyId: vacancy.id, policyId: policy.id });
-              const delivery = await sendCandidateEmailVerificationCode(input.email, challenge.code, challenge.nonce);
-              if (delivery.status === "sent") jar.set(COOKIE, challenge.envelope, { ...cookieOptions, maxAge: EMAIL_OTP_SECONDS });
-            }
+            const challenge = createEmailIntakeChallenge(input, { organizationId: vacancy.organizationId, vacancyId: vacancy.id, policyId: policy.id });
+            const delivery = await sendCandidateEmailVerificationCode(input.email, challenge.code, challenge.nonce);
+            if (delivery.status === "sent") jar.set(COOKIE, challenge.envelope, { ...cookieOptions, maxAge: EMAIL_OTP_SECONDS });
           }
         }
       }
