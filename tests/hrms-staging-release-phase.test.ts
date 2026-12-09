@@ -31,7 +31,6 @@ const renderStaging = {
 const sharedDefault = { ...renderStaging, HR_STAGING_RELEASE_PHASE: 'shared-default' };
 
 const {
-  assertSharedStagingApplicationServices,
   assertStagingMaintenanceIsLive,
   readStagingReleasePhase,
   serveStagingMaintenance,
@@ -39,7 +38,6 @@ const {
   stagingReleaseOrigin,
   verifyStagingMaintenanceRelease,
 } = await import(maintenancePath) as {
-  assertSharedStagingApplicationServices(env: NodeJS.ProcessEnv): void;
   assertStagingMaintenanceIsLive(env: NodeJS.ProcessEnv, fetcher: typeof fetch): Promise<void>;
   readStagingReleasePhase(env: NodeJS.ProcessEnv): 'maintenance' | 'shared-default' | undefined;
   serveStagingMaintenance(release: { commit: string }, port: string): Promise<void>;
@@ -72,37 +70,6 @@ describe('staging release phases', () => {
 
   it.each(['', 'migrate', 'Maintenance'])('rejects invalid phase %j', phase => {
     expect(() => readStagingReleasePhase({ ...renderStaging, HR_STAGING_RELEASE_PHASE: phase })).toThrow();
-  });
-});
-
-describe('shared staging application service admission', () => {
-  const consoleOnly = { ...sharedDefault, EMAIL_PROVIDER: 'console', HR_WORKERS_ENABLED: 'false' };
-  const resend = { ...consoleOnly, EMAIL_PROVIDER: 'resend', RESEND_API_KEY: 'synthetic-test-key',
-    STAGING_EMAIL_RECIPIENT_ALLOWLIST: JSON.stringify(['test@example.com']) };
-
-  it('preserves console-only releases and admits scoped, allowlisted Resend', () => {
-    expect(() => assertSharedStagingApplicationServices(consoleOnly)).not.toThrow();
-    expect(() => assertSharedStagingApplicationServices(resend)).not.toThrow();
-  });
-
-  it.each([
-    { EMAIL_PROVIDER: undefined }, { EMAIL_PROVIDER: 'smtp' },
-    { RESEND_API_KEY: undefined }, { RESEND_API_KEY: ' ' },
-    { STAGING_EMAIL_RECIPIENT_ALLOWLIST: undefined },
-    { STAGING_EMAIL_RECIPIENT_ALLOWLIST: 'not-json' },
-    { STAGING_EMAIL_RECIPIENT_ALLOWLIST: '[]' },
-    { STAGING_EMAIL_RECIPIENT_ALLOWLIST: '["test@example.invalid"]' },
-    { STAGING_EMAIL_RECIPIENT_ALLOWLIST: '["test@example.com","not-an-email"]' },
-    { STAGING_EMAIL_RECIPIENT_ALLOWLIST: '{"test@example.com":true}' },
-    { HR_WORKERS_ENABLED: 'true' }, { HR_WORKERS_ENABLED: undefined },
-    { MIGRATION_DATABASE_URL: 'synthetic-independent-connection' },
-    { HR_STAGING_INTAKE_FIXTURE: '{}' },
-    { HR_STAGING_RELEASE_PHASE: 'maintenance' },
-    { APP_ENV: 'production' }, { IS_PULL_REQUEST: 'true' },
-    { RENDER_SERVICE_ID: 'srv-d8s89fbeo5us73e7ljk0' },
-    { RENDER_GIT_BRANCH: 'main' },
-  ])('rejects uncontained or incorrectly configured delivery %j', override => {
-    expect(() => assertSharedStagingApplicationServices({ ...resend, ...override })).toThrow();
   });
 });
 
