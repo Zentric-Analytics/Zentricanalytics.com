@@ -38,6 +38,42 @@ export async function assignResponsibleHrAction(formData: FormData) {
   revalidatePath("/hr/admin/vacancies");
 }
 
+export type VacancyCreateState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  fieldErrors?: Record<string, string>;
+};
+
+export async function createVacancyWithStateAction(
+  _previousState: VacancyCreateState,
+  formData: FormData,
+): Promise<VacancyCreateState> {
+  const auth = await requirePermission("vacancy.create");
+  const raw = Object.fromEntries(formData);
+  const input = vacancyInput.safeParse({
+    ...raw, vacancyOwnerId: auth.user.id, responsibleHrTeamId: raw.hiringTeamId,
+    publicSalary: formData.get("publicSalary") === "true",
+  });
+  if (!input.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of input.error.issues) {
+      const field = issue.path.join(".") || "Vacancy";
+      if (!fieldErrors[field]) fieldErrors[field] = issue.message;
+    }
+    return { status: "error", message: "Please correct these vacancy details.", fieldErrors };
+  }
+  try {
+    await prisma.$transaction(tx => createVacancy(tx, {
+      ...input.data, organizationId: auth.user.organizationId, actorUserId: auth.user.id,
+      actorRole: auth.roles[0],
+    }));
+  } catch {
+    return { status: "error", message: "The vacancy could not be created. Check the selected hiring team, department and responsible HR person, then try again." };
+  }
+  revalidatePath("/hr/admin/vacancies");
+  return { status: "success" };
+}
+
 export async function createVacancyAction(formData: FormData) {
   const auth = await requirePermission("vacancy.create");
   const raw = Object.fromEntries(formData);
