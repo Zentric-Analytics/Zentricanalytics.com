@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { delegateVacancyApprovals, endVacancyDelegation } from "@/lib/hr/recruitment/delegation";
 import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
 import { interviewLocalTime } from "@/lib/hr/recruitment/interview-time";
+import { enableExistingVacancyHrFallback } from "@/lib/hr/recruitment/vacancy-intake-fallback";
 
 export async function vacancyDelegationAction(formData: FormData) {
   const auth = await requireAuthenticatedUser();
@@ -114,4 +115,25 @@ export async function transitionVacancyWithStateAction(
       : "You are not authorized to perform this vacancy action.";
     return { status: "error", message };
   }
+}
+
+export async function enableVacancyHrFallbackAction(
+  _previousState: VacancyTransitionState, formData: FormData,
+): Promise<VacancyTransitionState> {
+  const auth = await requirePermission("vacancy.publish");
+  const parsed = z.object({
+    vacancyId: z.string().cuid(), expectedVersion: z.coerce.number().int().positive(),
+    reason: z.string().trim().min(3).max(1000),
+  }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { status: "error", message: "Reload the vacancy and enter a reason." };
+  try {
+    await prisma.$transaction(tx => enableExistingVacancyHrFallback(tx, {
+      ...parsed.data, organizationId: auth.user.organizationId, actorUserId: auth.user.id,
+    }), { isolationLevel: "Serializable" });
+  } catch {
+    return { status: "error", message: "Fallback could not be enabled. Check the assigned HR person, your publication authority and the vacancy status, then reload." };
+  }
+  revalidatePath("/hr/admin/vacancies");
+  revalidatePath("/careers");
+  return { status: "success", message: "Responsible HR fallback enabled. Publication still requires approval." };
 }
