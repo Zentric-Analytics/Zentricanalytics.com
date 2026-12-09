@@ -1,7 +1,8 @@
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { prisma } from "@/lib/prisma";
 import { recruitmentTransitionMaps } from "@/lib/hr/recruitment/states";
-import { createVacancyAction, vacancyDelegationAction, assignResponsibleHrAction } from "./actions";
+import { vacancyDelegationAction, assignResponsibleHrAction } from "./actions";
+import { VacancyCreateForm } from "./VacancyCreateForm";
 import { VacancyTransitionForm, VacancyHrFallbackForm } from "./VacancyTransitionForm";
 import { Ban, BriefcaseBusiness, Clock3, Send } from "lucide-react";
 import { StagingIntakePanel } from "./StagingIntakePanel";
@@ -40,7 +41,7 @@ export default async function VacanciesPage() {
 
     {canManageIntake && <StagingIntakePanel approved={intakePolicy?.identityMode === STAGING_EMAIL_OTP} />}
     {showStagingIntake && auth.user.isPrimaryAdmin && !intakeOwner && <p role="status" className="mt-3 text-sm">Company owner authority must be configured before approving staging candidate intake.</p>}
-    {auth.permissions.has("vacancy.create") ? <form action={createVacancyAction} className="mt-7 grid gap-3 rounded-2xl border bg-white p-5 md:grid-cols-2">
+    {auth.permissions.has("vacancy.create") ? <VacancyCreateForm>
       <h2 className="text-xl font-bold md:col-span-2">Create vacancy</h2>
       <input className="input" name="title" placeholder="Job title" required />
       <select className="input" name="departmentId" required><option value="">Department</option>{departments.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select>
@@ -63,8 +64,7 @@ export default async function VacanciesPage() {
       <input className="input" name="salaryMaximum" type="number" min={0} placeholder="Salary maximum (internal)" />
       <input className="input" name="currency" defaultValue="NGN" maxLength={3} required />
       <label className="flex items-center gap-2"><input name="publicSalary" type="checkbox" value="true" /> Show salary publicly</label>
-      <button className="btn btn-primary md:col-span-2">Create draft vacancy</button>
-    </form> : null}
+      </VacancyCreateForm> : null}
 
     <section className="mt-7 space-y-4">
       {vacancies.map((vacancy) => <article className="rounded-2xl border bg-white p-5" key={vacancy.id}>
