@@ -7,12 +7,12 @@ const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "
 
 describe("Unit 3 connected recruitment workspaces", () => {
   it("displays the named responsible HR person separately from the hiring team", () => {
-    const page = read("src/app/hr/admin/applications/[id]/page.tsx");
+    const page = read("src/app/hr/admin/applications/[id]/RecruitmentTools.tsx");
     expect(page).toContain('responsibleHrUser: { select: { email: true } }');
     expect(page).toContain('<Info name="Responsible HR" value={vacancy?.responsibleHrUser?.email ?? "Not assigned — named HR person required"} />');
     expect(page).toContain('<Info name="Hiring Team" value={vacancy?.hiringTeam.name ?? "Not assigned"} />');
     expect(page).not.toContain("responsibleHrTeam");
-    expect(read("src/app/hr/recruitment/[id]/tools/page.tsx")).toContain('export { default } from "@/app/hr/admin/applications/[id]/page"');
+    expect(read("src/app/hr/recruitment/[id]/tools/page.tsx")).toContain('export { default } from "@/app/hr/admin/applications/[id]/RecruitmentTools"');
   });
 
   it("validates assessment creation inputs and evaluator assignment", () => {
@@ -66,7 +66,7 @@ describe("Unit 3 connected recruitment workspaces", () => {
   });
 
   it("renders complete applicant, interview, assessment, and offer workspaces", () => {
-    const page = read("src/app/hr/admin/applications/[id]/page.tsx");
+    const page = read("src/app/hr/admin/applications/[id]/RecruitmentTools.tsx");
     for (const section of [
       "Complete applicant record",
       "Screening answers",
@@ -87,7 +87,7 @@ describe("Unit 3 connected recruitment workspaces", () => {
 
   it("keeps submitted interviewer feedback private and locked", () => {
     const interviews = read("src/lib/hr/recruitment/interviews.ts");
-    const page = read("src/app/hr/admin/applications/[id]/page.tsx");
+    const page = read("src/app/hr/admin/applications/[id]/RecruitmentTools.tsx");
     expect(interviews).toContain("You are not assigned to this interview.");
     expect(interviews).toContain("Submitted interview feedback is locked.");
     expect(interviews).toContain("interviewerId: input.interviewerId");

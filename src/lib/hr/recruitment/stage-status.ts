@@ -2,6 +2,35 @@ import crypto from 'node:crypto';
 import type { JobApplication, Prisma } from '@prisma/client';
 import { requireCurrentScreeningResolution } from './screening-progress';
 
+const stageTargets = { 1: 'UNDER_REVIEW', 2: 'INTERVIEW_PENDING', 3: 'FINAL_REVIEW' } as const;
+
+type HistoricalStage = { stageOrder: number; status: string; approvals: { action: string }[] };
+type Repair = { stage: 1 | 2 | 3; reason?: never } | { stage: null; reason: string };
+
+export function historicalStageRepair(
+  app: Pick<JobApplication, 'deletedAt' | 'vacancyId' | 'currentStageOrder' | 'recruitmentStatus' | 'status'>,
+  stages: HistoricalStage[], hasOffer: boolean,
+): Repair {
+  if (app.deletedAt || ['Rejected', 'Withdrawn', 'Hired'].includes(app.status) || !app.vacancyId || app.currentStageOrder > 4 ||
+      !['PENDING_REVIEW', 'UNDER_REVIEW', 'INFORMATION_REQUESTED', 'SHORTLISTED'].includes(app.recruitmentStatus ?? '')) {
+    return { stage: null, reason: 'This record is not eligible for early-stage synchronization.' };
+  }
+  if (hasOffer) return { stage: null, reason: 'Existing offers require a separate reviewed reconciliation.' };
+  let stage: 0 | 1 | 2 | 3 = 0;
+  for (const order of [1, 2, 3] as const) {
+    const row = stages.find(item => item.stageOrder === order);
+    if (!row || !['Approved', 'Completed'].includes(row.status) || !row.approvals.some(decision => decision.action === 'Approved')) break;
+    stage = order;
+  }
+  if (!stage || app.currentStageOrder !== stage + 1) {
+    return { stage: null, reason: 'The stage position and recorded approval evidence do not agree.' };
+  }
+  if (app.recruitmentStatus === stageTargets[stage] || (stage === 1 && app.recruitmentStatus === 'SHORTLISTED')) {
+    return { stage: null, reason: 'This record is already synchronized with its stage approvals.' };
+  }
+  return { stage };
+}
+
 /** Synchronize the reviewed stage decision, never infer an interview or assessment result. */
 export async function syncApprovedRecruitmentStage(
   tx: Prisma.TransactionClient, app: JobApplication, stage: 1 | 2 | 3, actorEmail: string, reconciliation = false,
@@ -12,7 +41,7 @@ export async function syncApprovedRecruitmentStage(
     throw new Error('This application cannot advance while closed or on hold.');
   }
   const early = ['PENDING_REVIEW', 'UNDER_REVIEW', 'INFORMATION_REQUESTED', 'SHORTLISTED'];
-  const target = stage === 1 ? 'UNDER_REVIEW' : stage === 2 ? 'INTERVIEW_PENDING' : 'FINAL_REVIEW';
+  const target = stageTargets[stage];
   const waiverDecisionIds = stage === 3 ? await requireCurrentScreeningResolution(tx, { applicationId: app.id, organizationId: app.organizationId }) : [];
   const eligible = stage === 1 ? ['PENDING_REVIEW', 'INFORMATION_REQUESTED'] : stage === 2 ? early :
     [...early, 'INTERVIEW_PENDING', 'INTERVIEW_COMPLETED', 'ASSESSMENT_COMPLETED', 'SCREENING_WAIVED'];
@@ -34,6 +63,21 @@ export async function syncApprovedRecruitmentStage(
   } });
 }
 
+export async function recordReviewedStageRejection(
+  tx: Prisma.TransactionClient,
+  app: Pick<JobApplication, 'id' | 'organizationId' | 'recruitmentStatus'>,
+  stage: number,
+  actorEmail: string,
+) {
+  if (!app.organizationId || !app.recruitmentStatus || app.recruitmentStatus === 'REJECTED') return;
+  await tx.hrApplicationStageHistory.create({ data: {
+    organizationId: app.organizationId, applicationId: app.id,
+    previousState: app.recruitmentStatus, newState: 'REJECTED', actorType: 'ADMIN',
+    reason: `Rejected applicant Stage ${stage}`, source: 'REVIEWED_STAGE', correlationId: crypto.randomUUID(),
+    metadata: { stageOrder: stage, reviewerEmail: actorEmail },
+  } });
+}
+
 /** Explicit, scoped repair for pre-offer records created before stage synchronization. */
 export async function reconcileRecruitmentStageStatus(tx: Prisma.TransactionClient, input: {
   applicationId: string; organizationId: string; expectedVersion: number; actorEmail: string;
@@ -42,20 +86,12 @@ export async function reconcileRecruitmentStageStatus(tx: Prisma.TransactionClie
     id: input.applicationId, organizationId: input.organizationId, deletedAt: null,
   } });
   if (app.version !== input.expectedVersion) throw new Error('Application changed concurrently. Reload and try again.');
-  if (!app.vacancyId || app.currentStageOrder > 4 ||
-      !['PENDING_REVIEW', 'UNDER_REVIEW', 'INFORMATION_REQUESTED', 'SHORTLISTED'].includes(app.recruitmentStatus ?? '')) {
-    throw new Error('This record is not eligible for early-stage synchronization.');
-  }
-  const offer = await tx.hrRecruitmentOffer.findUnique({ where: { applicationId: app.id } });
-  const legacyOffer = await tx.offer.findUnique({ where: { applicationId: app.id } });
-  if (offer || legacyOffer) throw new Error('Existing offers require a separate reviewed reconciliation.');
-  const stages = await tx.hiringStage.findMany({ where: { applicationId: app.id, stageOrder: { lte: 3 } }, include: { approvals: true } });
-  let approved = 0;
-  for (const order of [1, 2, 3]) {
-    const row = stages.find(stage => stage.stageOrder === order);
-    if (!row || !['Approved', 'Completed'].includes(row.status) || !row.approvals.some(decision => decision.action === 'Approved')) break;
-    approved = order;
-  }
-  if (!approved || app.currentStageOrder !== approved + 1) throw new Error('The stage position and recorded approval evidence do not agree.');
-  await syncApprovedRecruitmentStage(tx, app, approved as 1 | 2 | 3, input.actorEmail, true);
+  const [offer, legacyOffer, stages] = await Promise.all([
+    tx.hrRecruitmentOffer.findUnique({ where: { applicationId: app.id } }),
+    tx.offer.findUnique({ where: { applicationId: app.id } }),
+    tx.hiringStage.findMany({ where: { applicationId: app.id, stageOrder: { lte: 3 } }, include: { approvals: true } }),
+  ]);
+  const repair = historicalStageRepair(app, stages, Boolean(offer || legacyOffer));
+  if (repair.stage === null) throw new Error(repair.reason);
+  await syncApprovedRecruitmentStage(tx, app, repair.stage, input.actorEmail, true);
 }

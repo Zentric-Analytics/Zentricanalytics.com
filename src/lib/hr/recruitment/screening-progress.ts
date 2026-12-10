@@ -44,11 +44,13 @@ export async function screeningProgress(tx: Prisma.TransactionClient, scope: Sco
   };
 }
 
+export class ScreeningOutstandingError extends Error {}
+
 export async function requireCurrentScreeningResolution(tx: Prisma.TransactionClient, scope: Scope) {
   const progress = await screeningProgress(tx, scope);
   if (progress.interviewPending || progress.assessmentPending ||
       progress.interviewReplacements.length || progress.assessmentReplacements.length) {
-    throw new Error('Complete, replace, or obtain a current approved waiver for each outstanding screening activity.');
+    throw new ScreeningOutstandingError('Complete, replace, or obtain a current approved waiver for each outstanding screening activity.');
   }
   return progress.waivers.filter(waiver => waiver.status === 'WAIVED').map(waiver => waiver.decisionId!).sort();
 }
