@@ -1,0 +1,110 @@
+name: CI-gated staging automatic release
+
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-release
+  cancel-in-progress: false
+
+jobs:
+  validate-and-deploy-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      STAGING_SERVICE_ID: srv-d8s6ovvavr4c73fctksg
+      RENDER_API_KEY: ${{ secrets.RENDER_STAGING_RELEASE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: yarn
+      - name: Prepare Yarn
+        run: corepack enable && corepack prepare yarn@1.22.22 --activate
+      - name: Install exact dependencies
+        run: yarn install --frozen-lockfile
+      - name: Validate Prisma, types, and recruitment
+        run: |
+          yarn prisma validate
+          yarn tsc --noEmit
+          yarn vitest run tests/hrms-vacancy-publication-gates.test.ts tests/hrms-vacancies.test.ts tests/hrms-recruitment-lifecycle.test.ts tests/hrms-recruitment-stage-access.test.ts tests/hrms-reviewed-staging-intake.test.ts
+      - name: Build approved source
+        run: yarn build
+      - name: Stage and verify the exact commit through approved two-phase release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${RENDER_API_KEY}" ]]; then
+            echo "::error::Missing GitHub Actions secret RENDER_STAGING_RELEASE_API_KEY. No Render changes were made."
+            exit 1
+          fi
+          manifest="$(node scripts/hr-release-provenance.mjs | jq -er '.manifestSha256')"
+          [[ "$manifest" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]] || exit 1
+          render_url="https://api.render.com/v1/services/$STAGING_SERVICE_ID"
+          render() {
+            curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors \
+              -H "Authorization: Bearer $RENDER_API_KEY" \
+              -H "Accept: application/json" \
+              "$@"
+          }
+          set_var() {
+            render -X PUT -H "Content-Type: application/json" \
+              -d "$(jq -nc --arg value "$2" '{value:$value}')" \
+              "$render_url/env-vars/$1" >/dev/null
+          }
+          deploy() {
+            local body response id
+            body="$(jq -nc --arg commitId "$GITHUB_SHA" '{commitId:$commitId}')"
+            response="$(render -X POST -H "Content-Type: application/json" -d "$body" "$render_url/deploys")"
+            id="$(jq -er '.id' <<<"$response")"
+            [[ "$id" =~ ^dep- ]] || exit 1
+            echo "::notice::Started staging deploy $id"
+            for attempt in $(seq 1 120); do
+              response="$(render "$render_url/deploys/$id")"
+              status="$(jq -er '.status' <<<"$response")"
+              case "$status" in
+                live)
+                  [[ "$(jq -r '.commit.id // empty' <<<"$response")" == "$GITHUB_SHA" ]] || {
+                    echo "::error::Live deployment commit differs from validated SHA"
+                    exit 1
+                  }
+                  echo "::notice::Staging deploy $id is live at $GITHUB_SHA"
+                  return 0
+                  ;;
+                build_failed|update_failed|pre_deploy_failed|canceled|deactivated)
+                  echo "::error::Staging deployment $id ended with $status"
+                  exit 1
+                  ;;
+              esac
+              sleep 15
+            done
+            echo "::error::Staging deployment $id did not become live within the polling limit"
+            exit 1
+          }
+          # Do not weaken HR release checks: bind provenance before any deploy.
+          set_var HR_RELEASE_SOURCE_SHA "$GITHUB_SHA"
+          set_var HR_RELEASE_MANIFEST_SHA256 "$manifest"
+          set_var HR_STAGING_RELEASE_PHASE maintenance
+          deploy
+          # The application will verify this maintenance marker again in pre-deploy.
+          marker="$(curl --fail-with-body --silent --show-error --max-time 10 --retry 5 --retry-delay 3 \
+            https://staging.zentricanalytics.com/.well-known/zentric-hrms-staging-maintenance)"
+          [[ "$(jq -er '.commit' <<<"$marker")" == "$GITHUB_SHA" ]] || {
+            echo "::error::Staging maintenance marker does not match the intended commit"
+            exit 1
+          }
+          set_var HR_STAGING_RELEASE_PHASE shared-default
+          deploy
+          # Verify the normal application returned rather than only a Render 'live' status.
+          curl --fail-with-body --silent --show-error --max-time 20 \
+            https://staging.zentricanalytics.com/ >/dev/null
+          echo "::notice::Staging application is responding on $GITHUB_SHA"
