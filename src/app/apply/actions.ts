@@ -14,8 +14,6 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { publicVacancyAvailability, requireVacancyIntake, VacancyIntakeUnavailableError } from '@/lib/hr/recruitment/vacancy-intake';
 import { appendHrAudit } from '@/lib/hr/audit';
 import { enqueueHrEmail } from '@/lib/hr/notifications/outbox';
-import { candidateIntakeSessionToken, setCandidateIntakeSession } from '@/lib/candidate-intake-session';
-import { lockVerifiedCandidateIntake, readVerifiedCandidateIntake, redeemCandidateIntakeClaim } from '@/lib/hr/recruitment/candidate-intake-identity';
 import { applicantIdentityFilter } from '@/lib/hr/recruitment/applicant-identity';
 import { sendAndRecordEmail } from '@/lib/email';
 import { applicationReceivedEmail } from '@/lib/email-templates';
@@ -24,25 +22,6 @@ import type { Stage1Field, Stage1FormState } from './form-state';
 function valueOf(formData: FormData, key: string) { const value = formData.get(key); return typeof value === 'string' ? value : ''; }
 function preserveValues(formData: FormData) { return stage1ApplicantFieldNames.reduce<Record<string,string>>((acc, key) => { acc[key] = valueOf(formData, key); return acc; }, {}); }
 function formatFieldErrors(formData: FormData, fileError: string | null) { const parsed = initialApplicationSchema.safeParse(Object.fromEntries(formData)); const fieldErrors: Partial<Record<Stage1Field,string>> = {}; if (!parsed.success) for (const issue of parsed.error.issues) { const field = issue.path[0] as Stage1Field | undefined; if (field && !fieldErrors[field]) fieldErrors[field] = issue.message; } if (fileError) fieldErrors.cv = fileError; return { parsed, fieldErrors }; }
-
-export async function redeemCandidateAccessKey(formData: FormData) {
-  const vacancySlug = valueOf(formData, 'vacancySlug').slice(0, 200);
-  const failed = `/apply?vacancy=${encodeURIComponent(vacancySlug)}&proof=unavailable`;
-  const h = await headers();
-  const limited = await checkRateLimit({ scope: 'candidate-intake-proof', key: sha256(h.get('x-forwarded-for') ?? 'unknown'),
-    limit: 8, windowMs: 15 * 60 * 1000 });
-  if (!limited.allowed) redirect(failed);
-  try {
-    const vacancy = await prisma.hrVacancy.findFirst({ where: { publicSlug: vacancySlug, organization: { slug: 'zentric-analytics' } } });
-    if (!vacancy || !(await publicVacancyAvailability(prisma, vacancy, new Date())).available) throw new VacancyIntakeUnavailableError();
-    const token = await prisma.$transaction(tx =>
-      redeemCandidateIntakeClaim(tx, valueOf(formData, 'accessKey').trim(), vacancy.organizationId, new Date(), vacancy.id));
-    await setCandidateIntakeSession(token);
-  } catch {
-    redirect(failed);
-  }
-  redirect(`/apply?vacancy=${encodeURIComponent(vacancySlug)}`);
-}
 
 export async function submitStage1Application(_previousState: Stage1FormState, formData: FormData): Promise<Stage1FormState> {
   const h = await headers();
