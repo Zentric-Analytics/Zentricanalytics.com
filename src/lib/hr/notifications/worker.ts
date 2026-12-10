@@ -1,6 +1,9 @@
 import { createQueueDispatcher } from "./dispatch-engine";
-import { evaluateRuntimeEmailPolicy } from "../../email-runtime-policy.mjs";
+import { evaluateRuntimeEmailPolicy, evaluateRecruitmentEmailPolicy, inspectStagingEmailConfiguration } from "../../email-runtime-policy.mjs";
 import { prisma } from "../../prisma";
+import { resolveEmailSender } from "../../email-senders";
+import { applicationReceivedEmail } from "../../email-templates";
+import { queuedRecruitmentTemplates, contextualRecruitmentTemplates, recruitmentScopeField, recruitmentScopeVersion } from "./recruitment-email-scope.mjs";
 import { sendHiringEmail } from "../../email";
 import { unsealHrCredential } from "../auth/crypto";
 
@@ -27,6 +30,7 @@ type NotificationTemplate = {
 };
 
 const notificationTemplates: Record<string, NotificationTemplate> = {
+  "hr-legacy-onboarding-ready": { title: "HR handover requires review", body: "An approved employment agreement is ready for onboarding review.", ctaLabel: "Review Application", defaultHref: "/hr/recruitment" },
   "hr-recruitment-stage-submitted": { title: "Applicant stage ready for review", body: "A candidate has submitted a recruitment stage. Review the submission in your assigned recruitment workspace.", ctaLabel: "Review Submission", defaultHref: "/hr/recruitment" },
   "hr-application-rejected": { title: "Application update", body: "Thank you for your interest. Your application will not proceed further for this vacancy. You can review your application status through the applicant portal.", ctaLabel: "View Application", defaultHref: "/track" },
   "application-rejected": { title: "Application update", body: "Sign in to view the decision on your application.", ctaLabel: "View application", defaultHref: "/track" },
@@ -196,6 +200,11 @@ export function hrEmailContent(template: string, payload: unknown, applicationBa
     const href = secureHrEmailLink({ href: "/hr/login" }, baseUrl);
     return brandedHrEmail("Your Zentric HR password was changed", `${greeting}Your HR password was successfully changed and all existing HR sessions were signed out.\n\nIf you did not make this change, contact Zentric Analytics HR or Security immediately.`, { label: "Sign In to Zentric HR", href });
   }
+  if (template === "application-received") {
+    const reference = (payload as { applicationReference?: unknown } | null)?.applicationReference;
+    if (typeof reference !== "string" || !reference) throw new Error("Missing application reference.");
+    return applicationReceivedEmail({ applicationId: reference, candidateName: recipientName ?? undefined });
+  }
   const definition = notificationTemplates[template] ?? (template.startsWith("hr-vacancy-") ? vacancyTemplate : null);
   if (!definition) throw new Error(`Unknown HR email template: ${template}`);
   const href = secureHrEmailLink({ href: typeof emailPayload?.href === "string" ? emailPayload.href : definition.defaultHref }, baseUrl);
@@ -208,9 +217,16 @@ export function hrEmailBody(template: string, payload: unknown, applicationBaseU
 
 const dispatcher = createQueueDispatcher({
   client: prisma,
-  policy: recipient => evaluateRuntimeEmailPolicy(process.env, recipient),
+  policy: (recipient, recruitment) => (recruitment ? evaluateRecruitmentEmailPolicy : evaluateRuntimeEmailPolicy)(process.env, recipient),
+  queueScope: () => process.env.STAGING_RECRUITMENT_EMAIL_ENABLED === "true" &&
+    inspectStagingEmailConfiguration(process.env).mode === "recruitment-only"
+    ? { template: { in: [...queuedRecruitmentTemplates, ...contextualRecruitmentTemplates] }, payload: { path: [recruitmentScopeField], equals: recruitmentScopeVersion } }
+    : {},
   providerConfigured: () => process.env.EMAIL_PROVIDER === "resend" && Boolean(process.env.RESEND_API_KEY),
-  render: hrEmailContent,
+  render: (template, payload) => {
+    resolveEmailSender(template);
+    return hrEmailContent(template, payload);
+  },
   send: sendHiringEmail,
 });
 

@@ -132,6 +132,7 @@ export async function reviewRecruitmentDocument(
     organizationId: input.organizationId,
     recipient: application.applicant.email,
     template,
+    recruitmentContext: true,
     subject: input.decision === "VERIFIED" ? "Your document was approved" : input.decision === "REJECTED" ? "Your document was rejected" : "A replacement document is requested",
     payload: { uploadedDocumentId: input.uploadedDocumentId, documentVersion: input.documentVersion, recipientName: application.applicant.fullName, href: `/track?applicationId=${encodeURIComponent(application.applicationId)}&email=${encodeURIComponent(application.applicant.email)}` },
     idempotencyKey: `recruitment-document-${input.decision.toLowerCase()}:${review.id}:${input.documentVersion}`,

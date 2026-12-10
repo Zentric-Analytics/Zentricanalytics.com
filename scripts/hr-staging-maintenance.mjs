@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { evaluateRuntimeEmailPolicy, permitsOpenStagingCandidateOtpDelivery } from "../src/lib/email-runtime-policy.mjs";
+import { inspectStagingEmailConfiguration } from "../src/lib/email-runtime-policy.mjs";
 import { assertApprovedReleaseProvenance, readReleaseProvenance } from "./hr-release-provenance.mjs";
 
 export const stagingMaintenancePath = "/.well-known/zentric-hrms-staging-maintenance";
@@ -17,34 +17,13 @@ export function readStagingReleasePhase(env) {
   return phase;
 }
 
-/** Keep the shared staging cutover contained while permitting explicitly
- * allowlisted delivery or the explicitly opted-in fresh candidate OTP transport.
- * This does not enable workers or authorize any particular message. */
 export function assertSharedStagingApplicationServices(env) {
   if (readStagingReleasePhase(env) !== "shared-default" || env.MIGRATION_DATABASE_URL ||
     env.HR_WORKERS_ENABLED !== "false" || env.HR_STAGING_INTAKE_FIXTURE) {
     throw new Error("Release shared staging requires its existing connection and contained application services.");
   }
-  if (env.EMAIL_PROVIDER === "console") return;
-  if (env.EMAIL_PROVIDER !== "resend" || !env.RESEND_API_KEY?.trim()) {
-    throw new Error("Release shared staging requires console email or configured allowlisted Resend delivery.");
-  }
-  if (env.STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS === "true") {
-    if (!permitsOpenStagingCandidateOtpDelivery(env)) {
-      throw new Error("Release shared staging requires contained candidate OTP configuration.");
-    }
-    return;
-  }
-  let recipients;
-  try {
-    recipients = JSON.parse(env.STAGING_EMAIL_RECIPIENT_ALLOWLIST ?? "");
-  } catch {
-    throw new Error("Release shared staging requires a valid email recipient allowlist.");
-  }
-  if (!Array.isArray(recipients) || !recipients.some(recipient =>
-    typeof recipient === "string" && !recipient.trim().toLowerCase().endsWith(".invalid") &&
-    evaluateRuntimeEmailPolicy(env, recipient).decision === "ALLOW")) {
-    throw new Error("Release shared staging requires a valid email recipient allowlist.");
+  if (inspectStagingEmailConfiguration(env).reasonCode) {
+    throw new Error("Release shared staging requires valid email delivery configuration.");
   }
 }
 

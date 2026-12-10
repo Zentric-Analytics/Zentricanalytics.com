@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {describe,it} from './offline-test-api.mjs';
-import {evaluateRuntimeEmailPolicy as decide,evaluateCandidateEmailOtpPolicy as otp,permitsOpenStagingCandidateOtpDelivery as permitsOpenOtp} from '../src/lib/email-runtime-policy.mjs';
+import {evaluateRuntimeEmailPolicy as decide,evaluateRecruitmentEmailPolicy as recruitment,inspectStagingEmailConfiguration,evaluateCandidateEmailOtpPolicy as otp,permitsOpenStagingCandidateOtpDelivery as permitsOpenOtp} from '../src/lib/email-runtime-policy.mjs';
 const staging={RENDER:'true',IS_PULL_REQUEST:'false',RENDER_SERVICE_ID:'srv-d8s6ovvavr4c73fctksg',RENDER_SERVICE_TYPE:'web',RENDER_GIT_REPO_SLUG:'Zentric-Analytics/Zentricanalytics.com',RENDER_GIT_BRANCH:'dev',APP_ENV:'staging',APPLICATION_BASE_URL:'https://staging.zentricanalytics.com',STAGING_EMAIL_RECIPIENT_ALLOWLIST:'["tester@example.invalid"]'};
 const production={...staging,RENDER_SERVICE_ID:'srv-d8s89fbeo5us73e7ljk0',RENDER_GIT_BRANCH:'main',APP_ENV:'production',APPLICATION_BASE_URL:'https://www.zentricanalytics.com'};
 describe('server runtime email policy',()=>{
@@ -34,5 +34,26 @@ describe('explicitly enabled candidate OTP recipient exception',()=>{
  it('never authorizes a candidate OTP in production or local runtime through this exception',()=>{
   assert.notEqual(otp({...open,...production},'candidate@gmail.com').decision,'ALLOW');
   assert.notEqual(otp({NODE_ENV:'test',STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS:'true'},'candidate@gmail.com').decision,'ALLOW');
+ });
+});
+
+describe('scoped staging recruitment delivery', () => {
+ const config = {...staging, EMAIL_PROVIDER:'resend', RESEND_API_KEY:'synthetic-key',
+  HR_WORKERS_ENABLED:'false', HR_STAGING_RELEASE_PHASE:'shared-default',
+  STAGING_RECRUITMENT_EMAIL_ENABLED:'true', STAGING_EMAIL_RECIPIENT_ALLOWLIST:'[]'};
+ it('admits a valid applicant without admitting them to general staging email', () => {
+  assert.equal(inspectStagingEmailConfiguration(config).mode, 'recruitment-only');
+  assert.equal(recruitment(config, 'applicant@gmail.com').decision, 'ALLOW');
+  assert.equal(decide(config, 'applicant@gmail.com').decision, 'CONFIGURATION_BLOCKED');
+ });
+ it('rejects malformed addresses, preview identities, and missing provider credentials', () => {
+  assert.equal(recruitment(config, 'applicant@gmail.com,other@gmail.com').decision, 'INVALID_RECIPIENT');
+  assert.equal(recruitment(config, 'applicant@example.invalid').decision, 'INVALID_RECIPIENT');
+  assert.equal(recruitment({...config, IS_PULL_REQUEST:'true'}, 'applicant@gmail.com').decision, 'CONFIGURATION_BLOCKED');
+  assert.equal(recruitment({...config, RESEND_API_KEY:' '}, 'applicant@gmail.com').decision, 'CONFIGURATION_BLOCKED');
+ });
+ it('keeps production behavior independent of staging flags', () => {
+  const env = {...config, ...production, STAGING_EMAIL_RECIPIENT_ALLOWLIST:'bad'};
+  assert.deepEqual(recruitment(env, 'applicant@gmail.com'), decide(env, 'applicant@gmail.com'));
  });
 });

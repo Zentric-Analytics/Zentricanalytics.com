@@ -13,6 +13,16 @@ try {
   stagingReleasePhase = readStagingReleasePhase(process.env);
   if (stagingReleasePhase === "maintenance") {
     const release = await verifyStagingMaintenanceRelease(process.env);
+    if (process.env.HR_STAGING_EMAIL_INCIDENT_INVENTORY === "true") {
+      const { PrismaClient } = await import("@prisma/client");
+      const { inspectStagingEmailIncident } = await import("./hr-staging-email-recovery.mjs");
+      const db = new PrismaClient();
+      try {
+        await inspectStagingEmailIncident(db, process.env, console.info);
+      } finally {
+        await db.$disconnect();
+      }
+    }
     const message = `PASS staging maintenance release ${release.commit} with manifest ${release.manifestSha256}.\n`;
     await new Promise(resolve => process.stdout.write(message, resolve));
     process.exit(0);
@@ -146,6 +156,10 @@ try {
   await reconcileHrRolePermissions(prisma, report);
   const preflight = await runHrPreflight(prisma, process.env, report, { ...releaseOptions, allowInitialMfaEnrollment: created });
   if (!preflight.ready) throw new Error("HRMS release preflight failed.");
+  if (stagingSharedDefault && process.env.HR_STAGING_RECEIPT_RECOVERY_SINCE) {
+    const { recoverStagingApplicationReceipts } = await import("./hr-staging-email-recovery.mjs");
+    await recoverStagingApplicationReceipts(prisma, process.env, report);
+  }
   if (created) report("INITIALIZATION ONLY Deploy once, enroll privileged MFA immediately, remove bootstrap secrets and HR_BOOTSTRAP_ENABLED, then redeploy.");
 } catch (error) {
   console.error(`BLOCKED ${error instanceof Error ? error.message : "HRMS release failed."}`);

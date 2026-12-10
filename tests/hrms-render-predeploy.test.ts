@@ -16,6 +16,7 @@ const strongSecrets = {
 
 const baseEnvironment = {
   APP_ENV: "staging",
+  EMAIL_PROVIDER: "console",
   DATABASE_URL: "postgresql://validation.invalid/database",
   AUTH_SECRET: "d".repeat(32),
   APPLICATION_BASE_URL: "https://staging.example.test",

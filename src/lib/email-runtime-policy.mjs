@@ -1,6 +1,6 @@
 import { validateDeploymentRuntimeMetadata } from './deployment-runtime-metadata.mjs';
 import { resolveDeploymentEnvironment } from './deployment-environment.mjs';
-import { evaluateOutgoingEmailRecipientEligibility, evaluateStagingCandidateOtpRecipientEligibility } from './environment-policy-rules.mjs';
+import { evaluateOutgoingEmailRecipientEligibility, evaluateStagingCandidateOtpRecipientEligibility, normalizedEmail } from './environment-policy-rules.mjs';
 
 // Owner-reviewed service bindings. These identify configuration matches, not
 // cryptographic Render attestation. Never construct bindings from a request/env.
@@ -36,6 +36,50 @@ export function evaluateRuntimeEmailPolicy(env,recipient){
  }
  const eligible=evaluateOutgoingEmailRecipientEligibility(resolution,recipient,allowlist);
  return Object.freeze({decision:eligible.eligible?'ALLOW':eligible.reasonCode==='STAGING_RECIPIENT_NOT_ALLOWLISTED'?'HOLD':eligible.reasonCode==='INVALID_EMAIL_ADDRESS'?'INVALID_RECIPIENT':'CONFIGURATION_BLOCKED',reasonCode:eligible.reasonCode});
+}
+
+function scopedRecruitmentConfiguration(env){
+ return env.STAGING_RECRUITMENT_EMAIL_ENABLED==='true' &&
+  env.HR_STAGING_RELEASE_PHASE==='shared-default' && env.HR_WORKERS_ENABLED==='false' &&
+  !env.HR_STAGING_INTAKE_FIXTURE && env.EMAIL_PROVIDER==='resend' && Boolean(env.RESEND_API_KEY?.trim());
+}
+
+/** Call only for a server-authorized recruitment event or a newly marked outbox row. */
+export function evaluateRecruitmentEmailPolicy(env,recipient){
+ const runtime=resolveEmailRuntime(env);
+ if(runtime.resolution?.environment!=='staging' || env.STAGING_RECRUITMENT_EMAIL_ENABLED!=='true')
+  return evaluateRuntimeEmailPolicy(env,recipient);
+ if(!scopedRecruitmentConfiguration(env))return blocked('STAGING_RECRUITMENT_EMAIL_CONFIGURATION_REQUIRED');
+ const address=normalizedEmail(recipient);
+ if(!address || address.endsWith('.invalid'))return Object.freeze({decision:'INVALID_RECIPIENT',reasonCode:'INVALID_EMAIL_ADDRESS'});
+ return Object.freeze({decision:'ALLOW',reasonCode:'STAGING_RECRUITMENT_RECIPIENT_ELIGIBLE'});
+}
+
+export function inspectStagingEmailConfiguration(env){
+ if(env.EMAIL_PROVIDER==='console' && env.STAGING_RECRUITMENT_EMAIL_ENABLED!=='true')return {mode:'console',reasonCode:null};
+ if(env.EMAIL_PROVIDER!=='resend'||!env.RESEND_API_KEY?.trim())
+  return {mode:null,reasonCode:'EMAIL_PROVIDER_CONFIGURATION_REQUIRED'};
+ const runtime=resolveEmailRuntime(env);
+ if(runtime.resolution?.environment!=='staging')return {mode:null,reasonCode:'STAGING_EMAIL_IDENTITY_REQUIRED'};
+ const recruitment=env.STAGING_RECRUITMENT_EMAIL_ENABLED==='true';
+ if(recruitment && !scopedRecruitmentConfiguration(env))
+  return {mode:null,reasonCode:'STAGING_RECRUITMENT_EMAIL_CONFIGURATION_REQUIRED'};
+ if(env.STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS==='true' && !permitsOpenStagingCandidateOtpDelivery(env))
+  return {mode:null,reasonCode:'STAGING_OPEN_OTP_CONFIGURATION_REQUIRED'};
+ let recipients;
+ try{recipients=JSON.parse(env.STAGING_EMAIL_RECIPIENT_ALLOWLIST);}catch{return {mode:null,reasonCode:'INVALID_STAGING_RECIPIENT_ALLOWLIST'};}
+ if(!Array.isArray(recipients) || (!recipients.length && !recruitment) ||
+  recipients.some(value=>!normalizedEmail(value) || normalizedEmail(value).endsWith('.invalid'))){
+  return {mode:null,reasonCode:'INVALID_STAGING_RECIPIENT_ALLOWLIST'};
+ }
+ for(const category of ['CAREERS','OFFERS','HR','ACCOUNTS']){
+  for(const prefix of ['EMAIL_FROM_','EMAIL_REPLY_TO_']){
+   const value=env[prefix+category];
+   if(value!==undefined && !normalizedEmail(value)?.endsWith('@zentricanalytics.com'))
+    return {mode:null,reasonCode:'INVALID_STAGING_EMAIL_SENDER'};
+  }
+ }
+ return {mode:recruitment?(recipients.length?'recruitment-and-allowlist':'recruitment-only'):'allowlist',reasonCode:null};
 }
 
 /** Explicit opt-in to fresh candidate OTP messages, on the exact staging

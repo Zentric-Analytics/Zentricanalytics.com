@@ -1,4 +1,5 @@
 import { HR_PERMISSION_KEYS, HR_ROLE_KEYS } from "./hr-bootstrap-lib.mjs";
+import { inspectStagingEmailConfiguration } from "../src/lib/email-runtime-policy.mjs";
 import { productionBackupPolicyIssues } from "./hr-backup-policy.mjs";
 
 export function hrEnvironmentChecks(env, options) {
@@ -63,11 +64,13 @@ export function hrEnvironmentChecks(env, options) {
   if (protectedEnvironment && new Set(configuredSecrets).size !== configuredSecrets.length) {
     issues.push("Protected session and internal service boundaries require independent secrets.");
   }
+  const stagingEmail = appEnv === "staging" ? inspectStagingEmailConfiguration(env) : null;
+  if (stagingEmail?.reasonCode) issues.push("Staging email configuration failed: " + stagingEmail.reasonCode);
   if (appEnv === "production") {
     if (env.EMAIL_PROVIDER !== "resend" || !env.RESEND_API_KEY) issues.push("Production email delivery must use the configured Resend provider.");
     issues.push(...productionBackupPolicyIssues(env, undefined, options));
   }
-  return { appEnv, issues, emailMode: env.EMAIL_PROVIDER === "resend" && env.RESEND_API_KEY ? "provider configured" : "delivery intentionally disabled or console-only", workerMode: env.HR_WORKERS_ENABLED === "true" ? "in-process worker sweep enabled" : "in-process worker sweep disabled" };
+  return { appEnv, issues, emailMode: stagingEmail ? (stagingEmail.mode ?? "blocked") : env.EMAIL_PROVIDER === "resend" && env.RESEND_API_KEY ? "provider configured" : "delivery intentionally disabled or console-only", workerMode: env.HR_WORKERS_ENABLED === "true" ? "in-process worker sweep enabled" : "in-process worker sweep disabled" };
 }
 
 export async function runHrPreflight(prisma, env, report = () => undefined, options = {}) {

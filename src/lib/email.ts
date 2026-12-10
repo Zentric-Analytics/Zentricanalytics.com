@@ -2,7 +2,9 @@ import crypto from 'node:crypto';
 import { prisma } from './prisma';
 import { maskEmail, maskGeneric } from './security';
 import { resolveEmailSender } from './email-senders';
-import { evaluateRuntimeEmailPolicy, evaluateCandidateEmailOtpPolicy, type RuntimeEmailPolicy } from './email-runtime-policy.mjs';
+import { evaluateRuntimeEmailPolicy, evaluateRecruitmentEmailPolicy, evaluateCandidateEmailOtpPolicy, type RuntimeEmailPolicy } from './email-runtime-policy.mjs';
+
+import { directRecruitmentTemplates } from "./hr/notifications/recruitment-email-scope.mjs";
 
 export type EmailEvent = {
   to: string;
@@ -88,9 +90,10 @@ async function deliverHiringEmail(event: EmailEvent, policy: RuntimeEmailPolicy)
   return selectedProvider() === 'resend' ? sendResendEmail(event) : sendConsoleEmail(event);
 }
 
-/** General direct and queued email always retains the existing recipient policy. */
-export async function sendHiringEmail(event: EmailEvent): Promise<EmailSendResult> {
-  return deliverHiringEmail(event, evaluateRuntimeEmailPolicy(process.env, event.to));
+/** Recruitment scope is assigned by trusted server adapters, never by a request. */
+export async function sendHiringEmail(event: EmailEvent, recruitment = false): Promise<EmailSendResult> {
+  const policy = recruitment ? evaluateRecruitmentEmailPolicy : evaluateRuntimeEmailPolicy;
+  return deliverHiringEmail(event, policy(process.env, event.to));
 }
 
 /** Dedicated server-only transport for a fresh Stage 1 candidate OTP.
@@ -123,7 +126,7 @@ export async function sendAndRecordEmail(event: EmailEvent) {
     return record;
   });
   let result: EmailSendResult;
-  try { result = await sendHiringEmail({ ...event, dispatchKey: event.dispatchKey ?? id }); }
+  try { result = await sendHiringEmail({ ...event, dispatchKey: event.dispatchKey ?? id }, directRecruitmentTemplates.has(event.template)); }
   catch { result = { provider: selectedProvider(), status: 'uncertain', failureReason: 'EMAIL_DISPATCH_OUTCOME_UNCERTAIN' }; }
   console.info('Hiring email delivery status', {
     provider: result.provider,

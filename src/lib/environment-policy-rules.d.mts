@@ -57,3 +57,5 @@ export type StagingCandidateOtpRecipientDecision =
 export function evaluateStagingCandidateOtpRecipientEligibility(
   resolution: DeploymentResolution, recipient: unknown,
 ): StagingCandidateOtpRecipientDecision;
+
+export function normalizedEmail(input: unknown): string | null;

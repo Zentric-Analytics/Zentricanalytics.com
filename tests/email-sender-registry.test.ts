@@ -13,7 +13,8 @@ const expected = {
     "stage-3-unlocked", "stage-3-rejected", "stage-3-correction-requested", "stage-3-instructions-available", "stage-3-submitted-admin",
     "stage-4-unlocked", "stage-5-submitted-admin", "stage-6-submitted-admin", "stage-7-submitted-admin",
     "hr-recruitment-stage-submitted", "hr-application-confirmation", "hr-application-rejected", "hr-new-application", "hr-interview-invitation", "hr-interview-reminder",
-    "hr-interview-rescheduled", "hr-interview-cancelled", "hr-assessment-assigned",
+    "hr-interview-rescheduled", "hr-interview-cancelled", "hr-assessment-assigned", "hr-assessment-cancelled",
+    "hr-application-withdrawn", "hr-recruitment-finalized", "hr-recruitment-final-correction", "hr-recruitment-final-rejected",
     "hr-vacancy-draft", "hr-vacancy-pending_approval", "hr-vacancy-returned_for_correction",
     "hr-vacancy-approved", "hr-vacancy-scheduled", "hr-vacancy-open", "hr-vacancy-paused",
     "hr-vacancy-closed", "hr-vacancy-filled", "hr-vacancy-cancelled",
@@ -21,10 +22,10 @@ const expected = {
   offers: [
     "offer-ready", "offer-accepted", "stage-5-agreement-released", "hr-offer-issued", "hr-offer-approval-rejected",
     "hr-offer-reminder", "hr-offer-accepted", "hr-offer-declined", "stage-5-correction-requested",
-    "stage-5-rejected",
+    "stage-5-rejected", "hr-offer-amendment-issued", "hr-offer-amendment-accepted", "hr-offer-amendment-declined",
   ],
   hr: [
-    "hr-mailbox-welcome", "hr-recruitment-onboarding-prepared",
+    "hr-mailbox-welcome", "hr-recruitment-onboarding-prepared", "hr-legacy-onboarding-ready",
     "stage-6-unlocked", "stage-6-correction-requested", "stage-6-rejected", "stage-7-unlocked",
     "stage-7-correction-requested", "stage-7-rejected", "stage-8-unlocked",
     "stage-8-correction-requested", "stage-8-rejected", "hiring-workflow-completed",
