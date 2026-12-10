@@ -1,40 +1,75 @@
 import { z } from "zod";
+import { gradeFields, jobFamilyFields, legalEntityFields } from "./record-input";
 
 export const organizationImportKind = z.enum(["legal-entity", "job-family", "grade"]);
 export type OrganizationImportKind = z.infer<typeof organizationImportKind>;
 
-const schemas = {
-  "legal-entity": z.object({ code: z.string().trim().min(2).max(32), name: z.string().trim().min(2).max(160), countryCode: z.string().trim().length(2), currency: z.string().trim().length(3), timezone: z.string().trim().min(3).max(80) }),
-  "job-family": z.object({ code: z.string().trim().min(2).max(32), name: z.string().trim().min(2).max(160) }),
-  grade: z.object({ code: z.string().trim().min(2).max(32), name: z.string().trim().min(2).max(160), level: z.coerce.number().int().positive(), currency: z.string().trim().length(3), minimumSalary: z.coerce.number().nonnegative(), midpointSalary: z.coerce.number().nonnegative(), maximumSalary: z.coerce.number().nonnegative() }).refine(value => value.minimumSalary <= value.midpointSalary && value.midpointSalary <= value.maximumSalary, "Salary range is invalid."),
-} as const;
+const importInput = z.discriminatedUnion("kind", [
+  legalEntityFields.extend({ kind: z.literal("legal-entity") }),
+  jobFamilyFields.extend({ kind: z.literal("job-family") }),
+  gradeFields.extend({ kind: z.literal("grade") }),
+]);
 
-function splitCsvLine(line: string) {
-  const values: string[] = [];
+export function parseImportRow(kind: OrganizationImportKind, rowNumber: number, payload: Record<string, string>, errors: string[] = []) {
+  const parsed = importInput.safeParse({ ...payload, kind });
+  const issues = parsed.success ? errors : [...errors, ...parsed.error.issues.map(issue => `${issue.path.join(".")}: ${issue.message}`)];
+  return { rowNumber, payload, valid: issues.length === 0, errors: issues, normalized: parsed.success ? parsed.data : undefined };
+}
+
+export type OrganizationImportRow = ReturnType<typeof parseImportRow>;
+
+export class OrganizationImportFormatError extends Error {}
+
+function csvRecords(text: string) {
+  const rows: { line: number; values: string[] }[] = [];
+  let values: string[] = [];
   let value = "";
-  let quoted = false;
-  for (let index = 0; index < line.length; index++) {
-    const character = line[index];
-    if (character === '"' && quoted && line[index + 1] === '"') { value += '"'; index++; }
-    else if (character === '"') quoted = !quoted;
-    else if (character === "," && !quoted) { values.push(value.trim()); value = ""; }
-    else value += character;
+  let quote = false;
+  let closedQuote = false;
+  let line = 1;
+  let startLine = 1;
+  const source = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n") + "\n";
+  for (let index = 0; index < source.length; index++) {
+    const char = source[index];
+    if (quote) {
+      if (char === '"' && source[index + 1] === '"') { value += '"'; index++; }
+      else if (char === '"') { quote = false; closedQuote = true; }
+      else { value += char; if (char === "\n") line++; }
+      continue;
+    }
+    if (char === "," || char === "\n") {
+      values.push(value.trim());
+      value = "";
+      closedQuote = false;
+      if (char === "\n") {
+        if (values.length > 1 || values[0]) rows.push({ line: startLine, values });
+        if (rows.length > 5001) throw new OrganizationImportFormatError("CSV imports are limited to 5,000 rows.");
+        values = [];
+        startLine = ++line;
+      }
+    } else if (char === '"' && !value.trim() && !closedQuote) {
+      quote = true;
+    } else if (char === '"' || (closedQuote && char.trim())) {
+      throw new OrganizationImportFormatError(`Unexpected character after or inside a quoted field on line ${line}.`);
+    } else {
+      value += char;
+    }
   }
-  values.push(value.trim());
-  return values;
+  if (quote) throw new OrganizationImportFormatError(`Unclosed quoted field on line ${startLine}.`);
+  return rows;
 }
 
 export function parseOrganizationCsv(kind: OrganizationImportKind, text: string) {
-  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(line => line.trim());
-  if (lines.length < 2) throw new Error("CSV must contain a header and at least one data row.");
-  if (lines.length > 5001) throw new Error("CSV imports are limited to 5,000 rows.");
-  const headers = splitCsvLine(lines[0]);
-  return lines.slice(1).map((line, index) => {
-    const values = splitCsvLine(line);
-    const payload = Object.fromEntries(headers.map((header, offset) => [header, values[offset] ?? ""]));
-    const parsed = schemas[kind].safeParse(payload);
-    return { rowNumber: index + 2, payload, valid: parsed.success, errors: parsed.success ? [] : parsed.error.issues.map(issue => `${issue.path.join(".")}: ${issue.message}`), normalized: parsed.success ? parsed.data : undefined };
-  });
+  const [header, ...rows] = csvRecords(text);
+  if (!header || !rows.length) throw new OrganizationImportFormatError("CSV must contain a header and at least one data row.");
+  const fields = header.values;
+  if (fields.some(field => !field) || new Set(fields).size !== fields.length) {
+    throw new OrganizationImportFormatError("CSV header names must be nonempty and unique.");
+  }
+  return rows.map(({ line, values }) => parseImportRow(
+    kind, line, Object.fromEntries(fields.map((field, index) => [field, values[index] ?? ""])),
+    values.length !== fields.length ? ["This row has a different number of columns than the header."] : [],
+  ));
 }
 
 export function csvCell(value: unknown) {

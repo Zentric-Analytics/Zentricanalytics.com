@@ -18,7 +18,7 @@ export async function repairPositionOccupancy(tx: Prisma.TransactionClient, cont
 }
 
 export async function submitPosition(tx: Prisma.TransactionClient, context: CommandContext, input: { positionId: string; reason: string }) {
-  const position = await tx.hrPosition.findFirstOrThrow({ where: { id: input.positionId, organizationId: context.organizationId } });
+  const position = await tx.hrPosition.findFirstOrThrow({ where: { id: input.positionId, organizationId: context.organizationId, status: "ACTIVE" } });
   assertPositionTransition(position.lifecycleStatus, "PENDING_APPROVAL");
   if (!position.departmentId || position.headcountLimit < 1 || position.fullTimeEquivalent.lte(0)) throw new Error("Position placement and capacity must be complete before submission.");
   await tx.hrPosition.update({ where: { id: position.id }, data: { lifecycleStatus: "PENDING_APPROVAL", requestedById: context.actorUserId, version: { increment: 1 } } });
@@ -27,7 +27,7 @@ export async function submitPosition(tx: Prisma.TransactionClient, context: Comm
 }
 
 export async function decidePosition(tx: Prisma.TransactionClient, context: CommandContext, input: { positionId: string; approve: boolean; reason: string }) {
-  const position = await tx.hrPosition.findFirstOrThrow({ where: { id: input.positionId, organizationId: context.organizationId, lifecycleStatus: "PENDING_APPROVAL" } });
+  const position = await tx.hrPosition.findFirstOrThrow({ where: { id: input.positionId, organizationId: context.organizationId, status: "ACTIVE", lifecycleStatus: "PENDING_APPROVAL" } });
   if (position.requestedById === context.actorUserId) throw new Error("Position requester cannot approve or reject their own request.");
   const target: HrPositionLifecycleStatus = input.approve ? "APPROVED" : "REJECTED";
   assertPositionTransition(position.lifecycleStatus, target);
@@ -37,7 +37,7 @@ export async function decidePosition(tx: Prisma.TransactionClient, context: Comm
 }
 
 export async function changePositionState(tx: Prisma.TransactionClient, context: CommandContext, input: { positionId: string; target: HrPositionLifecycleStatus; reason: string }) {
-  const position = await tx.hrPosition.findFirstOrThrow({ where: { id: input.positionId, organizationId: context.organizationId } });
+  const position = await tx.hrPosition.findFirstOrThrow({ where: { id: input.positionId, organizationId: context.organizationId, status: "ACTIVE" } });
   assertPositionTransition(position.lifecycleStatus, input.target);
   const active = await tx.hrEmployeeAssignment.count({ where: { organizationId: context.organizationId, positionId: position.id, ...unexpiredAssignmentAt(new Date()) } });
   if (active && ["CLOSED", "CANCELLED"].includes(input.target)) throw new Error("Transfer or end active occupants before closing this position.");

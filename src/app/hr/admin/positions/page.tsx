@@ -2,17 +2,26 @@ import { BriefcaseBusiness, CircleCheck, Clock3, DoorOpen } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import {
-  createPositionAction,
+  createPositionWithStateAction,
+  updatePositionWithStateAction,
+  archivePositionWithStateAction,
   openPositionAction,
   submitPositionAction,
   reconcilePositionAction,
 } from "./actions";
 import { PositionDecisionForm } from "./PositionDecisionForm";
 import { PositionReviewModal } from "./PositionReviewModal";
+import { OrganizationRecordForm, type OrganizationField } from "@/components/OrganizationRecordForm";
+import { organizationOption, prerequisite } from "@/lib/hr/organization/form-options";
+import { activeOn } from "@/lib/hr/organization/record-input";
+import type { HrPosition } from "@prisma/client";
 export default async function PositionsPage() {
   const auth = await requirePermission("position.manage"),
     organizationId = auth.user.organizationId;
-  const [positions, departments, teams, jobProfiles] = await Promise.all([
+  const now = new Date();
+  const dated = { organizationId, ...activeOn(now) };
+  const active = { organizationId, status: "ACTIVE" as const };
+  const [positions, departments, teams, jobProfiles, legalEntities, units, divisions, locations, costCenters, grades] = await Promise.all([
     prisma.hrPosition.findMany({
       where: { organizationId },
       include: {
@@ -27,15 +36,42 @@ export default async function PositionsPage() {
       orderBy: { name: "asc" },
     }),
     prisma.hrTeam.findMany({
-      where: { organizationId, status: "ACTIVE" },
+      where: { ...active, department: active },
       include: { department: true },
       orderBy: { name: "asc" },
     }),
     prisma.hrJobProfile.findMany({
-      where: { organizationId, status: "ACTIVE" },
+      where: { ...active, jobFamily: active },
       orderBy: { title: "asc" },
     }),
+    prisma.hrLegalEntity.findMany({ where: dated, orderBy: { name: "asc" } }),
+    prisma.hrBusinessUnit.findMany({ where: { ...dated, legalEntity: dated }, orderBy: { name: "asc" } }),
+    prisma.hrDivision.findMany({ where: { ...dated, businessUnit: { ...dated, legalEntity: dated } }, orderBy: { name: "asc" } }),
+    prisma.hrLocation.findMany({ where: { ...dated, legalEntity: dated }, orderBy: { name: "asc" } }),
+    prisma.hrCostCenter.findMany({ where: { ...dated, legalEntity: dated }, orderBy: { name: "asc" } }),
+    prisma.hrGrade.findMany({ where: active, orderBy: { level: "asc" } }),
   ]);
+  function positionFields(position?: HrPosition): OrganizationField[] {
+    return [
+      { name: "code", label: "Code", required: true, maxLength: 32, defaultValue: position?.code },
+      { name: "title", label: "Title", required: true, maxLength: 120, defaultValue: position?.title },
+      { name: "departmentId", label: "Department", required: true, defaultValue: position?.departmentId, options: departments.map(item => organizationOption(item)), prerequisite: prerequisite("departments#create-department", "Manage departments") },
+      { name: "teamId", label: "Team", defaultValue: position?.teamId ?? "", dependsOn: "departmentId", options: teams.map(item => organizationOption({ ...item, name: `${item.department.name} — ${item.name}` }, item.departmentId)) },
+      { name: "currency", label: "Currency", defaultValue: position?.currency ?? "NGN", required: true, maxLength: 3 },
+      { name: "salaryBandMinimum", label: "Band minimum", type: "number", min: "0", step: "0.01", defaultValue: position?.salaryBandMinimum?.toString() },
+      { name: "salaryBandMaximum", label: "Band maximum", type: "number", min: "0", step: "0.01", defaultValue: position?.salaryBandMaximum?.toString() },
+      { name: "description", label: "Description", type: "textarea", maxLength: 500, defaultValue: position?.description ?? "" },
+    ];
+  }
+  const placementFields: OrganizationField[] = [
+    { name: "legalEntityId", label: "Legal entity", required: true, options: legalEntities.map(item => organizationOption(item)), prerequisite: prerequisite("legal-entities", "Manage legal entities") },
+    { name: "businessUnitId", label: "Business unit", required: true, dependsOn: "legalEntityId", options: units.map(item => organizationOption(item, item.legalEntityId)), prerequisite: prerequisite("business-units", "Manage business units") },
+    { name: "divisionId", label: "Division", required: true, dependsOn: "businessUnitId", options: divisions.map(item => organizationOption(item, item.businessUnitId)), prerequisite: prerequisite("divisions", "Manage divisions") },
+    { name: "locationId", label: "Location", required: true, dependsOn: "legalEntityId", options: locations.map(item => organizationOption(item, item.legalEntityId)), prerequisite: prerequisite("locations", "Manage locations") },
+    { name: "costCenterId", label: "Cost center", required: true, dependsOn: "legalEntityId", options: costCenters.map(item => organizationOption(item, item.legalEntityId)), prerequisite: prerequisite("cost-centers", "Manage cost centers") },
+    { name: "jobProfileId", label: "Job profile", required: true, options: jobProfiles.map(item => organizationOption({ ...item, name: item.title })), prerequisite: prerequisite("jobs", "Manage jobs") },
+    { name: "gradeId", label: "Grade", required: true, options: grades.map(item => organizationOption(item)), prerequisite: prerequisite("grades", "Manage grades") },
+  ];
   const count = (s: string) =>
       positions.filter((p) => p.lifecycleStatus === s).length,
     stats = [
@@ -91,84 +127,9 @@ export default async function PositionsPage() {
             <p>Define a governed seat before submitting it for approval.</p>
           </div>
         </div>
-        <form action={createPositionAction} className="hr-position-form">
-          <label>
-            Code
-            <input className="input" name="code" required />
-          </label>
-          <label>
-            Title
-            <input className="input" name="title" required />
-          </label>
-          <label>
-            Department
-            <select className="input" name="departmentId" required>
-              <option value="">Select department</option>
-              {departments.map((x) => (
-                <option value={x.id} key={x.id}>
-                  {x.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Team
-            <select className="input" name="teamId">
-              <option value="">No team</option>
-              {teams.map((x) => (
-                <option value={x.id} key={x.id}>
-                  {x.department.name} — {x.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Job profile
-            <select className="input" name="jobProfileId" required>
-              <option value="">Select job profile</option>
-              {jobProfiles.map((x) => (
-                <option value={x.id} key={x.id}>
-                  {x.title} ({x.code})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Currency
-            <input
-              className="input"
-              name="currency"
-              defaultValue="NGN"
-              maxLength={3}
-              required
-            />
-          </label>
-          <label>
-            Band minimum
-            <input
-              className="input"
-              name="salaryBandMinimum"
-              type="number"
-              min="0"
-              step="0.01"
-            />
-          </label>
-          <label>
-            Band maximum
-            <input
-              className="input"
-              name="salaryBandMaximum"
-              type="number"
-              min="0"
-              step="0.01"
-            />
-          </label>
-          <label>
-            Description
-            <input className="input" name="description" />
-          </label>
-          <button className="btn btn-primary">Create draft</button>
-        </form>
+        <OrganizationRecordForm className="hr-position-form" action={createPositionWithStateAction}
+          fields={[...positionFields(), ...placementFields]} submitLabel="Create draft" />
+
       </section>
       <section className="hr-card hr-register">
         <div className="hr-register-heading">
@@ -202,9 +163,18 @@ export default async function PositionsPage() {
                   p.salaryBandMinimum || p.salaryBandMaximum
                     ? `${p.currency} ${p.salaryBandMinimum?.toString() ?? "—"} – ${p.salaryBandMaximum?.toString() ?? "—"}`
                     : "Not set";
-                const controls = (
+                const managementFields: OrganizationField[] = [
+                  { name: "id", type: "hidden", label: "", defaultValue: p.id },
+                  { name: "reason", label: "Reason", required: true, maxLength: 500 },
+                ];
+                const controls = p.status === "ARCHIVED" ? <p>This position is archived.</p> : (
                   <div className="hr-governed-controls">
                     <h3>Position lifecycle actions</h3>
+                    {p.lifecycleStatus === "DRAFT" && <OrganizationRecordForm action={updatePositionWithStateAction}
+                      fields={[...positionFields(p), ...managementFields]} className="hr-position-form"
+                      submitLabel="Save draft" resetOnSuccess={false} />}
+                    {["DRAFT", "REJECTED", "CLOSED", "CANCELLED"].includes(p.lifecycleStatus) && <OrganizationRecordForm
+                      action={archivePositionWithStateAction} fields={managementFields} className="hr-inline-action" submitLabel="Archive position" />}
                     {p.lifecycleStatus === "DRAFT" && (
                       <DecisionForm
                         action={submitPositionAction}
@@ -259,7 +229,7 @@ export default async function PositionsPage() {
                     <td>{p._count.employeeAssignments}</td>
                     <td>
                       <span className="hr-status success">
-                        {p.lifecycleStatus.replaceAll("_", " ")}
+                        {p.status === "ARCHIVED" ? "ARCHIVED" : p.lifecycleStatus.replaceAll("_", " ")}
                       </span>
                     </td>
                     <td>
@@ -268,7 +238,7 @@ export default async function PositionsPage() {
                           title: p.title,
                           code: p.code,
                           description: p.description,
-                          status: p.lifecycleStatus,
+                          status: p.status === "ARCHIVED" ? "ARCHIVED" : p.lifecycleStatus,
                           department: p.department.name,
                           team: p.team?.name ?? "—",
                           band,

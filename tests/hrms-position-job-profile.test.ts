@@ -8,11 +8,12 @@ describe("governed position job-profile mapping", () => {
     const page = read("src/app/hr/admin/positions/page.tsx");
     const actions = read("src/app/hr/admin/positions/actions.ts");
 
-    expect(page).toContain('name="jobProfileId"');
-    expect(page).toContain("Select job profile");
+    const placement = read("src/lib/hr/organization/position-placement.ts");
+    expect(page).toContain('name: "jobProfileId"');
+    expect(page).toContain('label: "Job profile", required: true');
     expect(actions).toContain("positionCreateInput");
-    expect(actions).toContain("jobProfileId: z.string().cuid()");
-    expect(actions).toContain("id: input.jobProfileId, organizationId, status: \"ACTIVE\"");
-    expect(actions).not.toContain('hrJobProfile.findUniqueOrThrow({ where: { organizationId_code');
+    expect(placement).toContain('const active = { organizationId, status: "ACTIVE" as const }');
+    expect(placement).toContain("id: placement.jobProfileId, jobFamily: active");
+    expect(actions).not.toContain('code: "DEFAULT"');
   });
 });

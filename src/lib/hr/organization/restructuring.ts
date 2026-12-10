@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { appendHrAudit } from "@/lib/hr/audit";
+import { OrganizationInputError } from "./form-result";
 
 type Context = { organizationId: string; actorUserId: string; actorRole?: string };
 type EntityType = "DEPARTMENT" | "TEAM" | "POSITION";
@@ -12,7 +13,7 @@ async function loadEntity(tx: Prisma.TransactionClient, organizationId: string, 
 }
 
 export async function requestOrganizationChange(tx: Prisma.TransactionClient, context: Context, input: { entityType: EntityType; entityId: string; effectiveAt: Date; name: string; reason: string }) {
-  if (input.effectiveAt <= new Date()) throw new Error("A scheduled organization change must be future dated.");
+  if (input.effectiveAt <= new Date()) throw new OrganizationInputError("effectiveAt", "A scheduled organization change must be future dated.");
   const current = await loadEntity(tx, context.organizationId, input.entityType, input.entityId);
   const change = await tx.hrOrganizationChange.create({ data: { organizationId: context.organizationId, entityType: input.entityType, entityId: input.entityId, status: "PENDING_APPROVAL", effectiveAt: input.effectiveAt, payload: { name: input.name, reason: input.reason }, requestedById: context.actorUserId } });
   await appendHrAudit(tx, { ...context, entityType: "HrOrganizationChange", entityId: change.id, action: "hr.organization.change_requested", previousValues: { name: "title" in current ? current.title : current.name }, newValues: { name: input.name, effectiveAt: input.effectiveAt }, reason: input.reason });
@@ -20,8 +21,9 @@ export async function requestOrganizationChange(tx: Prisma.TransactionClient, co
 }
 
 export async function approveOrganizationChange(tx: Prisma.TransactionClient, context: Context, changeId: string, reason: string) {
-  const change = await tx.hrOrganizationChange.findFirstOrThrow({ where: { id: changeId, organizationId: context.organizationId, status: "PENDING_APPROVAL" } });
-  if (change.requestedById === context.actorUserId) throw new Error("Organization change requester cannot approve their own change.");
+  const change = await tx.hrOrganizationChange.findFirst({ where: { id: changeId, organizationId: context.organizationId, status: "PENDING_APPROVAL" } });
+  if (!change) throw new OrganizationInputError("changeId", "This organization change is no longer awaiting approval.");
+  if (change.requestedById === context.actorUserId) throw new OrganizationInputError("reason", "Organization change requester cannot approve their own change. Ask another authorized administrator.");
   await tx.hrOrganizationChange.update({ where: { id: change.id }, data: { status: "SCHEDULED", approvedById: context.actorUserId, approvedAt: new Date() } });
   await appendHrAudit(tx, { ...context, entityType: "HrOrganizationChange", entityId: change.id, action: "hr.organization.change_approved", previousValues: { status: change.status }, newValues: { status: "SCHEDULED", effectiveAt: change.effectiveAt }, reason });
 }

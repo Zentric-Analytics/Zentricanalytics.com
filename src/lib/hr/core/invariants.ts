@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { invertedSalaryFields, optionalSalary } from "../organization/salary";
 
 const code = z.string().trim().min(2).max(32).regex(/^[A-Za-z0-9_-]+$/).transform((value) => value.toUpperCase());
 const optionalText = z.string().trim().max(500).optional().transform((value) => value || undefined);
@@ -15,10 +16,10 @@ export const positionInput = z.object({
   departmentId: z.string().cuid(),
   teamId: z.string().cuid().optional().or(z.literal("")).transform((value) => value || undefined),
   description: optionalText,
-  salaryBandMinimum: z.coerce.number().nonnegative().optional().or(z.literal("")).transform((value) => value === "" ? undefined : value),
-  salaryBandMaximum: z.coerce.number().nonnegative().optional().or(z.literal("")).transform((value) => value === "" ? undefined : value),
+  salaryBandMinimum: optionalSalary,
+  salaryBandMaximum: optionalSalary,
   currency: z.string().trim().length(3).transform((value) => value.toUpperCase()),
-}).refine(({ salaryBandMinimum, salaryBandMaximum }) => salaryBandMinimum === undefined || salaryBandMaximum === undefined || salaryBandMinimum <= salaryBandMaximum, {
+}).refine(input => !invertedSalaryFields(input, ["salaryBandMinimum", "salaryBandMaximum"]).length, {
   message: "Salary band minimum cannot exceed maximum.",
   path: ["salaryBandMaximum"],
 });
