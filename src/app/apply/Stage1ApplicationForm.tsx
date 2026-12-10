@@ -50,7 +50,7 @@ function ConsentBox({ state, name, children }: { state: Stage1FormState; name: S
 
 export function Stage1ApplicationForm({ vacancy, verifiedApplicant }: {
   vacancy?: { publicSlug: string; title: string; vacancyNumber: string; applicationDeadline: Date | null } | null;
-  verifiedApplicant: { firstName: string; lastName: string; email: string };
+  verifiedApplicant?: { firstName: string; lastName: string; email: string };
 }) {
   const [state, formAction, pending] = useActionState(submitStage1Application, initialStage1FormState);
   const [clearedErrors, setClearedErrors] = useState<Partial<Record<Stage1Field, boolean>>>({});
@@ -103,11 +103,11 @@ export function Stage1ApplicationForm({ vacancy, verifiedApplicant }: {
     {visibleMessage ? <div className="min-w-0 break-words rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800" role="alert">{visibleMessage}</div> : null}
 
     <FormSection title="Personal details">
-      <TextField state={displayState} name="firstName" label="Verified first name" value={verifiedApplicant.firstName} readOnly required />
-      <TextField state={displayState} name="lastName" label="Verified last name" value={verifiedApplicant.lastName} readOnly required />
+      {verifiedApplicant ? <TextField state={displayState} name="firstName" label="Verified first name" value={verifiedApplicant.firstName} readOnly required /> : <TextField state={displayState} name="firstName" label="First name" autoComplete="given-name" required />}
+      {verifiedApplicant ? <TextField state={displayState} name="lastName" label="Verified last name" value={verifiedApplicant.lastName} readOnly required /> : <TextField state={displayState} name="lastName" label="Last name" autoComplete="family-name" required />}
       <TextField state={displayState} name="middleInitial" label="Middle name / initial" autoComplete="additional-name" maxLength={50} />
       <TextField state={displayState} name="preferredName" label="Preferred name" />
-      <TextField state={displayState} name="email" label="Registered email" type="email" value={verifiedApplicant.email} readOnly required />
+      {verifiedApplicant ? <TextField state={displayState} name="email" label="Registered email" type="email" value={verifiedApplicant.email} readOnly required /> : <TextField state={displayState} name="email" label="Email" type="email" autoComplete="email" required />}
       <div className={styles.field}><span className={styles.label}>Phone <Required /></span><div className={styles.phone}><select className={inputClass(displayState,'phoneCountryIso')} name="phoneCountryIso" aria-label="Phone country" required defaultValue={values.phoneCountryIso || 'NG'}>{countryPhoneOptions.map((country)=><option key={country.iso} value={country.iso}>{country.name} {country.dialCode}</option>)}</select><input className={inputClass(displayState,'phoneNational')} name="phoneNational" inputMode="tel" autoComplete="tel" defaultValue={values.phoneNational} required aria-label="Phone number" /></div><FieldError state={displayState} field="phoneCountryIso" /><FieldError state={displayState} field="phoneNational" /></div>
       <TextField state={displayState} name="residentialAddress" label="Current city/state or residential location" autoComplete="street-address" placeholder="e.g. Ikeja, Lagos" required width="full" />
     </FormSection>
