@@ -5,8 +5,6 @@ import { vacancyDelegationAction, assignResponsibleHrAction } from "./actions";
 import { VacancyCreateForm } from "./VacancyCreateForm";
 import { VacancyTransitionForm, VacancyHrFallbackForm } from "./VacancyTransitionForm";
 import { Ban, BriefcaseBusiness, Clock3, Send } from "lucide-react";
-import { StagingIntakePanel } from "./StagingIntakePanel";
-import { currentIntakePolicy, currentStagingIntakeFixture, permitsReviewedStagingIntake, STAGING_EMAIL_OTP } from "@/lib/hr/recruitment/candidate-intake-policy";
 import { publicVacancyAvailability } from "@/lib/hr/recruitment/vacancy-intake";
 
 export default async function VacanciesPage() {
@@ -26,10 +24,6 @@ export default async function VacanciesPage() {
       legalEntity: { organizationId: auth.user.organizationId, ...effective } },
       select: { id: true, name: true, legalEntity: { select: { name: true } } }, orderBy: { name: "asc" } }),
   ]);
-  const showStagingIntake = permitsReviewedStagingIntake() && !currentStagingIntakeFixture(process.env, now) && auth.permissions.has("vacancy.publish");
-  const intakeOwner = showStagingIntake ? await prisma.hrFinalHiringOwner.findUnique({ where: { organizationId: auth.user.organizationId } }) : null;
-  const canManageIntake = intakeOwner?.userId === auth.user.id && auth.user.mfaEnabled;
-  const intakePolicy = auth.permissions.has("vacancy.publish") ? await currentIntakePolicy(prisma, auth.user.organizationId, now) : null;
   const publicAvailability = new Map(await Promise.all(vacancies.filter(v => v.publishedAt).map(async vacancy => [vacancy.id, await publicVacancyAvailability(prisma, vacancy, now)] as const)));
   const published = vacancies.filter(vacancy => vacancy.status === "OPEN" && vacancy.careersVisible).length;
   const drafts = vacancies.filter(vacancy => vacancy.status === "DRAFT").length;
@@ -41,9 +35,6 @@ export default async function VacanciesPage() {
     <p className="mt-2 text-slate-600">Only approved, explicitly published vacancies become visible on the public Careers page.</p>
     <div className="hr-grid-4">{[{label:"Total vacancies",value:vacancies.length,icon:BriefcaseBusiness},{label:"Published / open",value:published,icon:Send},{label:"Draft",value:drafts,icon:Clock3},{label:"Closed",value:closed,icon:Ban}].map(({label,value,icon:Icon}) => <article className="hr-card hr-stat" key={label}><span className="hr-icon"><Icon /></span><span><strong>{value}</strong><p>{label}</p></span></article>)}</div>
 
-    {process.env.APP_ENV === "staging" && auth.permissions.has("vacancy.publish") && !intakePolicy && <p role="status" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Candidate applications are not ready for this staging organization. An authorized company owner must confirm the organization-wide intake policy, identity verification, and permitted email configuration. Publishing will remain blocked until the existing safeguards pass; this approval is not required for each individual vacancy.</p>}
-    {canManageIntake && <StagingIntakePanel approved={intakePolicy?.identityMode === STAGING_EMAIL_OTP} />}
-    {showStagingIntake && auth.user.isPrimaryAdmin && !intakeOwner && <p role="status" className="mt-3 text-sm">Company owner authority must be configured before approving staging candidate intake.</p>}
     {auth.permissions.has("vacancy.create") ? <VacancyCreateForm>
       <h2 className="text-xl font-bold md:col-span-2">Create vacancy</h2>
       <input className="input" name="title" placeholder="Job title" required />

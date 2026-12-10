@@ -8,7 +8,7 @@ import { assertVacancyTransition, canPublishVacancy } from "./states";
 import { canApproveReviewedVacancy } from "./vacancy-authority";
 import { lockPublicationEligibility } from "./publication-lock";
 import { findIntakeReviewer, lockIntakeReviewGrant } from "./vacancy-intake";
-import { lockIntakePolicy, CandidateIntakeUnavailable } from "./candidate-intake-policy";
+
 
 const listInput = z.string().trim().transform((value) => value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean));
 const optionalDateInput = z.preprocess(
@@ -173,15 +173,9 @@ export async function transitionVacancy(
       requiredApprovalsComplete: vacancy.approvals.some((approval) => approval.vacancyVersion === vacancy.approvedVersion),
     });
     if (!gate.publishable) throw new Error(`Vacancy cannot be published: ${gate.blockers.join(", ")}.`);
-    // Opening a vacancy must not succeed when the public application path is disabled.
-    // Scheduled vacancies recheck the policy when they actually transition to OPEN.
+    // The direct Stage 1 flow checks vacancy status, capacity and reviewer eligibility.
+    // Organization-wide staging intake approval must not block approved publication.
     if (input.to === "OPEN") {
-      try {
-        await lockIntakePolicy(tx, input.organizationId, now, vacancy.id);
-      } catch (error) {
-        if (!(error instanceof CandidateIntakeUnavailable)) throw error;
-        throw new Error("Candidate applications are not ready. An authorized administrator must review the organization intake policy and staging email configuration before publishing.");
-      }
       if (vacancy.opensAt && vacancy.opensAt > now) throw new Error("The application opening date is in the future. Schedule publication for the correct date instead.");
       if ((vacancy.filledOpenings ?? 0) >= vacancy.numberOfOpenings) throw new Error("The vacancy has no unfilled openings.");
     }
