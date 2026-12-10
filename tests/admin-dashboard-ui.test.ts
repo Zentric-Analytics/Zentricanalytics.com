@@ -22,7 +22,7 @@ describe('production admin hiring dashboard source checks', () => {
   it('active applications page exposes real profile navigation and wired filters', () => {
     expect(listPage).toContain('Hiring admin');
     expect(listPage).toContain('View full profile');
-    expect(listPage).toContain('href={`/admin/applications/${application.id}`}');
+    expect(listPage).toContain('href={`/hr/recruitment/${application.id}`}');
     expect(listPage).toContain('currentStageOrder: stageFilter');
     expect(listPage).toContain('status: statusFilter');
     expect(listPage).toContain('summarizeRecruitment(applications)');

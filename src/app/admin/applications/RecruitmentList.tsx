@@ -131,9 +131,9 @@ export default async function AdminApplications({ searchParams }: { searchParams
             return <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm" key={application.id}>
               <div className="grid gap-5 lg:grid-cols-[1fr_auto]">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500"><Link className="font-semibold text-slate-700 underline-offset-4 hover:underline" href={`/admin/applications/${application.id}`}>{application.applicationId}</Link><span>•</span><span>Submitted {formatDate(application.createdAt)}</span></div>
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500"><Link className="font-semibold text-slate-700 underline-offset-4 hover:underline" href={`/hr/recruitment/${application.id}`}>{application.applicationId}</Link><span>•</span><span>Submitted {formatDate(application.createdAt)}</span></div>
                   <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Candidate name</p>
-                  <h2 className="text-xl font-bold text-slate-950"><Link className="underline-offset-4 hover:underline" href={`/admin/applications/${application.id}`}>{application.applicant.fullName}</Link></h2>
+                  <h2 className="text-xl font-bold text-slate-950"><Link className="underline-offset-4 hover:underline" href={`/hr/recruitment/${application.id}`}>{application.applicant.fullName}</Link></h2>
                   <dl className="mt-4 grid gap-3 text-sm md:grid-cols-3">
                     <div><dt className="font-semibold text-slate-500">Role</dt><dd>{application.roleAppliedFor}</dd></div>
                     <div><dt className="font-semibold text-slate-500">Email</dt><dd className="break-all">{application.applicant.email}</dd></div>
@@ -145,7 +145,7 @@ export default async function AdminApplications({ searchParams }: { searchParams
                 </div>
                 <div className="flex flex-col gap-3 lg:min-w-52 lg:items-end">
                   <StatusBadge status={stage?.status ?? application.status} />
-                  <Link className="btn btn-primary w-full justify-center lg:w-auto" href={`/admin/applications/${application.id}`}>View full profile</Link>
+                  <Link className="btn btn-primary w-full justify-center lg:w-auto" href={`/hr/recruitment/${application.id}#profile`}>View full profile</Link>
                 </div>
               </div>
               <div className="mt-5 border-t border-slate-100 pt-4">

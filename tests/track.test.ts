@@ -621,16 +621,17 @@ describe("admin and track UI source checks", () => {
 
     expect(list).toContain("View full profile");
     expect(list).toContain("Candidate name");
-    expect(list).toContain("href={`/admin/applications/${application.id}`}");
+    expect(list).toContain("href={`/hr/recruitment/${application.id}`}");
     expect(list).toContain("{application.applicationId}");
     expect(list).toContain("{application.applicant.fullName}");
     expect(list).toContain("Open stage review");
     expect(list).not.toContain("Approve Stage 1");
     expect(list).not.toContain("adminStage1Action");
     expect(deleted).toContain("View full profile");
-    expect(deleted).toContain("href={`/admin/applications/${application.id}`}");
+    expect(deleted).toContain("href={`/hr/recruitment/${application.id}`}");
     expect(detail).toContain("← Back to applications");
-    expect(detail).toContain('href="/admin/applications"');
+    expect(detail).toContain('canSeeRegister ? "/hr/admin/recruitment" : "/hr/recruitment"');
+    expect(list).toContain('href={`/hr/recruitment/${application.id}#profile`}');
     for (const file of files) {
       expect(file).not.toContain("<<<<<<<");
       expect(file).not.toContain("=======");

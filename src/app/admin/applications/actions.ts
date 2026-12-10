@@ -18,6 +18,9 @@ import { stageOneCorrectionSchema } from '@/lib/hr/recruitment/candidate-correct
 import { enqueueHrEmail } from '@/lib/hr/notifications/outbox';
 import { stageDecisionIsRepeat } from '@/lib/workflow';
 import { approveStage1, approveStage2, approveStage3, recordAdminStage1Action, recordAdminStage2Action, recordAdminStage3Action, StageActionError } from '@/lib/workflow';
+import { recordReviewedStageRejection } from '@/lib/hr/recruitment/stage-status';
+import { ScreeningOutstandingError } from '@/lib/hr/recruitment/screening-progress';
+import { ZodError } from 'zod';
 import { sendAndRecordEmail } from '@/lib/email';
 import { prisma } from '@/lib/prisma';
 import { deletePrivateUpload } from '@/lib/storage';
@@ -32,7 +35,7 @@ async function stageActor(applicationId: string, stage: number, expectedSubmissi
     await prisma.$transaction((tx) => assertRecruitmentStageAccess(tx, { applicationId, stage, organizationId: auth.user.organizationId, actorUserId: auth.user.id, expectedSubmissionId: snapshot }));
   } catch (error) {
     if (error instanceof StageSubmissionChangedError) redirect(redirectPath(applicationId, '?error=stage_submission_changed'));
-    if (error instanceof StageAuthorityError) redirect(redirectPath(applicationId, '?error=stage_authority_changed'));
+    if (error instanceof StageAuthorityError || (error as { code?: string })?.code === 'P2025') redirect(redirectPath(applicationId, '?error=stage_authority_changed'));
     throw error;
   }
   return { ...auth.user, recruitmentStage: stage, expectedSubmissionId: snapshot };
@@ -43,7 +46,7 @@ async function recheckStageActor(tx: Parameters<typeof assertRecruitmentStageAcc
   } catch (error) {
     // A redirect thrown inside the transaction rolls it back before any email.
     if (error instanceof StageSubmissionChangedError) redirect(redirectPath(applicationId, '?error=stage_submission_changed'));
-    if (error instanceof StageAuthorityError) redirect(redirectPath(applicationId, '?error=stage_authority_changed'));
+    if (error instanceof StageAuthorityError || (error as { code?: string })?.code === 'P2025') redirect(redirectPath(applicationId, '?error=stage_authority_changed'));
     throw error;
   }
 }
@@ -56,6 +59,9 @@ async function repeatedStageDecision(tx: Parameters<typeof assertRecruitmentStag
   if (negativeDecision && stage.status === (negativeDecision === 'correction' ? 'Correction Requested' : 'Rejected')) {
     redirect(redirectPath(applicationId, '?success=decision_already_recorded'));
   }
+  if (!repeatedApproval && (stageOrder === 6 || stageOrder === 7) && !['Under Review', 'Submitted'].includes(stage.status)) {
+    throw new StageActionError('review_not_ready', 'The current candidate submission is not ready for review.');
+  }
   return repeatedApproval;
 }
 async function lockStageDecision(tx: Parameters<typeof assertRecruitmentStageAccess>[0], applicationId: string, organizationId: string) {
@@ -67,6 +73,22 @@ async function legacyRecordsReadOnly(): Promise<NonNullable<Awaited<ReturnType<t
   throw new Error('Legacy record deletion and restoration are disabled during HRMS migration. Records are preserved.');
 }
 function redirectPath(applicationId?: string | null, params = '') { return applicationId ? `/hr/recruitment/${applicationId}${params}` : `/hr/recruitment${params}`; }
+
+function stageReviewFailure(applicationId: string, error: unknown) {
+  const code = error instanceof ScreeningOutstandingError ? 'screening_outstanding'
+    : error instanceof StageActionError && error.code === 'review_not_ready' ? 'review_not_ready'
+    : (error as { code?: string })?.code === 'P2034' ? 'stage_submission_changed' : 'action_failed';
+  return redirectPath(applicationId, `?error=${code}`);
+}
+
+function refreshStageReview(applicationId: string) {
+  revalidatePath('/hr/recruitment');
+  revalidatePath('/hr/admin/recruitment');
+  if (applicationId) {
+    revalidatePath(`/hr/recruitment/${applicationId}`);
+    revalidatePath(`/hr/recruitment/${applicationId}/tools`);
+  }
+}
 
 async function safeSendEmail(input: { applicationId: string; template: string; subject: string; body: string; html: string }) {
   try {
@@ -132,10 +154,10 @@ export async function adminStage1Action(formData: FormData) {
     if ((error as Error).message === 'NEXT_REDIRECT') throw error;
     if (error instanceof StageActionError && error.code === 'missing_stage') destination = redirectPath(applicationId, '?error=missing_stage');
     else if (error instanceof StageActionError && error.code === 'missing_application') destination = redirectPath(null, '?error=action_failed');
-    else destination = redirectPath(applicationId, '?error=action_failed');
+    else if (error instanceof ZodError && action === 'correction') destination = redirectPath(applicationId, '?error=stage1_correction_validation');
+    else destination = stageReviewFailure(applicationId, error);
   } finally {
-    revalidatePath('/admin/applications');
-    if (applicationId) revalidatePath(`/admin/applications/${applicationId}`);
+    refreshStageReview(applicationId);
     diagnostics.redirectStatus = destination;
     logAdminDiagnostics(diagnostics);
   }
@@ -252,8 +274,8 @@ export async function adminStage2Action(formData: FormData) {
         destination = redirectPath(applicationId, `?success=${result.alreadySameStatus ? 'decision_already_recorded' : action === 'reject' ? 'stage2_rejected' : 'stage2_correction'}${result.alreadySameStatus || email.status === 'sent' ? '' : '&warning=email_failed'}`);
       }
     }
-  } catch (error) { if ((error as Error).message === 'NEXT_REDIRECT') throw error; diagnostics.errorName = error instanceof Error ? error.name : 'UnknownError'; destination = redirectPath(applicationId, '?error=action_failed'); }
-  finally { revalidatePath('/admin/applications'); if (applicationId) revalidatePath(`/admin/applications/${applicationId}`); logAdminDiagnostics(diagnostics); }
+  } catch (error) { if ((error as Error).message === 'NEXT_REDIRECT') throw error; diagnostics.errorName = error instanceof Error ? error.name : 'UnknownError'; destination = stageReviewFailure(applicationId, error); }
+  finally { refreshStageReview(applicationId); logAdminDiagnostics(diagnostics); }
   redirect(destination);
 }
 
@@ -296,8 +318,8 @@ export async function adminStage3InstructionAction(formData: FormData) {
         }
       }
     }
-  } catch (error) { diagnostics.errorName = error instanceof Error ? error.name : 'UnknownError'; }
-  finally { revalidatePath('/admin/applications'); if (applicationId) revalidatePath(`/admin/applications/${applicationId}`); logAdminDiagnostics(diagnostics); }
+  } catch (error) { if ((error as Error).message === 'NEXT_REDIRECT') throw error; diagnostics.errorName = error instanceof Error ? error.name : 'UnknownError'; destination = stageReviewFailure(applicationId, error); }
+  finally { refreshStageReview(applicationId); logAdminDiagnostics(diagnostics); }
   redirect(destination);
 }
 
@@ -321,8 +343,11 @@ export async function adminStage3Action(formData: FormData) {
       const email = result.alreadySameStatus ? { attempted: false, status: 'not_required' } : await safeSendEmail({ applicationId, template: action === 'reject' ? 'stage-3-rejected' : 'stage-3-correction-requested', ...(action === 'reject' ? stage3RejectedEmail({ applicationId: app.applicationId }) : stage3CorrectionRequestedEmail({ applicationId: app.applicationId })) });
       destination = redirectPath(applicationId, `?success=${result.alreadySameStatus ? 'decision_already_recorded' : action === 'reject' ? 'stage3_rejected' : 'stage3_correction'}${result.alreadySameStatus || email.status === 'sent' ? '' : '&warning=email_failed'}`);
     } else destination = redirectPath(applicationId, '?error=invalid_action');
-  } catch { destination = redirectPath(applicationId, '?error=action_failed'); }
-  revalidatePath('/admin/applications'); revalidatePath(`/admin/applications/${applicationId}`);
+  } catch (error) {
+    if ((error as Error).message === 'NEXT_REDIRECT') throw error;
+    destination = stageReviewFailure(applicationId, error);
+  }
+  refreshStageReview(applicationId);
   redirect(destination);
 }
 
@@ -352,8 +377,7 @@ export async function adminOfferAction(formData: FormData) {
     if ((error as Error).message === 'NEXT_REDIRECT') throw error;
     redirect(redirectPath(applicationId, '?error=action_failed'));
   }
-  revalidatePath('/admin/applications');
-  revalidatePath(`/admin/applications/${applicationId}`);
+  refreshStageReview(applicationId);
   redirect(redirectPath(applicationId, '?success=offer_withdrawn'));
 }
 
@@ -424,7 +448,7 @@ export async function adminStage5AgreementAction(formData: FormData) {
     }, { isolationLevel: 'Serializable' });
     destination = redirectPath(applicationId, releasing ? '?success=stage5_released' : '?success=stage5_draft');
   } catch (error) { if ((error as Error).message === 'NEXT_REDIRECT') throw error; destination = redirectPath(applicationId, '?error=action_failed'); }
-  revalidatePath('/admin/applications'); revalidatePath(`/admin/applications/${applicationId}`);
+  refreshStageReview(applicationId);
   redirect(destination);
 }
 
@@ -483,7 +507,8 @@ export async function adminStage5Action(formData: FormData) {
         await tx.hiringStage.update({ where: { id: stage5.id }, data: { status: 'Rejected' } });
         await tx.stageApproval.create({ data: { stageId: stage5.id, action: 'Rejected', adminEmail: adminSession.email, notes, reviewedSubmissionId: signed.submission.id } });
         if (app.employmentAgreement) await tx.employmentAgreement.update({ where: { applicationId }, data: { status: 'Rejected' } });
-        await tx.jobApplication.update({ where: { id: applicationId }, data: { status: 'Rejected', currentStageOrder: 5 } });
+        await tx.jobApplication.update({ where: { id: applicationId }, data: { status: 'Rejected', currentStageOrder: 5, recruitmentStatus: app.recruitmentStatus ? 'REJECTED' : undefined, version: { increment: 1 } } });
+        await recordReviewedStageRejection(tx, app, 5, adminSession.email);
         await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminSession.email, action: 'Admin rejected Stage 5', metadata: { notesPresent: Boolean(notes) } } });
       } else throw new Error('Invalid action');
       await enqueueHrEmail(tx, { organizationId: adminSession.organizationId, recipient: app.applicant.email,
@@ -494,7 +519,7 @@ export async function adminStage5Action(formData: FormData) {
     }, { isolationLevel: 'Serializable' });
     destination = redirectPath(applicationId, `?success=${action === 'approve' ? 'stage5_approved' : action === 'correction' ? 'stage5_correction' : 'stage5_rejected'}`);
   } catch (error) { if ((error as Error).message === 'NEXT_REDIRECT') throw error; destination = redirectPath(applicationId, '?error=action_failed'); }
-  revalidatePath('/admin/applications'); revalidatePath(`/admin/applications/${applicationId}`);
+  refreshStageReview(applicationId);
   redirect(destination);
 }
 
@@ -536,7 +561,8 @@ export async function adminStage6Action(formData: FormData) {
       } else {
         await tx.hiringStage.update({ where: { id: stage6.id }, data: { status: 'Rejected' } });
         await tx.stageApproval.create({ data: { stageId: stage6.id, action: 'Rejected', adminEmail: adminSession.email, notes } });
-        await tx.jobApplication.update({ where: { id: applicationId }, data: { status: 'Rejected', currentStageOrder: 6 } });
+        await tx.jobApplication.update({ where: { id: applicationId }, data: { status: 'Rejected', currentStageOrder: 6, recruitmentStatus: app.recruitmentStatus ? 'REJECTED' : undefined, version: { increment: 1 } } });
+        await recordReviewedStageRejection(tx, app, 6, adminSession.email);
         await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminSession.email, action: 'Admin rejected Stage 6', metadata: { notesPresent: Boolean(notes) } } });
       }
     });
@@ -544,7 +570,7 @@ export async function adminStage6Action(formData: FormData) {
     const email = await safeSendEmail({ applicationId, template: template[0], ...template[1]({ applicationId: app.applicationId, candidateName: app.applicant.fullName }) });
     destination = redirectPath(applicationId, `?success=${action === 'approve' ? 'stage6_approved' : action === 'correction' ? 'stage6_correction' : 'stage6_rejected'}${email.status === 'sent' ? '' : '&warning=email_failed'}`);
   } catch (error) { if ((error as Error).message === 'NEXT_REDIRECT') throw error; destination = redirectPath(applicationId, '?error=action_failed'); }
-  revalidatePath('/admin/applications'); revalidatePath(`/admin/applications/${applicationId}`);
+  refreshStageReview(applicationId);
   redirect(destination);
 }
 
@@ -586,7 +612,8 @@ export async function adminStage7Action(formData: FormData) {
       } else {
         await tx.hiringStage.update({ where: { id: stage7.id }, data: { status: 'Rejected' } });
         await tx.stageApproval.create({ data: { stageId: stage7.id, action: 'Rejected', adminEmail: adminSession.email, notes } });
-        await tx.jobApplication.update({ where: { id: applicationId }, data: { status: 'Rejected', currentStageOrder: 7 } });
+        await tx.jobApplication.update({ where: { id: applicationId }, data: { status: 'Rejected', currentStageOrder: 7, recruitmentStatus: app.recruitmentStatus ? 'REJECTED' : undefined, version: { increment: 1 } } });
+        await recordReviewedStageRejection(tx, app, 7, adminSession.email);
         await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminSession.email, action: 'Admin rejected Stage 7', metadata: { notesPresent: Boolean(notes) } } });
       }
     });
@@ -594,7 +621,7 @@ export async function adminStage7Action(formData: FormData) {
     const email = await safeSendEmail({ applicationId, template: template[0], ...template[1]({ applicationId: app.applicationId, candidateName: app.applicant.fullName }) });
     destination = redirectPath(applicationId, `?success=${action === 'approve' ? 'stage7_approved' : action === 'correction' ? 'stage7_correction' : 'stage7_rejected'}${email.status === 'sent' ? '' : '&warning=email_failed'}`);
   } catch (error) { if ((error as Error).message === 'NEXT_REDIRECT') throw error; destination = redirectPath(applicationId, '?error=action_failed'); }
-  revalidatePath('/admin/applications'); revalidatePath(`/admin/applications/${applicationId}`);
+  refreshStageReview(applicationId);
   redirect(destination);
 }
 
@@ -728,6 +755,6 @@ export async function adminStage8Action(formData: FormData) {
       destination = redirectPath(applicationId, error instanceof FinalHiringBlocked ? '?error=stage8_evidence_or_company_approval' : '?error=action_failed');
     }
   }
-  revalidatePath('/admin/applications'); revalidatePath(`/admin/applications/${applicationId}`);
+  refreshStageReview(applicationId);
   redirect(destination);
 }

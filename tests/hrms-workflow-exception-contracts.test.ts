@@ -27,7 +27,7 @@ describe("screening and offer exception presentation contracts", () => {
   });
 
   it("exposes the ordinary staff actions on the scoped application screen", () => {
-    const page = readFileSync("src/app/hr/admin/applications/[id]/page.tsx", "utf8");
+    const page = readFileSync("src/app/hr/admin/applications/[id]/RecruitmentTools.tsx", "utf8");
     const panel = readFileSync("src/app/hr/admin/applications/[id]/WorkflowExceptions.tsx", "utf8");
     expect(page).toContain("requireRecruitmentRead(id)");
     expect(page).toContain("<WorkflowExceptions applicationId={application.id}");

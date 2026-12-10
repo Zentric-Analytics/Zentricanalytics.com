@@ -52,11 +52,11 @@ export default async function DeletedApplications({ searchParams }: { searchPara
           return <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm" key={application.id}>
             <div className="grid gap-5 lg:grid-cols-[1fr_auto]">
               <div>
-                <p className="text-sm font-semibold text-slate-500"><Link className="underline-offset-4 hover:underline" href={`/admin/applications/${application.id}`}>{application.applicationId}</Link></p>
-                <h2 className="mt-2 text-xl font-bold text-slate-950"><Link className="underline-offset-4 hover:underline" href={`/admin/applications/${application.id}`}>{application.applicant.fullName}</Link></h2>
+                <p className="text-sm font-semibold text-slate-500"><Link className="underline-offset-4 hover:underline" href={`/hr/recruitment/${application.id}`}>{application.applicationId}</Link></p>
+                <h2 className="mt-2 text-xl font-bold text-slate-950"><Link className="underline-offset-4 hover:underline" href={`/hr/recruitment/${application.id}`}>{application.applicant.fullName}</Link></h2>
                 <dl className="mt-4 grid gap-3 text-sm md:grid-cols-3"><div><dt className="font-semibold text-slate-500">Role</dt><dd>{application.roleAppliedFor}</dd></div><div><dt className="font-semibold text-slate-500">Status</dt><dd>{application.status}</dd></div><div><dt className="font-semibold text-slate-500">Deleted</dt><dd>{formatDate(application.deletedAt)}</dd></div><div><dt className="font-semibold text-slate-500">Deleted by</dt><dd>{application.deletedByAdminEmail ?? 'unknown admin'}</dd></div><div className="md:col-span-2"><dt className="font-semibold text-slate-500">Reason</dt><dd>{application.deleteReason || 'No reason provided'}</dd></div></dl>
               </div>
-              <div className="flex flex-col gap-3 lg:items-end"><StatusBadge status={currentStage?.status ?? application.status} /><Link className="btn btn-primary" href={`/admin/applications/${application.id}`}>View full profile</Link></div>
+              <div className="flex flex-col gap-3 lg:items-end"><StatusBadge status={currentStage?.status ?? application.status} /><Link className="btn btn-primary" href={`/hr/recruitment/${application.id}`}>View full profile</Link></div>
             </div>
             <div className="mt-5 grid gap-3 border-t border-slate-100 pt-4 lg:grid-cols-[auto_1fr]">
               {adminSession.isPrimaryAdmin ? <form action={restoreApplicationAction}><input type="hidden" name="applicationDbId" value={application.id} /><button className="btn btn-secondary">Restore application</button></form> : null}

@@ -26,7 +26,7 @@ async function withApplication(
     await prisma.$transaction(tx => operation(tx, { applicationId, organizationId: auth.user.organizationId, actorUserId: auth.user.id }), {
       isolationLevel: "Serializable",
     });
-    revalidatePath(`/hr/admin/applications/${applicationId}`);
+    revalidatePath(`/hr/recruitment/${applicationId}/tools`);
     revalidatePath(`/admin/applications/${applicationId}`);
     revalidatePath("/track/portal");
     return { status: "success", message: success };
