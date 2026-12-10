@@ -2,7 +2,7 @@ import type { HrRoleKey, HrVacancy, Prisma } from '@prisma/client';
 import { lockHrAccountEligibility, lockHrAuthority } from './hr-authority-lock';
 import { lockHiringTeamAuthority } from './team-authority-lock';
 import { isVacancyAcceptingApplications } from './states';
-import { CandidateIntakeUnavailable, currentIntakePolicy } from './candidate-intake-policy';
+import { CandidateIntakeUnavailable } from './candidate-intake-policy';
 export { CandidateIntakeUnavailable as VacancyIntakeUnavailableError };
 
 const stageOneHrRoles: HrRoleKey[] = ['ADMIN', 'HR_ADMIN'];
@@ -57,10 +57,7 @@ export async function publicVacancyAvailability(db: IntakeStore, vacancy: Intake
     return { available: false, label: vacancy.status === 'FILLED' ? 'Filled' : 'Applications closed', reviewer: null } as const;
   }
   if (vacancy.filledOpenings >= vacancy.numberOfOpenings) return { available: false, label: 'Filled', reviewer: null } as const;
-  const policy = await currentIntakePolicy(db, vacancy.organizationId, now, vacancy.id);
-  if (!policy) return { available: false, label: 'Applications unavailable', reviewer: null } as const;
   if (vacancy.applicationLimit !== null) {
-    if (policy.applicationLimitMode !== 'COMMITTED_APPLICATIONS') return { available: false, label: 'Applications unavailable', reviewer: null } as const;
     const submissions = await db.jobApplication.count({ where: { organizationId: vacancy.organizationId, vacancyId: vacancy.id } });
     if (submissions >= vacancy.applicationLimit) return { available: false, label: 'Applications closed', reviewer: null } as const;
   }
