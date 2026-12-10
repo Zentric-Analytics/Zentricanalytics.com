@@ -47,7 +47,7 @@ function webEnvironment(resolution) {
   return value.workloadType === "web" ? value.environment : "WORKLOAD_NOT_PERMITTED";
 }
 
-function normalizedEmail(input) {
+export function normalizedEmail(input) {
   if (typeof input !== "string") return null;
   for (const character of input) {
     const code = character.charCodeAt(0);

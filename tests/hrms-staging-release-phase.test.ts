@@ -85,9 +85,12 @@ describe('shared staging application service admission', () => {
     expect(() => assertSharedStagingApplicationServices(resend)).not.toThrow();
   });
 
-  it('admits explicitly configured open candidate OTP with an empty general recipient list', () => {
+  it('requires separate recruitment admission when the general list is empty, even with open OTP', () => {
     const open = { ...resend, STAGING_EMAIL_RECIPIENT_ALLOWLIST: '[]', STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS: 'true', AUTH_SECRET: 'offline-auth-secret-1234567890123456' };
-    expect(() => assertSharedStagingApplicationServices(open)).not.toThrow();
+    expect(() => assertSharedStagingApplicationServices(open)).toThrow();
+    expect(() => assertSharedStagingApplicationServices({ ...open, STAGING_RECRUITMENT_EMAIL_ENABLED: 'true' })).not.toThrow();
+    expect(() => assertSharedStagingApplicationServices({ ...open, STAGING_RECRUITMENT_EMAIL_ENABLED: 'true',
+      STAGING_EMAIL_RECIPIENT_ALLOWLIST: 'invalid' })).toThrow();
     for (const override of [{ HR_WORKERS_ENABLED: 'true' }, { HR_STAGING_INTAKE_FIXTURE: '{}' }, { RESEND_API_KEY: '' }, { AUTH_SECRET: 'short' }, { STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS: 'false' }]) {
       expect(() => assertSharedStagingApplicationServices({ ...open, ...override })).toThrow();
     }
@@ -95,6 +98,7 @@ describe('shared staging application service admission', () => {
   it.each([
     { EMAIL_PROVIDER: undefined }, { EMAIL_PROVIDER: 'smtp' },
     { RESEND_API_KEY: undefined }, { RESEND_API_KEY: ' ' },
+    { EMAIL_FROM_CAREERS: 'wrong@example.com' },
     { STAGING_EMAIL_RECIPIENT_ALLOWLIST: undefined },
     { STAGING_EMAIL_RECIPIENT_ALLOWLIST: 'not-json' },
     { STAGING_EMAIL_RECIPIENT_ALLOWLIST: '[]' },
