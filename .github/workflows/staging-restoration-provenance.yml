@@ -1,0 +1,17 @@
+name: Audit staging restoration source provenance
+on:
+  push:
+    branches:
+      - audit/staging-restoration-provenance-20261209
+permissions:
+  contents: read
+jobs:
+  provenance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compute source manifest SHA
+        run: node scripts/hr-release-provenance.mjs
