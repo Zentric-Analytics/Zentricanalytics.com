@@ -63,7 +63,7 @@ export default async function RecruitmentWorkspace() {
           <td className="p-3">{application.applicant.fullName}<br/><span className="text-slate-500">{application.applicant.email}</span></td>
           <td className="p-3">{application.roleAppliedFor}</td><td className="p-3">{label(application.recruitmentStatus)}</td>
           <td className="p-3">{application.updatedAt.toLocaleString()}</td>
-          <td className="p-3"><Link className="font-bold text-teal-700" href={`/hr/admin/applications/${application.id}`}>Review application</Link></td>
+          <td className="p-3"><Link className="font-bold text-teal-700" href={`/hr/recruitment/${application.id}`}>Review application</Link></td>
         </tr>)}</tbody></table>
         {!applications.length ? <p className="p-5 text-slate-600">No governed applications have been submitted yet.</p> : null}
       </div>

@@ -1,8 +1,13 @@
 // Shared renderer for the authorized HRMS workspace.
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 
+import type { ReactNode } from "react";
+import { stages as stageDefinitions } from "@/lib/hiring";
+import { stageReviewAvailability, isCurrentRecruitmentStage } from "@/lib/hr/recruitment/stage-review";
+import { screeningProgress } from "@/lib/hr/recruitment/screening-progress";
+import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
 import { AdminLogoutButton } from "@/components/AdminLogoutButton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { prisma } from "@/lib/prisma";
@@ -236,27 +241,42 @@ function InfoGrid({ rows }: { rows: Array<[string, unknown]> }) {
   );
 }
 
+function ReviewStage({ order, current, status, children }: {
+  order: number; current: boolean; status?: string; children: ReactNode;
+}) {
+  const title = stageDefinitions.find(stage => stage.order === order)?.title;
+  return <details id={`stage-${order}`} open={current} className={`card mt-4 scroll-mt-4 p-5 ${current ? "border-teal-400" : ""}`}>
+    <summary className="cursor-pointer rounded-sm font-bold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+      <span>Stage {order} · {title}</span>{" "}
+      <StatusBadge status={status ?? "Locked"} />
+    </summary>
+    <div className="mt-5">{children}</div>
+  </details>;
+}
+
 async function StageActionForm({
   action,
   applicationId,
   stage,
   expectedSubmissionId,
+  availability,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   applicationId: string;
   stage: string;
   expectedSubmissionId: string;
+  availability: ReturnType<typeof stageReviewAvailability>;
 }) {
-  if (!(await canManageRecruitmentStage(applicationId, Number(stage.replace('Stage ', ''))))) return <p className="mt-3 text-sm">Read-only stage history.</p>;
+  if (availability === "read-only") return null;
+  if (availability === "waiting-for-submission") return <p className="mt-3 text-sm text-slate-700">Waiting for the candidate’s current submission.</p>;
+  if (!(await canManageRecruitmentStage(applicationId, Number(stage.replace('Stage ', ''))))) return <p className="mt-3 text-sm">This stage is read-only for your role or assignment.</p>;
   return (
     <form action={action} className="mt-4 flex flex-wrap gap-2">
       <input type="hidden" name="applicationDbId" value={applicationId} />
       <input type="hidden" name="expectedSubmissionId" value={expectedSubmissionId} />
-      <input
-        className="input max-w-xs"
-        name="notes"
-        placeholder="Optional private notes"
-      />
+      <label className="block w-full text-sm font-semibold">Private notes (optional)
+        <textarea className="input mt-1" name="notes" maxLength={500} />
+      </label>
       {(stage === 'Stage 1' || stage === 'Stage 5') && <label className="block w-full text-sm font-semibold">Candidate instructions for a correction
         <textarea className="input mt-1" name="candidateInstructions" maxLength={500} />
       </label>}
@@ -266,14 +286,13 @@ async function StageActionForm({
           <input name="correctionFields" type="checkbox" value={field} /> {stageOneCorrectionLabels[field]}
         </label>)}
       </fieldset>}
-      <button className="btn btn-secondary" name="action" value="approve">
-        Approve {stage}
-      </button>
+      {availability === "screening-outstanding" ? <p className="w-full text-sm text-slate-700">Complete outstanding screening, replace cancelled activities, or obtain an approved waiver before approval.</p> :
+        <button className="btn btn-primary" name="action" value="approve">Approve {stage}</button>}
       <button className="btn btn-secondary" name="action" value="correction">
         Request correction
       </button>
       <button
-        className="btn btn-secondary"
+        className="btn btn-secondary border-red-300 text-red-800"
         name="action"
         value="reject"
       >
@@ -312,6 +331,7 @@ async function Stage8FinalApprovalForm({ applicationId, expectedSubmissionId }: 
     <input type="hidden" name="expectedHiringEvidenceDigest" value={independentApproval?.snapshot.evidenceDigest ?? ""} />
     {handover && <p className="text-sm"><a className="underline" href={`/hr/admin/handovers/${handover.id}`}>Review linked eligibility requirements and inspections</a></p>}
     <p className="text-sm font-semibold text-blue-950">{independentApproval ? "Independent company approval is current. Complete the HR checklist to finalize." : "Final approval is blocked pending independent company approval and current eligibility evidence."}</p>
+    {!independentApproval && <Link className="inline-block text-sm font-semibold text-teal-800 underline" href={`/hr/recruitment/${applicationId}/final-hiring`}>Check company hiring approval</Link>}
     <div className="grid gap-4 lg:grid-cols-2">{checklist.map(([group, items]) => <section className="rounded-2xl border border-blue-100 bg-white p-4" key={group}><h4 className="font-bold text-slate-950">{group}</h4><div className="mt-3 space-y-2">{items.map((label) => { const name = names[index++]; return <label className="flex gap-2 text-sm font-semibold text-slate-700" key={name}><input name={name} type="checkbox" /> {label}</label>; })}</div></section>)}</div>
     <label className="block text-sm font-semibold">Optional final HR notes (admin-only)<textarea className="input mt-1 min-h-24" name="finalHrNotes" maxLength={1500} /></label>
     <label className="block text-sm font-semibold">Optional candidate-facing note<textarea className="input mt-1 min-h-20" name="candidateFacingNote" maxLength={1000} /></label>
@@ -322,7 +342,7 @@ async function Stage8FinalApprovalForm({ applicationId, expectedSubmissionId }: 
 function actionBanner(params: Record<string, string | undefined>) {
   const messages: string[] = [];
   if (params.success === "approved")
-    messages.push("Stage 1 was approved and Stage 2 is now available.");
+    messages.push("Stage 1 was approved. Stage 2 is available and the candidate notification was queued.");
   if (params.success === "decision_already_recorded")
     messages.push("This decision is already recorded. No additional notification was sent.");
   if (params.success === "already_approved")
@@ -358,13 +378,29 @@ function actionBanner(params: Record<string, string | undefined>) {
   if (params.success === "stage8_finalized") messages.push("Stage 8 finalized and hiring workflow marked hired.");
   if (params.success === "stage8_correction") messages.push("Stage 8 correction requested without rolling back prior stages.");
   if (params.success === "stage8_rejected") messages.push("Stage 8 rejected and application marked rejected.");
+  if (params.success === "stage5_approved") messages.push("The agreement was approved. Stage 6 is available to the candidate and HR handover is ready.");
+  if (params.success === "stage5_draft") messages.push("Agreement draft saved.");
+  if (params.success === "stage5_released") messages.push("Agreement released to the candidate for signature.");
+  if (params.success === "stage5_correction") messages.push("Agreement correction requested.");
+  if (params.success === "stage5_rejected") messages.push("Agreement rejected.");
+  if (params.success === "stage6_approved") messages.push("Stage 6 approved. Stage 7 is available to the candidate.");
+  if (params.success === "stage7_approved") messages.push("Stage 7 approved. Final HR review is available.");
+  if (["stage6_correction", "stage7_correction"].includes(params.success ?? "")) messages.push("Correction requested. The application remains at this stage.");
+  if (["stage6_rejected", "stage7_rejected"].includes(params.success ?? "")) messages.push("Rejection recorded.");
+  if (params.error === "screening_outstanding") messages.push("Complete, replace, or obtain an approved waiver for outstanding screening activities before approval.");
+  if (params.error === "review_not_ready") messages.push("This stage is no longer ready for review. Check the current stage and the latest candidate submission.");
+  if (params.error === "stage1_correction_validation") messages.push("Select at least one field and enter instructions for the candidate.");
+  if (params.error === "stage5_validation") messages.push("Complete the required agreement and role schedule fields.");
+  if (params.error === "stage5_offer_required") messages.push("The candidate must accept the current governed offer before the agreement can be prepared.");
+  if (params.error === "stage6_missing_submission" || params.error === "stage7_missing_submission") messages.push("A signed candidate submission is required for approval.");
+  if (params.error === "stage6_validation" || params.error === "stage7_validation") messages.push("Review the selected decision and the private notes before submitting.");
   if (params.error === "stage8_validation") messages.push("Complete all required final HR checklist items before finalizing Stage 8.");
   if (params.error === "stage8_evidence_or_company_approval") messages.push("Final review is blocked. Confirm the current accepted evidence, required inspections and independent company approval.");
   if (params.error === "stage8_prior_stages_incomplete") messages.push("Stage 8 cannot be finalized until Stages 1–7 are approved/completed and the offer is accepted.");
   if (params.error === "stage8_reopen_not_supported") messages.push("Rejected Stage 8 records cannot be finalized without a supported reopening workflow.");
   if (params.warning === "email_failed")
     messages.push(
-      "Stage 1 was approved, but the unlock email could not be sent. Please retry email delivery or contact the candidate manually.",
+      "The decision was saved. Email delivery could not be confirmed. Check notification history before contacting the candidate.",
     );
   if (params.error === "governed_offer_required") messages.push("Use the versioned offer workspace to create or issue offers.");
   if (params.error === "action_failed")
@@ -398,12 +434,8 @@ export default async function AdminApplicationDetail({
   searchParams,
 }: PageProps) {
   const [resolvedParams, resolvedSearchParams] = await Promise.all([params, searchParams]);
-  const adminSession = await requireRecruitmentRead(resolvedParams.id);
-  console.info("adminSessionPresentOnPageLoad", {
-    page: "/admin/applications/[id]",
-    present: Boolean(adminSession),
-  });
-  if (!adminSession) redirect("/admin/login");
+  const auth = await requireAuthenticatedUser();
+  const adminSession = auth.user;
 
   const application = await prisma.jobApplication.findUnique({
     where: { id: resolvedParams.id },
@@ -531,7 +563,7 @@ export default async function AdminApplicationDetail({
   const stageSevenSignature = stageSevenSubmission?.signature;
   const stageEightSubmission = stageEight?.submissions[0];
   const stageEightPayload = (stageEightSubmission?.payload ?? {}) as Record<string, unknown>;
-  const [canManageScreening, canManageOffer, canManageAgreement, governedOffer] = await Promise.all([
+  const [canManageScreening, canManageOffer, canManageAgreement, governedOffer, screening, handover] = await Promise.all([
     canManageRecruitmentStage(application.id, 3), canManageRecruitmentStage(application.id, 4), canManageRecruitmentStage(application.id, 5),
     prisma.hrRecruitmentOffer.findFirst({ where: { applicationId: application.id, organizationId: adminSession.organizationId }, select: {
       id: true, activeVersionId: true, acceptedVersionId: true,
@@ -540,7 +572,27 @@ export default async function AdminApplicationDetail({
       deliveries: { select: { offerVersionId: true, createdAt: true } },
       acceptances: { select: { offerVersionId: true, acceptedAt: true } },
     } }),
+    isCurrentRecruitmentStage(application, 3) && application.organizationId
+      ? screeningProgress(prisma, { applicationId: application.id, organizationId: application.organizationId }) : null,
+    application.organizationId ? prisma.hrRecruitmentHandover.findFirst({
+      where: { applicationId: application.id, organizationId: application.organizationId }, select: { id: true },
+    }) : null,
   ]);
+  const screeningOutstanding = Boolean(screening && (screening.interviewPending || screening.assessmentPending ||
+    screening.interviewReplacements.length || screening.assessmentReplacements.length));
+  const availability = (stage: number, status: string | undefined, submitted: boolean) => stageReviewAvailability({
+    application, stage, status, submitted, screeningOutstanding,
+    screeningNeedsSubmission: stageThreeMetadata?.requiresCandidateResponse || stageThreeMetadata?.requiresUpload,
+  });
+  const toolsUrl = `/hr/recruitment/${application.id}/tools`;
+  const currentStage = application.stages.find(stage => stage.stageOrder === application.currentStageOrder);
+  const canSeeRegister = (["application.view", "handover.view", "onboarding.view", "recruitment.admin"] as const).some(permission => auth.permissions.has(permission));
+  const acceptedTerms = governedOffer?.acceptedVersion;
+  const canEditAgreement = isCurrentRecruitmentStage(application, 5) && canManageAgreement && Boolean(acceptedTerms) &&
+    Boolean(stageFive && !["Locked", "Rejected", "Approved", "Completed"].includes(stageFive.status)) &&
+    (!agreement || (!agreement.candidateSubmittedAt && !["Submitted", "Correction Requested", "Approved", "Rejected"].includes(agreement.status)));
+  const currentStageTitle = stageDefinitions.find(stage => stage.order === application.currentStageOrder)?.title;
+  const currentStatusLabel = application.recruitmentStatus?.toLowerCase().replaceAll("_", " ");
   const currentAssessment = stageThreePayload.kind === 'assessment-response' && typeof stageThreePayload.assessmentId === 'string'
     ? await prisma.hrAssessment.findFirst({ where: { id: stageThreePayload.assessmentId, organizationId: adminSession.organizationId,
       applicationId: application.id }, select: { id: true, status: true, assessmentType: true, evaluatorId: true } })
@@ -549,7 +601,7 @@ export default async function AdminApplicationDetail({
     approvedAt: application.stages.find(stage => stage.stageOrder === 4)?.approvals.find(approval => approval.action === 'Approved')?.createdAt,
     releasedAt: offer?.releasedAt, candidateDecisionAt: offer?.candidateDecisionAt,
   });
-  const canWithdrawHistoricalOffer = canManageOffer && !governedOffer && offer?.status === "Released";
+  const canWithdrawHistoricalOffer = isCurrentRecruitmentStage(application, 4) && canManageOffer && !governedOffer && offer?.status === "Released";
   const stageSixDocumentsWithAvailability = await Promise.all(
     stageSixDocuments.map(async (document: ApplicantDocument) => {
       const diagnostic = document.uploadedDocument
@@ -613,12 +665,12 @@ export default async function AdminApplicationDetail({
           <div>
             <Link
               className="btn btn-secondary mb-4 inline-flex"
-              href="/admin/applications"
+              href={application.deletedAt ? "/hr/recruitment/archive" : canSeeRegister ? "/hr/admin/recruitment" : "/hr/recruitment"}
             >
               ← Back to applications
             </Link>
             <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-              {application.applicationId}
+              {application.applicationReference ?? application.applicationId}
             </p>
             <h1 className="mt-2 text-3xl font-bold text-slate-950">
               {application.applicant.fullName}
@@ -629,7 +681,7 @@ export default async function AdminApplicationDetail({
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <StatusBadge status={currentApplicationStatus} />
-              <StatusBadge status={stageOneStatus} />
+              <StatusBadge status={currentStage?.status ?? "Unavailable"} />
               {application.deletedAt ? (
                 <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
                   Deleted
@@ -637,24 +689,29 @@ export default async function AdminApplicationDetail({
               ) : null}
             </div>
           </div>
-          <div className="flex flex-col gap-2 text-sm text-slate-600 sm:items-end">
-            <span>Signed in as {adminSession.email}</span>
-            {application.candidateIdentityId && <Link className="font-semibold underline" href={`/hr/recruitment/${application.id}/exceptions`}>Application exceptions</Link>}
-            <AdminLogoutButton />
-          </div>
+          <nav aria-label="Application workspace" className="mt-5 flex flex-wrap gap-4 border-t pt-4 text-sm font-semibold text-teal-800">
+            <a className="underline" href="#current-review">Current stage</a>
+            {application.recruitmentStatus && <Link className="underline" href={toolsUrl}>Recruitment tools</Link>}
+            {application.recruitmentStatus && <Link className="underline" href={`${toolsUrl}#case-actions`}>Case actions</Link>}
+            {handover && auth.permissions.has("handover.view") && <Link className="underline" href={`/hr/admin/handovers/${handover.id}`}>HR handover</Link>}
+            {application.candidateIdentityId && <Link className="underline" href={`/hr/recruitment/${application.id}/exceptions`}>Application exceptions</Link>}
+            {application.status === "Hired" && <Link className="underline" href={`/hr/recruitment/${application.id}/access`}>Mailbox and HRMS access</Link>}
+          </nav>
+          <div className="mt-4"><AdminLogoutButton /></div>
         </header>
 
         {actionBanner(resolvedSearchParams).map((message) => (
           <p
             className="card mt-4 border border-amber-200 bg-amber-50 p-4 text-sm"
             key={message}
+            role={resolvedSearchParams.error || resolvedSearchParams.warning ? "alert" : "status"}
           >
             {message}
           </p>
         ))}
 
-        <section className="card mt-6 p-5">
-          <h2 className="text-xl font-bold">Profile summary</h2>
+        <details id="profile" className="card mt-6 p-5">
+          <summary className="cursor-pointer font-bold">Profile summary</summary>
           <InfoGrid
             rows={[
               ["Name", application.applicant.fullName],
@@ -683,6 +740,12 @@ export default async function AdminApplicationDetail({
               ],
             ]}
           />
+        </details>
+
+        <section id="current-review" className="card mt-6 scroll-mt-4 p-5">
+          <h2 className="text-xl font-bold">Stage {application.currentStageOrder} · {currentStageTitle ?? "Review"}</h2>
+          <p className="mt-2 text-sm text-slate-700">Recruitment status: <span className="font-semibold capitalize">{currentStatusLabel ?? currentApplicationStatus}</span></p>
+          {currentStage && <a className="mt-3 inline-block font-semibold text-teal-800 underline" href={`#stage-${application.currentStageOrder}`}>Open current stage evidence and decisions</a>}
         </section>
 
         <section className="card mt-6 p-5">
@@ -694,7 +757,7 @@ export default async function AdminApplicationDetail({
                 key={order}
               >
                 <p className="text-sm font-bold text-slate-950">
-                  Stage {order}
+                  {order <= application.currentStageOrder ? <a className="underline" href={`#stage-${order}`}>Stage {order}</a> : `Stage ${order}`}
                 </p>
                 <p className="mt-1 text-sm text-slate-600">
                   {stage?.title ??
@@ -719,7 +782,7 @@ export default async function AdminApplicationDetail({
           </div>
         </section>
 
-        <section className="card mt-6 p-5">
+        <ReviewStage order={1} current={application.currentStageOrder === 1} status={stageOne?.status}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h2 className="text-xl font-bold">Stage 1 Application</h2>
@@ -842,12 +905,12 @@ export default async function AdminApplicationDetail({
               action={adminStage1Action}
               applicationId={application.id}
               stage="Stage 1"
-              expectedSubmissionId={stageOneSubmission?.id ?? ''}
+              availability={availability(1, stageOne?.status, Boolean(stageOneSubmission))} expectedSubmissionId={stageOneSubmission?.id ?? ''}
             />
           )}
-        </section>
+        </ReviewStage>
 
-        <section className="card mt-6 p-5">
+        <ReviewStage order={2} current={application.currentStageOrder === 2} status={stageTwo?.status}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <h2 className="font-bold">Stage 2 identity verification</h2>
             <StatusBadge status={stageTwo?.status ?? "Locked"} />
@@ -1023,34 +1086,25 @@ export default async function AdminApplicationDetail({
               action={adminStage2Action}
               applicationId={application.id}
               stage="Stage 2"
-              expectedSubmissionId={stageTwoSubmission?.id ?? ''}
+              availability={availability(2, stageTwo?.status, Boolean(stageTwoSubmission))} expectedSubmissionId={stageTwoSubmission?.id ?? ''}
             />
           )}
-        </section>
+        </ReviewStage>
 
-        {stageThree &&
-        [
-          "Locked",
-          "Available",
-          "In Progress",
-          "Correction Requested",
-          "Submitted",
-          "Under Review",
-          "Approved",
-          "Rejected",
-        ].includes(stageThree.status) ? (
-          <section className="card mt-6 p-5">
+        {stageThree ? (
+          <ReviewStage order={3} current={application.currentStageOrder === 3} status={stageThree?.status}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <h2 className="font-bold">
                 Stage 3 Screening / Interview / Assessment
               </h2>
               <StatusBadge status={stageThree.status} />
             </div>
+            <Link className="mt-3 inline-block font-semibold text-teal-800 underline" href={`${toolsUrl}#screening`}>Interviews and assessments</Link>
             {application.deletedAt ? (
               <p className="mt-3 text-sm font-semibold text-red-700">
                 Restore this application before taking Stage 3 actions.
               </p>
-            ) : !canManageScreening ? <p className="mt-3 text-sm">Read-only screening history.</p> : ["Approved", "Rejected"].includes(stageThree.status) ? (
+            ) : !isCurrentRecruitmentStage(application, 3) || !canManageScreening ? <p className="mt-3 text-sm">Read-only screening history.</p> : ["Approved", "Completed", "Rejected"].includes(stageThree.status) ? (
               <p className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700">
                 Stage 3 is {stageThree.status.toLowerCase()}; setup editing is
                 closed for this stage.
@@ -1334,24 +1388,14 @@ export default async function AdminApplicationDetail({
                 action={adminStage3Action}
                 applicationId={application.id}
                 stage="Stage 3"
-                expectedSubmissionId={stageThreeSubmission?.id ?? ''}
+                availability={availability(3, stageThree?.status, Boolean(stageThreeSubmission))} expectedSubmissionId={stageThreeSubmission?.id ?? ''}
               />
             )}
-          </section>
+          </ReviewStage>
         ) : null}
 
-        {(stageFour &&
-          [
-            "Available",
-            "In Progress",
-            "Released",
-            "Submitted",
-            "Under Review",
-            "Approved",
-            "Completed",
-          ].includes(stageFour.status)) ||
-        offer ? (
-          <section className="card mt-6 p-5">
+        {(stageFour && stageFour.status !== "Locked") || offer || governedOffer ? (
+          <ReviewStage order={4} current={application.currentStageOrder === 4} status={stageFour?.status}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <h2 className="font-bold">Stage 4 Offer Stage</h2>
               <StatusBadge
@@ -1388,7 +1432,7 @@ export default async function AdminApplicationDetail({
             ) : (
               <div className="mt-4 space-y-3">
                 <p>Use the scoped versioned offer workspace to create, approve and issue a new offer.</p>
-                <Link className="btn btn-secondary" href={`/hr/admin/applications/${application.id}`}>Open versioned offers</Link>
+                <Link className="btn btn-secondary" href={`${toolsUrl}#offers`}>Open versioned offers</Link>
                 {canWithdrawHistoricalOffer ? (
                   <form action={adminOfferAction}>
                     <input type="hidden" name="applicationDbId" value={application.id} />
@@ -1397,20 +1441,20 @@ export default async function AdminApplicationDetail({
                 ) : null}
               </div>
             )}
-          </section>
+          </ReviewStage>
         ) : null}
 
         {(stageFive && stageFive.status !== "Locked") || application.currentStageOrder >= 5 || offer?.status === "Accepted" || agreement ? (
-          <section className="card mt-6 p-5">
+          <ReviewStage order={5} current={application.currentStageOrder === 5} status={stageFive?.status}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><h2 className="font-bold">Stage 5 Agreement / onboarding · Employment Agreement + Role Schedule</h2><StatusBadge status={stageFive?.status ?? agreement?.status ?? "Locked"} /></div>
             {!offer || offer.status !== "Accepted" ? <p className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700">Stage 5 release requires an accepted Stage 4 offer.</p> : null}
-            {application.deletedAt ? <p className="mt-3 text-sm font-semibold text-red-700">Restore this application before taking Stage 5 actions.</p> : canManageAgreement && !["Approved","Rejected"].includes(stageFive?.status ?? "") ? (
+            {application.deletedAt ? <p className="mt-3 text-sm font-semibold text-red-700">Restore this application before taking Stage 5 actions.</p> : canEditAgreement ? (
               <form action={adminStage5AgreementAction} className="mt-5 space-y-4 rounded-2xl border border-slate-200 p-4">
                 <input type="hidden" name="applicationDbId" value={application.id} />
                 <input type="hidden" name="expectedAgreementRevision" value={agreement?.updatedAt.toISOString() ?? ''} />
                 <div className="grid gap-4 md:grid-cols-2">
                   <input type="hidden" name="version" value={agreement?.version ?? 1} />
-                  {[ ["title","Agreement title", agreement?.title ?? "Employment Agreement + Role Schedule"], ["roleOffered","Role offered", offer?.roleOffered ?? application.roleAppliedFor], ["departmentTeam","Department/team", roleSchedule.departmentTeam ?? ""], ["reportingManager","Reporting manager", roleSchedule.reportingManager ?? offer?.reportingManager ?? ""], ["workMode","Work mode", offer?.workMode ?? application.workModePreference ?? ""], ["compensationSalary","Compensation/salary", offer?.salary ?? ""], ["probationPeriod","Probation period", roleSchedule.probationPeriod ?? offer?.probationPeriod ?? ""], ["workingHours","Working hours / schedule", roleSchedule.workingHours ?? ""], ["agreementExpiryDate","Agreement expiry date", roleSchedule.agreementExpiryDate ?? ""] ].map(([name,label,value]) => <label className="text-sm font-semibold" key={String(name)}>{String(label)}<input className="input mt-1" name={String(name)} type={name === "agreementExpiryDate" ? "date" : "text"} defaultValue={String(value ?? "")} readOnly={["roleOffered","workMode","compensationSalary"].includes(String(name))} required={["title","roleOffered","workMode","compensationSalary","workingHours"].includes(String(name))} /></label>)}
+                  {[ ["title","Agreement title", agreement?.title ?? "Employment Agreement + Role Schedule"], ["roleOffered","Role offered", acceptedTerms?.positionTitle ?? application.roleAppliedFor], ["departmentTeam","Department/team", roleSchedule.departmentTeam ?? ""], ["reportingManager","Reporting manager", roleSchedule.reportingManager ?? offer?.reportingManager ?? ""], ["workMode","Work mode", acceptedTerms?.workMode ?? ""], ["compensationSalary","Compensation/salary", acceptedTerms ? `${acceptedTerms.salary} ${acceptedTerms.currency}` : ""], ["probationPeriod","Probation period", roleSchedule.probationPeriod ?? offer?.probationPeriod ?? ""], ["workingHours","Working hours / schedule", roleSchedule.workingHours ?? ""], ["agreementExpiryDate","Agreement expiry date", roleSchedule.agreementExpiryDate ?? ""] ].map(([name,label,value]) => <label className="text-sm font-semibold" key={String(name)}>{String(label)}<input className="input mt-1" name={String(name)} type={name === "agreementExpiryDate" ? "date" : "text"} defaultValue={String(value ?? "")} readOnly={["roleOffered","workMode","compensationSalary"].includes(String(name))} required={["title","roleOffered","workMode","compensationSalary","workingHours"].includes(String(name))} /></label>)}
                   <label className="text-sm font-semibold">Contractual employment start
                     <input type="hidden" name="startDate" value={governedOffer?.acceptedVersion?.startLocalDate ?? governedOffer?.acceptedVersion?.startDate.toISOString().slice(0,10) ?? ""} />
                     <span className="block text-sm">{governedOffer?.acceptedVersion ? formatEmploymentStart(governedOffer.acceptedVersion) : 'An accepted governed offer is required.'}</span>
@@ -1423,18 +1467,18 @@ export default async function AdminApplicationDetail({
                 </div>
                 <div className="flex flex-wrap gap-2"><button className="btn btn-secondary" name="action" value="draft">Save Stage 5 draft</button><button className="btn btn-primary" name="action" value="release" disabled={offer?.status !== "Accepted"}>Release to candidate</button></div>
               </form>
-            ) : <p className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700">Stage 5 is {stageFive?.status}; agreement editing is closed.</p>}
+            ) : <p className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700">Agreement editing is unavailable. Check the accepted offer, the current agreement status, and your review assignment.</p>}
             <div className="mt-5 grid gap-4 lg:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4"><h3 className="font-semibold">Released agreement summary</h3><p className="mt-2 text-sm">{agreement ? `${agreement.title} · v${agreement.version} · ${agreement.status}` : "No agreement draft yet."}</p><p className="mt-1 text-xs text-slate-500">Released: {formatDateTime(agreement?.releasedAt)} · By: {agreement?.releasedByAdminEmail ?? "Not available"}</p></div>
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4"><h3 className="font-semibold">Candidate submission and signature</h3>{stageFiveSubmission ? <div className="mt-2 text-sm"><p>Submitted: {formatDateTime(stageFiveSubmission.submittedAt)}</p><p>Version: {stageFiveSubmission.version}</p><p>Signature: {stageFiveSignature?.confirmed ? "Confirmed" : "Missing"} · Signed: {formatDateTime(stageFiveSignature?.signedAt)}</p></div> : <p className="mt-2 text-sm text-slate-600">No Stage 5 submission found.</p>}</div>
             </div>
-            <h3 className="mt-5 font-semibold">Stage 5 admin actions</h3>
-            <StageActionForm action={adminStage5Action} applicationId={application.id} stage="Stage 5" expectedSubmissionId={stageFiveSubmission?.id ?? ''} />
-          </section>
+            {availability(5, stageFive?.status, Boolean(stageFiveSubmission)) !== "read-only" && <h3 className="mt-5 font-semibold">Stage 5 review decisions</h3>}
+            <StageActionForm action={adminStage5Action} applicationId={application.id} stage="Stage 5" availability={availability(5, stageFive?.status, Boolean(stageFiveSubmission && agreement?.status === "Submitted" && stageFiveSignature?.confirmed))} expectedSubmissionId={stageFiveSubmission?.id ?? ''} />
+          </ReviewStage>
         ) : null}
 
         {(stageSix && stageSix.status !== "Locked") || application.currentStageOrder >= 6 ? (
-          <section className="card mt-6 p-5">
+          <ReviewStage order={6} current={application.currentStageOrder === 6} status={stageSix?.status}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><h2 className="font-bold">Stage 6 Onboarding Form</h2><StatusBadge status={stageSix?.status ?? "Locked"} /></div>
             <div className="mt-5 grid gap-4 lg:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4"><h3 className="font-semibold">Submission summary</h3>{stageSixSubmission ? <div className="mt-3 grid gap-2 text-sm"><p><strong>Submitted:</strong> {formatDateTime(stageSixSubmission.submittedAt)}</p><p><strong>Version:</strong> {stageSixSubmission.version}</p><p><strong>Candidate:</strong> {formatField(stageSixPayload.fullLegalName)} · {formatField(stageSixPayload.email)}</p><p><strong>Start readiness:</strong> {formatField(stageSixPayload.confirmedStartDate)} · {formatField(stageSixPayload.workModeReadiness)}</p><p><strong>Next of kin:</strong> {formatField(stageSixPayload.nextOfKinName)} / {formatField(stageSixPayload.nextOfKinRelationship)}</p><p><strong>Emergency contact:</strong> {formatField(stageSixPayload.emergencyContactName)} / {formatField(stageSixPayload.emergencyContactPhone)}</p><p><strong>Bank:</strong> {formatField(stageSixPayload.bankName)} · Account {formatField(stageSixPayload.accountNumber ?? stageSixPayload.accountNumberMasked)}</p><p><strong>Tax ID:</strong> {formatField(stageSixPayload.taxIdentificationNumber ?? stageSixPayload.taxIdentificationNumberMasked)} · <strong>National ID:</strong> {formatField(stageSixPayload.nationalIdentificationNumber ?? stageSixPayload.nationalIdentificationNumberMasked)}</p><p><strong>Pension account:</strong> {formatField(stageSixPayload.pensionAccountNumber ?? stageSixPayload.pensionAccountNumberMasked)}</p></div> : <p className="mt-2 text-sm text-slate-600">No Stage 6 onboarding submission found.</p>}</div>
@@ -1466,13 +1510,13 @@ export default async function AdminApplicationDetail({
             </div> : null}
             <div className="mt-5 rounded-2xl border border-slate-200 p-4"><h3 className="font-semibold">Onboarding documents</h3><div className="mt-3 grid gap-3 md:grid-cols-2">{stageSixDocumentsWithAvailability.length ? stageSixDocumentsWithAvailability.map(({ document, privateFileAvailable }) => document.uploadedDocument ? <article className="rounded-xl border border-slate-200 bg-slate-50 p-3" key={document.id}><p className="text-sm font-semibold">{document.uploadedDocument.kind}</p><p className="text-xs text-slate-600">{document.uploadedDocument.fileName} · {document.uploadedDocument.mimeType}</p><AdminDocumentActions url={`/api/admin/applications/${application.id}/uploads/${document.uploadedDocument.id}`} filename={document.uploadedDocument.fileName} previewable={privateFileAvailable && ["application/pdf","image/jpeg","image/png","image/webp"].includes(document.uploadedDocument.mimeType)} available={privateFileAvailable} /></article> : null) : <p className="text-sm text-slate-600">No Stage 6 documents uploaded.</p>}</div></div>
             <h3 className="mt-5 font-semibold">Stage 6 admin actions</h3>
-            {application.deletedAt ? <p className="mt-3 text-sm font-semibold text-red-700">Restore this application before taking Stage 6 actions.</p> : <StageActionForm action={adminStage6Action} applicationId={application.id} stage="Stage 6" expectedSubmissionId={stageSixSubmission?.id ?? ''} />}
-          </section>
+            {application.deletedAt ? <p className="mt-3 text-sm font-semibold text-red-700">Restore this application before taking Stage 6 actions.</p> : <StageActionForm action={adminStage6Action} applicationId={application.id} stage="Stage 6" availability={availability(6, stageSix?.status, Boolean(stageSixSubmission && stageSixSignature?.confirmed))} expectedSubmissionId={stageSixSubmission?.id ?? ''} />}
+          </ReviewStage>
         ) : null}
 
 
         {(stageSeven && stageSeven.status !== "Locked") || application.currentStageOrder >= 7 ? (
-          <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <ReviewStage order={7} current={application.currentStageOrder === 7} status={stageSeven?.status}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><h2 className="font-bold">Stage 7 Policy, Privacy, and Access Acknowledgements</h2><StatusBadge status={stageSeven?.status ?? "Locked"} /></div>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4"><h3 className="font-semibold">Acknowledgement summary</h3>{stageSevenSubmission ? <div className="mt-3 grid gap-2 text-sm"><p><strong>Submitted:</strong> {formatDateTime(stageSevenSubmission.submittedAt)}</p><p><strong>Version:</strong> {stageSevenSubmission.version}</p><p className="whitespace-pre-wrap"><strong>Candidate note:</strong> {formatField(stageSevenPayload.candidateNote)}</p>{[["privacyAcknowledgement","Data privacy"],["policyAcknowledgement","Company policy"],["confidentialityAcknowledgement","Confidentiality"],["systemAccessAcknowledgement","System access/property"],["communicationAcknowledgement","Communication/conduct"],["finalDeclaration","Final declaration"],["finalHrApprovalUnderstanding","Stage 8 understanding"],["electronicSignatureConsent","E-signature consent"]].map(([key,label]) => <p key={key}><strong>{label}:</strong> {yesNo(Boolean(stageSevenSections[key]))}</p>)}</div> : <p className="mt-2 text-sm text-slate-600">No Stage 7 acknowledgement submission found.</p>}</div>
@@ -1480,12 +1524,12 @@ export default async function AdminApplicationDetail({
             </div>
             {stageSeven?.approvals?.length ? <div className="mt-4 rounded-2xl border border-slate-200 p-4"><h3 className="font-semibold">Review history</h3><div className="mt-3 space-y-2 text-sm">{stageSeven.approvals.map((approval) => <p key={approval.id}><strong>{approval.action}</strong> by {approval.adminEmail} on {formatDateTime(approval.createdAt)}{approval.notes ? " · Notes recorded" : ""}</p>)}</div></div> : null}
             <h3 className="mt-5 font-semibold">Stage 7 admin actions</h3>
-            {application.deletedAt ? <p className="mt-3 text-sm font-semibold text-red-700">Restore this application before taking Stage 7 actions.</p> : <StageActionForm action={adminStage7Action} applicationId={application.id} stage="Stage 7" expectedSubmissionId={stageSevenSubmission?.id ?? ''} />}
-          </section>
+            {application.deletedAt ? <p className="mt-3 text-sm font-semibold text-red-700">Restore this application before taking Stage 7 actions.</p> : <StageActionForm action={adminStage7Action} applicationId={application.id} stage="Stage 7" availability={availability(7, stageSeven?.status, Boolean(stageSevenSubmission && stageSevenSignature?.confirmed))} expectedSubmissionId={stageSevenSubmission?.id ?? ''} />}
+          </ReviewStage>
         ) : null}
 
         {(stageEight && stageEight.status !== "Locked") || application.currentStageOrder >= 8 ? (
-          <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <ReviewStage order={8} current={application.currentStageOrder === 8} status={stageEight?.status}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="font-bold">Stage 8 Final HR Approval</h2><p className="mt-1 text-sm text-slate-600">Controlled HR gate for employee-file readiness and final hiring completion.</p></div><StatusBadge status={stageEight?.status ?? "Locked"} /></div>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4"><h3 className="font-semibold">All-stage completion summary</h3><div className="mt-3 grid gap-2 text-sm">{[stageOne, stageTwo, stageThree, stageFour, stageFive, stageSix, stageSeven, stageEight].map((stage, idx) => <p key={idx}><strong>Stage {idx + 1}:</strong> {stage?.status ?? "Missing"}</p>)}<p><strong>Offer accepted:</strong> {yesNo(offer?.status === "Accepted")}</p><p><strong>Overall application status:</strong> {application.status}</p><p><strong>Current stage:</strong> {application.currentStageOrder}</p></div></div>
@@ -1493,8 +1537,8 @@ export default async function AdminApplicationDetail({
             </div>
             {stageEight?.approvals?.length ? <div className="mt-4 rounded-2xl border border-slate-200 p-4"><h3 className="font-semibold">Stage 8 decision history</h3><div className="mt-3 space-y-2 text-sm">{stageEight.approvals.map((approval) => <p key={approval.id}><strong>{approval.action}</strong> by {approval.adminEmail} on {formatDateTime(approval.createdAt)}{approval.notes ? " · Private notes recorded" : ""}</p>)}</div></div> : null}
             <h3 className="mt-5 font-semibold">Stage 8 admin final decision</h3>
-            {application.deletedAt ? <p className="mt-3 text-sm font-semibold text-red-700">Restore this application before taking Stage 8 actions.</p> : <Stage8FinalApprovalForm applicationId={application.id} expectedSubmissionId={stageEightSubmission?.id ?? ''} />}
-          </section>
+            {application.deletedAt ? <p className="mt-3 text-sm font-semibold text-red-700">Restore this application before taking Stage 8 actions.</p> : availability(8, stageEight?.status, true) === "ready" ? <Stage8FinalApprovalForm applicationId={application.id} expectedSubmissionId={stageEightSubmission?.id ?? ''} /> : null}
+          </ReviewStage>
         ) : null}
 
         <section hidden={!adminSession.isPrimaryAdmin} className="card mt-6 border border-red-200 bg-red-50 p-5">

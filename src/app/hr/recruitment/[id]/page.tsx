@@ -8,8 +8,8 @@ export default async function LinkedRecruitmentPage(props: { params: Promise<{ i
   try {
     await requireRecruitmentRead(id);
   } catch (error) {
-    if (!(error instanceof StageAuthorityError)) throw error;
+    if (!(error instanceof StageAuthorityError) && (error as { code?: string })?.code !== "P2025") throw error;
     return <main className="space-y-4 p-6"><h1>Recruitment access unavailable</h1><p role="alert">You no longer have access to this application through your hiring team. Your membership or assignment may have changed.</p><Link href="/hr/recruitment">Return to your recruitment workspace</Link></main>;
   }
-  return <><nav className="flex gap-4 p-4"><a href={`/hr/recruitment/${id}/tools`}>Interviews, assessments and governed offers</a><a href={`/hr/recruitment/${id}/access`}>Completed applicant: mailbox and HRMS access</a></nav><StagePage {...props} /></>;
+  return <StagePage {...props} />;
 }

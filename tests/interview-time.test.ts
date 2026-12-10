@@ -47,7 +47,7 @@ describe('interview wall time conversion', () => {
   });
   it('wires creation and rescheduling to local range conversion and shared admin formatting', () => {
     const actions = readFileSync('src/app/hr/admin/applications/[id]/actions.ts', 'utf8');
-    const page = readFileSync('src/app/hr/admin/applications/[id]/page.tsx', 'utf8');
+    const page = readFileSync('src/app/hr/admin/applications/[id]/RecruitmentTools.tsx', 'utf8');
     expect(actions).toContain('interviewLocalRange(input.startsAt, input.endsAt, input.timeZone)');
     expect(actions).toContain("input.action === 'RESCHEDULE'");
     expect(actions).toContain("interviewLocalRange(input.startsAt ?? '', input.endsAt ?? '', input.timeZone ?? '')");
