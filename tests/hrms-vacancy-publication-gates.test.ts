@@ -4,8 +4,6 @@ import { transitionVacancy } from "../src/lib/hr/recruitment/vacancies";
 import { appendHrAudit } from "../src/lib/hr/audit";
 import { enqueueHrEmail } from "../src/lib/hr/notifications/outbox";
 import { lockPublicationEligibility } from "../src/lib/hr/recruitment/publication-lock";
-import { lockIntakePolicy, CandidateIntakeUnavailable } from "../src/lib/hr/recruitment/candidate-intake-policy";
-vi.mock("../src/lib/hr/recruitment/candidate-intake-policy", () => ({ lockIntakePolicy: vi.fn().mockResolvedValue({ id: "policy" }), CandidateIntakeUnavailable: class CandidateIntakeUnavailable extends Error {} }));
 vi.mock("../src/lib/hr/recruitment/publication-lock", () => ({ lockPublicationEligibility: vi.fn() }));
 
 vi.mock("../src/lib/hr/audit", () => ({ appendHrAudit: vi.fn() }));
@@ -82,11 +80,10 @@ describe("vacancy publication service blocking gates", () => {
       include: { roles: { where: { revokedAt: null }, include: { role: true } } },
     }));
   });
-  it("refuses to publish if candidate intake policy is missing or invalid", async () => {
+  it("allows an approved vacancy to publish without a separate candidate intake policy", async () => {
     const f = fixture();
-    vi.mocked(lockIntakePolicy).mockRejectedValueOnce(new CandidateIntakeUnavailable());
-    await expect(f.run()).rejects.toThrow("Candidate applications are not ready");
-    f.expectNoWrites();
+    await expect(f.run()).resolves.toMatchObject({ status: "OPEN", version: 4 });
+    expect(f.tx.hrVacancy.updateMany).toHaveBeenCalledTimes(1);
   });
   it("rejects an unapproved draft without writes or email", async () => {
     const f = fixture(); f.vacancy.status = "DRAFT";
@@ -149,7 +146,6 @@ describe("vacancy publication service blocking gates", () => {
     }));
     expect(enqueueHrEmail).toHaveBeenCalledTimes(1);
     expect(lockPublicationEligibility).toHaveBeenCalledWith(f.tx, "org", "vacancy");
-    expect(lockIntakePolicy).toHaveBeenCalledWith(f.tx, "org", expect.any(Date), "vacancy");
     expect(vi.mocked(lockPublicationEligibility).mock.invocationCallOrder[0]).toBeLessThan(f.tx.hrVacancy.findFirstOrThrow.mock.invocationCallOrder[0]);
   });
   it("reopens a paused vacancy with unchanged valid approval and active ownership", async () => {
