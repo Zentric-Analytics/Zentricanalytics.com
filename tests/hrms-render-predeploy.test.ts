@@ -16,6 +16,7 @@ const strongSecrets = {
 
 const baseEnvironment = {
   APP_ENV: "staging",
+  EMAIL_PROVIDER: "console",
   DATABASE_URL: "postgresql://validation.invalid/database",
   AUTH_SECRET: "d".repeat(32),
   APPLICATION_BASE_URL: "https://staging.example.test",
@@ -41,12 +42,24 @@ describe("Render HRMS environment validation", () => {
   it("accepts local-private in development but rejects it in staging and production", () => {
     expect(hrEnvironmentChecks({ ...baseEnvironment, APP_ENV: "development", OBJECT_STORAGE_PROVIDER: "local-private" }).issues).toEqual([]);
     for (const APP_ENV of ["staging", "production"]) {
-      expect(hrEnvironmentChecks({ ...baseEnvironment, APP_ENV, OBJECT_STORAGE_PROVIDER: "local-private" }).issues.join(" ")).toContain("s3-compatible provider");
+      expect(hrEnvironmentChecks({ ...baseEnvironment, APP_ENV, OBJECT_STORAGE_PROVIDER: "local-private" }).issues.join(" ")).toContain("matching AWS S3 providers");
     }
   });
 
-  it("accepts a complete S3-compatible configuration", () => {
-    expect(hrEnvironmentChecks(baseEnvironment).issues).toEqual([]);
+  it("requires exact managed applicant custody in protected environments", () => {
+    expect(hrEnvironmentChecks(baseEnvironment).issues.join(" ")).toContain("matching AWS S3 providers");
+    const managed = {
+      ...baseEnvironment,
+      PRIVATE_OBJECT_STORAGE_PROVIDER: "aws-s3",
+      OBJECT_STORAGE_PROVIDER: "aws-s3",
+      OBJECT_STORAGE_REGION: "us-east-2",
+      OBJECT_STORAGE_ENDPOINT: "",
+      AWS_ACCOUNT_ID: "000000000000",
+      MALWARE_SCANNER_PROVIDER: "aws-guardduty-s3",
+    };
+    expect(hrEnvironmentChecks(managed).issues).toEqual([]);
+    expect(hrEnvironmentChecks({ ...managed, PRIVATE_OBJECT_STORAGE_PROVIDER: "local-private" }).issues.join(" ")).toContain("matching AWS S3 providers");
+    expect(hrEnvironmentChecks({ ...managed, OBJECT_STORAGE_ENDPOINT: "https://objects.example.test" }).issues.join(" ")).toContain("without a custom endpoint override");
   });
 
   it.each([undefined, "", "o".repeat(63)])("blocks a missing or short organization worker secret", (secret) => {
@@ -91,6 +104,7 @@ describe("Render HRMS environment validation", () => {
     expect(output).toContain("DOCUMENT_SCANNER_SECRET");
     expect(output).toContain("MONITORING_SECRET");
     expect(output).not.toContain(secretValue);
+    expect(hrEnvironmentChecks({ ...baseEnvironment, DOCUMENT_SCANNER_SECRET: strongSecrets.EMAIL_WORKER_SECRET }).issues.join(" ")).toContain("require independent secrets");
   });
 });
 

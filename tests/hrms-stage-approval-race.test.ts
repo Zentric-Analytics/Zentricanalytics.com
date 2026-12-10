@@ -1,13 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ prisma: {} as Record<string, unknown>, send: vi.fn() }));
+const mocks = vi.hoisted(() => ({ prisma: {} as Record<string, unknown>, send: vi.fn(), outbox: vi.fn(), signed: vi.fn() }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect: () => { throw new Error('NEXT_REDIRECT'); } }));
 vi.mock('@/lib/hr/permissions/authorize', () => ({ requireAuthenticatedUser: async () => ({ user: { id: 'hr', email: 'hr@example.test', organizationId: 'org' } }) }));
 vi.mock('@/lib/hr/recruitment/stage-access', () => ({ assertRecruitmentStageAccess: vi.fn() }));
 vi.mock('@/lib/prisma', () => ({ prisma: mocks.prisma }));
 vi.mock('@/lib/email', () => ({ sendAndRecordEmail: mocks.send }));
-vi.mock('@/lib/hr/notifications/outbox', () => ({ enqueueHrEmail: vi.fn() }));
+vi.mock('@/lib/hr/notifications/outbox', () => ({ enqueueHrEmail: mocks.outbox }));
+vi.mock('@/lib/hr/recruitment/agreement-revisions', () => ({
+  requireAgreementOffer: vi.fn().mockResolvedValue({ id: 'accepted-offer-version' }),
+  requireSignedAgreementRevision: mocks.signed,
+}));
 import { adminStage5Action, adminStage6Action, adminStage7Action } from '@/app/admin/applications/actions';
 
 // Controlled ReadCommitted interleaving, not a PostgreSQL integration test.
@@ -19,17 +23,23 @@ describe('simultaneous stage approval preserves first successful decision', () =
     [5, adminStage5Action, 'correction'], [6, adminStage6Action, 'correction'], [7, adminStage7Action, 'correction'],
     [5, adminStage5Action, 'reject'], [6, adminStage6Action, 'reject'], [7, adminStage7Action, 'reject'],
   ] as const)(
-    'Stage %i action %s decision %s records and notifies once', async (order, action, decision) => {
+    'Stage %i action %# records and notifies once', async (order, action, decision) => {
       mocks.send.mockReset().mockResolvedValue({ status: 'sent' });
+      mocks.outbox.mockClear();
+      mocks.signed.mockClear();
       let reads = 0;
       let release!: () => void;
       const bothRead = new Promise<void>(resolve => { release = resolve; });
       let lockTail = Promise.resolve();
       let locks = 0;
-      const current = { id: 'stage', stageOrder: order, status: 'Under Review', submissions: [{ signature: { confirmed: true } }] };
+      const submission = { id: 'current-submission', signature: { confirmed: true } };
+      const current = { id: 'stage', stageOrder: order, status: 'Under Review', submissions: [submission] };
+      const agreement = { id: 'agreement', status: 'Submitted' };
       const next = { id: 'next', stageOrder: order + 1, status: 'Locked', unlockedAt: null, submissions: [] };
       const app = { id: 'app', applicationId: 'TEST', vacancyId: 'vacancy', deletedAt: null, status: 'Final Review', currentStageOrder: order,
-        applicant: { fullName: 'Synthetic Candidate', email: 'candidate@example.test' }, stages: [current, next] };
+        applicant: { fullName: 'Synthetic Candidate', email: 'candidate@example.test' }, stages: [current, next],
+        employmentAgreement: order === 5 ? agreement : null };
+      mocks.signed.mockResolvedValue({ agreement, stage: current, revision: { id: 'current-revision' }, submission });
       const approval = vi.fn().mockResolvedValue({});
       const tx = {
         jobApplication: { findUniqueOrThrow: async () => ({ ...app }), update: vi.fn().mockResolvedValue({}) },
@@ -41,6 +51,7 @@ describe('simultaneous stage approval preserves first successful decision', () =
         hrRecruitmentOffer: { findFirst: async () => null },
         hrVacancy: { findFirstOrThrow: async () => ({ responsibleHrUserId: 'hr' }) },
         hrUser: { findFirstOrThrow: async () => ({ id: 'hr', email: 'hr@example.test' }) },
+        employmentAgreement: { update: vi.fn().mockResolvedValue({}) },
       };
       Object.assign(mocks.prisma, {
         $transaction: async (run: (client: typeof tx & { $queryRaw: ReturnType<typeof vi.fn> }) => Promise<unknown>) => {
@@ -55,13 +66,27 @@ describe('simultaneous stage approval preserves first successful decision', () =
         },
         jobApplication: { findUnique: async () => app },
       });
-      const form = () => { const f = new FormData(); f.set('applicationDbId', 'app'); f.set('action', decision); f.set('notes', 'Synthetic race reproduction'); return f; };
+      const form = () => {
+        const f = new FormData();
+        f.set('applicationDbId', 'app'); f.set('action', decision); f.set('expectedSubmissionId', submission.id);
+        f.set('notes', 'Synthetic staff review'); f.set('candidateInstructions', 'Please correct the signed response.');
+        return f;
+      };
       const results = await Promise.allSettled([action(form()), action(form())]);
       expect(results.every(r => r.status === 'rejected' && r.reason.message === 'NEXT_REDIRECT')).toBe(true);
       expect(reads).toBe(2);
       expect(locks).toBe(2);
       expect.soft(approval).toHaveBeenCalledTimes(1);
-      expect.soft(mocks.send).toHaveBeenCalledTimes(1);
+      if (order === 5) {
+        expect(mocks.signed).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+          organizationId: 'org', applicationId: 'app', offerVersionId: 'accepted-offer-version', expectedSubmissionId: submission.id,
+        });
+        expect(mocks.outbox).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ idempotencyKey: `stage-5-decision:${submission.id}:${decision}` }));
+        expect(mocks.outbox).toHaveBeenCalledTimes(decision === 'approve' ? 2 : 1);
+        expect(mocks.send).not.toHaveBeenCalled();
+      } else {
+        expect(mocks.send).toHaveBeenCalledTimes(1);
+      }
     },
   );
 });

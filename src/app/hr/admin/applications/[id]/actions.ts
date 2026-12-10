@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
+import { requireAuthenticatedUser, requirePermission } from "@/lib/hr/permissions/authorize";
 import { createAssessment, updateAssessment } from "@/lib/hr/recruitment/assessments";
 import { changeInterview, saveInterviewFeedback, scheduleInterview, submitInterviewFeedback } from "@/lib/hr/recruitment/interviews";
 import { approveOffer, createOffer, issueOffer, submitOfferForApproval, rejectOfferApproval } from "@/lib/hr/recruitment/offers";
@@ -85,6 +85,7 @@ export async function scheduleInterviewAction(formData: FormData) {
     location: z.string().trim().optional(),
     meetingUrl: z.string().trim().optional(),
     participantUserIds: z.array(z.string().cuid()).min(1),
+    replacesInterviewId: z.string().cuid().optional().or(z.literal("")).transform(value => value || undefined),
   }).parse({ ...Object.fromEntries(formData), participantUserIds: formData.getAll("participantUserIds") });
   const times = interviewLocalRange(input.startsAt, input.endsAt, input.timeZone);
   const auth = await requireAuthenticatedUser();
@@ -195,6 +196,7 @@ export async function createAssessmentWithStateAction(
       instructions: z.string().trim().min(3),
       evaluatorId: z.string().cuid(),
       dueAt: z.string().optional(),
+      replacesAssessmentId: z.string().cuid().optional().or(z.literal("")).transform(value => value || undefined),
     }).parse(Object.fromEntries(formData));
     const auth = await requireAuthenticatedUser();
     await prisma.$transaction(async (tx) => {
@@ -264,17 +266,20 @@ export async function createOfferWithStateAction(
       payFrequency: z.string().trim().min(1),
       location: z.string().trim().optional(),
       workMode: z.string().trim().min(1),
-      startDate: z.coerce.date(),
+      startDate: z.string(),
+      startKind: z.enum(["DATE_ONLY", "DATE_TIME"]),
+      startTime: z.string().optional().or(z.literal("")),
       probationPeriod: z.string().trim().optional(),
       contractType: z.string().trim().min(1),
       expiresAt: z.coerce.date(),
       terms: z.string().trim().min(3),
     }).parse(raw);
-    const auth = await requireAuthenticatedUser();
+    const auth = await requirePermission("offer.create");
     await prisma.$transaction(async (tx) => {
       await assertRecruitmentStageAccess(tx, { applicationId: input.applicationId, organizationId: auth.user.organizationId, actorUserId: auth.user.id, stage: 3 });
       return createOffer(tx, {
       ...input,
+      start: { kind: input.startKind, date: input.startDate, time: input.startTime || undefined },
       managerId: input.managerId || undefined,
       gradeId: input.gradeId || undefined,
       allowances: {},
@@ -303,7 +308,8 @@ export async function manageOfferWithStateAction(
       operation: z.enum(["SUBMIT", "APPROVE", "REJECT", "ISSUE"]),
       reason: z.string().trim().min(3).max(1000),
     }).parse(Object.fromEntries(formData));
-    const auth = await requireAuthenticatedUser();
+    const permission = input.operation === "SUBMIT" ? "offer.submit" : input.operation === "ISSUE" ? "offer.issue" : "offer.approve";
+    const auth = await requirePermission(permission);
     await prisma.$transaction(async (tx) => {
       await tx.hrRecruitmentOffer.findFirstOrThrow({ where: { id: input.offerId, applicationId: input.applicationId, organizationId: auth.user.organizationId } });
       if (!["APPROVE", "REJECT"].includes(input.operation)) await assertRecruitmentStageAccess(tx, { applicationId: input.applicationId, organizationId: auth.user.organizationId, actorUserId: auth.user.id, stage: 3 });

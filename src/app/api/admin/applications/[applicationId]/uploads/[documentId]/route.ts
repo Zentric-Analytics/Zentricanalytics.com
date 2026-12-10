@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { requireRecruitmentRead, canReadRecruitmentSensitive } from "@/lib/hr/recruitment/stage-access";
+import { recordApplicantDocumentRead } from "@/lib/hr/recruitment/document-inspection";
 import { prisma } from "@/lib/prisma";
 import {
   privateUploadDiagnostic,
@@ -141,6 +142,20 @@ export async function GET(
       diagnostic,
       errorName,
     );
+  }
+
+  const inspectionHandoverId = request.nextUrl.searchParams.get("inspectionHandoverId");
+  if (inspectionHandoverId) {
+    const version = Number(request.nextUrl.searchParams.get("documentVersion"));
+    if (!Number.isSafeInteger(version) || version < 1) return safeResponse("Invalid inspection version", 400, diagnostic);
+    try {
+      await prisma.$transaction((tx) => recordApplicantDocumentRead(tx, {
+        organizationId: adminSession.organizationId, handoverId: inspectionHandoverId,
+        uploadedDocumentId: document.id, documentVersion: version, actorUserId: adminSession.id,
+      }, document), { isolationLevel: "Serializable" });
+    } catch {
+      return safeResponse("Current assigned reviewer access is required to open this version for inspection.", 403, diagnostic);
+    }
   }
 
   const filename = sanitizeDownloadFilename(document.fileName);

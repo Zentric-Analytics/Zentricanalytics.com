@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { PageShell } from '@/components/PageShell';
 import { Reveal, Stagger } from '@/components/Motion';
 import { prisma } from '@/lib/prisma';
+import { publicVacancyAvailability, publicVacancyFilter } from '@/lib/hr/recruitment/vacancy-intake';
 
 export const dynamic = "force-dynamic";
 
@@ -39,21 +40,21 @@ const values: Array<{ Icon: LucideIcon; title: string; description: string }> = 
 
 export default async function Careers() {
   const now = new Date();
-  const publishedVacancies = await prisma.hrVacancy.findMany({
-    where: {
-      status: "OPEN",
-      careersVisible: true,
-      OR: [{ opensAt: null }, { opensAt: { lte: now } }],
-      AND: [{ OR: [{ applicationDeadline: null }, { applicationDeadline: { gte: now } }] }],
-    },
+  const vacancies = await prisma.hrVacancy.findMany({
+    where: { ...publicVacancyFilter, organization: { slug: 'zentric-analytics' } },
     select: {
-      id: true, vacancyNumber: true, publicSlug: true, title: true, description: true,
-      employmentType: true, workMode: true, locationLabel: true, applicationDeadline: true,
-      publicSalary: true, salaryMinimum: true, salaryMaximum: true, currency: true,
-      department: { select: { name: true } },
+      id: true, organizationId: true, vacancyNumber: true, title: true, description: true,
+      department: { select: { name: true } }, employmentType: true, workMode: true, locationLabel: true,
+      publicSalary: true, salaryMinimum: true, salaryMaximum: true, currency: true, publicSlug: true,
+      status: true, publishedAt: true, careersVisible: true, opensAt: true, applicationDeadline: true,
+      numberOfOpenings: true, filledOpenings: true, applicationLimit: true,
+      hiringTeamId: true, responsibleHrTeamId: true, responsibleHrUserId: true, intakeHrFallbackEnabled: true,
     },
     orderBy: [{ publishedAt: "desc" }, { title: "asc" }],
   });
+  const publishedVacancies = await Promise.all(vacancies.map(async vacancy => ({
+    vacancy, availability: await publicVacancyAvailability(prisma, vacancy, now),
+  })));
   return (
     <PageShell>
       <div className="bg-[#F3F6F9]">
@@ -87,12 +88,12 @@ export default async function Careers() {
           <Reveal as="header" className="max-w-[720px] text-left">
             <h2 id="open-roles-heading" className="text-[28px] font-bold leading-[1.12] tracking-[-0.04em] text-[#0B1F3A] sm:text-[30px] lg:text-[32px]">Open Roles</h2>
             <p className="mt-3 max-w-[680px] text-[14px] leading-[1.6] text-[#475569] sm:text-[15px]">
-              Explore current opportunities or submit a general application if your experience does not match a listed role.
+              Choose a role that is accepting applications.
             </p>
           </Reveal>
 
           <Stagger className="mt-8 grid grid-cols-1 gap-x-5 gap-y-[18px] md:grid-cols-2 lg:mt-10 lg:grid-cols-3" delay={120} staggerDelay={90}>
-            {publishedVacancies.map((vacancy) => (
+            {publishedVacancies.map(({ vacancy, availability }) => (
               <article
                 key={vacancy.id}
                 className="group flex min-w-0 flex-col rounded-[20px] border border-[#E3EAF1] bg-white p-5 text-left shadow-[0_12px_30px_rgba(15,23,42,0.05)] transition-colors duration-200 ease-out hover:border-[#D4DEE8]"
@@ -106,10 +107,12 @@ export default async function Careers() {
                 <p className="mt-3 text-[14px] font-normal leading-[1.5] text-[#475569]">{vacancy.description}</p>
                 <p className="mt-3 text-xs font-semibold text-[#475569]">{vacancy.department.name} · {vacancy.employmentType.replaceAll("_", " ")} · {vacancy.workMode}{vacancy.locationLabel ? ` · ${vacancy.locationLabel}` : ""}</p>
                 {vacancy.publicSalary && vacancy.salaryMinimum && vacancy.salaryMaximum ? <p className="mt-2 text-sm font-semibold">{vacancy.currency} {vacancy.salaryMinimum.toString()}–{vacancy.salaryMaximum.toString()}</p> : null}
-                <Link className="mt-4 font-bold text-[#0B7F60]" href={`/apply?vacancy=${encodeURIComponent(vacancy.publicSlug)}`}>Apply for this role</Link>
+                {availability.available
+                  ? <Link className="mt-4 font-bold text-[#0B7F60]" href={`/apply?vacancy=${encodeURIComponent(vacancy.publicSlug)}`}>Apply for this role</Link>
+                  : <p className="mt-4 font-semibold text-slate-700">{availability.label}</p>}
               </article>
             ))}
-            {!publishedVacancies.length ? <p className="rounded-[20px] border border-[#E3EAF1] bg-white p-5 text-[#475569] md:col-span-2 lg:col-span-3">There are no open vacancies at this time. You can still submit a general application for future opportunities.</p> : null}
+            {!publishedVacancies.length ? <p className="rounded-[20px] border border-[#E3EAF1] bg-white p-5 text-[#475569] md:col-span-2 lg:col-span-3">There are no advertised vacancies at this time.</p> : null}
           </Stagger>
 
           <Reveal className="mt-7 flex flex-col items-start" delay={160}>
@@ -177,7 +180,7 @@ export default async function Careers() {
               Ready to apply?
             </h2>
             <p className="mt-3 max-w-[43rem] text-[14px] leading-[1.6] text-[#C8D7E5] sm:mt-4 sm:text-[15px]">
-              Choose a listed role or submit a general application. You will receive an application ID and email confirmation after a successful submission.
+              Choose an available advertised role to apply. Keep the application ID from your receipt to track progress.
             </p>
             <div className="mt-7 flex w-full max-w-[280px] flex-col gap-3 sm:max-w-none sm:flex-row">
               <Link className="btn hero-cta-primary w-full sm:w-auto" href="/apply">Apply Now</Link>

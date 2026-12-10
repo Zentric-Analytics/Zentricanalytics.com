@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { delegateVacancyApprovals, endVacancyDelegation } from "@/lib/hr/recruitment/delegation";
 import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
 import { interviewLocalTime } from "@/lib/hr/recruitment/interview-time";
+import { enableExistingVacancyHrFallback } from "@/lib/hr/recruitment/vacancy-intake-fallback";
 
 export async function vacancyDelegationAction(formData: FormData) {
   const auth = await requireAuthenticatedUser();
@@ -35,6 +36,42 @@ export async function assignResponsibleHrAction(formData: FormData) {
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, entityType: "HrVacancy", entityId: vacancy.id, action: "hr.vacancy.responsible_hr.assigned", previousValues: { responsibleHrUserId: vacancy.responsibleHrUserId }, newValues: { responsibleHrUserId: input.responsibleHrUserId } });
   }, { isolationLevel: "Serializable" });
   revalidatePath("/hr/admin/vacancies");
+}
+
+export type VacancyCreateState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  fieldErrors?: Record<string, string>;
+};
+
+export async function createVacancyWithStateAction(
+  _previousState: VacancyCreateState,
+  formData: FormData,
+): Promise<VacancyCreateState> {
+  const auth = await requirePermission("vacancy.create");
+  const raw = Object.fromEntries(formData);
+  const input = vacancyInput.safeParse({
+    ...raw, vacancyOwnerId: auth.user.id, responsibleHrTeamId: raw.hiringTeamId,
+    publicSalary: formData.get("publicSalary") === "true",
+  });
+  if (!input.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of input.error.issues) {
+      const field = issue.path.join(".") || "Vacancy";
+      if (!fieldErrors[field]) fieldErrors[field] = issue.message;
+    }
+    return { status: "error", message: "Please correct these vacancy details.", fieldErrors };
+  }
+  try {
+    await prisma.$transaction(tx => createVacancy(tx, {
+      ...input.data, organizationId: auth.user.organizationId, actorUserId: auth.user.id,
+      actorRole: auth.roles[0],
+    }));
+  } catch {
+    return { status: "error", message: "The vacancy could not be created. Check the selected hiring team, department and responsible HR person, then try again." };
+  }
+  revalidatePath("/hr/admin/vacancies");
+  return { status: "success" };
 }
 
 export async function createVacancyAction(formData: FormData) {
@@ -114,4 +151,25 @@ export async function transitionVacancyWithStateAction(
       : "You are not authorized to perform this vacancy action.";
     return { status: "error", message };
   }
+}
+
+export async function enableVacancyHrFallbackAction(
+  _previousState: VacancyTransitionState, formData: FormData,
+): Promise<VacancyTransitionState> {
+  const auth = await requirePermission("vacancy.publish");
+  const parsed = z.object({
+    vacancyId: z.string().cuid(), expectedVersion: z.coerce.number().int().positive(),
+    reason: z.string().trim().min(3).max(1000),
+  }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { status: "error", message: "Reload the vacancy and enter a reason." };
+  try {
+    await prisma.$transaction(tx => enableExistingVacancyHrFallback(tx, {
+      ...parsed.data, organizationId: auth.user.organizationId, actorUserId: auth.user.id,
+    }), { isolationLevel: "Serializable" });
+  } catch {
+    return { status: "error", message: "Fallback could not be enabled. Check the assigned HR person, your publication authority and the vacancy status, then reload." };
+  }
+  revalidatePath("/hr/admin/vacancies");
+  revalidatePath("/careers");
+  return { status: "success", message: "Responsible HR fallback enabled. Publication still requires approval." };
 }

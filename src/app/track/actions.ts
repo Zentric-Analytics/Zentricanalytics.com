@@ -1,5 +1,15 @@
 "use server";
+
+import type { Prisma } from "@prisma/client";
+import { invalidateDocumentVerification } from "@/lib/hr/recruitment/verification-evidence";
 import { notifyRecruitmentStageSubmitted } from "@/lib/hr/recruitment/stage-notifications";
+import { readAgreementCorrection, readStageOneCorrection } from "@/lib/hr/recruitment/candidate-corrections";
+import { agreementContentDigest, requireAgreementOffer } from "@/lib/hr/recruitment/agreement-revisions";
+import { findIntakeReviewer, verifyIntakeReviewer } from "@/lib/hr/recruitment/vacancy-intake";
+import { lockHrAuthority } from "@/lib/hr/recruitment/hr-authority-lock";
+import { transitionApplication } from "@/lib/hr/recruitment/applications";
+import { requestRecruitmentException } from "@/lib/hr/recruitment/recruitment-exceptions";
+import { z } from "zod";
 import { redirect } from "next/navigation";
 import { candidateSessionToken, setCandidateSession, clearCandidateSession, CANDIDATE_SESSION_SECONDS } from "@/lib/candidate-session";
 import { lockCandidateStage, nextSubmissionVersion } from "@/lib/candidate-submission";
@@ -8,7 +18,7 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { maskGeneric, randomDigits, randomToken, sha256 } from "@/lib/security";
 import { sendAndRecordEmail } from "@/lib/email";
-import { accessCodeEmail, offerAcceptedEmail } from "../../lib/email-templates";
+import { accessCodeEmail } from "../../lib/email-templates";
 import {
   stage2SubmissionSchema,
   stage3SubmissionSchema,
@@ -294,6 +304,159 @@ export async function verifyAccessCode(formData: FormData) {
 function portalUrl(params: Record<string, string>) {
   const search = new URLSearchParams(params);
   return `/track/portal?${search.toString()}`;
+}
+
+export async function submitStageOneCorrection(formData: FormData) {
+  const session = await candidateSessionToken();
+  if (!session) redirect("/track?verified=0");
+  const access = await prisma.applicationAccessCode.findFirst({
+    where: { verifiedSessionTokenHash: sha256(session), sessionExpiresAt: { gt: new Date() }, application: { deletedAt: null } },
+    include: { application: { include: { stages: { where: { stageOrder: 1 } } } } },
+  });
+  const application = access?.application;
+  const stage = application?.stages[0];
+  const correction = readStageOneCorrection(stage?.metadata);
+  const expected = String(formData.get("expectedSubmissionId") ?? "");
+  if (stage && stage.status === "Under Review" && expected) {
+    const latest = await prisma.stageSubmission.findFirst({ where: { stageId: stage.id }, orderBy: { version: 'desc' }, select: { payload: true } });
+    const marker = z.object({ correctedFromSubmissionId: z.string() }).safeParse(latest?.payload);
+    if (marker.success && marker.data.correctedFromSubmissionId === expected) {
+      redirect(portalUrl({ stage: "1", success: "stage1_correction_submitted" }));
+    }
+  }
+  if (!application?.organizationId || !application.vacancyId || !stage || !correction ||
+      expected !== correction.submissionId || stage.status !== "Correction Requested") {
+    redirect(portalUrl({ stage: "1", error: "stage1_correction_changed" }));
+  }
+  const values = Object.fromEntries(correction.fields.filter(field => field !== "cv")
+    .map(field => [field, formData.get(field)]));
+  const parsed = z.object({
+    message: z.string().trim().min(1).max(10000).optional(),
+    skills: z.string().trim().min(1).max(4000).optional(),
+    portfolioUrl: z.union([z.literal(""), z.url({ protocol: /^https?$/ })]).optional(),
+  }).safeParse(values);
+  const signature = z.string().trim().min(2).max(160).safeParse(formData.get("signatureName"));
+  const file = formData.get("cv");
+  const needsCv = correction.fields.includes("cv");
+  if (!parsed.success || !signature.success || formData.get("signatureConsent") !== "on" ||
+      (needsCv && (!(file instanceof File) || validateCvFile(file)))) {
+    redirect(portalUrl({ stage: "1", error: "stage1_correction_validation" }));
+  }
+  const organizationId = application.organizationId;
+  const vacancyId = application.vacancyId;
+  const h = await headers();
+  let uploaded: Awaited<ReturnType<typeof savePrivateUpload>> | null = null;
+  try {
+    if (needsCv && file instanceof File) uploaded = await savePrivateUpload(file, application.applicationId);
+    const upload = uploaded;
+    await prisma.$transaction(async tx => {
+      const current = await lockCandidateStage(tx, { applicationId: application.id, stageId: stage.id, stageOrder: 1, session });
+      const request = readStageOneCorrection(current.metadata);
+      const previous = await tx.stageSubmission.findFirstOrThrow({ where: { stageId: stage.id }, orderBy: { version: 'desc' }, include: { documents: { include: { uploadedDocument: true } } } });
+      if (current.status !== "Correction Requested" || !request || request.submissionId !== expected ||
+          previous.id !== expected || JSON.stringify(request) !== JSON.stringify(correction) ||
+          !previous.payload || typeof previous.payload !== 'object' || Array.isArray(previous.payload)) {
+        throw new Error("The correction request changed.");
+      }
+      await lockHrAuthority(tx, organizationId, vacancyId);
+      const vacancy = await tx.hrVacancy.findFirstOrThrow({ where: { id: vacancyId, organizationId } });
+      const now = new Date();
+      const reviewer = await findIntakeReviewer(tx, vacancy, now);
+      if (!reviewer) throw new Error("A current reviewer is required.");
+      await verifyIntakeReviewer(tx, vacancy, reviewer, now);
+      const submission = await tx.stageSubmission.create({ data: { stageId: stage.id, version: previous.version + 1,
+        status: "Under Review", submittedAt: now, payload: { ...previous.payload, ...parsed.data,
+          signatureName: signature.data, correctedFromSubmissionId: previous.id } } });
+      for (const document of previous.documents) {
+        if (!upload || document.uploadedDocument.kind !== 'Stage 1 CV') {
+          await tx.applicantDocument.create({ data: { submissionId: submission.id, uploadedDocumentId: document.uploadedDocumentId, status: document.status } });
+        }
+      }
+      if (upload && file instanceof File) {
+        const document = await tx.uploadedDocument.create({ data: { applicationId: application.id, kind: "Stage 1 CV",
+          fileName: file.name, mimeType: file.type || "application/octet-stream", sizeBytes: file.size, ...applicantUploadMetadata(upload) } });
+        await tx.applicantDocument.create({ data: { submissionId: submission.id, uploadedDocumentId: document.id } });
+      }
+      await tx.electronicSignature.create({ data: { submissionId: submission.id, typedName: signature.data,
+        confirmed: true, ipHash: sha256(h.get("x-forwarded-for") ?? "unknown"), userAgent: (h.get("user-agent") ?? "unknown").slice(0, 500) } });
+      await tx.hiringStage.update({ where: { id: stage.id }, data: { status: "Under Review", submittedAt: now } });
+      await tx.jobApplication.update({ where: { id: application.id }, data: { status: "Pending Review", recruitmentStatus: "PENDING_REVIEW",
+        applicationOwnerId: reviewer.id, message: parsed.data.message, skills: parsed.data.skills, portfolioUrl: parsed.data.portfolioUrl,
+        version: { increment: 1 } } });
+      await tx.hrApplicationReviewTask.updateMany({ where: { organizationId, applicationId: application.id, status: "WAITING_ON_CANDIDATE" },
+        data: { status: "SUPERSEDED", completedAt: now } });
+      await tx.hrApplicationReviewTask.create({ data: { organizationId, applicationId: application.id, hiringTeamId: vacancy.hiringTeamId,
+        ownerUserId: reviewer.id, idempotencyKey: `application-review:${submission.id}` } });
+      await tx.hrApplicationStageHistory.create({ data: { organizationId, applicationId: application.id, previousState: "INFORMATION_REQUESTED",
+        newState: "PENDING_REVIEW", actorType: "APPLICANT", reason: "Stage 1 correction submitted", source: "PUBLIC_PORTAL", correlationId: submission.id } });
+      await tx.auditLog.create({ data: { applicationId: application.id, actorType: "applicant", actorRef: "masked-email",
+        action: "Applicant resubmitted Stage 1 correction", metadata: { previousSubmissionId: previous.id, submissionId: submission.id } } });
+      await enqueueHrEmail(tx, { organizationId, recipient: reviewer.email, template: "hr-recruitment-stage-submitted",
+        subject: "A corrected application is ready for review", payload: { applicationId: application.id, stage: 1, href: `/hr/recruitment/${application.id}` },
+        idempotencyKey: `stage-submitted:${submission.id}:${reviewer.id}` });
+    }, { isolationLevel: "Serializable" });
+  } catch {
+    if (uploaded) {
+      const location = uploaded;
+      const recorded = await prisma.uploadedDocument.findFirst({ where: { applicationId: application.id, storageKey: location.storageKey }, select: { id: true } })
+        .then(row => Boolean(row), () => null);
+      if (recorded === false) await deletePrivateUpload(location.storageKey, location.provider, location).catch(() => undefined);
+    }
+    redirect(portalUrl({ stage: "1", error: "stage1_correction_changed" }));
+  }
+  redirect(portalUrl({ stage: "1", success: "stage1_correction_submitted" }));
+}
+
+export async function withdrawCandidateApplication(formData: FormData) {
+  const session = await candidateSessionToken();
+  if (!session) redirect("/track?verified=0");
+  const input = z.object({ confirmation: z.literal("on"), expectedVersion: z.coerce.number().int().positive() }).safeParse(Object.fromEntries(formData));
+  if (!input.success) redirect(portalUrl({ error: "withdrawal_not_available" }));
+  try {
+    await prisma.$transaction(async tx => {
+      const tokenHash = sha256(session);
+      const access = await tx.applicationAccessCode.findFirst({ where: { verifiedSessionTokenHash: tokenHash, sessionExpiresAt: { gt: new Date() }, application: { deletedAt: null } },
+        select: { application: { select: { id: true, organizationId: true } } } });
+      if (!access?.application.organizationId) throw new Error("A current session is required.");
+      const { id, organizationId } = access.application;
+      await tx.$queryRaw`SELECT id FROM "JobApplication" WHERE id = ${id} AND "organizationId" = ${organizationId} FOR UPDATE`;
+      if (!await tx.applicationAccessCode.findFirst({ where: { applicationId: id, verifiedSessionTokenHash: tokenHash,
+        sessionExpiresAt: { gt: new Date() }, application: { deletedAt: null } }, select: { id: true } })) throw new Error("Session changed.");
+      await transitionApplication(tx, { organizationId, applicationId: id, expectedVersion: input.data.expectedVersion,
+        actorType: "APPLICANT", to: "WITHDRAWN", reason: "Candidate withdrew the application" });
+    }, { isolationLevel: "Serializable" });
+  } catch {
+    redirect(portalUrl({ error: "withdrawal_not_available" }));
+  }
+  redirect(portalUrl({ success: "application_withdrawn" }));
+}
+
+export async function requestCandidateException(formData: FormData) {
+  const session = await candidateSessionToken();
+  if (!session) redirect("/track?verified=0");
+  const input = z.object({ expectedVersion: z.coerce.number().int().positive(),
+    kind: z.enum(["APPEAL", "CONTRACT_WITHDRAWAL_REVIEW"]) }).safeParse(Object.fromEntries(formData));
+  if (!input.success) redirect(portalUrl({ error: "exception_request_unavailable" }));
+  try {
+    await prisma.$transaction(async tx => {
+      const sessionHash = sha256(session);
+      const authorization = { verifiedSessionTokenHash: sessionHash, sessionExpiresAt: { gt: new Date() },
+        application: { deletedAt: null } };
+      const access = await tx.applicationAccessCode.findFirst({ where: authorization,
+        select: { application: { select: { id: true, organizationId: true } } } });
+      const application = access?.application;
+      if (!application?.organizationId) throw new Error("A current session is required.");
+      await tx.$queryRaw`SELECT id FROM "JobApplication" WHERE id = ${application.id} AND
+        "organizationId" = ${application.organizationId} FOR UPDATE`;
+      if (!await tx.applicationAccessCode.findFirst({ where: { ...authorization, applicationId: application.id,
+        sessionExpiresAt: { gt: new Date() } }, select: { id: true } })) throw new Error("Session changed.");
+      await requestRecruitmentException(tx, { applicationId: application.id, organizationId: application.organizationId,
+        kind: input.data.kind, requestedCaseVersion: input.data.expectedVersion });
+    }, { isolationLevel: "Serializable" });
+  } catch {
+    redirect(portalUrl({ error: "exception_request_unavailable" }));
+  }
+  redirect(portalUrl({ success: "exception_request_recorded" }));
 }
 
 export async function submitStage2(formData: FormData) {
@@ -592,7 +755,7 @@ export async function submitStage3(formData: FormData) {
 
 export async function submitOfferDecision(formData: FormData) {
   const { offerDecisionSchema } = await import("../../lib/hiring");
-  const { acceptOffer, StageActionError } = await import("../../lib/workflow");
+  const { StageActionError } = await import("../../lib/workflow");
   const session = await candidateSessionToken();
   const diagnostics: Record<string, unknown> = {
     candidateOfferDecisionRequested: true,
@@ -639,18 +802,35 @@ export async function submitOfferDecision(formData: FormData) {
     redirect(portalUrl({ stage: "4", error: "offer_not_open" }));
   }
   if (governedOffer && ["ISSUED", "ACCEPTED"].includes(governedOffer.status) && governedOffer.activeVersion && application.organizationId) {
+    const stage = application.stages.find(item => item.stageOrder === 4);
+    if (!stage) redirect(portalUrl({ stage: "4", error: "offer_locked" }));
+    const lockOfferSession = async (tx: Prisma.TransactionClient) => {
+      await tx.$queryRaw`SELECT "id" FROM "ApplicationAccessCode"
+        WHERE "id" = ${access.id} AND "applicationId" = ${application.id} FOR SHARE`;
+      const currentAccess = await tx.applicationAccessCode.findFirst({ where: {
+        id: access.id, applicationId: application.id, verifiedSessionTokenHash: sha256(session),
+        sessionExpiresAt: { gt: new Date() }, application: { deletedAt: null },
+      }, select: { id: true } });
+      if (!currentAccess) throw new Error("A current candidate session is required.");
+    };
     if (parsed.data.decision === "accept") {
       const { acceptOffer: acceptGovernedOffer } = await import("@/lib/hr/recruitment/offers");
       const { withOfferAcceptanceRetry } = await import("@/lib/hr/recruitment/acceptance-retry");
       try {
-      await withOfferAcceptanceRetry(() => prisma.$transaction((tx) => acceptGovernedOffer(tx, {
-        organizationId: application.organizationId!,
-        offerId: governedOffer.id,
-        applicantId: application.applicantId,
-        offerVersionId: displayedOfferVersionId,
-        method: "SECURE_CANDIDATE_PORTAL",
-        evidence: { sessionVerified: true, confirmation: true },
-      }), { isolationLevel: "Serializable" }));
+      await withOfferAcceptanceRetry(() => prisma.$transaction(async (tx) => {
+        if (governedOffer.status === "ISSUED") {
+          await lockCandidateStage(tx, { applicationId: application.id, stageId: stage.id, stageOrder: 4, session });
+        }
+        await lockOfferSession(tx);
+        return acceptGovernedOffer(tx, {
+          organizationId: application.organizationId!,
+          offerId: governedOffer.id,
+          applicantId: application.applicantId,
+          offerVersionId: displayedOfferVersionId,
+          method: "SECURE_CANDIDATE_PORTAL",
+          evidence: { sessionVerified: true, confirmation: true },
+        });
+      }, { isolationLevel: "Serializable" }));
       } catch {
         redirect(portalUrl({ stage: "4", error: "offer_decision_failed" }));
       }
@@ -660,8 +840,11 @@ export async function submitOfferDecision(formData: FormData) {
     let declined = false;
     try {
       declined = await prisma.$transaction(async (tx) => {
+      await lockCandidateStage(tx, { applicationId: application.id, stageId: stage.id, stageOrder: 4, session });
+      await lockOfferSession(tx);
       const changed = await tx.hrRecruitmentOffer.updateMany({
-        where: { id: governedOffer.id, organizationId: application.organizationId!, status: "ISSUED", activeVersionId: displayedOfferVersionId, version: governedOffer.version },
+        where: { id: governedOffer.id, organizationId: application.organizationId!, status: "ISSUED", activeVersionId: displayedOfferVersionId, version: governedOffer.version,
+          activeVersion: { expiresAt: { gt: new Date() } } },
         data: { status: "DECLINED", version: { increment: 1 } },
       });
       if (changed.count !== 1) return false;
@@ -709,82 +892,48 @@ export async function submitOfferDecision(formData: FormData) {
         error: expired ? "offer_expired" : "offer_not_open",
       }),
     );
+  if (parsed.data.decision === "accept") redirect(portalUrl({ stage: "4", error: "governed_offer_required" }));
   let destination = "";
   try {
-    if (parsed.data.decision === "accept") {
-      await acceptOffer(
-        application.id,
-        parsed.data.candidateDecisionNote || undefined,
-        async tx => {
-          await lockCandidateStage(tx, { applicationId: application.id, stageId: stage4.id, stageOrder: 4, session });
+    await prisma.$transaction(async (tx) => {
+      await lockCandidateStage(tx, { applicationId: application.id, stageId: stage4.id, stageOrder: 4, session });
+      const claimed = await tx.offer.updateMany({
+        where: { applicationId: application.id, status: "Released", OR: [{ offerExpiryDate: null }, { offerExpiryDate: { gt: new Date() } }] },
+        data: {
+          status: "Declined",
+          candidateDecisionAt: new Date(),
+          candidateDecisionNote: parsed.data.candidateDecisionNote || null,
         },
-      );
-      diagnostics.decisionAccepted = true;
-      diagnostics.dbWriteSucceeded = true;
-      try {
-        const offerEmail = offerAcceptedEmail({
-          applicationId: application.applicationId,
-          candidateName: application.applicant.fullName,
-        });
-        const e = await sendAndRecordEmail({
+      });
+      if (claimed.count !== 1) throw new StageActionError("action_failed", "Offer is no longer open.");
+      await tx.hiringStage.update({
+        where: { id: stage4.id },
+        data: { status: "Rejected" },
+      });
+      await tx.jobApplication.update({
+        where: { id: application.id },
+        data: { status: "Rejected", currentStageOrder: 4 },
+      });
+      await tx.auditLog.create({
+        data: {
           applicationId: application.id,
-          to: application.applicant.email,
-          template: "offer-accepted",
-          ...offerEmail,
-        });
-        diagnostics.emailAttempted = true;
-        diagnostics.emailStatus = e.status;
-      } catch {
-        diagnostics.emailAttempted = true;
-        diagnostics.emailStatus = "failed";
-      }
-      diagnostics.redirectStatus = "success";
-      console.info("candidateOfferDecisionDiagnostics", diagnostics);
-      destination = portalUrl({
-        stage: "4",
-        success: "offer_accepted",
-      });
-    } else {
-      await prisma.$transaction(async (tx) => {
-        await lockCandidateStage(tx, { applicationId: application.id, stageId: stage4.id, stageOrder: 4, session });
-        const claimed = await tx.offer.updateMany({
-          where: { applicationId: application.id, status: "Released", OR: [{ offerExpiryDate: null }, { offerExpiryDate: { gt: new Date() } }] },
-          data: {
-            status: "Declined",
-            candidateDecisionAt: new Date(),
-            candidateDecisionNote: parsed.data.candidateDecisionNote || null,
+          actorType: "applicant",
+          actorRef: "masked-email",
+          action: "Candidate declined offer",
+          metadata: {
+            decisionAccepted: false,
+            notePresent: Boolean(parsed.data.candidateDecisionNote),
           },
-        });
-        if (claimed.count !== 1) throw new StageActionError("action_failed", "Offer is no longer open.");
-        await tx.hiringStage.update({
-          where: { id: stage4.id },
-          data: { status: "Rejected" },
-        });
-        await tx.jobApplication.update({
-          where: { id: application.id },
-          data: { status: "Rejected", currentStageOrder: 4 },
-        });
-        await tx.auditLog.create({
-          data: {
-            applicationId: application.id,
-            actorType: "applicant",
-            actorRef: "masked-email",
-            action: "Candidate declined offer",
-            metadata: {
-              decisionAccepted: false,
-              notePresent: Boolean(parsed.data.candidateDecisionNote),
-            },
-          },
-        });
+        },
       });
-      diagnostics.dbWriteSucceeded = true;
-      diagnostics.redirectStatus = "declined";
-      console.info("candidateOfferDecisionDiagnostics", diagnostics);
-      destination = portalUrl({
-        stage: "4",
-        success: "offer_declined",
-      });
-    }
+    });
+    diagnostics.dbWriteSucceeded = true;
+    diagnostics.redirectStatus = "declined";
+    console.info("candidateOfferDecisionDiagnostics", diagnostics);
+    destination = portalUrl({
+      stage: "4",
+      success: "offer_declined",
+    });
   } catch (error) {
     diagnostics.errorName =
       error instanceof Error ? error.name : "UnknownError";
@@ -819,11 +968,13 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
     include: { application: true },
   });
   if (!access) redirect("/track?verified=0");
+  const verificationOrganizationId = access.application.organizationId;
+  if (!verificationOrganizationId) redirect(portalUrl({ error: "replacement_not_open" }));
   const review = await prisma.hrRecruitmentDocumentReview.findFirst({
     where: {
       id: reviewId,
       status: "REPLACEMENT_REQUESTED",
-      handover: { applicationId: access.application.id, organizationId: access.application.organizationId ?? undefined },
+      handover: { applicationId: access.application.id, organizationId: verificationOrganizationId },
     },
   });
   if (!review) redirect(portalUrl({ error: "replacement_not_open" }));
@@ -856,6 +1007,10 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
         data: { replacedById: replacement.id },
       });
       if (claimed.count !== 1) throw new Error("The replacement request changed while the file was uploading.");
+      await invalidateDocumentVerification(tx, {
+        organizationId: verificationOrganizationId, handoverId: review.handoverId,
+        uploadedDocumentId: review.uploadedDocumentId, documentVersion: review.documentVersion,
+      });
       await tx.hrRecruitmentDocumentReview.create({
         data: {
           handoverId: review.handoverId,
@@ -886,26 +1041,42 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
 
 export async function submitStage5(formData: FormData) {
   const session = await candidateSessionToken();
+  if (!session) redirect("/track?verified=0");
   const parsed = stage5CandidateSubmissionSchema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) redirect(portalUrl({ stage: "5", error: "stage5_validation" }));
   const h = await headers();
   const access = await prisma.applicationAccessCode.findFirst({
     where: { verifiedSessionTokenHash: sha256(session), sessionExpiresAt: { gt: new Date() }, application: { deletedAt: null } },
-    include: { application: { include: { stages: true, employmentAgreement: true } } },
+    include: { application: { include: { stages: true, employmentAgreement: { include: { activeRevision: true } } } } },
   });
   if (!access) redirect("/track?verified=0");
   const application = access.application;
   const stage5 = application.stages.find((stage) => stage.stageOrder === 5);
   const agreement = application.employmentAgreement;
+  const revisionId = String(formData.get("expectedAgreementRevisionId") ?? "");
   if (!stage5 || !["Available", "In Progress", "Correction Requested"].includes(stage5.status)) redirect(portalUrl({ stage: "5", error: "stage5_not_open" }));
-  if (!agreement || !["Released", "Correction Requested"].includes(agreement.status) && agreement.status !== "Approved") redirect(portalUrl({ stage: "5", error: "stage5_not_released" }));
+  if (!application.organizationId || !agreement?.activeRevision || revisionId !== agreement.activeRevision.id ||
+      !["Released", "Correction Requested"].includes(agreement.status)) redirect(portalUrl({ stage: "5", error: "stage5_not_released" }));
+  const organizationId = application.organizationId;
   try {
     await prisma.$transaction(async (tx) => {
-      await lockCandidateStage(tx, { applicationId: application.id, stageId: stage5.id, stageOrder: 5, session });
-      const currentAgreement = await tx.employmentAgreement.findUnique({ where: { applicationId: application.id } });
-      if (!currentAgreement || currentAgreement.version !== agreement.version || currentAgreement.status !== agreement.status) throw new Error("Agreement changed.");
+      const stage = await lockCandidateStage(tx, { applicationId: application.id, stageId: stage5.id, stageOrder: 5, session });
+      const currentAgreement = await tx.employmentAgreement.findUnique({ where: { applicationId: application.id }, include: { activeRevision: true } });
+      const revision = currentAgreement?.activeRevision;
+      const terms = await requireAgreementOffer(tx, { organizationId, applicationId: application.id });
+      if (!currentAgreement || !revision || revision.id !== revisionId ||
+          revision.agreementId !== currentAgreement.id || revision.acceptedOfferVersionId !== terms.id ||
+          revision.contentDigest !== agreementContentDigest(terms.id, revision) ||
+          currentAgreement.status !== agreement.status) throw new Error("Agreement changed.");
+      if (currentAgreement.status === "Correction Requested") {
+        const request = readAgreementCorrection(stage.metadata);
+        const latest = await tx.stageSubmission.findFirst({ where: { stageId: stage.id }, orderBy: { version: "desc" }, select: { id: true } });
+        if (!request || request.agreementRevisionId !== revision.id || latest?.id !== request.submissionId ||
+            String(formData.get("expectedCorrectionSubmissionId") ?? "") !== request.submissionId) throw new Error("Agreement correction changed.");
+      }
       const version = await nextSubmissionVersion(tx, stage5.id);
-      const submission = await tx.stageSubmission.create({ data: { stageId: stage5.id, version, payload: toStage5SubmissionPayload(parsed.data, agreement.id, agreement.version), status: "Under Review", submittedAt: new Date() } });
+      const submission = await tx.stageSubmission.create({ data: { stageId: stage5.id, version, agreementRevisionId: revision.id,
+        payload: toStage5SubmissionPayload(parsed.data, agreement.id, revision.version), status: "Under Review", submittedAt: new Date() } });
       await tx.electronicSignature.create({ data: { submissionId: submission.id, typedName: parsed.data.signatureName, confirmed: true, ipHash: sha256(h.get("x-forwarded-for") ?? "unknown"), userAgent: (h.get("user-agent") ?? "unknown").slice(0, 500) } });
       await tx.hiringStage.update({ where: { id: stage5.id }, data: { status: "Under Review", submittedAt: new Date() } });
       await tx.employmentAgreement.update({ where: { applicationId: application.id }, data: { status: "Submitted", candidateSubmittedAt: new Date() } });

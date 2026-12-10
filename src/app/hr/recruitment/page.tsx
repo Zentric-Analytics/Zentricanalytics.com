@@ -21,6 +21,6 @@ export default async function RecruitmentWorkspace() {
   }, include: { applicant: true }, orderBy: { createdAt: 'desc' } });
   return <main className="space-y-4 p-6"><h1 className="text-2xl font-bold">Recruitment stages</h1>
     <p>Review the preserved application stages. Actions are restricted to the assigned team, creator or delegate, and named HR person. Applications without a vacancy link cannot be changed.</p>
-    {applications.map((app) => <article key={app.id} className="rounded border p-4"><Link href={`/hr/recruitment/${app.id}`}>{app.applicant.fullName} — {app.applicationId}</Link><p>Stage {app.currentStageOrder}: {app.status}</p></article>)}
+    {applications.map((app) => <article key={app.id} className="rounded border p-4"><Link href={`/hr/recruitment/${app.id}`}>{app.applicant.fullName} — {app.applicationId}</Link><p>Stage {app.currentStageOrder}: {app.recruitmentStatus === 'WITHDRAWN' ? 'Withdrawn' : app.status}</p></article>)}
   </main>;
 }

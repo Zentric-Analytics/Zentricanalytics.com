@@ -15,8 +15,8 @@ describe("candidate portal selected-stage workspaces", () => {
     expect(portal).toContain("action={submitStage3}");
     expect(portal).toContain("Availability / confirmation");
     expect(portal).toContain("action={submitOfferDecision}");
-    expect(portal).toContain("Accept Offer");
-    expect(portal).toContain("Decline Offer");
+    expect(portal).toContain("Accept exact offer");
+    expect(portal).toContain("Decline offer");
     expect(portal).toContain(
       "Offer details will appear here when released by admin.",
     );

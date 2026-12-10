@@ -5,7 +5,7 @@ import { reconcileRecruitmentStageStatus, syncApprovedRecruitmentStage } from '@
 const tx = {
   jobApplication: { updateMany: vi.fn(), findFirstOrThrow: vi.fn() },
   hrApplicationStageHistory: { create: vi.fn() },
-  hrInterview: { count: vi.fn() }, hrAssessment: { count: vi.fn() },
+  hrInterview: { findMany: vi.fn() }, hrAssessment: { findMany: vi.fn() },
   hrRecruitmentOffer: { findUnique: vi.fn() }, offer: { findUnique: vi.fn() },
   hiringStage: { findMany: vi.fn() },
 };
@@ -17,7 +17,7 @@ const application = (recruitmentStatus = 'PENDING_REVIEW') => ({
 beforeEach(() => {
   vi.resetAllMocks();
   tx.jobApplication.updateMany.mockResolvedValue({ count: 1 });
-  tx.hrInterview.count.mockResolvedValue(0); tx.hrAssessment.count.mockResolvedValue(0);
+  tx.hrInterview.findMany.mockResolvedValue([]); tx.hrAssessment.findMany.mockResolvedValue([]);
   tx.jobApplication.findFirstOrThrow.mockResolvedValue(application());
   tx.hiringStage.findMany.mockResolvedValue([1, 2, 3].map(stageOrder => ({ stageOrder, status: 'Approved', approvals: [{ action: 'Approved' }] })));
 });
@@ -39,7 +39,7 @@ describe('reviewed stages share recruitment progress', () => {
     expect(tx.jobApplication.updateMany).not.toHaveBeenCalled();
   });
   it.each(['hrInterview', 'hrAssessment'] as const)('pending %s blocks stage three', async model => {
-    tx[model].count.mockResolvedValue(1);
+    tx[model].findMany.mockResolvedValue([{ id: 'activity', version: 1, status: model === 'hrInterview' ? 'SCHEDULED' : 'PENDING' }]);
     await expect(syncApprovedRecruitmentStage(client, application(), 3, 'reviewer@example.test')).rejects.toThrow('outstanding');
     expect(tx.jobApplication.updateMany).not.toHaveBeenCalled();
   });

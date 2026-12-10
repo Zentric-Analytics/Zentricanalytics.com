@@ -60,7 +60,8 @@ it('strips legacy query tokens instead of accepting or rendering them', async ()
   expect(mocks.access).not.toHaveBeenCalled();
 });
 it.each(['ISSUED', 'DECLINED', 'ACCEPTED'])('preserves the %s offer lifecycle without hiding post-acceptance stages', async status => {
-  mocks.offer.mockResolvedValue({ status, activeVersion: { id: 'v1', version: 1, positionTitle: 'Engineer', currency: 'USD', salary: 10, payFrequency: 'MONTHLY', workMode: 'REMOTE', terms: { text: 'Synthetic terms' } } });
+  mocks.offer.mockResolvedValue({ status, activeVersion: { id: 'v1', version: 1, positionTitle: 'Engineer', currency: 'USD', salary: 10,
+    payFrequency: 'MONTHLY', workMode: 'REMOTE', startDate: new Date('2098-12-07T17:00:00Z'), terms: { text: 'Synthetic terms' } } });
   const html = await render();
   expect(html.includes('id="selected-stage-title"')).toBe(status === 'ACCEPTED');
   expect(html).not.toContain('Â'); expect(html).not.toContain('percentages are hidden once');

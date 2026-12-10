@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { createOpaqueToken, hashOpaqueToken } from "./crypto";
+import { employmentAccessMode } from "./employment-access";
 
 export const HR_SESSION_COOKIE = "za_hr_session";
 const DEFAULT_TTL_SECONDS = 60 * 60 * 8;
@@ -50,17 +51,33 @@ export async function rotateCurrentHrSession(context?: { ipHash?: string; userAg
   return true;
 }
 
-export async function getAuthenticatedHrUser() {
+export async function getAuthenticatedHrUser(options: { allowEmployeePreparation?: boolean } = {}) {
   const token = (await cookies()).get(HR_SESSION_COOKIE)?.value;
   if (!token) return null;
   const session = await prisma.hrSession.findUnique({
     where: { tokenHash: hashOpaqueToken(token) },
     include: { user: { include: { employee: true, roles: { where: { revokedAt: null }, include: { role: { include: { permissions: { include: { permission: true } } } } } } } } },
   });
-  if (!session || session.revokedAt || session.expiresAt <= new Date() || session.user.status !== "ACTIVE") return null;
+  const now = new Date();
+  if (!session || session.revokedAt || session.expiresAt <= now || session.user.status !== "ACTIVE") return null;
   const grants = session.user.roles.filter(({ role }) => role.organizationId === session.user.organizationId).map(grant => ({
     ...grant, role: { ...grant.role, permissions: grant.role.permissions.filter(({ permission }) => permission.organizationId === session.user.organizationId) },
   }));
-  const user = { ...session.user, roles: grants, employee: session.user.employee?.organizationId === session.user.organizationId ? session.user.employee : null };
-  return { sessionId: session.id, user, roles: grants.map(({ role }) => role.key), permissions: new Set(grants.flatMap(({ role }) => role.permissions.map(({ permission }) => permission.key))) };
+  if (session.user.employee && session.user.employee.organizationId !== session.user.organizationId) return null;
+  const employee = session.user.employee;
+  const roles = grants.map(({ role }) => role.key);
+  const activation = employee?.recruitmentApplicationId && ["ACTIVE", "ON_LEAVE", "NOTICE_PERIOD"].includes(employee.employmentStatus)
+    ? await prisma.hrRecruitmentActivation.findFirst({
+      where: { organizationId: session.user.organizationId, employeeId: employee.id, employeeActivatedAt: { lte: now } },
+      select: { id: true },
+    })
+    : null;
+  const accessMode = employmentAccessMode({ roles, employee, activationRecorded: Boolean(activation) });
+  if (accessMode === "denied") return null;
+  if (!options.allowEmployeePreparation && (accessMode === "preparation" || (employee?.recruitmentApplicationId && !session.user.mfaEnabled))) return null;
+  const activeGrants = accessMode === "preparation" ? grants.filter(({ role }) => role.key === "EMPLOYEE") : grants;
+  const rolePermissions = activeGrants.flatMap(({ role }) => role.permissions.map(({ permission }) => permission.key));
+  const permissions = new Set(accessMode === "preparation"
+    ? rolePermissions.filter(key => key === "workflow.task.complete") : rolePermissions);
+  return { sessionId: session.id, user: { ...session.user, roles: activeGrants }, roles: activeGrants.map(({ role }) => role.key), permissions, accessMode };
 }

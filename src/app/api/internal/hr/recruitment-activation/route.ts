@@ -1,42 +1,29 @@
 import { NextResponse } from "next/server";
 import { authorizeInternalRequest } from "@/lib/hr/internal-auth";
-import { activateReadyEmployee } from "@/lib/hr/recruitment/prehire";
-import { prisma } from "@/lib/prisma";
+import { dueRecruitmentActivations, runEmployeeActivation } from "@/lib/hr/recruitment/activation-runner";
 
 export async function POST(request: Request) {
-  if (!authorizeInternalRequest(request, process.env.ORGANIZATION_WORKER_SECRET)) {
+  if (!authorizeInternalRequest(request, process.env.RECRUITMENT_ACTIVATION_WORKER_SECRET)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const now = new Date();
-  const candidates = await prisma.hrEmployee.findMany({
-    where: {
-      employmentStatus: { in: ["PRE_HIRE", "READY_FOR_START"] },
-      startDate: { lte: now },
-    },
-    select: { id: true, organizationId: true },
-    take: 100,
-  });
-  const results = [];
+  const candidates = await dueRecruitmentActivations();
+  let activated = 0, blocked = 0, failed = 0, deferred = 0;
   for (const employee of candidates) {
     try {
-      await prisma.$transaction((tx) => activateReadyEmployee(tx, {
+      const result = await runEmployeeActivation({
         organizationId: employee.organizationId,
         employeeId: employee.id,
         source: "SCHEDULED_JOB",
-        now,
-      }), { isolationLevel: "Serializable" });
-      results.push({ employeeId: employee.id, status: "ACTIVATED" });
-    } catch (error) {
-      results.push({
-        employeeId: employee.id,
-        status: "BLOCKED",
-        reason: error instanceof Error ? error.message : "Activation failed",
       });
+      if (result.status === "ACTIVATED") activated++;
+      else if (result.status === "RETRY" || result.status === "BUSY") deferred++;
+      else if (result.status !== "ALREADY_ACTIVE") blocked++;
+    } catch {
+      failed++;
     }
   }
   return NextResponse.json({
     inspected: candidates.length,
-    activated: results.filter((result) => result.status === "ACTIVATED").length,
-    results,
+    activated, blocked, failed, deferred,
   });
 }

@@ -50,3 +50,12 @@ export function evaluateOutgoingEmailRecipientEligibility(
   recipient: string,
   approvedRecipients?: readonly string[],
 ): OutgoingEmailRecipientDecision;
+
+export type StagingCandidateOtpRecipientDecision =
+  | Readonly<{ eligible: true; reasonCode: "STAGING_CANDIDATE_OTP_RECIPIENT_ELIGIBLE" }>
+  | Readonly<{ eligible: false; reasonCode: EnvironmentPolicyRejection | "STAGING_OTP_ONLY" | "INVALID_EMAIL_ADDRESS" }>;
+export function evaluateStagingCandidateOtpRecipientEligibility(
+  resolution: DeploymentResolution, recipient: unknown,
+): StagingCandidateOtpRecipientDecision;
+
+export function normalizedEmail(input: unknown): string | null;

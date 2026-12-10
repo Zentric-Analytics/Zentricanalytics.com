@@ -65,9 +65,10 @@ describe("HRMS blueprint completion audit", () => {
   it("links navigation only to implemented self-service destinations", () => {
     const employeeLayout = read("src/app/hr/employee/layout.tsx");
     const supervisorLayout = read("src/app/hr/supervisor/layout.tsx");
-    expect(employeeLayout).toContain('["My Profile","/hr/employee/profile"]');
-    expect(employeeLayout).toContain('["Notifications","/hr/employee/notifications"]');
-    expect(employeeLayout).toContain('["Security","/hr/employee/security"]');
+    expect(employeeLayout).toMatch(/\["My Profile",\s*"\/hr\/employee\/profile"\]/);
+    expect(employeeLayout).toMatch(/\["Notifications",\s*"\/hr\/employee\/notifications"\]/);
+    expect(employeeLayout).toMatch(/\["Security",\s*"\/hr\/security"\]/);
+    expect(employeeLayout).toContain('links={preparing ? preparationLinks : links}');
     expect(supervisorLayout).toContain('["My Team","/hr/supervisor/team"]');
     expect(supervisorLayout).toContain('["Review Tasks","/hr/supervisor/tasks"]');
   });

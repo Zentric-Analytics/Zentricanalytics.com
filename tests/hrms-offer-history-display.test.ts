@@ -8,7 +8,7 @@ const accepted = new Date('2026-01-01T12:00:00Z');
 const fixture = () => ({ activeVersionId: 'v1', acceptedVersionId: 'v1',
   approvals: [{ offerVersionId: 'v1', decision: 'APPROVED', decidedAt: approved }],
   deliveries: [{ offerVersionId: 'v1', createdAt: issued }],
-  acceptance: { offerVersionId: 'v1', acceptedAt: accepted },
+  acceptances: [{ offerVersionId: 'v1', acceptedAt: accepted }],
 });
 describe('offer history source mapping', () => {
   it('shows distinct exact-version approval, issue and acceptance dates', () => {
@@ -33,13 +33,20 @@ describe('offer history source mapping', () => {
     expect(offerHistoryDisplay(data, {}).approvedAt).toBeNull();
   });
   it('preserves missing evidence rather than manufacturing dates', () => {
-    expect(offerHistoryDisplay({ activeVersionId: null, acceptedVersionId: null, approvals: [], deliveries: [], acceptance: null }, {}))
+    expect(offerHistoryDisplay({ activeVersionId: null, acceptedVersionId: null, approvals: [], deliveries: [], acceptances: [] }, {}))
       .toMatchObject({ approvedAt: null, issuedAt: null, candidateDecisionAt: null });
   });
   it('uses earliest issue and latest approval without mutating source arrays', () => {
     const data = fixture(); data.deliveries.unshift({ offerVersionId: 'v1', createdAt: accepted });
     const before = structuredClone(data);
     expect(offerHistoryDisplay(data, {}).issuedAt).toEqual(issued); expect(data).toEqual(before);
+  });
+  it('shows the accepted amendment date without borrowing the original acceptance', () => {
+    const data = fixture();
+    const amended = new Date('2026-02-01T12:00:00Z');
+    data.acceptedVersionId = 'v2';
+    data.acceptances.push({ offerVersionId: 'v2', acceptedAt: amended });
+    expect(offerHistoryDisplay(data, {}).candidateDecisionAt).toEqual(amended);
   });
   it('integrates minimized organization-scoped event fields into the shared page', () => {
     const page = readFileSync('src/app/admin/applications/[id]/RecruitmentDetail.tsx', 'utf8');

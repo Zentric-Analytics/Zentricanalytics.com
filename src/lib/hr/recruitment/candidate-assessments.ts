@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { lockScreeningApplication } from './screening-progress';
 import { z } from 'zod';
 import { sha256 } from '@/lib/security';
 import { enqueueHrEmail } from '../notifications/outbox';
@@ -38,6 +39,7 @@ export async function submitCandidateAssessmentResponse(tx: Prisma.TransactionCl
   if (!app.organizationId || app.currentStageOrder !== 3 || !stage ||
     !['Available', 'In Progress', 'Correction Requested', 'Under Review', 'Submitted'].includes(stage.status) ||
     ['Hired', 'Rejected', 'Withdrawn'].includes(app.status)) throw new Error('This assessment is not open for responses.');
+  await lockScreeningApplication(tx, { applicationId: app.id, organizationId: app.organizationId });
   const assessment = await tx.hrAssessment.findFirst({ where: { id: input.assessmentId, applicationId: app.id, organizationId: app.organizationId } });
   if (!assessment || !['PENDING', 'IN_PROGRESS'].includes(assessment.status)) throw new Error('This assessment is no longer open.');
   if (assessment.dueAt && assessment.dueAt.getTime() < Date.now()) throw new Error('The assessment deadline has passed. Contact the hiring team.');

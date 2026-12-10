@@ -3,7 +3,7 @@ type GovernedHistory = {
   acceptedVersionId: string | null;
   approvals: { offerVersionId: string; decision: string; decidedAt: Date }[];
   deliveries: { offerVersionId: string; createdAt: Date }[];
-  acceptance: { offerVersionId: string; acceptedAt: Date } | null;
+  acceptances: { offerVersionId: string; acceptedAt: Date }[];
 };
 
 /** Keep approval, issue/queue and candidate acceptance as distinct events. */
@@ -22,7 +22,7 @@ export function offerHistoryDisplay(governed: GovernedHistory | null, legacy: {
   return {
     approvedAt: approvals.sort((a, b) => b.decidedAt.getTime() - a.decidedAt.getTime())[0]?.decidedAt ?? null,
     issuedAt: deliveries.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())[0]?.createdAt ?? null,
-    candidateDecisionAt: versionId && governed.acceptance?.offerVersionId === versionId ? governed.acceptance.acceptedAt : null,
+    candidateDecisionAt: governed.acceptances.find(response => response.offerVersionId === versionId)?.acceptedAt ?? null,
     issueLabel: 'Issued (email queued)',
   };
 }

@@ -2,7 +2,7 @@ import { Prisma, type HrWorkflowDecision } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
-import { activeSupervisorForEmployee } from "@/lib/hr/supervisors/scope";
+import { activeSupervisorForEmployee, isCurrentSupervisorReviewer } from "@/lib/hr/supervisors/scope";
 import { conditionMatches, dueAt, requiredApprovals, workflowCondition } from "@/lib/hr/workflow/engine";
 import { reserveUnit5RequestInTransaction } from "./unit5-accounting";
 import { withUnit5SerializableRetry } from "./unit5";
@@ -62,8 +62,12 @@ export async function decideConfiguredLeaveWorkflow(input: { organizationId: str
     if (!version.workflowInstanceId) throw new Error("This leave request is not attached to a configured approval workflow.");
     const candidate = await tx.hrWorkflowStageRun.findFirstOrThrow({ where: { instanceId: version.workflowInstanceId, organizationId: input.organizationId, status: "ACTIVE", instance: { status: "ACTIVE", subjectType: "HrLeaveRequestVersion", subjectId: version.id } }, select: { id: true } });
     await tx.$queryRaw`SELECT id FROM "HrWorkflowStageRun" WHERE id = ${candidate.id} FOR UPDATE`;
-    const run = await tx.hrWorkflowStageRun.findFirstOrThrow({ where: { id: candidate.id, status: "ACTIVE", instance: { status: "ACTIVE" } }, include: { instance: true } });
+    const run = await tx.hrWorkflowStageRun.findFirstOrThrow({ where: { id: candidate.id, organizationId: input.organizationId, status: "ACTIVE", instance: { organizationId: input.organizationId, status: "ACTIVE" } }, include: { instance: true, definitionStage: { select: { assigneeType: true } } } });
     if (!run.approverUserIds.includes(input.reviewerUserId)) throw new Error("You are not an approver for the current leave workflow stage.");
+    if (run.definitionStage.assigneeType === "SUPERVISOR" && !await isCurrentSupervisorReviewer(tx, {
+      organizationId: input.organizationId, employeeId: version.request.employeeId,
+      userId: run.delegatedFromUserId ?? input.reviewerUserId,
+    })) throw new Error("The leave request is outside the current supervisory approval scope.");
     if (version.createdById === input.reviewerUserId) throw new Error("The leave requester cannot approve their own request.");
     const correlationId = `unit5-workflow:${run.id}:${input.reviewerUserId}`;
     const existing = await tx.hrWorkflowApproval.findUnique({ where: { stageRunId_approverId: { stageRunId: run.id, approverId: input.reviewerUserId } } });
@@ -111,8 +115,12 @@ export async function returnConfiguredLeaveForChanges(input: { organizationId: s
     if (!version.workflowInstanceId) throw new Error("This leave request is not attached to a configured approval workflow.");
     const candidate = await tx.hrWorkflowStageRun.findFirstOrThrow({ where: { instanceId: version.workflowInstanceId, organizationId: input.organizationId, status: "ACTIVE", instance: { status: "ACTIVE" } }, select: { id: true } });
     await tx.$queryRaw`SELECT id FROM "HrWorkflowStageRun" WHERE id = ${candidate.id} FOR UPDATE`;
-    const run = await tx.hrWorkflowStageRun.findFirstOrThrow({ where: { id: candidate.id, status: "ACTIVE", instance: { status: "ACTIVE" } } });
+    const run = await tx.hrWorkflowStageRun.findFirstOrThrow({ where: { id: candidate.id, organizationId: input.organizationId, status: "ACTIVE", instance: { organizationId: input.organizationId, status: "ACTIVE" } }, include: { definitionStage: { select: { assigneeType: true } } } });
     if (!run.approverUserIds.includes(input.reviewerUserId)) throw new Error("You are not an approver for the current leave workflow stage.");
+    if (run.definitionStage.assigneeType === "SUPERVISOR" && !await isCurrentSupervisorReviewer(tx, {
+      organizationId: input.organizationId, employeeId: version.request.employeeId,
+      userId: run.delegatedFromUserId ?? input.reviewerUserId,
+    })) throw new Error("The leave request is outside the current supervisory approval scope.");
     await tx.hrWorkflowStageRun.updateMany({ where: { instanceId: version.workflowInstanceId, status: { in: ["ACTIVE", "PENDING"] } }, data: { status: "CANCELLED" } });
     await tx.hrWorkflowInstance.update({ where: { id: version.workflowInstanceId }, data: { status: "CANCELLED", cancelledAt: new Date(), cancellationReason: input.reason, currentStageOrder: null } });
     await tx.hrLeaveTransition.create({ data: { requestVersionId: version.id, fromStatus: "UNDER_REVIEW", toStatus: "RETURNED", actorUserId: input.reviewerUserId, reason: input.reason, idempotencyKey: `unit5-returned:${version.id}`, correlationId: version.correlationId } });

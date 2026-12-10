@@ -1,7 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
 import { reconcileRecruitmentEmployment } from "./employment-handover";
-import { reconcileApprovedStageEvidence } from "./stage-evidence";
+import { assertFinalChecklist, FinalHiringBlocked } from "./final-hiring";
+import { requireCurrentHandoverVerification } from "./verification-evidence";
 import { assertRecruitmentStageAccess } from "./stage-access";
 import { transferApprovedOnboardingProfile } from "./personal-handover";
 
@@ -9,7 +10,9 @@ import { transferApprovedOnboardingProfile } from "./personal-handover";
  * Caller must use Serializable; any missing evidence rolls final approval back. */
 export async function completeReviewedRecruitment(tx: Prisma.TransactionClient, input: {
   organizationId: string; applicationId: string; actorUserId: string;
-}, checkpoint: (step: string) => void = () => {}) {
+}, checkpoint: (step: string) => void = () => {}, decisions?: {
+  companyApprovalId: string; finalHrApprovalId: string;
+}) {
   checkpoint('completion_authority');
   await assertRecruitmentStageAccess(tx, { ...input, stage: 8 });
   const employee = await tx.hrEmployee.findFirstOrThrow({ where: {
@@ -17,28 +20,30 @@ export async function completeReviewedRecruitment(tx: Prisma.TransactionClient, 
   } });
   const previous = await tx.hrPreHireConversion.findUnique({ where: { employeeId: employee.id } });
   if (previous) {
-    if (previous.organizationId !== input.organizationId || previous.applicationId !== input.applicationId) throw new Error("Conflicting employee conversion.");
-    checkpoint('personal_profile_reconciliation');
-    await transferApprovedOnboardingProfile(tx, input);
+    if (previous.organizationId !== input.organizationId || previous.applicationId !== input.applicationId ||
+        !previous.companyApprovalId || !previous.finalHrApprovalId) throw new FinalHiringBlocked("Existing conversion requires authorized reconciliation.");
     return previous;
   }
-  checkpoint('stage_evidence');
-  await reconcileApprovedStageEvidence(tx, input);
+  if (!decisions) throw new FinalHiringBlocked("Complete the current distinct company and final HR decisions through final review.");
   checkpoint('handover_requirements');
   const handover = await tx.hrRecruitmentHandover.findFirstOrThrow({
     where: { organizationId: input.organizationId, applicationId: input.applicationId },
-    include: { requirements: true, documentReviews: true },
   });
-  const definitions = await tx.hrRecruitmentRequirementDefinition.findMany({ where: { organizationId: input.organizationId } });
-  const missing = handover.requirements.filter(item => item.blocking &&
-    (!["VERIFIED", "WAIVED"].includes(item.status) || (item.expiresAt && item.expiresAt <= new Date())));
-  if (missing.length) throw new Error(`Final HR approval requires review of: ${missing.map(item => definitions.find(def => def.id === item.definitionId)?.name ?? "additional requirement").join(", ")}. Complete these within HR review; completed stage reviews need not be repeated.`);
-  if (handover.documentReviews.some(item => item.reviewScope === "HR" && !item.replacedById && item.status !== "VERIFIED")) throw new Error("An exact HR document review remains unresolved.");
+  await requireCurrentHandoverVerification(tx, { organizationId: input.organizationId, handoverId: handover.id });
+  const decisionScope = { organizationId: input.organizationId, applicationId: input.applicationId, handoverId: handover.id };
+  const company = await tx.hrFinalHiringDecision.findFirst({ where: { ...decisionScope, id: decisions.companyApprovalId, kind: "COMPANY" } });
+  const hr = await tx.hrFinalHiringDecision.findFirst({ where: { ...decisionScope, id: decisions.finalHrApprovalId, kind: "FINAL_HR" } });
+  if (!company || !hr?.checklistSubmissionId || hr.actorUserId !== input.actorUserId || company.actorUserId === hr.actorUserId ||
+      company.evidenceDigest !== hr.evidenceDigest || company.offerVersionId !== hr.offerVersionId ||
+      company.offerAcceptanceId !== hr.offerAcceptanceId || hr.offerAcceptanceId !== handover.offerAcceptanceId) {
+    throw new FinalHiringBlocked("Conversion requires independent approvals of the same current evidence.");
+  }
   checkpoint('completed_stages');
   const application = await tx.jobApplication.findFirstOrThrow({ where: { id: input.applicationId, organizationId: input.organizationId, status: "Hired" },
     include: { stages: { include: { approvals: { orderBy: { createdAt: "desc" }, take: 1 } } } } });
   if (Array.from({ length: 8 }, (_, index) => index + 1).some(order => !application.stages.some(stage => stage.stageOrder === order && ["Approved", "Completed"].includes(stage.status)))) throw new Error("All eight recruitment stages must be complete.");
   const final = application.stages.find(stage => stage.stageOrder === 8)!;
+  await assertFinalChecklist(tx, { stageId: final.id, submissionId: hr.checklistSubmissionId });
   const completedAt = final.approvedAt;
   if (!completedAt) throw new Error("Final approval timestamp is missing.");
   if (await tx.hrLifecycleInstance.findFirst({ where: { employeeId: employee.id, organizationId: input.organizationId, type: "ONBOARDING" } })) throw new Error("Existing onboarding requires reconciliation; it will not be duplicated or overwritten.");
@@ -73,7 +78,8 @@ export async function completeReviewedRecruitment(tx: Prisma.TransactionClient, 
   checkpoint('conversion_create');
   const conversion = await tx.hrPreHireConversion.create({ data: { organizationId: input.organizationId, handoverId: handover.id,
     applicantId: application.applicantId, applicationId: application.id, employeeId: employee.id,
-    lifecycleInstanceId: lifecycle.id, idempotencyKey: `reviewed-completion:${application.id}`, convertedById: input.actorUserId } });
+    lifecycleInstanceId: lifecycle.id, idempotencyKey: `reviewed-completion:${application.id}`, convertedById: input.actorUserId,
+    companyApprovalId: company.id, finalHrApprovalId: hr.id } });
   checkpoint('handover_complete');
   await tx.hrRecruitmentHandover.update({ where: { id: handover.id }, data: { status: "CONVERTED_TO_PRE_HIRE", approvedById: input.actorUserId, approvedAt: completedAt, version: { increment: 1 } } });
   await tx.jobApplication.update({ where: { id: application.id }, data: { recruitmentStatus: "TRANSFERRED_TO_HR", version: { increment: 1 } } });

@@ -18,12 +18,12 @@ const validEnv = {
   DOCUMENT_SCANNER_SECRET: "b".repeat(64),
   MONITORING_SECRET: "c".repeat(64),
   EMAIL_PROVIDER: "console",
-  OBJECT_STORAGE_PROVIDER: "s3-compatible",
-  OBJECT_STORAGE_ENDPOINT: "https://objects.example.test",
+  OBJECT_STORAGE_PROVIDER: "aws-s3",
+  PRIVATE_OBJECT_STORAGE_PROVIDER: "aws-s3",
   OBJECT_STORAGE_BUCKET: "test-private",
-  OBJECT_STORAGE_REGION: "auto",
-  OBJECT_STORAGE_ACCESS_KEY_ID: "test-access",
-  OBJECT_STORAGE_SECRET_ACCESS_KEY: "test-secret",
+  OBJECT_STORAGE_REGION: "us-east-2",
+  MALWARE_SCANNER_PROVIDER: "aws-guardduty-s3",
+  AWS_ACCOUNT_ID: "000000000001",
   OBJECT_STORAGE_FORCE_PATH_STYLE: "false",
 };
 

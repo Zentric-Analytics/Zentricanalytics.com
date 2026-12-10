@@ -12,8 +12,12 @@ import { sha256 } from "@/lib/security";
 const credentialsSchema = z.object({ email: z.string().email().max(180), password: z.string().min(1).max(256) });
 const mfaSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/) });
 const CHALLENGE_COOKIE = "za_hr_mfa_challenge"; const CHALLENGE_TTL = 5 * 60;
+const challengeCookieOptions = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/hr/login" } as const;
 type Challenge = { organizationId: string; userId: string; emailHash: string; ipHash: string; expiresAt: number };
 async function requestContext() { const requestHeaders = await headers(); const ip = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown"; return { requestHeaders, ip }; }
+function expireChallenge(jar: Awaited<ReturnType<typeof cookies>>) {
+  jar.set(CHALLENGE_COOKIE, "", { ...challengeCookieOptions, expires: new Date(0), maxAge: 0 });
+}
 
 export async function hrLoginAction(formData: FormData) {
   const parsed = credentialsSchema.safeParse(Object.fromEntries(formData));
@@ -25,7 +29,7 @@ export async function hrLoginAction(formData: FormData) {
   if (!result) redirect(`/hr/login?error=${encodeURIComponent(GENERIC_LOGIN_ERROR)}`);
   if (result.status === "MFA_REQUIRED") {
     const challenge: Challenge = { organizationId: organization.id, userId: result.userId, emailHash: result.emailHash, ipHash: sha256(ip), expiresAt: Date.now() + CHALLENGE_TTL * 1000 };
-    (await cookies()).set(CHALLENGE_COOKIE, sealHrCredential(JSON.stringify(challenge)), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: CHALLENGE_TTL, path: "/hr/login" });
+    (await cookies()).set(CHALLENGE_COOKIE, sealHrCredential(JSON.stringify(challenge)), { ...challengeCookieOptions, maxAge: CHALLENGE_TTL });
     redirect("/hr/login/authenticator");
   }
   await createHrSession(result.user.id, { ipHash: sha256(ip), userAgent: requestHeaders.get("user-agent")?.slice(0, 500) }); redirect("/hr");
@@ -35,12 +39,15 @@ export async function hrMfaAction(formData: FormData) {
   const parsed = mfaSchema.safeParse(Object.fromEntries(formData)); const jar = await cookies(); const envelope = jar.get(CHALLENGE_COOKIE)?.value;
   if (!parsed.success || !envelope) redirect("/hr/login/authenticator?error=Invalid+authenticator+code.");
   let challenge: Challenge;
-  try { challenge = JSON.parse(unsealHrCredential(envelope)); } catch { redirect("/hr/login?error=Your+sign-in+attempt+expired."); }
+  try { challenge = JSON.parse(unsealHrCredential(envelope)); } catch {
+    expireChallenge(jar);
+    redirect("/hr/login?error=Your+sign-in+attempt+expired.");
+  }
   const { requestHeaders, ip } = await requestContext();
-  if (challenge.expiresAt <= Date.now() || challenge.ipHash !== sha256(ip)) { jar.delete(CHALLENGE_COOKIE); redirect("/hr/login?error=Your+sign-in+attempt+expired."); }
+  if (challenge.expiresAt <= Date.now() || challenge.ipHash !== sha256(ip)) { expireChallenge(jar); redirect("/hr/login?error=Your+sign-in+attempt+expired."); }
   const user = await completeHrMfaLogin(challenge.organizationId, challenge.userId, challenge.emailHash, parsed.data.code, ip);
   if (!user) redirect("/hr/login/authenticator?error=Invalid+authenticator+code.");
-  jar.delete(CHALLENGE_COOKIE); await createHrSession(user.id, { ipHash: sha256(ip), userAgent: requestHeaders.get("user-agent")?.slice(0, 500) }); redirect("/hr");
+  expireChallenge(jar); await createHrSession(user.id, { ipHash: sha256(ip), userAgent: requestHeaders.get("user-agent")?.slice(0, 500) }); redirect("/hr");
 }
 
-export async function cancelHrMfaAction() { (await cookies()).delete(CHALLENGE_COOKIE); redirect("/hr/login"); }
+export async function cancelHrMfaAction() { expireChallenge(await cookies()); redirect("/hr/login"); }

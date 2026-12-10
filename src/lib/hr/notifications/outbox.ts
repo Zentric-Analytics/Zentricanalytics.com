@@ -1,5 +1,8 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
+import { evaluateRecruitmentEmailPolicy } from "../../email-runtime-policy.mjs";
+import { queuedRecruitmentTemplates, contextualRecruitmentTemplates, recruitmentScopeField, recruitmentScopeVersion } from "./recruitment-email-scope.mjs";
+
 type OutboxClient = PrismaClient | Prisma.TransactionClient;
 const forbiddenPayloadKey = /password|token|salary|bank|account|identity/i;
 const mandatoryEmailTemplates = new Set(["hr-account-invitation", "hr-password-reset", "hr-password-reset-complete"]);
@@ -13,9 +16,17 @@ export function assertSafeOutboxPayload(payload: Record<string, unknown>) {
 export async function enqueueHrEmail(client: OutboxClient, input: {
   organizationId: string; recipient: string; template: string; subject: string;
   payload: Record<string, unknown>; idempotencyKey: string;
+  recruitmentContext?: boolean;
   invitationId?: string; resetChallengeId?: string; messageExpiresAt?: Date;
 }) {
   assertSafeOutboxPayload(input.payload);
+  if (Object.hasOwn(input.payload, recruitmentScopeField)) throw new Error("OUTBOX_SCOPE_FIELD_RESERVED");
+  const { recruitmentContext, ...message } = input;
+  const recruitmentPolicy = (queuedRecruitmentTemplates.includes(input.template) ||
+    (recruitmentContext && contextualRecruitmentTemplates.includes(input.template)))
+    ? evaluateRecruitmentEmailPolicy(process.env, input.recipient) : null;
+  const payload = recruitmentPolicy?.reasonCode === "STAGING_RECRUITMENT_RECIPIENT_ELIGIBLE"
+    ? { ...input.payload, [recruitmentScopeField]: recruitmentScopeVersion } : input.payload;
   if (!input.organizationId) throw new Error('OUTBOX_ORGANIZATION_REQUIRED');
   if (input.template === 'hr-account-invitation' && (!input.invitationId || !input.messageExpiresAt)
     || input.template === 'hr-password-reset' && (!input.resetChallengeId || !input.messageExpiresAt)) throw new Error('OUTBOX_CREDENTIAL_REFERENCE_REQUIRED');
@@ -29,7 +40,7 @@ export async function enqueueHrEmail(client: OutboxClient, input: {
   const email = preference?.emailEnabled === false && !mandatoryEmailTemplates.has(input.template) ? null : await client.hrEmailOutbox.upsert({
     where: { idempotencyKey: input.idempotencyKey },
     update: {},
-    create: { ...input, safetyContractVersion: 1, dispatchPhase: 'NONE', payload: input.payload as Prisma.InputJsonValue },
+    create: { ...message, safetyContractVersion: 1, dispatchPhase: 'NONE', payload: payload as Prisma.InputJsonValue },
   });
   if (email && (email.organizationId !== input.organizationId || email.template !== input.template || email.recipient.trim().toLowerCase() !== input.recipient.trim().toLowerCase())) throw new Error('OUTBOX_IDEMPOTENCY_SCOPE_CONFLICT');
   if (recipientUser && preference?.inAppEnabled !== false) {

@@ -69,13 +69,20 @@ describe("final HRMS remediation security behavior", () => {
     const client = {
       hrSupervisorAssignment: {
         findMany: vi.fn(async () => [
-          { assignedEmployeeId: "direct", departmentScopeId: "department-a", teamScopeId: "team-a" },
+          { assignmentType: "DIRECT_REPORT", assignedEmployeeId: "direct", departmentScopeId: null, teamScopeId: null },
+          { assignmentType: "TEAM", assignedEmployeeId: null, departmentScopeId: "department-a", teamScopeId: "team-a" },
+          { assignmentType: "DEPARTMENT", assignedEmployeeId: null, departmentScopeId: "department-b", teamScopeId: null },
         ]),
       },
-      hrEmployeeAssignment: {
+      hrEmployee: {
         findMany: vi.fn(async ({ where }) => {
           expect(where.organizationId).toBe("org-a");
-          return [{ employeeId: "team-member" }, { employeeId: "department-member" }];
+          return [
+            { id: "team-member", employmentAssignments: [{ departmentId: "department-a", teamId: "team-a" }] },
+            { id: "unrelated-team", employmentAssignments: [{ departmentId: "department-a", teamId: "team-b" }] },
+            { id: "moved", employmentAssignments: [{ departmentId: "department-c", teamId: "team-c" }] },
+            { id: "department-member", employmentAssignments: [{ departmentId: "department-b", teamId: null }] },
+          ];
         }),
       },
     } as unknown as PrismaClient;
@@ -84,12 +91,12 @@ describe("final HRMS remediation security behavior", () => {
   });
 
   it("selects direct supervisors ahead of team and department candidates", async () => {
-    const direct = { assignedEmployeeId: "employee", teamScopeId: null, departmentScopeId: null, supervisorEmployee: { userId: "direct-user" } };
+    const direct = { assignmentType: "DIRECT_REPORT", assignedEmployeeId: "employee", teamScopeId: null, departmentScopeId: null, supervisorEmployee: { userId: "direct-user" } };
     const client = {
       hrEmployeeAssignment: { findFirst: vi.fn(async () => ({ departmentId: "department-a", teamId: "team-a" })) },
       hrSupervisorAssignment: { findMany: vi.fn(async () => [
-        { assignedEmployeeId: null, teamScopeId: null, departmentScopeId: "department-a", supervisorEmployee: { userId: "department-user" } },
-        { assignedEmployeeId: null, teamScopeId: "team-a", departmentScopeId: null, supervisorEmployee: { userId: "team-user" } },
+        { assignmentType: "DEPARTMENT", assignedEmployeeId: null, teamScopeId: null, departmentScopeId: "department-a", supervisorEmployee: { userId: "department-user" } },
+        { assignmentType: "TEAM", assignedEmployeeId: null, teamScopeId: "team-a", departmentScopeId: "department-a", supervisorEmployee: { userId: "team-user" } },
         direct,
       ]) },
     } as unknown as PrismaClient;

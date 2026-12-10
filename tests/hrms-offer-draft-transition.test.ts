@@ -8,7 +8,9 @@ vi.mock('@/lib/hr/notifications/outbox', () => ({ enqueueHrEmail: vi.fn() }));
 import { transitionApplicationWithStateAction } from '@/app/hr/admin/applications/[id]/actions';
 import { enqueueHrEmail } from '@/lib/hr/notifications/outbox';
 function fixture(from = 'OFFER_PENDING_APPROVAL', count = 1) {
-  const tx = { jobApplication: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'cm1234567890123456789012', recruitmentStatus: from, version: 3 }), updateMany: vi.fn().mockResolvedValue({ count }) }, hrApplicationStageHistory: { create: vi.fn() }, hrAuditEvent: { create: vi.fn() } };
+  const tx = { $queryRaw: vi.fn().mockResolvedValue([{ id: 'cm1234567890123456789012' }]),
+    jobApplication: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'cm1234567890123456789012', recruitmentStatus: from, version: 3 }), updateMany: vi.fn().mockResolvedValue({ count }) },
+    hrApplicationStageHistory: { create: vi.fn() }, hrAuditEvent: { create: vi.fn() } };
   mocks.prisma.$transaction = async (run: (client: typeof tx) => Promise<unknown>) => run(tx);
   const form = new FormData();
   Object.entries({ applicationId: 'cm1234567890123456789012', expectedVersion: '3', to: 'OFFER_DRAFT', reason: 'Synthetic unsent revision' }).forEach(([k,v]) => form.set(k,v));

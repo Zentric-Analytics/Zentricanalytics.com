@@ -94,24 +94,24 @@ export default async function EmployeeProfilePage({ params, searchParams }: { pa
           <summary className="cursor-pointer font-semibold text-teal-700">Edit profile</summary>
           <form action={updateEmployeeProfileAction} className="mt-3 grid gap-3">
             <input type="hidden" name="employeeId" value={employee.id} />
-            <input className="input" name="employeeNumber" defaultValue={employee.employeeNumber} required />
+            <input className="input" name="employeeNumber" defaultValue={employee.employeeNumber} readOnly={Boolean(employee.recruitmentApplicationId)} required />
             <input className="input" name="legalFirstName" defaultValue={employee.legalFirstName} required />
             <input className="input" name="middleName" defaultValue={employee.middleName ?? ""} />
             <input className="input" name="lastName" defaultValue={employee.lastName} required />
             <input className="input" name="preferredName" defaultValue={employee.preferredName ?? ""} />
-            <input className="input" name="companyEmail" type="email" defaultValue={employee.companyEmail ?? ""} />
-            <select className="input" name="companyEmailStatus" defaultValue={employee.companyEmailStatus}><option>PENDING</option><option>ACTIVE</option><option>SUSPENDED</option><option>DISABLED</option></select>
+            <input className="input" name="companyEmail" type="email" defaultValue={employee.companyEmail ?? ""} readOnly={Boolean(employee.recruitmentApplicationId && employee.userId)} />
+            <select className="input" name="companyEmailStatus" disabled={Boolean(employee.recruitmentApplicationId)} defaultValue={employee.companyEmailStatus}><option>PENDING</option><option>ACTIVE</option><option>SUSPENDED</option><option>DISABLED</option></select>
             <input className="input" name="personalEmail" type="email" defaultValue={employee.personalEmail ?? ""} />
             <input className="input" name="preferredNotificationEmail" type="email" defaultValue={employee.preferredNotificationEmail ?? ""} />
             <input className="input" name="phone" defaultValue={employee.phone ?? ""} />
-            <input className="input" name="hireDate" type="date" defaultValue={employee.hireDate?.toISOString().slice(0, 10) ?? ""} required />
-            <input className="input" name="startDate" type="date" defaultValue={employee.startDate?.toISOString().slice(0, 10) ?? ""} />
-            <select className="input" name="workMode" defaultValue={employee.workMode ?? ""}><option value="">Work mode</option><option>ONSITE</option><option>HYBRID</option><option>REMOTE</option></select>
+            <input className="input" name="hireDate" disabled={Boolean(employee.recruitmentApplicationId)} type="date" defaultValue={employee.hireDate?.toISOString().slice(0, 10) ?? ""} required />
+            <input className="input" name="startDate" disabled={Boolean(employee.recruitmentApplicationId)} type="date" defaultValue={employee.startDate?.toISOString().slice(0, 10) ?? ""} />
+            <select className="input" name="workMode" disabled={Boolean(employee.recruitmentApplicationId)} defaultValue={employee.workMode ?? ""}><option value="">Work mode</option><option>ONSITE</option><option>HYBRID</option><option>REMOTE</option></select>
             <input className="input" name="probationEndDate" type="date" defaultValue={employee.probationEndDate?.toISOString().slice(0, 10) ?? ""} />
             <input className="input" name="confirmationDate" type="date" defaultValue={employee.confirmationDate?.toISOString().slice(0, 10) ?? ""} />
             <input className="input" name="noticePeriodStartDate" type="date" defaultValue={employee.noticePeriodStartDate?.toISOString().slice(0, 10) ?? ""} />
             <textarea className="input" name="notes" defaultValue={employee.notes ?? ""} placeholder="Employment notes" />
-            <select className="input" name="employmentStatus" defaultValue={employee.employmentStatus}>
+            <select className="input" name="employmentStatus" disabled={Boolean(employee.recruitmentApplicationId)} defaultValue={employee.employmentStatus}>
               <option>DRAFT</option><option>ONBOARDING</option><option>ACTIVE</option><option>ON_LEAVE</option><option>SUSPENDED</option><option>NOTICE_PERIOD</option><option>RESIGNED</option>
             </select>
             <input className="input" name="reason" placeholder="Reason for change" required />

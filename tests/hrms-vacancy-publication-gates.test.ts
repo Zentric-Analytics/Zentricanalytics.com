@@ -13,7 +13,8 @@ function fixture() {
   const vacancy = {
     id: "vacancy", organizationId: "org", status: "APPROVED", version: 3,
     approvedVersion: 3, createdById: "creator", hiringTeamId: "team",
-    vacancyOwnerId: "creator", responsibleHrTeamId: "hr-team",
+    vacancyOwnerId: "creator", responsibleHrTeamId: "hr-team", responsibleHrUserId: "named-hr",
+    intakeHrFallbackEnabled: false,
     hiringTeam: { status: "ACTIVE" }, responsibleHrTeam: { status: "ACTIVE" },
     vacancyOwner: { status: "ACTIVE", email: "owner@example.invalid" },
     responsibleHrUser: { status: "ACTIVE", roles: [{ role: { key: "HR_ADMIN" } }] },
@@ -21,11 +22,16 @@ function fixture() {
     scheduledPublishAt: new Date("2099-01-01T12:00:00Z"), applicationDeadline: null as Date | null,
   };
   const tx = {
+    $queryRaw: vi.fn().mockResolvedValue([]),
     hrVacancy: { findFirstOrThrow: vi.fn().mockResolvedValue(vacancy), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-    hrHiringTeamMember: { count: vi.fn().mockResolvedValue(1) },
+    hrHiringTeamMember: { findFirst: vi.fn(async () => vacancy.hiringTeam.status === "ACTIVE" ? {
+      user: { id: "reviewer", email: "reviewer@example.invalid" },
+    } : null) },
     hrVacancyHistory: { create: vi.fn() },
     hrVacancyApproval: { create: vi.fn() },
-    hrUser: { findFirst: vi.fn().mockResolvedValue({ id: "creator" }), findMany: vi.fn() },
+    hrUser: { findFirst: vi.fn(async ({ where }: { where: { id: string } }): Promise<{ id: string; email: string } | null> => ({
+      id: where.id, email: `${where.id}@example.invalid`,
+    })), findMany: vi.fn() },
   };
   const run = (options: Partial<Parameters<typeof transitionVacancy>[1]> = {}) => transitionVacancy(tx as unknown as Prisma.TransactionClient, {
     vacancyId: "vacancy", organizationId: "org", actorUserId: "creator",
@@ -46,9 +52,9 @@ describe("vacancy publication service blocking gates", () => {
   beforeEach(() => vi.clearAllMocks());
   it.each([
     ["primary", "primary", true], ["primary", "secondary", false], ["primary", "hr", false],
-    ["secondary", "primary", true], ["secondary", "hr", true], ["secondary", "secondary", false],
+    ["secondary", "primary", true], ["secondary", "hr", true], ["secondary", "secondary", true],
     ["secondary", "other-admin", false], ["hr", "primary", true], ["hr", "secondary", true],
-    ["hr", "hr", false], ["primary", "employee", false], ["secondary", "employee", false],
+    ["hr", "hr", true], ["primary", "employee", false], ["secondary", "employee", false],
     ["hr", "employee", false],
   ])("approval service: %s creator and %s approver allows=%s", async (creatorId, actorId, allowed) => {
     const f = fixture();
@@ -74,6 +80,11 @@ describe("vacancy publication service blocking gates", () => {
       include: { roles: { where: { revokedAt: null }, include: { role: true } } },
     }));
   });
+  it("allows an approved vacancy to publish without a separate candidate intake policy", async () => {
+    const f = fixture();
+    await expect(f.run()).resolves.toMatchObject({ status: "OPEN", version: 4 });
+    expect(f.tx.hrVacancy.updateMany).toHaveBeenCalledTimes(1);
+  });
   it("rejects an unapproved draft without writes or email", async () => {
     const f = fixture(); f.vacancy.status = "DRAFT";
     await expect(f.run()).rejects.toThrow("cannot transition"); f.expectNoWrites();
@@ -88,11 +99,26 @@ describe("vacancy publication service blocking gates", () => {
   });
   it("rejects an inactive hiring team", async () => {
     const f = fixture(); f.vacancy.hiringTeam.status = "INACTIVE";
+    f.vacancy.intakeHrFallbackEnabled = true;
     await expect(f.run()).rejects.toThrow("active_hiring_team_missing"); f.expectNoWrites();
   });
-  it("rejects a team without active members", async () => {
-    const f = fixture(); f.tx.hrHiringTeamMember.count.mockResolvedValue(0);
-    await expect(f.run()).rejects.toThrow("at least one active member"); f.expectNoWrites();
+  it("rejects a team without an active member with the current application review grant", async () => {
+    const f = fixture(); f.tx.hrHiringTeamMember.findFirst.mockResolvedValue(null);
+    await expect(f.run()).rejects.toThrow("eligible Stage 1 reviewer"); f.expectNoWrites();
+    expect(f.tx.hrHiringTeamMember.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: {
+      hiringTeamId: "team", status: "ACTIVE", effectiveFrom: { lte: expect.any(Date) },
+      OR: [{ effectiveTo: null }, { effectiveTo: { gt: expect.any(Date) } }],
+      hiringTeam: { organizationId: "org", status: "ACTIVE" }, user: { organizationId: "org", status: "ACTIVE" },
+      permissions: { some: { permission: "application.review", revokedAt: null } },
+    } }));
+  });
+  it("rejects publication when the reviewer loses eligibility after the first read", async () => {
+    const f = fixture(); f.tx.hrHiringTeamMember.findFirst.mockResolvedValueOnce({ user: { id: "reviewer", email: "reviewer@example.invalid" } }).mockResolvedValueOnce(null);
+    await expect(f.run()).rejects.toThrow("Reviewer eligibility changed"); f.expectNoWrites();
+    const reviewerReads = f.tx.hrHiringTeamMember.findFirst.mock.invocationCallOrder;
+    const grantLock = f.tx.$queryRaw.mock.invocationCallOrder[0];
+    expect(reviewerReads[0]).toBeLessThan(grantLock);
+    expect(grantLock).toBeLessThan(reviewerReads[1]);
   });
   it("rejects inactive responsible HR", async () => {
     const f = fixture(); f.vacancy.responsibleHrUser.status = "INACTIVE";
@@ -133,11 +159,12 @@ describe("vacancy publication service blocking gates", () => {
   });
   it("does not reopen paused vacancy with an inactive team", async () => {
     const f = fixture(); f.vacancy.status = "PAUSED"; f.vacancy.hiringTeam.status = "INACTIVE";
+    f.vacancy.intakeHrFallbackEnabled = true;
     await expect(f.run()).rejects.toThrow("active_hiring_team_missing"); f.expectNoWrites();
   });
-  it("does not reopen paused vacancy without active team members", async () => {
-    const f = fixture(); f.vacancy.status = "PAUSED"; f.tx.hrHiringTeamMember.count.mockResolvedValue(0);
-    await expect(f.run()).rejects.toThrow("at least one active member"); f.expectNoWrites();
+  it("does not reopen paused vacancy without an eligible active reviewer", async () => {
+    const f = fixture(); f.vacancy.status = "PAUSED"; f.tx.hrHiringTeamMember.findFirst.mockResolvedValue(null);
+    await expect(f.run()).rejects.toThrow("eligible Stage 1 reviewer"); f.expectNoWrites();
   });
   it("does not reopen paused vacancy with inactive responsible HR", async () => {
     const f = fixture(); f.vacancy.status = "PAUSED"; f.vacancy.responsibleHrUser.status = "INACTIVE";
@@ -177,14 +204,22 @@ describe("vacancy publication service blocking gates", () => {
     expect(appendHrAudit).toHaveBeenCalledWith(f.tx, expect.objectContaining({ actorUserId: undefined, actorRole: "SYSTEM" }));
     expect(enqueueHrEmail).toHaveBeenCalledTimes(1);
   });
-  it.each(["permission", "approval", "team", "HR", "concurrent"])("rechecks %s before automatic publication", async kind => {
+  it.each([
+    ["permission", "publication permission"], ["approval", "required_approvals_missing"],
+    ["team", "active_hiring_team_missing"], ["reviewer", "eligible Stage 1 reviewer"],
+    ["HR", "active responsible HR person"], ["concurrent", "changed concurrently"],
+  ])("rechecks %s before automatic publication", async (kind, message) => {
     const f = fixture(); f.vacancy.status = "SCHEDULED";
     if (kind === "permission") f.tx.hrUser.findFirst.mockResolvedValue(null);
     if (kind === "approval") f.vacancy.approvals = [];
-    if (kind === "team") f.vacancy.hiringTeam.status = "INACTIVE";
+    if (kind === "team") {
+      f.vacancy.hiringTeam.status = "INACTIVE";
+      f.vacancy.intakeHrFallbackEnabled = true;
+    }
+    if (kind === "reviewer") f.tx.hrHiringTeamMember.findFirst.mockResolvedValue(null);
     if (kind === "HR") f.vacancy.responsibleHrUser.status = "INACTIVE";
     if (kind === "concurrent") f.tx.hrVacancy.updateMany.mockResolvedValue({ count: 0 });
-    await expect(f.run({ source: "SCHEDULED_JOB", now: f.vacancy.scheduledPublishAt })).rejects.toThrow();
+    await expect(f.run({ source: "SCHEDULED_JOB", now: f.vacancy.scheduledPublishAt })).rejects.toThrow(message);
     expect(f.tx.hrVacancyHistory.create).not.toHaveBeenCalled();
     expect(appendHrAudit).not.toHaveBeenCalled(); expect(enqueueHrEmail).not.toHaveBeenCalled();
   });

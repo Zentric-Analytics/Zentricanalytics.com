@@ -4,7 +4,8 @@ import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
 import { HR_ADMIN_WORKSPACE_ROLES } from "@/lib/hr/permissions/catalog";
 
 export default async function HrHome() {
-  const auth = await requireAuthenticatedUser();
+  const auth = await requireAuthenticatedUser({ allowEmployeePreparation: true });
+  if (auth.accessMode === "preparation") redirect("/hr/employee/tasks");
   if (auth.roles.includes("COMPENSATION_ADMIN")) redirect("/hr/admin/compensation");
   if (auth.roles.includes("BUDGET_OWNER")) redirect("/hr/admin/compensation/budgets");
   if (auth.roles.includes("PAYROLL_READER")) redirect("/hr/admin/compensation/payroll-handoffs");

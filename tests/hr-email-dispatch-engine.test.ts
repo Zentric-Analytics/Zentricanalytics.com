@@ -1,9 +1,11 @@
 import {describe,it,expect,vi} from 'vitest';
 import type {PrismaClient} from '@prisma/client';
 import {createQueueDispatcher} from '../src/lib/hr/notifications/dispatch-engine';
+import {evaluateRecruitmentEmailPolicy,evaluateRuntimeEmailPolicy} from '../src/lib/email-runtime-policy.mjs';
+import {recruitmentScopeField,recruitmentScopeVersion} from '../src/lib/hr/notifications/recruitment-email-scope.mjs';
 import type {EmailSendResult} from '../src/lib/email';
 
-function setup(){
+function setup(runtime?: Record<string, string | undefined>){
  let clock=new Date('2030-01-01T00:00:00Z'),sequence=0,tail=Promise.resolve();
  const state:{rows:Record<string,unknown>[];journal:Record<string,unknown>[];attempts:Record<string,unknown>[];audit:Record<string,unknown>[]}={rows:[],journal:[],attempts:[],audit:[]};
  const matches=(row:Record<string,unknown>,where:Record<string,unknown>={})=>Object.entries(where).every(([k,v])=>{const x=row[k];if(v&&typeof v==='object'&&!(v instanceof Date)){const c=v as Record<string,unknown>;if(c.in)return (c.in as unknown[]).includes(x);if(c.lt!==undefined)return (x as number)<(c.lt as number);if(c.lte!==undefined)return (x as number)<=(c.lte as number);}return x===v;});
@@ -16,10 +18,10 @@ function setup(){
  const tx={hrEmailOutbox:table('rows'),hrEmailDispatchEvent:table('journal'),hrEmailDeliveryAttempt:table('attempts'),hrAuditEvent:table('audit'),hrAccountInvitation:{findFirst:vi.fn(async()=>null)},hrPasswordResetChallenge:{findFirst:vi.fn(async()=>null)}};
  const client={...tx,$transaction:async(fn:(t:typeof tx)=>Promise<unknown>)=>{let release!:()=>void;const next=new Promise<void>(r=>release=r),previous=tail;tail=next;await previous;const saved=structuredClone(state);try{return await fn(tx);}catch(e){Object.assign(state,saved);throw e;}finally{release();}}};
  let decision:'ALLOW'|'HOLD'|'CONFIGURATION_BLOCKED'|'INVALID_RECIPIENT'|'SIMULATED'='ALLOW';
- const send=vi.fn(async():Promise<EmailSendResult>=>({provider:'resend',status:'sent',invoked:true,providerMessageId:'synthetic_acceptance'}));
+ const send=vi.fn(async(_event: Parameters<typeof import("../src/lib/email").sendHiringEmail>[0], _recruitment: boolean):Promise<EmailSendResult>=>({provider:'resend',status:'sent',invoked:true,providerMessageId:'synthetic_acceptance'}));
  const render=vi.fn(()=>({body:'Synthetic notification',html:'<p>Synthetic notification</p>'}));
  const providerConfigured=vi.fn(()=>true);
- const engine=createQueueDispatcher({client:client as unknown as PrismaClient,policy:()=>({decision,reasonCode:'FIXTURE_POLICY'}),send,render,providerConfigured,now:()=>clock,id:()=>`synthetic_${++sequence}`});
+ const engine=createQueueDispatcher({client:client as unknown as PrismaClient,policy:(recipient,scoped)=>runtime?(scoped?evaluateRecruitmentEmailPolicy:evaluateRuntimeEmailPolicy)(runtime,recipient):({decision,reasonCode:'FIXTURE_POLICY'}),send,render,providerConfigured,now:()=>clock,id:()=>`synthetic_${++sequence}`});
  function row(overrides:Record<string,unknown>={}){const r={id:'message_'+(state.rows.length+1),organizationId:'org_aurora',recipient:'recipient@example.invalid',template:'hr-new-application',subject:'Synthetic subject',payload:{},idempotencyKey:'synthetic_idempotency',status:'PENDING',attemptCount:0,version:0n,safetyContractVersion:1,dispatchPhase:'NONE',claimId:null,claimedAt:null,claimExpiresAt:null,dispatchId:null,holdReason:null,heldAt:null,holdPolicyRevision:null,reviewDueAt:null,retentionReviewAt:null,messageExpiresAt:null,providerAcceptedAt:null,provider:null,providerMessageId:null,lastError:null,lastAttemptedAt:null,deliveredAt:null,invitationId:null,resetChallengeId:null,nextAttemptAt:new Date(clock),createdAt:new Date(clock),...overrides};state.rows.push(r);return r;}
  return {engine,state,row,send,render,tx,providerConfigured,setPolicy:(p:typeof decision)=>{decision=p;},advance:(ms:number)=>{clock=new Date(clock.getTime()+ms);}};
 }
@@ -81,4 +83,25 @@ describe('transactional queue integration with synthetic store and fake provider
  it('configuration changes after reservation cancel with durable zero-attempt evidence',async()=>{const f=setup();const r=f.row();const original=f.tx.hrEmailDispatchEvent.create.getMockImplementation()!;f.tx.hrEmailDispatchEvent.create.mockImplementation(async args=>{const created=await original(args);if(args.data.kind==='RESERVED')f.setPolicy('HOLD');return created;});await f.engine.processBatch();expect(r.status).toBe('HELD');expect(r.holdReason).toBe('PRE_INVOCATION_CANCELLED');expect(r.attemptCount).toBe(0);expect(f.state.journal.at(-1)?.kind).toBe('RESERVATION_CANCELLED');expect(f.send).not.toHaveBeenCalled();});
  it('post-boundary policy changes preserve uncertainty without a counter refund',async()=>{const f=setup();const r=f.row();const original=f.tx.hrEmailDispatchEvent.create.getMockImplementation()!;f.tx.hrEmailDispatchEvent.create.mockImplementation(async args=>{const created=await original(args);if(args.data.kind==='INVOCATION_BOUNDARY')f.setPolicy('HOLD');return created;});await f.engine.processBatch();expect(r.status).toBe('HELD');expect(r.attemptCount).toBe(1);expect(f.send).not.toHaveBeenCalled();});
  it('credential references cannot cross organizations',async()=>{const f=setup();const r=f.row({template:'hr-account-invitation',invitationId:'invite',messageExpiresAt:new Date('2099-01-01')});await f.engine.processBatch();expect(r.status).toBe('HELD');expect(f.send).not.toHaveBeenCalled();});
+});
+
+it('dispatches newly scoped recruitment while historical and unrelated jobs stay closed', async () => {
+ const f=setup({
+  RENDER:'true', IS_PULL_REQUEST:'false', APP_ENV:'staging', RENDER_SERVICE_TYPE:'web',
+  RENDER_SERVICE_ID:'srv-d8s6ovvavr4c73fctksg', RENDER_GIT_REPO_SLUG:'Zentric-Analytics/Zentricanalytics.com',
+  RENDER_GIT_BRANCH:'dev', APPLICATION_BASE_URL:'https://staging.zentricanalytics.com',
+  HR_STAGING_RELEASE_PHASE:'shared-default', HR_WORKERS_ENABLED:'false',
+  STAGING_RECRUITMENT_EMAIL_ENABLED:'true', STAGING_EMAIL_RECIPIENT_ALLOWLIST:'[]',
+  EMAIL_PROVIDER:'resend', RESEND_API_KEY:'synthetic-key',
+ });
+ const historical=f.row({recipient:'candidate@gmail.com'});
+ const admitted=f.row({recipient:'candidate@gmail.com',payload:{[recruitmentScopeField]:recruitmentScopeVersion}});
+ const unrelated=f.row({recipient:'candidate@gmail.com',template:'hr-payroll-approved',payload:{[recruitmentScopeField]:recruitmentScopeVersion}});
+ const uncertain=f.row({recipient:'candidate@gmail.com',status:'HELD',holdReason:'PROVIDER_OUTCOME_UNCERTAIN'});
+ expect(await f.engine.processBatch()).toMatchObject({claimed:1,delivered:1,blocked:2});
+ expect(f.send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({to:'candidate@gmail.com'}),true);
+ expect(admitted).toMatchObject({status:'DELIVERED',providerMessageId:'synthetic_acceptance',attemptCount:1});
+ expect(historical).toMatchObject({status:'PENDING',attemptCount:0});
+ expect(unrelated).toMatchObject({status:'PENDING',attemptCount:0});
+ expect(uncertain.status).toBe('HELD');
 });

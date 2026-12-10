@@ -48,7 +48,9 @@ describe('preserved recruitment stage authority', () => {
     await expect(assertRecruitmentStageAccess(tx as never, input)).rejects.toThrow('reviewed vacancy link');
   });
   it.each([1, 2, 3])('does not give blanket admin authority at stage %s', async (stage) => {
-    await expect(assertRecruitmentStageAccess(fixture() as never, { ...input, stage })).rejects.toThrow('hiring-team member');
+    await expect(assertRecruitmentStageAccess(fixture() as never, { ...input, stage })).rejects.toThrow(
+      stage === 1 ? 'eligible hiring-team reviewer' : 'hiring-team member',
+    );
   });
   it.each([6, 7, 8])('requires the named HR person at stage %s', async (stage) => {
     await expect(assertRecruitmentStageAccess(fixture(true) as never, { ...input, stage })).rejects.toThrow('assigned HR');

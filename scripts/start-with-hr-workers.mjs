@@ -2,6 +2,18 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { summarizeWorkerResult } from './hr-worker-result.mjs';
 import { runWorkerSweep } from "./hr-worker-sweep.mjs";
+import { readStagingReleasePhase, serveStagingMaintenance, verifyStagingMaintenanceRelease } from "./hr-staging-maintenance.mjs";
+
+try {
+  if (readStagingReleasePhase(process.env) === "maintenance") {
+    const release = await verifyStagingMaintenanceRelease(process.env);
+    await serveStagingMaintenance(release, process.env.PORT);
+    process.exit(0);
+  }
+} catch {
+  console.error("BLOCKED staging maintenance runtime could not start or verify its source.");
+  process.exit(1);
+}
 
 const port = process.env.PORT || "3000";
 const intervalMs = Math.max(5_000, Number(process.env.HR_WORKER_INTERVAL_MS) || 30_000);
@@ -38,7 +50,7 @@ async function tick() {
   try {
     const results = await runWorkerSweep([
       ["/api/internal/hr/outbox", process.env.EMAIL_WORKER_SECRET],
-      ["/api/internal/hr/recruitment-activation", process.env.ORGANIZATION_WORKER_SECRET],
+      ["/api/internal/hr/recruitment-activation", process.env.RECRUITMENT_ACTIVATION_WORKER_SECRET],
       ["/api/internal/hr/vacancy-publication", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/workforce-events", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/organization-changes", process.env.ORGANIZATION_WORKER_SECRET],
@@ -59,12 +71,10 @@ async function tick() {
   }
 }
 
-const initialTimer = setTimeout(() => {
-  void tick();
-}, initialDelayMs);
-const interval = setInterval(() => {
-  void tick();
-}, intervalMs);
+const workersEnabled = process.env.HR_WORKERS_ENABLED === "true";
+const initialTimer = workersEnabled ? setTimeout(() => { void tick(); }, initialDelayMs) : undefined;
+const interval = workersEnabled ? setInterval(() => { void tick(); }, intervalMs) : undefined;
+if (!workersEnabled) console.info("[hr-worker] in-process worker sweep is disabled.");
 
 function shutdown(signal) {
   stopped = true;

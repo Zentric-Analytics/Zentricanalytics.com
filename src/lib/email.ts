@@ -2,7 +2,9 @@ import crypto from 'node:crypto';
 import { prisma } from './prisma';
 import { maskEmail, maskGeneric } from './security';
 import { resolveEmailSender } from './email-senders';
-import { evaluateRuntimeEmailPolicy } from './email-runtime-policy.mjs';
+import { evaluateRuntimeEmailPolicy, evaluateRecruitmentEmailPolicy, evaluateCandidateEmailOtpPolicy, type RuntimeEmailPolicy } from './email-runtime-policy.mjs';
+
+import { directRecruitmentTemplates } from "./hr/notifications/recruitment-email-scope.mjs";
 
 export type EmailEvent = {
   to: string;
@@ -79,16 +81,33 @@ async function sendResendEmail(event: EmailEvent): Promise<EmailSendResult> {
   }
 }
 
-export async function sendHiringEmail(event: EmailEvent): Promise<EmailSendResult> {
-  // This is the single final boundary used by direct sends and the HR outbox.
-  // Re-evaluate process configuration immediately before any provider invocation.
-  const policy = evaluateRuntimeEmailPolicy(process.env, event.to);
+async function deliverHiringEmail(event: EmailEvent, policy: RuntimeEmailPolicy): Promise<EmailSendResult> {
   if (policy.decision === 'SIMULATED') return sendConsoleEmail(event);
   if (policy.decision !== 'ALLOW') return { provider: selectedProvider(), status: policy.decision === 'HOLD' || policy.decision === 'INVALID_RECIPIENT' ? 'held' : 'configuration_blocked', invoked: false, failureReason: policy.reasonCode };
   if (event.replyTo && !/^[^\s@<>\r\n]+@[^\s@<>\r\n]+\.[^\s@<>\r\n]+$/.test(event.replyTo)) throw new Error('Invalid reply-to address.');
   if (event.dispatchKey && !/^[A-Za-z0-9_-]{1,128}$/.test(event.dispatchKey)) return { provider: selectedProvider(), status: 'configuration_blocked', invoked: false, failureReason: 'INVALID_DISPATCH_KEY' };
   if (event.sensitiveBody && selectedProvider() !== 'resend') return { provider: 'console', status: 'failed', failureReason: 'Sensitive mailbox messages require a real email provider.' };
   return selectedProvider() === 'resend' ? sendResendEmail(event) : sendConsoleEmail(event);
+}
+
+/** Recruitment scope is assigned by trusted server adapters, never by a request. */
+export async function sendHiringEmail(event: EmailEvent, recruitment = false): Promise<EmailSendResult> {
+  const policy = recruitment ? evaluateRecruitmentEmailPolicy : evaluateRuntimeEmailPolicy;
+  return deliverHiringEmail(event, policy(process.env, event.to));
+}
+
+/** Dedicated server-only transport for a fresh Stage 1 candidate OTP.
+ * The caller must first establish consent, active vacancy, current owner-approved
+ * intake policy and rate limits. No arbitrary subject, body, template or queue
+ * event can use the candidate-specific recipient rule. */
+export async function sendCandidateEmailVerificationCode(to: string, code: string, nonce: string): Promise<EmailSendResult> {
+  if (!/^\d{6}$/.test(code) || !/^[0-9a-f]{64}$/.test(nonce)) {
+    return { provider: selectedProvider(), status: 'configuration_blocked', invoked: false, failureReason: 'INVALID_CANDIDATE_OTP' };
+  }
+  const policy = evaluateCandidateEmailOtpPolicy(process.env, to);
+  return deliverHiringEmail({ to, subject: 'Verify your Zentric Careers email',
+    applicationId: nonce, template: 'access-code', sensitiveBody: true, dispatchKey: nonce,
+    body: 'Your Zentric Careers verification code is ' + code + '. It expires in 10 minutes. Do not share it. If you did not request this, ignore this email.' }, policy);
 }
 
 export async function sendAndRecordEmail(event: EmailEvent) {
@@ -107,7 +126,7 @@ export async function sendAndRecordEmail(event: EmailEvent) {
     return record;
   });
   let result: EmailSendResult;
-  try { result = await sendHiringEmail({ ...event, dispatchKey: event.dispatchKey ?? id }); }
+  try { result = await sendHiringEmail({ ...event, dispatchKey: event.dispatchKey ?? id }, directRecruitmentTemplates.has(event.template)); }
   catch { result = { provider: selectedProvider(), status: 'uncertain', failureReason: 'EMAIL_DISPATCH_OUTCOME_UNCERTAIN' }; }
   console.info('Hiring email delivery status', {
     provider: result.provider,

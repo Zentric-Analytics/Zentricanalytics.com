@@ -87,12 +87,13 @@ describe("Unit 6 integration contract", () => {
     expect(read("src/app/hr/employee/time/page.tsx")).toContain('requirePermission("time.read_self")');
     const managerPage = read("src/app/hr/supervisor/time/page.tsx");
     const managerActions = read("src/app/hr/supervisor/time/actions.ts");
+    const managerReview = read("src/lib/hr/time/commands.ts");
     expect(managerPage).toContain("supervisedEmployeeIds");
     expect(managerPage).not.toContain('permissions.has("time.read_team")');
-    expect(managerActions).toContain("activeSupervisorForEmployee");
-    expect(managerActions).toContain('capabilities.includes("supervisor.review_assigned")');
-    expect(managerActions).toContain("outside the active supervisory review scope");
-    expect(managerActions).toContain('"IN_REVIEW" | "APPROVED"');
+    expect(managerActions).toContain("requireSupervisorReview");
+    expect(managerReview).toContain("isCurrentSupervisorReviewer(tx");
+    expect(managerReview).toContain("outside the active supervisory review scope");
+    expect(managerActions).toContain('decision !== "IN_REVIEW" && decision !== "APPROVED"');
     expect(managerPage).toContain('sheet.status === "SUBMITTED"');
     expect(managerPage).toContain('value="IN_REVIEW"');
     expect(managerPage).toContain("Start review");

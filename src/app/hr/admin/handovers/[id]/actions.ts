@@ -11,6 +11,7 @@ import {
   assertNamedHrHandoverAccess,
 } from "@/lib/hr/recruitment/handover";
 import { completeReviewedRecruitment } from "@/lib/hr/recruitment/reviewed-completion";
+import { confirmApplicantDocumentInspection } from "@/lib/hr/recruitment/document-inspection";
 import { prisma } from "@/lib/prisma";
 
 export type HandoverActionState = { status: "idle" | "success" | "error"; message?: string };
@@ -21,7 +22,7 @@ export async function handoverAction(
   formData: FormData,
 ): Promise<HandoverActionState> {
   try {
-    const operation = z.enum(["TRANSITION", "REQUIREMENT", "DOCUMENT", "REASSIGN", "CONVERT"]).parse(formData.get("operation"));
+    const operation = z.enum(["TRANSITION", "REQUIREMENT", "DOCUMENT", "INSPECT", "REASSIGN", "CONVERT"]).parse(formData.get("operation"));
     const handoverId = z.string().cuid().parse(formData.get("handoverId"));
     if (operation === "TRANSITION") {
       const input = z.object({
@@ -40,6 +41,7 @@ export async function handoverAction(
         expectedVersion: z.coerce.number().int().positive(),
         to: z.enum(["PENDING_SUBMISSION", "SUBMITTED", "UNDER_REVIEW", "VERIFIED", "REJECTED", "WAIVED"]),
         reason: z.string().trim().min(3).max(1000),
+        documentReviewId: z.string().cuid().optional().or(z.literal("")),
       }).parse(Object.fromEntries(formData));
       const auth = await requirePermission(input.to === "WAIVED" ? "onboarding.override" : "handover.review");
       await prisma.$transaction(async (tx) => {
@@ -47,6 +49,16 @@ export async function handoverAction(
         return updateRecruitmentRequirement(tx, {
         ...input, organizationId: auth.user.organizationId, actorUserId: auth.user.id,
       }); }, { isolationLevel: "Serializable" });
+    } else if (operation === "INSPECT") {
+      const input = z.object({
+        uploadedDocumentId: z.string().cuid(), documentVersion: z.coerce.number().int().positive(),
+        confirmation: z.literal("on"),
+      }).parse(Object.fromEntries(formData));
+      const auth = await requirePermission("document.verify");
+      await prisma.$transaction((tx) => confirmApplicantDocumentInspection(tx, {
+        uploadedDocumentId: input.uploadedDocumentId, documentVersion: input.documentVersion, handoverId,
+        organizationId: auth.user.organizationId, actorUserId: auth.user.id,
+      }), { isolationLevel: "Serializable" });
     } else if (operation === "DOCUMENT") {
       const input = z.object({
         uploadedDocumentId: z.string().cuid(),

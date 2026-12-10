@@ -13,10 +13,11 @@ export async function requestTeamWorkforceEventAction(formData: FormData) {
   const auth = await requireAuthenticatedUser();
   if (!auth.user.employee) throw new Error("A linked employee identity is required.");
   const input = inputSchema.parse(Object.fromEntries(formData));
-  const employeeIds = await supervisedEmployeeIds(prisma, { organizationId: auth.user.organizationId, supervisorEmployeeId: auth.user.employee.id });
-  if (!employeeIds.includes(input.employeeId)) throw new Error("The employee is outside your active supervisory scope.");
+  const supervisorEmployeeId = auth.user.employee.id;
   const proposedSnapshot = Object.fromEntries(Object.entries({ positionId: input.positionId, managerEmployeeId: input.managerEmployeeId, locationId: input.locationId, workMode: input.workMode }).filter(([, value]) => value !== undefined));
   await prisma.$transaction(async (tx) => {
+    const employeeIds = await supervisedEmployeeIds(tx, { organizationId: auth.user.organizationId, supervisorEmployeeId });
+    if (!employeeIds.includes(input.employeeId)) throw new Error("The employee is outside your active supervisory scope.");
     const event = await createWorkforceEventDraft(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0] }, { employeeId: input.employeeId, type: input.type, reason: input.reason, requestedEffectiveAt: input.requestedEffectiveAt, proposedSnapshot, idempotencyKey: crypto.randomUUID(), ownerUserId: auth.user.id });
     await submitWorkforceEvent(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0] }, event.id, event.version);
   }, { isolationLevel: "Serializable" });

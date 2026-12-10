@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
+import { lockScreeningApplication, reconcileScreeningProgress, requireReplacementSelection, screeningProgress } from "./screening-progress";
 
 type Client = Prisma.TransactionClient;
 
@@ -13,6 +14,7 @@ export const assessmentInput = z.object({
   instructions: z.string().trim().min(3).max(10_000),
   evaluatorId: z.string().cuid(),
   dueAt: z.coerce.date().optional(),
+  replacesAssessmentId: z.string().cuid().optional(),
 });
 
 export async function createAssessment(
@@ -21,18 +23,15 @@ export async function createAssessment(
 ) {
   const input = assessmentInput.parse(raw);
   const [application, evaluator] = await Promise.all([
-    tx.jobApplication.findFirstOrThrow({
-      where: {
-        id: input.applicationId,
-        organizationId: input.organizationId,
-      },
-    }),
+    lockScreeningApplication(tx, input),
     tx.hrUser.findFirstOrThrow({
       where: { id: input.evaluatorId, organizationId: input.organizationId, status: "ACTIVE" },
     }),
   ]);
+  const { assessmentReplacements } = await screeningProgress(tx, input);
+  const replacesAssessmentId = requireReplacementSelection(assessmentReplacements, input.replacesAssessmentId);
   const allowedStatuses = ["SHORTLISTED", "INTERVIEW_COMPLETED", "ASSESSMENT_PENDING"];
-  if (!allowedStatuses.includes(application.recruitmentStatus ?? "")) {
+  if (!replacesAssessmentId && !allowedStatuses.includes(application.recruitmentStatus ?? "")) {
     const completedInterview = application.recruitmentStatus === "INTERVIEW_PENDING"
       ? await tx.hrInterview.count({
         where: { applicationId: application.id, organizationId: input.organizationId, status: "COMPLETED" },
@@ -49,15 +48,11 @@ export async function createAssessment(
       evaluatorId: evaluator.id,
       dueAt: input.dueAt,
       createdById: raw.actorUserId,
+      replacesAssessmentId,
     },
   });
   const applicant = await tx.applicant.findUniqueOrThrow({ where: { id: application.applicantId } });
-  if (application.recruitmentStatus !== "ASSESSMENT_PENDING") {
-    await tx.jobApplication.update({
-      where: { id: application.id },
-      data: { recruitmentStatus: "ASSESSMENT_PENDING", version: { increment: 1 } },
-    });
-  }
+  await reconcileScreeningProgress(tx, input);
   await enqueueHrEmail(tx, {
     organizationId: input.organizationId,
     recipient: evaluator.email,
@@ -105,6 +100,8 @@ export async function updateAssessment(
   const assessment = await tx.hrAssessment.findFirstOrThrow({
     where: { id: input.assessmentId, organizationId: input.organizationId },
   });
+  const scope = { applicationId: assessment.applicationId, organizationId: input.organizationId };
+  const application = await lockScreeningApplication(tx, scope);
   if (assessment.evaluatorId !== input.actorUserId) throw new Error("Only the assigned evaluator may update this assessment.");
   const allowed: Record<string, string[]> = {
     PENDING: ["IN_PROGRESS", "COMPLETED", "CANCELLED"],
@@ -122,7 +119,7 @@ export async function updateAssessment(
     if (!input.outcome?.trim()) throw new Error("A completed assessment requires an outcome.");
   }
   const result = await tx.hrAssessment.updateMany({
-    where: { id: assessment.id, organizationId: input.organizationId, version: input.expectedVersion },
+    where: { id: assessment.id, organizationId: input.organizationId, version: input.expectedVersion, status: assessment.status },
     data: {
       status: input.to,
       score: input.score,
@@ -133,16 +130,13 @@ export async function updateAssessment(
     },
   });
   if (result.count !== 1) throw new Error("Assessment changed concurrently. Reload and try again.");
-  if (input.to === "COMPLETED") {
-    const remaining = await tx.hrAssessment.count({
-      where: { applicationId: assessment.applicationId, status: { notIn: ["COMPLETED", "CANCELLED"] } },
-    });
-    if (!remaining) {
-      await tx.jobApplication.update({
-        where: { id: assessment.applicationId },
-        data: { recruitmentStatus: "ASSESSMENT_COMPLETED", version: { increment: 1 } },
-      });
-    }
+  await reconcileScreeningProgress(tx, scope);
+  if (input.to === 'CANCELLED') {
+    const applicant = await tx.applicant.findUniqueOrThrow({ where: { id: application.applicantId }, select: { email: true } });
+    await enqueueHrEmail(tx, { organizationId: input.organizationId, recipient: applicant.email,
+      template: 'hr-assessment-cancelled', subject: 'A recruitment assessment was cancelled',
+      payload: { applicationReference: application.applicationReference ?? application.applicationId, href: '/track' },
+      idempotencyKey: `assessment-cancelled:${assessment.id}:${input.expectedVersion}` });
   }
   await appendHrAudit(tx, {
     organizationId: input.organizationId,

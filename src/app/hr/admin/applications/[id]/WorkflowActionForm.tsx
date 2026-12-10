@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useActionState } from "react";
+import { draftAmendmentAction, reviewAmendmentAction, screeningWaiverAction } from "./exception-actions";
 import {
   createAssessmentWithStateAction,
   createOfferWithStateAction,
@@ -26,6 +27,9 @@ const actions = {
   evaluateAssessment: evaluateAssessmentWithStateAction,
   createOffer: createOfferWithStateAction,
   manageOffer: manageOfferWithStateAction,
+  screenWaiver: screeningWaiverAction,
+  draftAmendment: draftAmendmentAction,
+  reviewAmendment: reviewAmendmentAction,
 } as const;
 
 export function WorkflowActionForm({

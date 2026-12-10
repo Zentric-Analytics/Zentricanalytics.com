@@ -1,12 +1,14 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
+import { requiredPreparationTaskWhere } from "@/lib/hr/auth/employment-access";
 import { completeLifecycleTaskInput, dueDate, lifecycleType, STANDARD_LIFECYCLE_TASKS, startLifecycleInput, taskIsUnblocked } from "@/lib/hr/lifecycle/definitions";
-import { activeSupervisorForEmployee } from "@/lib/hr/supervisors/scope";
+import { activeSupervisorForEmployee, isCurrentSupervisorReviewer } from "@/lib/hr/supervisors/scope";
 import { createSeparationCase } from "@/lib/hr/workforce/lifecycle-commands";
 
 const paths = ["/hr/admin/lifecycle", "/hr/employee/tasks", "/hr/supervisor/onboarding", "/hr/supervisor/tasks"];
@@ -85,27 +87,32 @@ export async function startLifecycleAction(formData: FormData) {
   refresh();
 }
 
-async function actorCanCompleteTask(auth: Awaited<ReturnType<typeof requirePermission>>, task: { assignedUserId: string | null; ownerType: string; instance: { employeeId: string } }) {
-  if (task.assignedUserId === auth.user.id) return true;
+async function actorCanCompleteTask(tx: Prisma.TransactionClient, auth: Awaited<ReturnType<typeof requirePermission>>, task: { assignedUserId: string | null; ownerType: string; instance: { employeeId: string } }) {
   if (auth.permissions.has("workflow.override")) return true;
+  if (task.ownerType === "SUPERVISOR") {
+    return isCurrentSupervisorReviewer(tx, { organizationId: auth.user.organizationId, employeeId: task.instance.employeeId, userId: auth.user.id });
+  }
+  if (task.assignedUserId === auth.user.id) return true;
   if (task.ownerType === "HR" || task.ownerType === "IT") return auth.permissions.has("workflow.review");
   if (task.ownerType === "PAYROLL") return auth.permissions.has("payroll.review");
-  if (task.ownerType === "SUPERVISOR") {
-    const assignment = await activeSupervisorForEmployee(prisma, { organizationId: auth.user.organizationId, employeeId: task.instance.employeeId });
-    return assignment?.supervisorEmployee.userId === auth.user.id
-      && Array.isArray(assignment.capabilities)
-      && assignment.capabilities.includes("supervisor.review_assigned");
-  }
   return false;
 }
 
 export async function completeLifecycleTaskAction(formData: FormData) {
-  const auth = await requirePermission("workflow.task.complete");
+  const auth = await requirePermission("workflow.task.complete", { allowEmployeePreparation: true });
   const input = completeLifecycleTaskInput.parse(Object.fromEntries(formData));
-  const snapshot = await prisma.hrLifecycleTask.findFirstOrThrow({ where: { id: input.taskId, organizationId: auth.user.organizationId }, include: { instance: true } });
-  if (!await actorCanCompleteTask(auth, snapshot)) throw new Error("You are not assigned to this lifecycle task.");
+  const organizationId = auth.user.organizationId;
+  const preparing = auth.accessMode === "preparation";
+  if (preparing && !auth.user.employee) throw new Error("A linked employee identity is required.");
+  const scope = preparing
+    ? requiredPreparationTaskWhere({ organizationId, employeeId: auth.user.employee!.id, userId: auth.user.id })
+    : { organizationId, instance: { organizationId, status: "ACTIVE" as const } };
   await prisma.$transaction(async (tx) => {
-    const task = await tx.hrLifecycleTask.findFirstOrThrow({ where: { id: input.taskId, organizationId: auth.user.organizationId, status: { in: ["PENDING", "IN_PROGRESS"] }, instance: { status: "ACTIVE" } } });
+    const task = await tx.hrLifecycleTask.findFirstOrThrow({
+      where: { ...scope, id: input.taskId, status: { in: ["PENDING", "IN_PROGRESS"] } },
+      include: { instance: { include: { employee: { select: { recruitmentApplicationId: true, employmentStatus: true } } } } },
+    });
+    if (!await actorCanCompleteTask(tx, auth, task)) throw new Error("You are not assigned to this lifecycle task.");
     await tx.hrLifecycleTask.update({ where: { id: task.id }, data: { status: "COMPLETED", completionNotes: input.completionNotes, evidenceReference: input.evidenceReference, completedAt: new Date(), completedById: auth.user.id } });
     const tasks = await tx.hrLifecycleTask.findMany({ where: { instanceId: task.instanceId } });
     const completedKeys = new Set(tasks.filter((item) => item.status === "COMPLETED" || item.id === task.id).map((item) => item.templateTaskKey));
@@ -116,7 +123,26 @@ export async function completeLifecycleTaskAction(formData: FormData) {
     if (!incompleteRequired) {
       await tx.hrLifecycleTask.updateMany({ where: { instanceId: task.instanceId, required: false, status: { in: ["BLOCKED", "PENDING", "IN_PROGRESS"] } }, data: { status: "CANCELLED" } });
       const instance = await tx.hrLifecycleInstance.update({ where: { id: task.instanceId }, data: { status: "COMPLETED", completedAt: new Date() } });
-      if (instance.type === "ONBOARDING") await tx.hrEmployee.update({ where: { id: instance.employeeId }, data: { employmentStatus: "ACTIVE" } });
+      if (instance.type === "ONBOARDING") {
+        const { recruitmentApplicationId, employmentStatus } = task.instance.employee;
+        if (recruitmentApplicationId && ["PRE_HIRE", "ONBOARDING"].includes(employmentStatus)) {
+          const ready = await tx.hrEmployee.updateMany({
+            where: { id: instance.employeeId, organizationId, employmentStatus },
+            data: { employmentStatus: "READY_FOR_START" },
+          });
+          if (ready.count !== 1) throw new Error("Employment preparation changed. Reload before completing the onboarding task.");
+          await tx.hrEmployeeStatusHistory.create({ data: {
+            organizationId, employeeId: instance.employeeId, previousStatus: employmentStatus,
+            newStatus: "READY_FOR_START", changedById: auth.user.id, effectiveAt: new Date(),
+            reason: "Required onboarding completed; employment activation is pending",
+          } });
+        } else if (!recruitmentApplicationId) {
+          await tx.hrEmployee.updateMany({
+            where: { id: instance.employeeId, organizationId, employmentStatus: { in: ["DRAFT", "ONBOARDING"] } },
+            data: { employmentStatus: "ACTIVE" },
+          });
+        }
+      }
       if (instance.type === "OFFBOARDING") {
         const activeAssets = await tx.hrAssetAssignment.count({ where: { employeeId: instance.employeeId, status: "ACTIVE" } });
         if (activeAssets) throw new Error("Offboarding cannot complete while the employee has active asset assignments.");

@@ -1,0 +1,30 @@
+name: Recruitment restoration validation
+on:
+  push:
+    branches:
+      - fix/restore-direct-recruitment-intake-20261209
+  pull_request:
+    branches:
+      - dev
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: yarn
+      - name: Prepare Yarn
+        run: corepack enable && corepack prepare yarn@1.22.22 --activate
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+      - name: Typecheck
+        run: yarn tsc --noEmit
+      - name: Recruitment tests
+        run: yarn vitest run tests/hrms-vacancy-publication-gates.test.ts tests/hrms-vacancies.test.ts tests/hrms-recruitment-lifecycle.test.ts tests/hrms-recruitment-stage-access.test.ts tests/hrms-reviewed-staging-intake.test.ts
+      - name: Build
+        run: yarn build

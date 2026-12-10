@@ -6,7 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { createHrInvitation } from "@/lib/hr/auth/invitations";
 import { HrInvitationChangedError } from "@/lib/hr/auth/invitation-errors";
-import { normalizeHrEmail } from "@/lib/hr/auth/crypto";
+import { normalizeHrEmail, sealHrCredential } from "@/lib/hr/auth/crypto";
+import { generateTotpSecret } from "@/lib/hr/auth/totp";
+import { requireEmployeeAccountGrant } from "@/lib/hr/auth/employee-account-grants";
 import { canAssignRole, HR_ASSIGNABLE_ROLES } from "@/lib/hr/permissions/catalog";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { revokeAllHrSessions } from "@/lib/hr/auth/session";
@@ -29,10 +31,12 @@ export async function createHrUserAction(formData: FormData) {
   const auth = await requirePermission("user.create");
   requirePrimaryAdmin(auth);
   const input = createSchema.parse(Object.fromEntries(formData));
+  if (input.role === "EMPLOYEE") throw new Error("Use the verified employee-linked invitation flow.");
   if (!canAssignRole(auth.roles, input.role)) throw new Error("Forbidden role assignment.");
   const email = normalizeHrEmail(input.email);
   const role = await prisma.hrRole.findUniqueOrThrow({ where: { organizationId_key: { organizationId: auth.user.organizationId, key: input.role } } });
   const user = await prisma.$transaction(async (tx) => {
+    await requireEmployeeAccountGrant(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id }, "INVITATION_ISSUE");
     const created = await tx.hrUser.create({ data: { organizationId: auth.user.organizationId, email } });
     await tx.hrUserRole.create({ data: { userId: created.id, roleId: role.id, assignedById: auth.user.id } });
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrUser", entityId: created.id, action: "hr.user.created", newValues: { email, role: input.role } });
@@ -157,6 +161,10 @@ export async function cancelHrInvitationAction(formData: FormData) {
   const userId = z.string().cuid().parse(formData.get("userId"));
   const target = await prisma.hrUser.findFirstOrThrow({ where: { id: userId, organizationId: auth.user.organizationId, status: "INVITED" } });
   await prisma.$transaction(async (tx) => {
+    await requireEmployeeAccountGrant(tx, {
+      organizationId: auth.user.organizationId, actorUserId: auth.user.id, targetUserId: target.id,
+    }, "INVITATION_REVOKE");
+    await tx.$queryRaw`SELECT id FROM "HrUser" WHERE id = ${target.id} AND "organizationId" = ${auth.user.organizationId} FOR UPDATE`;
     const cancelled = await tx.hrAccountInvitation.updateMany({
       where: { organizationId: auth.user.organizationId, userId: target.id, status: "ACTIVE", usedAt: null },
       data: { status: "REVOKED" },
@@ -176,25 +184,39 @@ export async function cancelHrInvitationAction(formData: FormData) {
   revalidatePath("/hr/admin/users");
 }
 
-export async function deleteHrInvitationAction(formData: FormData) {
+export async function archiveHrInvitationAction(formData: FormData) {
   const auth = await requirePermission("user.invite");
-  requirePrimaryAdmin(auth);
-  const userId = z.string().cuid().parse(formData.get("userId"));
-  const target = await prisma.hrUser.findFirstOrThrow({ where: { id: userId, organizationId: auth.user.organizationId, status: "INVITED" } });
+  const invitationId = z.string().cuid().parse(formData.get("invitationId"));
   await prisma.$transaction(async (tx) => {
-    const active = await tx.hrAccountInvitation.count({ where: { organizationId: auth.user.organizationId, userId: target.id, status: "ACTIVE", usedAt: null } });
-    if (active) throw new Error("Cancel the active invitation before deleting it.");
-    const deleted = await tx.hrAccountInvitation.deleteMany({ where: { organizationId: auth.user.organizationId, userId: target.id, status: { in: ["REVOKED", "USED"] } } });
-    if (!deleted.count) throw new Error("There is no cancelled invitation to delete.");
+    const invitation = await tx.hrAccountInvitation.findFirstOrThrow({
+      where: { id: invitationId, organizationId: auth.user.organizationId },
+      include: { user: { include: { employee: { select: { id: true } } } } },
+    });
+    const grant = await requireEmployeeAccountGrant(tx, {
+      organizationId: auth.user.organizationId, actorUserId: auth.user.id,
+      targetUserId: invitation.userId, targetInvitationId: invitation.id, targetEmployeeId: invitation.user.employee?.id,
+    }, "INVITATION_ARCHIVE");
+    await tx.$queryRaw`SELECT id FROM "HrUser" WHERE id = ${invitation.userId} AND "organizationId" = ${auth.user.organizationId} FOR UPDATE`;
+    if (invitation.archivedAt) return;
+    const now = new Date();
+    const archived = await tx.hrAccountInvitation.updateMany({
+      where: {
+        id: invitation.id, organizationId: auth.user.organizationId, userId: invitation.userId,
+        usedAt: null, archivedAt: null,
+        OR: [{ status: "REVOKED" }, { status: "ACTIVE", expiresAt: { lte: now } }],
+      },
+      data: { status: "REVOKED", archivedAt: now, archivedById: auth.user.id, archiveApprovalReference: grant.approvalReference },
+    });
+    if (!archived.count) throw new Error("Only a cancelled or expired unused invitation can be archived.");
     await appendHrAudit(tx, {
       organizationId: auth.user.organizationId,
       actorUserId: auth.user.id,
       actorRole: auth.roles[0],
       entityType: "HrAccountInvitation",
-      entityId: target.id,
-      action: "hr.invitation.deleted",
-      previousValues: { userId: target.id, invitationsDeleted: deleted.count },
-      reason: "Deleted by primary administrator after cancellation",
+      entityId: invitation.id,
+      action: "hr.invitation.archived",
+      newValues: { grantId: grant.id, historyPreserved: true },
+      reason: "Archived under scoped owner authorization",
     });
   });
   revalidatePath("/hr/admin/users");
@@ -253,7 +275,9 @@ export async function hardDeleteHrUserAction(formData: FormData) {
   try {
     await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT set_config('zentric.primary_admin_hard_delete', 'on', true)`;
-      await tx.hrAccountInvitation.deleteMany({ where: { userId: target.id } });
+      if (await tx.hrAccountInvitation.count({ where: { userId: target.id, organizationId: auth.user.organizationId } })) {
+        throw new Error("Invitation and delivery history require a separately approved records disposition.");
+      }
       await appendHrAudit(tx, {
         organizationId: auth.user.organizationId,
         actorUserId: auth.user.id,
@@ -301,14 +325,17 @@ const employeeLinkSchema = z.object({ userId: z.string().cuid(), employeeId: z.s
 export async function linkHrUserEmployeeAction(formData: FormData) {
   const auth = await requirePermission("user.update");
   const input = employeeLinkSchema.parse(Object.fromEntries(formData));
-  const target = await prisma.hrUser.findFirstOrThrow({ where: { id: input.userId, organizationId: auth.user.organizationId } });
-  if (input.employeeId) await prisma.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: auth.user.organizationId } });
-  const previous = await prisma.hrEmployee.findFirst({ where: { userId: target.id }, select: { id: true } });
   await prisma.$transaction(async (tx) => {
+    const target = await tx.hrUser.findFirstOrThrow({ where: { id: input.userId, organizationId: auth.user.organizationId } });
+    const next = input.employeeId ? await tx.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: auth.user.organizationId } }) : null;
+    const previous = await tx.hrEmployee.findFirst({ where: { userId: target.id, organizationId: auth.user.organizationId }, select: { id: true, recruitmentApplicationId: true } });
+    if (previous?.recruitmentApplicationId || next?.recruitmentApplicationId) {
+      throw new Error("Use the governed employee-linked account workflow for recruitment identities.");
+    }
     if (previous) await tx.hrEmployee.update({ where: { id: previous.id }, data: { userId: null } });
     if (input.employeeId) await tx.hrEmployee.update({ where: { id: input.employeeId }, data: { userId: target.id } });
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrUser", entityId: target.id, action: "hr.user.employee_link.updated", previousValues: { employeeId: previous?.id }, newValues: { employeeId: input.employeeId } });
-  });
+  }, { isolationLevel: "Serializable" });
   revalidatePath("/hr/admin/users");
 }
 
@@ -318,11 +345,19 @@ export async function resetHrUserMfaAction(formData: FormData) {
   if (!auth.roles.includes("ADMIN")) throw new Error("Only an ADMIN can reset MFA.");
   const input = resetMfaSchema.parse(Object.fromEntries(formData));
   if (input.userId === auth.user.id) throw new Error("Use account security to manage your own MFA.");
-  const target = await prisma.hrUser.findFirstOrThrow({ where: { id: input.userId, organizationId: auth.user.organizationId, mfaEnabled: true } });
   await prisma.$transaction(async (tx) => {
-    await tx.hrUser.update({ where: { id: target.id }, data: { mfaEnabled: false, mfaSecretEncrypted: null, mfaLastUsedStep: null } });
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrUser", entityId: target.id, action: "hr.auth.mfa.admin_reset", reason: input.reason, previousValues: { mfaEnabled: true }, newValues: { mfaEnabled: false } });
-  });
-  await revokeAllHrSessions(target.id);
+    const target = await tx.hrUser.findFirstOrThrow({ where: {
+      id: input.userId, organizationId: auth.user.organizationId, status: "ACTIVE", mfaEnabled: true, isPrimaryAdmin: false,
+    }, include: { employee: { select: { id: true } } } });
+    const grant = await requireEmployeeAccountGrant(tx, {
+      organizationId: auth.user.organizationId, actorUserId: auth.user.id,
+      targetUserId: target.id, targetEmployeeId: target.employee?.id,
+    }, "MFA_RESET");
+    const reset = await tx.hrUser.updateMany({ where: { id: target.id, organizationId: auth.user.organizationId, mfaEnabled: true },
+      data: { mfaEnabled: false, mfaSecretEncrypted: sealHrCredential(generateTotpSecret()), mfaLastUsedStep: null } });
+    if (reset.count !== 1) throw new Error("Account security changed. Reload and try again.");
+    await tx.hrSession.updateMany({ where: { userId: target.id, revokedAt: null }, data: { revokedAt: new Date() } });
+    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrUser", entityId: target.id, action: "hr.auth.mfa.admin_reset", reason: input.reason, previousValues: { mfaEnabled: true }, newValues: { mfaEnabled: false, grantId: grant.id } });
+  }, { isolationLevel: "Serializable" });
   revalidatePath("/hr/admin/users");
 }

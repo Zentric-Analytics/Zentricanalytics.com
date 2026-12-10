@@ -77,8 +77,8 @@ vi.mock("@/lib/access-code-config", async () => {
     const portal = (readFileSync("src/app/track/portal/page.tsx", "utf8") + readFileSync("src/app/track/portal/Stage2Form.tsx", "utf8"));
     expect(portal).toContain("Application progress");
     expect(portal).toContain("showOfferDecision");
-    expect(portal).toContain("Accept Offer");
-    expect(portal).toContain("Decline Offer");
+    expect(portal).toContain("Accept exact offer");
+    expect(portal).toContain("Decline offer");
     expect(portal).not.toContain("Application Documents");
     expect(portal).not.toContain("Application stages");
   });
@@ -172,8 +172,8 @@ vi.mock("@/lib/security", async () => {
     const portal = (readFileSync("src/app/track/portal/page.tsx", "utf8") + readFileSync("src/app/track/portal/Stage2Form.tsx", "utf8"));
     expect(portal).toContain("Application progress");
     expect(portal).toContain("showOfferDecision");
-    expect(portal).toContain("Accept Offer");
-    expect(portal).toContain("Decline Offer");
+    expect(portal).toContain("Accept exact offer");
+    expect(portal).toContain("Decline offer");
     expect(portal).not.toContain("Application Documents");
     expect(portal).not.toContain("Application stages");
   });
@@ -397,8 +397,8 @@ describe("track access-code flow", () => {
     const portal = (readFileSync("src/app/track/portal/page.tsx", "utf8") + readFileSync("src/app/track/portal/Stage2Form.tsx", "utf8"));
     expect(portal).toContain("Application progress");
     expect(portal).toContain("showOfferDecision");
-    expect(portal).toContain("Accept Offer");
-    expect(portal).toContain("Decline Offer");
+    expect(portal).toContain("Accept exact offer");
+    expect(portal).toContain("Decline offer");
     expect(portal).not.toContain("Application Documents");
     expect(portal).not.toContain("Application stages");
   });
@@ -683,8 +683,8 @@ describe("admin and track UI source checks", () => {
     const portal = (readFileSync("src/app/track/portal/page.tsx", "utf8") + readFileSync("src/app/track/portal/Stage2Form.tsx", "utf8"));
     expect(portal).toContain("Application progress");
     expect(portal).toContain("showOfferDecision");
-    expect(portal).toContain("Accept Offer");
-    expect(portal).toContain("Decline Offer");
+    expect(portal).toContain("Accept exact offer");
+    expect(portal).toContain("Decline offer");
     expect(portal).not.toContain("Application Documents");
     expect(portal).not.toContain("Application stages");
   });

@@ -61,7 +61,7 @@ describe("interviews and immutable offer versions", () => {
       currency: "ngn",
       payFrequency: "MONTHLY",
       workMode: "HYBRID",
-      startDate: "2027-01-01T00:00:00Z",
+      start: { kind: "DATE_ONLY", date: "2027-01-01" },
       contractType: "PERMANENT",
       expiresAt: "2027-01-01T00:00:00Z",
     };
@@ -122,8 +122,11 @@ describe("database and worker safety", () => {
 
   it("authenticates scheduled activation and processes each employee transactionally", () => {
     const route = fs.readFileSync(path.join(process.cwd(), "src/app/api/internal/hr/recruitment-activation/route.ts"), "utf8");
-    expect(route).toContain("ORGANIZATION_WORKER_SECRET");
+    const runner = fs.readFileSync(path.join(process.cwd(), "src/lib/hr/recruitment/activation-runner.ts"), "utf8");
+    expect(route).toContain("RECRUITMENT_ACTIVATION_WORKER_SECRET");
     expect(route).toContain("authorizeInternalRequest");
-    expect(route).toContain("prisma.$transaction");
+    expect(route).toContain("await runEmployeeActivation");
+    expect(runner).toContain("prisma.$transaction");
+    expect(runner).toContain('isolationLevel: "Serializable"');
   });
 });

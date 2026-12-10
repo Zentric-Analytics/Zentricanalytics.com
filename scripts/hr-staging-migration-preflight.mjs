@@ -1,0 +1,48 @@
+export function verifyStagingMigrationCompatibility(prisma) {
+  return prisma.$transaction(async tx => {
+    await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+    const [shape] = await tx.$queryRaw`
+      SELECT to_regclass('public."ContactRetentionPolicy"') IS NOT NULL AS "hasRetentionPolicies",
+             EXISTS (SELECT 1 FROM public._prisma_migrations
+               WHERE migration_name = '20261201000100_contact_governance'
+                 AND finished_at IS NOT NULL AND rolled_back_at IS NULL) AS "createdRetentionPolicies",
+             EXISTS (SELECT 1 FROM public._prisma_migrations
+               WHERE migration_name = '20261201000300_contact_policy_jurisdiction_bounds'
+                 AND finished_at IS NOT NULL AND rolled_back_at IS NULL) AS "updatedRetentionConstraint",
+             EXISTS (SELECT 1 FROM public._prisma_migrations
+               WHERE migration_name = '20261207160000_m2_screening_offer_exceptions'
+                 AND finished_at IS NOT NULL AND rolled_back_at IS NULL) AS "replacedOfferIndex",
+             to_regclass('public."HrRecruitmentOfferAcceptance_history_idx"') IS NOT NULL AS "hasOfferHistoryIndex",
+             to_regclass('public."HrRecruitmentOfferAcceptance_offerId_key"') IS NOT NULL AS "hasOriginalOfferIndexObject",
+             EXISTS (SELECT 1 FROM pg_index i
+               JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]
+               WHERE i.indrelid = to_regclass('public."HrRecruitmentOfferAcceptance"')
+                 AND i.indisunique AND i.indisvalid AND i.indisready AND i.indimmediate
+                 AND i.indnkeyatts = 1 AND i.indpred IS NULL AND a.attname = 'offerVersionId') AS "hasOfferVersionUniqueness",
+             EXISTS (SELECT 1 FROM pg_index i
+               JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]
+               WHERE i.indexrelid = to_regclass('public."HrRecruitmentOfferAcceptance_offerId_key"')
+                 AND i.indrelid = to_regclass('public."HrRecruitmentOfferAcceptance"')
+                 AND i.indisunique AND i.indisvalid AND i.indisready AND i.indimmediate
+                 AND i.indnkeyatts = 1 AND i.indpred IS NULL AND a.attname = 'offerId') AS "hasOriginalOfferIndex"`;
+    if (shape.hasRetentionPolicies !== shape.createdRetentionPolicies) {
+      throw new Error("Release staging retention catalog and ledger disagree.");
+    }
+    if (!shape.hasOfferVersionUniqueness || shape.hasOriginalOfferIndex === shape.replacedOfferIndex
+      || shape.hasOriginalOfferIndexObject !== shape.hasOriginalOfferIndex
+      || shape.hasOfferHistoryIndex !== shape.replacedOfferIndex) {
+      throw new Error("Release staging offer acceptance indexes differ from the expected migration state.");
+    }
+    if (shape.hasRetentionPolicies && !shape.updatedRetentionConstraint) {
+      const [policies] = await tx.$queryRaw`
+        SELECT EXISTS (SELECT 1 FROM public."ContactRetentionPolicy" WHERE (
+          months BETWEEN 1 AND 120 AND version > 0
+          AND "jurisdictionCode" ~ '^[A-Z]{2}(-[A-Z0-9]{1,12})?$'
+          AND "anchor" IN ('PURPOSE_COMPLETION', 'LATER_HANDLING')
+          AND "qualifiedReviewedById" <> "independentApprovedById"
+          AND ("jurisdictionCode" !~ '^NG($|-)' OR (months <= 6 AND "anchor" = 'PURPOSE_COMPLETION') OR "exceptionRef" IS NOT NULL)
+        ) IS FALSE) AS "incompatible"`;
+      if (policies.incompatible) throw new Error("Release staging retention policies conflict with the pending constraint.");
+    }
+  }, { isolationLevel: "RepeatableRead", timeout: 30_000 });
+}

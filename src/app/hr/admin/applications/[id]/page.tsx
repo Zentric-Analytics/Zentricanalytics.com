@@ -5,7 +5,10 @@ import { recruitmentTransitionMaps, type RecruitmentApplicationStatus } from "@/
 import { prisma } from "@/lib/prisma";
 import { WorkflowActionForm } from "./WorkflowActionForm";
 import { assessmentResponse } from "@/lib/hr/recruitment/candidate-assessments";
+import { screeningProgress } from "@/lib/hr/recruitment/screening-progress";
+import { WorkflowExceptions } from "./WorkflowExceptions";
 import { formatInterviewTime } from "@/lib/hr/recruitment/interview-time";
+import { formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
 
 const label = (value: string) => value.replaceAll("_", " ");
 
@@ -62,6 +65,9 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
       take: 20,
     }),
   ]);
+  const progress = await screeningProgress(prisma, { applicationId: application.id, organizationId });
+  const interviewReplacements = interviews.filter(row => progress.interviewReplacements.some(item => item.id === row.id));
+  const assessmentReplacements = assessments.filter(row => progress.assessmentReplacements.some(item => item.id === row.id));
   const current = application.recruitmentStatus as RecruitmentApplicationStatus;
   return <main className="space-y-7">
     <header>
@@ -115,10 +121,14 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
       </aside>
     </div>
 
-    {auth.permissions.has("interview.schedule") && !offer && ['SHORTLISTED', 'INTERVIEW_PENDING', 'FINAL_REVIEW'].includes(application.recruitmentStatus) ? <section className="rounded-2xl border bg-white p-5">
+    {auth.permissions.has("interview.schedule") && !offer && application.currentStageOrder <= 3 &&
+      (interviewReplacements.length > 0 || ['SHORTLISTED', 'INTERVIEW_PENDING', 'FINAL_REVIEW'].includes(application.recruitmentStatus)) ? <section className="rounded-2xl border bg-white p-5">
       <h2 className="text-xl font-bold">Schedule interview</h2>
       <WorkflowActionForm actionName="scheduleInterview" submitLabel="Schedule and notify panel" className="mt-4 grid gap-3 md:grid-cols-2">
         <input type="hidden" name="applicationId" value={application.id} />
+        {interviewReplacements.length > 0 && <label>Replace cancelled interview<select className="input" name="replacesInterviewId" required>
+          <option value="">Select an interview</option>{interviewReplacements.map(row => <option key={row.id} value={row.id}>{row.title} · {row.startsAt.toUTCString()}</option>)}
+        </select></label>}
         <input className="input" name="title" placeholder="Interview title" required />
         <input className="input" name="timeZone" defaultValue="UTC" required />
         <input className="input" name="startsAt" type="datetime-local" required />
@@ -170,8 +180,11 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
     <section className="grid gap-5 xl:grid-cols-2">
       <div>
         <h2 className="text-xl font-bold">Assessments</h2>
-        {auth.permissions.has("assessment.create") ? <WorkflowActionForm actionName="createAssessment" submitLabel="Create assessment" className="mt-3 rounded-2xl border bg-white p-4 space-y-2">
+        {auth.permissions.has("assessment.create") && application.currentStageOrder <= 3 ? <WorkflowActionForm actionName="createAssessment" submitLabel="Create assessment" className="mt-3 rounded-2xl border bg-white p-4 space-y-2">
           <input type="hidden" name="applicationId" value={application.id} />
+          {assessmentReplacements.length > 0 && <label>Replace cancelled assessment<select className="input" name="replacesAssessmentId" required>
+            <option value="">Select an assessment</option>{assessmentReplacements.map(row => <option key={row.id} value={row.id}>{row.assessmentType} · {row.createdAt.toUTCString()}</option>)}
+          </select></label>}
           <input className="input w-full" name="assessmentType" placeholder="Assessment type" required />
           <textarea className="input w-full" name="instructions" placeholder="Instructions" required />
           <select className="input w-full" name="evaluatorId" required><option value="">Evaluator</option>{users.map((user) => <option value={user.id} key={user.id}>{user.email}</option>)}</select>
@@ -210,7 +223,16 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
           <input className="input" name="payFrequency" defaultValue="MONTHLY" required />
           <input className="input" name="location" placeholder="Location" />
           <select className="input" name="workMode"><option>REMOTE</option><option>HYBRID</option><option>ONSITE</option></select>
-          <input className="input" name="startDate" type="date" required />
+          <label className="grid gap-1">Contractual start type
+            <select className="input" name="startKind" required><option value="DATE_ONLY">Worksite calendar date</option><option value="DATE_TIME">Worksite local date and time</option></select>
+          </label>
+          <label className="grid gap-1">Contractual start date
+            <input className="input" name="startDate" type="date" required />
+          </label>
+          <label className="grid gap-1">Local time for date-and-time starts
+            <input className="input" name="startTime" type="time" />
+          </label>
+          <p className="text-sm text-slate-600">Starts use the vacancy’s approved worksite timezone and activation policy. The exact terms are displayed before approval.</p>
           <input className="input" name="probationPeriod" placeholder="Probation period" />
           <input className="input" name="contractType" defaultValue="PERMANENT" required />
           <input className="input" name="expiresAt" type="datetime-local" required />
@@ -219,7 +241,7 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
         {offer ? <article className="mt-3 rounded-2xl border bg-white p-4">
           <strong>Status: {offer.status} · record v{offer.version}</strong>
           <p className="text-sm text-slate-600">Active version: {offer.activeVersion?.version ?? "none"} · accepted version: {offer.acceptedVersion?.version ?? "none"}</p>
-          <ul className="mt-2 text-sm">{offer.versions.map((version) => <li key={version.id}>v{version.version} · {version.positionTitle} · {version.currency} {version.salary.toString()} · expires {version.expiresAt.toLocaleString()}</li>)}</ul>
+          <ul className="mt-2 text-sm">{offer.versions.map((version) => <li key={version.id}>v{version.version} · {version.positionTitle} · {version.currency} {version.salary.toString()} · start {formatEmploymentStart(version)} · expires {version.expiresAt.toLocaleString()}</li>)}</ul>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             {offer.status === "DRAFT" && auth.permissions.has("offer.submit") ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="SUBMIT" labelText="Submit for approval" /> : null}
             {offer.status === "PENDING_APPROVAL" && auth.permissions.has("offer.approve") ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="APPROVE" labelText="Approve exact version" /> : null}
@@ -236,6 +258,8 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
       <div><h2 className="text-xl font-bold">Immutable stage history</h2>{history.map((item) => <article className="mt-3 rounded-2xl border bg-white p-4" key={item.id}><strong>{label(item.newState)}</strong><p className="text-sm text-slate-600">{item.createdAt.toLocaleString()} · {item.reason}</p></article>)}</div>
       <div><h2 className="text-xl font-bold">Permitted audit summary</h2>{audits.map((item) => <article className="mt-3 rounded-2xl border bg-white p-4" key={item.id}><strong>{item.action}</strong><p className="text-sm text-slate-600">{item.createdAt.toLocaleString()} · correlation {item.correlationId ?? "not recorded"}</p></article>)}</div>
     </section>
+    <WorkflowExceptions applicationId={application.id} organizationId={organizationId} actorUserId={auth.user.id}
+      stage={application.currentStageOrder} status={application.status} acceptedVersionId={offer?.acceptedVersionId ?? null} progress={progress} />
   </main>;
 }
 

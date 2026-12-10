@@ -10,13 +10,13 @@ import { prisma } from '@/lib/prisma';
 import { LOCAL_PRIVATE_PROVIDER, PrivateUploadStorageConfigurationError, deletePrivateUpload, savePrivateUpload, selectedStorageProvider, validateCvFile } from '@/lib/storage';
 import { sha256 } from '@/lib/security';
 import { createApplicationWithRetry, createStageRows } from '@/lib/workflow';
-import { sendAndRecordEmail } from '@/lib/email';
-import { applicationReceivedEmail } from '../../lib/email-templates';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { isVacancyAcceptingApplications } from '@/lib/hr/recruitment/states';
+import { publicVacancyAvailability, requireVacancyIntake, VacancyIntakeUnavailableError } from '@/lib/hr/recruitment/vacancy-intake';
 import { appendHrAudit } from '@/lib/hr/audit';
 import { enqueueHrEmail } from '@/lib/hr/notifications/outbox';
 import { applicantIdentityFilter } from '@/lib/hr/recruitment/applicant-identity';
+import { sendAndRecordEmail } from '@/lib/email';
+import { applicationReceivedEmail } from '@/lib/email-templates';
 import type { Stage1Field, Stage1FormState } from './form-state';
 
 function valueOf(formData: FormData, key: string) { const value = formData.get(key); return typeof value === 'string' ? value : ''; }
@@ -29,105 +29,148 @@ export async function submitStage1Application(_previousState: Stage1FormState, f
   const limited = await checkRateLimit({ scope: 'stage1-submit', key: ipHash, limit: 5, windowMs: 60 * 60 * 1000 });
   if (!limited.allowed) return { ok: false, message: 'We could not process this request right now. Please try again later.', values: preserveValues(formData), fieldErrors: {} };
 
-  const fileValue = formData.get('cv'); const file = fileValue instanceof File ? fileValue : null; const fileError = validateCvFile(file); const { parsed, fieldErrors } = formatFieldErrors(formData, fileError);
+  const fileValue = formData.get('cv');
+  const file = fileValue instanceof File ? fileValue : null;
+  const fileError = validateCvFile(file);
+  const { parsed, fieldErrors } = formatFieldErrors(formData, fileError);
   if (!parsed.success || fileError || !file) return { ok: false, message: 'Please correct the highlighted fields.', values: preserveValues(formData), fieldErrors };
 
   const data = toStage1SubmissionPayload(parsed.data);
   const vacancySlug = valueOf(formData, 'vacancySlug');
   const submissionKey = valueOf(formData, 'submissionKey');
-  if (vacancySlug && submissionKey) {
-    const existing = await prisma.jobApplication.findUnique({ where: { submissionKey }, select: { applicationReference: true, applicationId: true } });
-    if (existing) redirect(`/apply?submitted=${encodeURIComponent(existing.applicationReference ?? existing.applicationId)}`);
+  const unavailable: Stage1FormState = { ok: false, message: 'Applications cannot be accepted for this vacancy. You may check the advertised vacancies or track an existing application.', values: preserveValues(formData), fieldErrors: {} };
+  if (!vacancySlug || !/^[a-zA-Z0-9-]{16,160}$/.test(submissionKey)) return unavailable;
+  const vacancyRecord = await prisma.hrVacancy.findFirst({ where: { publicSlug: vacancySlug, organization: { slug: 'zentric-analytics' } } });
+  if (!vacancyRecord || !(await publicVacancyAvailability(prisma, vacancyRecord, new Date())).available) return unavailable;
+  const organizationId = vacancyRecord.organizationId;
+  const email = data.email.trim().toLowerCase();
+  const priorWhere = { submissionKey, organizationId, vacancyId: vacancyRecord.id };
+  const previous = await prisma.jobApplication.findFirst({ where: priorWhere, include: { applicant: { select: { email: true } } } });
+  if (previous) {
+    if (previous.applicant.email.trim().toLowerCase() !== email) return unavailable;
+    redirect(`/apply?submitted=${encodeURIComponent(previous.applicationReference ?? previous.applicationId)}`);
   }
+
   const savedUploads: Awaited<ReturnType<typeof savePrivateUpload>>[] = [];
-  let submittedApplicationId = '';
+  let committedStorageKey: string | null = null;
   let metadataCommitted = false;
+  let submittedApplicationId = '';
+  let persistedApplicationId = '';
   try {
-    const app = await createApplicationWithRetry(async (applicationPublicId) => {
+    const result = await createApplicationWithRetry(async applicationPublicId => {
       const upload = await savePrivateUpload(file, applicationPublicId);
       savedUploads.push(upload);
       return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-        const hrOrganization = await tx.hrOrganization.findUnique({ where: { slug: "zentric-analytics" }, select: { id: true } });
-        const vacancy = vacancySlug && hrOrganization ? await tx.hrVacancy.findFirst({
-          where: { publicSlug: vacancySlug, organizationId: hrOrganization.id },
-          include: {
-            hiringTeam: { include: { members: { where: { status: "ACTIVE" }, include: { user: true } } } },
-            responsibleHrTeam: { include: { members: { where: { status: "ACTIVE" }, include: { user: true } } } },
-          },
-        }) : null;
-        if (vacancySlug && (!vacancy || !isVacancyAcceptingApplications({ status: vacancy.status, opensAt: vacancy.opensAt, closesAt: vacancy.applicationDeadline, now: new Date() }) || vacancy.filledOpenings >= vacancy.numberOfOpenings)) {
-          throw new Error("This vacancy is no longer accepting applications.");
+        // The vacancy lock guards concurrent capacity, reviewer and status changes.
+        const { vacancy, reviewer } = await requireVacancyIntake(tx, vacancyRecord.id, organizationId);
+        const replay = await tx.jobApplication.findFirst({ where: priorWhere, include: { applicant: { select: { email: true } } } });
+        if (replay) {
+          if (replay.applicant.email.trim().toLowerCase() !== email) throw new VacancyIntakeUnavailableError();
+          return { application: replay, storageKey: null, replay: true };
         }
-        const normalizedEmail = data.email.toLowerCase();
-        let applicant = vacancy && hrOrganization ? await tx.applicant.findFirst({ where: applicantIdentityFilter({ organizationId: hrOrganization.id, normalizedEmail }), orderBy: { createdAt: "asc" } }) : null;
+        let applicant = await tx.applicant.findFirst({
+          where: applicantIdentityFilter({ organizationId, normalizedEmail: email }), orderBy: { createdAt: 'asc' },
+        });
         if (!applicant) {
-          let applicantNumber: string | undefined;
-          if (vacancy && hrOrganization) {
-            applicantNumber = await nextRecruitmentPublicNumber(tx, "APPLICANT");
-          }
-          applicant = await tx.applicant.create({ data: { organizationId: vacancy ? hrOrganization?.id : null, applicantNumber, normalizedEmail, normalizedPhone: data.phoneE164, fullName: data.fullName, firstName: data.firstName, middleInitial: data.middleInitial || null, lastName: data.lastName, email: normalizedEmail, phone: data.phoneE164, phoneCountryIso: data.phoneCountryIso, phoneCountryName: data.phoneCountryName, phoneDialCode: data.phoneDialCode, phoneNationalNumber: data.phoneNational, phoneE164: data.phoneE164, location: data.location } });
+          const applicantNumber = await nextRecruitmentPublicNumber(tx, 'APPLICANT');
+          applicant = await tx.applicant.create({ data: {
+            organizationId, applicantNumber, normalizedEmail: email, normalizedPhone: data.phoneE164,
+            fullName: data.fullName, firstName: data.firstName, middleInitial: data.middleInitial || null,
+            lastName: data.lastName, email, phone: data.phoneE164, phoneCountryIso: data.phoneCountryIso,
+            phoneCountryName: data.phoneCountryName, phoneDialCode: data.phoneDialCode,
+            phoneNationalNumber: data.phoneNational, phoneE164: data.phoneE164, location: data.location,
+          } });
         }
-        let applicationReference: string | undefined;
-        if (vacancy && hrOrganization) {
-          applicationReference = await nextRecruitmentPublicNumber(tx, "APPLICATION");
-        }
-        const owner = vacancy?.hiringTeam.members.find((member) => member.user.status === "ACTIVE")?.user ?? vacancy?.responsibleHrTeam.members.find((member) => member.user.status === "ACTIVE")?.user;
-        const application = await tx.jobApplication.create({ data: { organizationId: hrOrganization?.id, vacancyId: vacancy?.id, applicationId: applicationPublicId, applicationReference, submissionKey: vacancy ? submissionKey : null, applicantId: applicant.id, roleAppliedFor: vacancy?.title ?? data.roleAppliedFor, workModePreference: data.workMode, experienceLevel: data.experienceLevel, skills: data.skills, portfolioUrl: data.portfolioUrl || null, message: data.message, privacyConsent: true, status: vacancy ? 'Pending Review' : 'Application Submitted', recruitmentStatus: vacancy ? "PENDING_REVIEW" : null, assignedHiringTeamId: vacancy?.hiringTeamId, applicationOwnerId: owner?.id, currentStageOrder: 1 } });
+        const applicationReference = await nextRecruitmentPublicNumber(tx, 'APPLICATION');
+        const application = await tx.jobApplication.create({ data: {
+          organizationId, vacancyId: vacancy.id, applicationId: applicationPublicId,
+          applicationReference, submissionKey, applicantId: applicant.id,
+          roleAppliedFor: vacancy.title, workModePreference: data.workMode,
+          experienceLevel: data.experienceLevel, skills: data.skills, portfolioUrl: data.portfolioUrl || null,
+          message: data.message, privacyConsent: true, status: 'Pending Review',
+          recruitmentStatus: 'PENDING_REVIEW', assignedHiringTeamId: vacancy.hiringTeamId,
+          applicationOwnerId: reviewer.id, currentStageOrder: 1,
+        } });
         await createStageRows(application.id, tx);
         const stage1 = await tx.hiringStage.findFirstOrThrow({ where: { applicationId: application.id, stageOrder: 1 } });
         await tx.hiringStage.update({ where: { id: stage1.id }, data: { submittedAt: new Date(), status: 'Under Review' } });
-        const submission = await tx.stageSubmission.create({ data: { stageId: stage1.id, version: 1, status: 'Under Review', payload: data, submittedAt: new Date() } });
-        const doc = await tx.uploadedDocument.create({ data: { applicationId: application.id, kind: 'Stage 1 CV', fileName: file.name, mimeType: file.type || 'application/octet-stream', sizeBytes: file.size, ...upload, restricted: true } });
+        const submission = await tx.stageSubmission.create({ data: {
+          stageId: stage1.id, version: 1, status: 'Under Review', payload: data, submittedAt: new Date(),
+        } });
+        const doc = await tx.uploadedDocument.create({ data: {
+          applicationId: application.id, kind: 'Stage 1 CV', fileName: file.name,
+          mimeType: file.type || 'application/octet-stream', sizeBytes: file.size, ...upload, restricted: true,
+        } });
         await tx.applicantDocument.create({ data: { submissionId: submission.id, uploadedDocumentId: doc.id } });
-        await tx.electronicSignature.create({ data: { submissionId: submission.id, typedName: data.signatureName, confirmed: true, ipHash, userAgent: h.get('user-agent') } });
-        await tx.auditLog.create({ data: { applicationId: application.id, actorType: 'applicant', actorRef: data.email.toLowerCase(), action: 'Application submitted', metadata: { applicationId: applicationPublicId } } });
-        if (vacancy && hrOrganization && applicationReference) {
-          await tx.hrApplicationStageHistory.create({ data: { organizationId: hrOrganization.id, applicationId: application.id, newState: "PENDING_REVIEW", actorType: "APPLICANT", reason: "Application submitted", source: "PUBLIC_PORTAL", correlationId: submissionKey } });
-          await tx.hrApplicationReviewTask.create({ data: { organizationId: hrOrganization.id, applicationId: application.id, hiringTeamId: vacancy.hiringTeamId, ownerUserId: owner?.id, idempotencyKey: `application-review:${application.id}` } });
-          await appendHrAudit(tx, { organizationId: hrOrganization.id, entityType: "JobApplication", entityId: application.id, action: "hr.recruitment.application.submitted", newValues: { applicationReference, vacancyNumber: vacancy.vacancyNumber, status: "PENDING_REVIEW" }, reason: "Applicant submitted an application", correlationId: submissionKey });
-          const now = new Date();
-          const recipients = [...new Map(vacancy.hiringTeam.members.filter((member) => member.user.status === "ACTIVE" && member.effectiveFrom <= now && (!member.effectiveTo || member.effectiveTo > now)).map((member) => [member.user.email, member.user])).values()];
-          for (const recipient of recipients) await enqueueHrEmail(tx, { organizationId: hrOrganization.id, recipient: recipient.email, template: "hr-new-application", subject: `New application: ${applicationReference}`, payload: { applicationReference, vacancyNumber: vacancy.vacancyNumber, href: `/hr/recruitment/${application.id}` }, idempotencyKey: `new-application:${application.id}:${recipient.id}` });
-        }
-        return application;
+        await tx.electronicSignature.create({ data: {
+          submissionId: submission.id, typedName: data.signatureName, confirmed: true, ipHash, userAgent: h.get('user-agent'),
+        } });
+        await tx.auditLog.create({ data: { applicationId: application.id,
+          actorType: 'applicant', actorRef: 'masked-email', action: 'Application submitted',
+          metadata: { applicationId: applicationPublicId },
+        } });
+        await tx.hrApplicationStageHistory.create({ data: { organizationId,
+          applicationId: application.id, newState: 'PENDING_REVIEW', actorType: 'APPLICANT',
+          reason: 'Application submitted', source: 'PUBLIC_PORTAL', correlationId: submissionKey,
+        } });
+        await tx.hrApplicationReviewTask.create({ data: {
+          organizationId, applicationId: application.id, hiringTeamId: vacancy.hiringTeamId,
+          ownerUserId: reviewer.id, idempotencyKey: `application-review:${application.id}`,
+        } });
+        await appendHrAudit(tx, { organizationId, entityType: 'JobApplication',
+          entityId: application.id, action: 'hr.recruitment.application.submitted',
+          newValues: { applicationReference, vacancyNumber: vacancy.vacancyNumber, status: 'PENDING_REVIEW',
+            reviewerId: reviewer.id, reviewRoute: reviewer.route },
+          reason: 'Applicant submitted an application', correlationId: submissionKey,
+        });
+        await enqueueHrEmail(tx, { organizationId, recipient: reviewer.email,
+          template: 'hr-new-application', subject: 'A new application is ready for review',
+          payload: { applicationReference, vacancyNumber: vacancy.vacancyNumber, href: `/hr/recruitment/${application.id}` },
+          idempotencyKey: `new-application:${application.id}:${reviewer.id}`,
+        });
+        return { application, storageKey: upload.storageKey, replay: false };
       });
     });
     metadataCommitted = true;
-    const publicReference = app.applicationReference ?? app.applicationId;
-    const email = applicationReceivedEmail({ applicationId: publicReference, candidateName: data.fullName });
-    try {
-      await sendAndRecordEmail({ applicationId: app.id, to: data.email, template: 'application-received', ...email });
-    } catch {
-      // The application and documents are already committed. Never report
-      // failed intake or delete its evidence because email persistence failed.
-      console.error('Application receipt notification requires reconciliation', { applicationId: app.id });
+    committedStorageKey = result.storageKey;
+    persistedApplicationId = result.application.id;
+    submittedApplicationId = result.application.applicationReference ?? result.application.applicationId;
+    if (!result.replay) {
+      // A committed application is successful even if email delivery fails or is held.
+      const receiptEmail = applicationReceivedEmail({ applicationId: submittedApplicationId, candidateName: data.fullName });
+      try {
+        await sendAndRecordEmail({ applicationId: persistedApplicationId, to: email, template: 'application-received', ...receiptEmail });
+      } catch {
+        console.error('Application receipt notification requires reconciliation', { applicationId: persistedApplicationId });
+      }
     }
-    submittedApplicationId = publicReference;
   } catch (error) {
-    if (!metadataCommitted) {
-      await Promise.all(savedUploads.map((upload) => deletePrivateUpload(upload.storageKey, upload.provider, upload)));
-    }
-    if (error instanceof PrivateUploadContentError) {
-      return { ok: false, message: 'Please select a valid document and submit again.', values: preserveValues(formData), fieldErrors: { cv: error.message } };
-    }
+    if (error instanceof VacancyIntakeUnavailableError || (error as { code?: string })?.code === 'P2002') return unavailable;
+    if (error instanceof PrivateUploadContentError) return { ok: false, message: 'Please select a valid document and submit again.', values: preserveValues(formData), fieldErrors: { cv: error.message } };
     if (error instanceof PrivateUploadStorageConfigurationError) {
       const provider = selectedStorageProvider();
-      console.error('applicationUploadStorageRejected', {
-        reason: 'PRIVATE_UPLOAD_ROOT missing',
-        provider,
-        environment: {
-          nodeEnv: process.env.NODE_ENV,
-          vercelEnv: process.env.VERCEL_ENV,
-          appEnv: process.env.APP_ENV,
-        },
+      console.error('applicationUploadStorageRejected', { reason: 'PRIVATE_UPLOAD_ROOT missing', provider,
+        environment: { nodeEnv: process.env.NODE_ENV, vercelEnv: process.env.VERCEL_ENV, appEnv: process.env.APP_ENV },
         outcome: 'upload rejected before DB metadata creation',
       });
-      const message = provider === LOCAL_PRIVATE_PROVIDER
+      return { ok: false, message: provider === LOCAL_PRIVATE_PROVIDER
         ? 'Application upload storage is not configured. Please contact support.'
-        : 'Application upload storage is unavailable. Please contact support.';
-      return { ok: false, message, values: preserveValues(formData), fieldErrors: {} };
+        : 'Application upload storage is unavailable. Please contact support.', values: preserveValues(formData), fieldErrors: {} };
     }
     throw error;
+  } finally {
+    // Never delete the upload associated with an application already committed.
+    if (!metadataCommitted) {
+      // If an unexpected failure occurred after database commit, reconcile before removing evidence.
+      const committed = await prisma.jobApplication.findFirst({ where: priorWhere,
+        select: { documents: { select: { storageKey: true } } } }).catch(() => null);
+      const retained = new Set(committed?.documents.map(d => d.storageKey) ?? []);
+      await Promise.allSettled(savedUploads.filter(upload => !retained.has(upload.storageKey))
+        .map(upload => deletePrivateUpload(upload.storageKey, upload.provider, upload)));
+    } else {
+      await Promise.allSettled(savedUploads.filter(upload => upload.storageKey !== committedStorageKey)
+        .map(upload => deletePrivateUpload(upload.storageKey, upload.provider, upload)));
+    }
   }
 
   redirect(`/apply?submitted=${encodeURIComponent(submittedApplicationId)}`);

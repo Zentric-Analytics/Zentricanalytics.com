@@ -89,6 +89,9 @@ export async function changePreHireState(
   const employee = await tx.hrEmployee.findFirstOrThrow({
     where: { id: input.employeeId, organizationId: input.organizationId, employmentStatus: { in: ["PRE_HIRE", "READY_FOR_START", "ON_HOLD"] } },
   });
+  if (employee.recruitmentApplicationId && input.startDate) {
+    throw new Error("Recruitment start terms require a governed amendment.");
+  }
   await tx.hrEmployee.update({
     where: { id: employee.id },
     data: { employmentStatus: input.to, startDate: input.startDate ?? employee.startDate },

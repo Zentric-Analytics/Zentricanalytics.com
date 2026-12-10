@@ -91,9 +91,12 @@ it("looks up an employee in the authenticated tenant before allowing any update"
   actor("HR_ADMIN");
   const foreign = "c123456789012345678901234";
   fixture.find.mockRejectedValue(new Error("missing within tenant"));
+  fixture.transaction.mockImplementation(async action => action({ hrEmployee: { findFirstOrThrow: fixture.find, update: fixture.update } }));
   await expect(updateEmployeeProfileAction(form({
     ...employee, employeeId: foreign, reason: "Fictional tenant isolation",
   }))).rejects.toThrow("missing within tenant");
   expect(fixture.find).toHaveBeenCalledWith({ where: { id: foreign, organizationId: "fictional-aurora" } });
-  expect(fixture.transaction).not.toHaveBeenCalled();
+  expect(fixture.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+  expect(fixture.update).not.toHaveBeenCalled();
+  expect(fixture.audit).not.toHaveBeenCalled();
 });

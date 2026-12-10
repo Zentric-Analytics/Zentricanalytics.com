@@ -1,4 +1,5 @@
 import { HR_PERMISSION_KEYS, HR_ROLE_KEYS } from "./hr-bootstrap-lib.mjs";
+import { inspectStagingEmailConfiguration } from "../src/lib/email-runtime-policy.mjs";
 import { productionBackupPolicyIssues } from "./hr-backup-policy.mjs";
 
 export function hrEnvironmentChecks(env, options) {
@@ -6,25 +7,37 @@ export function hrEnvironmentChecks(env, options) {
   const issues = [];
   const protectedEnvironment = ["staging", "production"].includes(appEnv);
   const storageProvider = String(env.OBJECT_STORAGE_PROVIDER ?? "local-private").trim().toLowerCase();
+  const applicantStorageProvider = String(env.PRIVATE_OBJECT_STORAGE_PROVIDER ?? storageProvider).trim().toLowerCase();
   if (!env.DATABASE_URL) issues.push("DATABASE_URL is not configured.");
   if (!["development", "test", "staging", "production"].includes(appEnv)) issues.push("APP_ENV is missing or invalid.");
   if (String(env.AUTH_SECRET ?? "").length < 32) issues.push("AUTH_SECRET must contain at least 32 characters.");
   const baseUrl = String(env.APPLICATION_BASE_URL ?? "");
   try {
     const parsed = new URL(baseUrl);
+    if (protectedEnvironment && (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash || parsed.pathname !== "/")) {
+      issues.push("APPLICATION_BASE_URL must be an HTTPS origin without credentials, a path, query, or fragment.");
+    }
     if (appEnv === "staging" && !parsed.hostname.toLowerCase().includes("staging")) issues.push("APPLICATION_BASE_URL does not look like a staging URL.");
     if (appEnv === "production" && (parsed.protocol !== "https:" || parsed.hostname.toLowerCase().includes("staging"))) issues.push("APPLICATION_BASE_URL is unsafe for production.");
   } catch { issues.push("APPLICATION_BASE_URL is missing or invalid."); }
   if (!["local", "local-private", "s3-compatible", "aws-s3"].includes(storageProvider)) issues.push("OBJECT_STORAGE_PROVIDER must be local-private, s3-compatible, or aws-s3.");
-  if (protectedEnvironment && !["s3-compatible", "aws-s3"].includes(storageProvider)) issues.push("Staging and production HR document storage must use the s3-compatible provider or AWS S3 provider.");
+  if (protectedEnvironment && (storageProvider !== "aws-s3" || applicantStorageProvider !== storageProvider)) {
+    issues.push("Staging and production require matching AWS S3 providers for both applicant and shared HR document storage.");
+  }
   if (["s3-compatible", "aws-s3"].includes(storageProvider)) {
     const required = storageProvider === "aws-s3" ? ["OBJECT_STORAGE_BUCKET", "OBJECT_STORAGE_REGION"] : ["OBJECT_STORAGE_ENDPOINT", "OBJECT_STORAGE_BUCKET", "OBJECT_STORAGE_REGION", "OBJECT_STORAGE_ACCESS_KEY_ID", "OBJECT_STORAGE_SECRET_ACCESS_KEY"];
     for (const key of required) {
       if (!String(env[key] ?? "").trim()) issues.push(`${key} is required for S3-compatible HR storage.`);
     }
     if (storageProvider === "aws-s3" && env.MALWARE_SCANNER_PROVIDER !== "aws-guardduty-s3") issues.push("AWS S3 HR storage requires MALWARE_SCANNER_PROVIDER=aws-guardduty-s3.");
-    if (storageProvider === "aws-s3" && !String(env.AWS_ACCOUNT_ID ?? "").trim()) issues.push("AWS_ACCOUNT_ID is required to authenticate GuardDuty scan events.");
+    if (storageProvider === "aws-s3" && !/^\d{12}$/.test(String(env.AWS_ACCOUNT_ID ?? ""))) issues.push("AWS_ACCOUNT_ID must identify the authorized GuardDuty account.");
+    if (storageProvider === "aws-s3" && !/^[a-z]{2}(?:-[a-z]+)+-\d+$/.test(String(env.OBJECT_STORAGE_REGION ?? ""))) {
+      issues.push("OBJECT_STORAGE_REGION must identify the configured AWS Region.");
+    }
     const endpoint = String(env.OBJECT_STORAGE_ENDPOINT ?? "");
+    if (protectedEnvironment && storageProvider === "aws-s3" && endpoint) {
+      issues.push("Managed protected storage requires the AWS regional S3 endpoint without a custom endpoint override.");
+    }
     if (endpoint) {
       try {
         const parsed = new URL(endpoint);
@@ -40,16 +53,24 @@ export function hrEnvironmentChecks(env, options) {
     const forcePathStyle = String(env.OBJECT_STORAGE_FORCE_PATH_STYLE ?? "false").toLowerCase();
     if (!["true", "false"].includes(forcePathStyle)) issues.push("OBJECT_STORAGE_FORCE_PATH_STYLE must be true or false.");
   }
-  for (const key of ["EMAIL_WORKER_SECRET", "ORGANIZATION_WORKER_SECRET", "DOCUMENT_SCANNER_SECRET", "MONITORING_SECRET"]) {
+  if (env.HR_WORKERS_ENABLED !== undefined && !["true", "false"].includes(env.HR_WORKERS_ENABLED)) issues.push("HR_WORKERS_ENABLED must be true or false.");
+  const serviceSecretKeys = ["EMAIL_WORKER_SECRET", "ORGANIZATION_WORKER_SECRET", "DOCUMENT_SCANNER_SECRET", "MONITORING_SECRET"];
+  for (const key of serviceSecretKeys) {
     const value = String(env[key] ?? "");
     if (protectedEnvironment && !value) issues.push(`${key} is not configured.`);
     if (value && value.length < 64) issues.push(`${key} must contain at least 64 characters (for example, 32 random bytes encoded as hexadecimal).`);
   }
+  const configuredSecrets = ["AUTH_SECRET", ...serviceSecretKeys].map(key => env[key]).filter(Boolean);
+  if (protectedEnvironment && new Set(configuredSecrets).size !== configuredSecrets.length) {
+    issues.push("Protected session and internal service boundaries require independent secrets.");
+  }
+  const stagingEmail = appEnv === "staging" ? inspectStagingEmailConfiguration(env) : null;
+  if (stagingEmail?.reasonCode) issues.push("Staging email configuration failed: " + stagingEmail.reasonCode);
   if (appEnv === "production") {
     if (env.EMAIL_PROVIDER !== "resend" || !env.RESEND_API_KEY) issues.push("Production email delivery must use the configured Resend provider.");
     issues.push(...productionBackupPolicyIssues(env, undefined, options));
   }
-  return { appEnv, issues, emailMode: env.EMAIL_PROVIDER === "resend" && env.RESEND_API_KEY ? "provider configured" : "delivery intentionally disabled or console-only", workerMode: env.EMAIL_WORKER_SECRET ? "configured" : "missing" };
+  return { appEnv, issues, emailMode: stagingEmail ? (stagingEmail.mode ?? "blocked") : env.EMAIL_PROVIDER === "resend" && env.RESEND_API_KEY ? "provider configured" : "delivery intentionally disabled or console-only", workerMode: env.HR_WORKERS_ENABLED === "true" ? "in-process worker sweep enabled" : "in-process worker sweep disabled" };
 }
 
 export async function runHrPreflight(prisma, env, report = () => undefined, options = {}) {

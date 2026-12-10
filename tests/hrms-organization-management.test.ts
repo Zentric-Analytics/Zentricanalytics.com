@@ -101,7 +101,7 @@ describe("enterprise organization management", () => {
     expect(route).toContain("hr.organization.report_exported");
     for (const protectedField of ["accountNumberEncrypted", "taxIdentifierEncrypted", "salaryRecords"]) expect(route).not.toContain(protectedField);
   });
-  it("reserves destructive invitation and user controls for the primary administrator", () => {
+  it("reserves destructive user controls and archives obsolete invitations under exact scoped approval", () => {
     const schema = readFileSync("prisma/schema.prisma", "utf8");
     const actions = readFileSync("src/app/hr/admin/users/actions.ts", "utf8");
     const page = readFileSync("src/app/hr/admin/users/page.tsx", "utf8");
@@ -110,12 +110,17 @@ describe("enterprise organization management", () => {
     expect(schema).toContain("DELETED");
     expect(actions).toContain("Only the primary administrator can perform this action.");
     expect(actions).toContain('action: "hr.invitation.cancelled"');
-    expect(actions).toContain('action: "hr.invitation.deleted"');
+    expect(actions).toContain('action: "hr.invitation.archived"');
+    expect(actions).toContain('targetInvitationId: invitation.id');
+    expect(actions).toContain('}, "INVITATION_ARCHIVE");');
+    expect(actions).not.toContain('tx.hrAccountInvitation.delete');
+    expect(actions).toContain('Invitation and delivery history require a separately approved records disposition.');
     expect(actions).toContain('action: "hr.user.soft_deleted"');
     expect(actions).toContain('action: "hr.user.hard_deleted"');
     expect(actions).toContain('status: "REVOKED"');
     expect(actions).toContain('status: "DELETED"');
     expect(page).toContain("Cancel invitation");
+    expect(page).toContain("Archive invitation from");
     expect(page).toContain("UserDeletionForm");
     expect(deletionForm).toContain("Soft-delete user");
     expect(deletionForm).toContain("Permanently delete user");

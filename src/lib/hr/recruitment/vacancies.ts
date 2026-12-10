@@ -7,6 +7,8 @@ import { nextRecruitmentPublicNumber } from "./public-number";
 import { assertVacancyTransition, canPublishVacancy } from "./states";
 import { canApproveReviewedVacancy } from "./vacancy-authority";
 import { lockPublicationEligibility } from "./publication-lock";
+import { findIntakeReviewer, lockIntakeReviewGrant } from "./vacancy-intake";
+
 
 const listInput = z.string().trim().transform((value) => value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean));
 const optionalDateInput = z.preprocess(
@@ -25,18 +27,21 @@ export const vacancyInput = z.object({
   employmentType: z.enum(["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN", "TEMPORARY"]),
   workMode: z.enum(["ONSITE", "HYBRID", "REMOTE"]),
   numberOfOpenings: z.coerce.number().int().min(1).max(1000),
+  applicationLimit: z.preprocess(value => value === '' || value === null ? undefined : value, z.coerce.number().int().positive().optional()),
+  intakeHrFallbackEnabled: z.preprocess(value => value === 'on' || value === true, z.boolean()).optional(),
   description: z.string().trim().min(50).max(20_000),
   responsibilities: listInput,
   minimumQualifications: listInput,
   preferredQualifications: listInput,
   requiredDocuments: listInput,
   screeningQuestions: listInput,
+  locationId: z.string().cuid().optional().or(z.literal("")).transform((value) => value || undefined),
   locationLabel: z.string().trim().max(160).optional().transform((value) => value || undefined),
   opensAt: optionalDateInput,
   applicationDeadline: optionalDateInput,
   scheduledPublishAt: optionalDateInput,
-  salaryMinimum: z.coerce.number().nonnegative().optional(),
-  salaryMaximum: z.coerce.number().nonnegative().optional(),
+  salaryMinimum: z.preprocess(value => value === "" || value === null ? undefined : value, z.coerce.number().nonnegative().optional()),
+  salaryMaximum: z.preprocess(value => value === "" || value === null ? undefined : value, z.coerce.number().nonnegative().optional()),
   currency: z.string().trim().length(3).transform((value) => value.toUpperCase()).default("NGN"),
   publicSalary: z.coerce.boolean().default(false),
 }).superRefine((input, context) => {
@@ -68,6 +73,13 @@ export async function createVacancy(
   if (input.hiringManagerId) {
     await tx.hrUser.findFirstOrThrow({ where: { id: input.hiringManagerId, organizationId: input.organizationId, status: "ACTIVE" } });
   }
+  const now = new Date();
+  const effective = { status: "ACTIVE" as const, effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] };
+  const worksite = input.locationId ? await tx.hrLocation.findFirstOrThrow({
+    where: { id: input.locationId, organizationId: input.organizationId, ...effective,
+      legalEntity: { organizationId: input.organizationId, ...effective } },
+    select: { id: true, legalEntityId: true },
+  }) : null;
   const vacancyNumber = await nextRecruitmentPublicNumber(tx, "VACANCY");
   const publicSlug = `${input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${vacancyNumber.toLowerCase()}`;
   const vacancy = await tx.hrVacancy.create({ data: {
@@ -75,10 +87,12 @@ export async function createVacancy(
     departmentId: department.id, hiringTeamId: hiringTeam.id, responsibleHrTeamId: responsibleHrTeam.id,
     responsibleHrUserId: input.responsibleHrUserId,
     vacancyOwnerId: owner.id, hiringManagerId: input.hiringManagerId, employmentType: input.employmentType,
-    workMode: input.workMode, numberOfOpenings: input.numberOfOpenings, description: input.description,
+    workMode: input.workMode, numberOfOpenings: input.numberOfOpenings, applicationLimit: input.applicationLimit,
+    intakeHrFallbackEnabled: input.intakeHrFallbackEnabled, description: input.description,
     responsibilities: input.responsibilities, minimumQualifications: input.minimumQualifications,
     preferredQualifications: input.preferredQualifications, requiredDocuments: input.requiredDocuments,
-    screeningQuestions: input.screeningQuestions, locationLabel: input.locationLabel, opensAt: input.opensAt,
+    screeningQuestions: input.screeningQuestions, locationId: worksite?.id, legalEntityId: worksite?.legalEntityId,
+    locationLabel: input.locationLabel, opensAt: input.opensAt,
     applicationDeadline: input.applicationDeadline, scheduledPublishAt: input.scheduledPublishAt,
     salaryMinimum: input.salaryMinimum, salaryMaximum: input.salaryMaximum, currency: input.currency,
     publicSalary: input.publicSalary, createdById: input.actorUserId, updatedById: input.actorUserId,
@@ -88,7 +102,8 @@ export async function createVacancy(
   await appendHrAudit(tx, {
     organizationId: input.organizationId, actorUserId: input.actorUserId, actorRole: input.actorRole,
     entityType: "HrVacancy", entityId: vacancy.id, action: "hr.recruitment.vacancy.created",
-    newValues: { vacancyNumber, title: input.title, status: "DRAFT" }, reason: "Vacancy created", correlationId,
+    newValues: { vacancyNumber, title: input.title, status: "DRAFT", worksiteId: worksite?.id ?? null,
+      legalEntityId: worksite?.legalEntityId ?? null }, reason: "Vacancy created", correlationId,
   });
   return vacancy;
 }
@@ -142,12 +157,14 @@ export async function transitionVacancy(
     if (vacancy.applicationDeadline && vacancy.applicationDeadline <= (input.to === "SCHEDULED" ? input.scheduledPublishAt! : now)) {
       throw new Error("Publication must occur before the application deadline.");
     }
-    const activeMembers = await tx.hrHiringTeamMember.count({ where: {
-      hiringTeamId: vacancy.hiringTeamId, status: "ACTIVE", effectiveFrom: { lte: now },
-      OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }],
-      user: { organizationId: input.organizationId, status: "ACTIVE" },
-    } });
-    if (activeMembers === 0) throw new Error("The hiring team needs at least one active member before publication.");
+    const reviewer = await findIntakeReviewer(tx, vacancy, now);
+    if (!reviewer) throw new Error("An eligible Stage 1 reviewer is required before publication.");
+    if (reviewer.route === 'TEAM') {
+      await lockIntakeReviewGrant(tx, vacancy, reviewer.id);
+      if ((await findIntakeReviewer(tx, vacancy, now))?.id !== reviewer.id) {
+        throw new Error("Reviewer eligibility changed. Review the vacancy again before publishing.");
+      }
+    }
     if (!vacancy.responsibleHrUser || vacancy.responsibleHrUser.status !== "ACTIVE" || !vacancy.responsibleHrUser.roles.some(({ role }) => ["ADMIN", "HR_ADMIN"].includes(role.key))) throw new Error("Assign an active responsible HR person before publication.");
     const gate = canPublishVacancy({
       status: vacancy.status, activeHiringTeam: vacancy.hiringTeam.status === "ACTIVE",
@@ -156,6 +173,12 @@ export async function transitionVacancy(
       requiredApprovalsComplete: vacancy.approvals.some((approval) => approval.vacancyVersion === vacancy.approvedVersion),
     });
     if (!gate.publishable) throw new Error(`Vacancy cannot be published: ${gate.blockers.join(", ")}.`);
+    // The direct Stage 1 flow checks vacancy status, capacity and reviewer eligibility.
+    // Organization-wide staging intake approval must not block approved publication.
+    if (input.to === "OPEN") {
+      if (vacancy.opensAt && vacancy.opensAt > now) throw new Error("The application opening date is in the future. Schedule publication for the correct date instead.");
+      if ((vacancy.filledOpenings ?? 0) >= vacancy.numberOfOpenings) throw new Error("The vacancy has no unfilled openings.");
+    }
   }
   const correlationId = crypto.randomUUID();
   if (input.to === "APPROVED") {

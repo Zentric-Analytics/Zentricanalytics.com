@@ -48,6 +48,11 @@ describe('production admin hiring dashboard source checks', () => {
     expect(detailPage).not.toContain('JSON.stringify(stageOneSubmission.payload');
   });
 
+  it('loads candidate submissions in descending version order for review', () => {
+    const detailQuery = detailPage.slice(detailPage.indexOf('const application = await prisma.jobApplication.findUnique'));
+    expect(detailQuery).toMatch(/submissions:\s*\{\s*orderBy:\s*\{\s*version:\s*"desc"\s*\}/);
+  });
+
   it('document controls remain admin-only and candidate pages do not expose applicant document links', () => {
     expect(detailPage).toContain('AdminDocumentActions');
     expect(detailPage).toContain('/api/admin/applications/${application.id}/uploads/${uploadedDocument.id}');

@@ -20,10 +20,11 @@ describe("linked history UI data minimization", () => {
     expect(page).toContain('vacancy.responsibleHrUserId !== auth.user.id && !isPrimaryAdministrator');
     expect(page).toContain('select: { id: true, createdAt: true, status: true }');
     expect(page).toContain('where: { organizationId: auth.user.organizationId, userId: app.hrEmployee.userId }');
-    expect(page).toContain('expiresAt: true, usedAt: true, status: true');
+    expect(page).toContain('expiresAt: true, usedAt: true, archivedAt: true, status: true');
     expect(page).not.toContain('tokenHash');
     expect(page).not.toContain('email.body');
     expect(page).not.toContain('credentialEnvelope');
     expect(page).toContain('Creation is not proof of delivery');
+    expect(page).toContain('employee && mailboxReady && mayInvite');
   });
 });

@@ -1,6 +1,9 @@
 import { createQueueDispatcher } from "./dispatch-engine";
-import { evaluateRuntimeEmailPolicy } from "../../email-runtime-policy.mjs";
+import { evaluateRuntimeEmailPolicy, evaluateRecruitmentEmailPolicy, inspectStagingEmailConfiguration } from "../../email-runtime-policy.mjs";
 import { prisma } from "../../prisma";
+import { resolveEmailSender } from "../../email-senders";
+import { applicationReceivedEmail } from "../../email-templates";
+import { queuedRecruitmentTemplates, contextualRecruitmentTemplates, recruitmentScopeField, recruitmentScopeVersion } from "./recruitment-email-scope.mjs";
 import { sendHiringEmail } from "../../email";
 import { unsealHrCredential } from "../auth/crypto";
 
@@ -27,8 +30,17 @@ type NotificationTemplate = {
 };
 
 const notificationTemplates: Record<string, NotificationTemplate> = {
+  "hr-legacy-onboarding-ready": { title: "HR handover requires review", body: "An approved employment agreement is ready for onboarding review.", ctaLabel: "Review Application", defaultHref: "/hr/recruitment" },
   "hr-recruitment-stage-submitted": { title: "Applicant stage ready for review", body: "A candidate has submitted a recruitment stage. Review the submission in your assigned recruitment workspace.", ctaLabel: "Review Submission", defaultHref: "/hr/recruitment" },
   "hr-application-rejected": { title: "Application update", body: "Thank you for your interest. Your application will not proceed further for this vacancy. You can review your application status through the applicant portal.", ctaLabel: "View Application", defaultHref: "/track" },
+  "application-rejected": { title: "Application update", body: "Sign in to view the decision on your application.", ctaLabel: "View application", defaultHref: "/track" },
+  "correction-requested": { title: "Application correction requested", body: "Sign in to read the instructions and submit corrections to the same application.", ctaLabel: "Review instructions", defaultHref: "/track" },
+  "hr-application-withdrawn": { title: "Application withdrawn", body: "Your application has been withdrawn. Sign in to view the current record.", ctaLabel: "View application", defaultHref: "/track" },
+  "stage-2-unlocked": { title: "Your next application step is ready", body: "Sign in to submit the requested candidate information securely.", ctaLabel: "Continue securely", defaultHref: "/track" },
+  "stage-5-agreement-released": { title: "Employment agreement ready", body: "Sign in to review and sign the current employment agreement.", ctaLabel: "Review agreement", defaultHref: "/track" },
+  "stage-5-correction-requested": { title: "Employment agreement response needs a correction", body: "Sign in for the correction instructions and the agreement you should review and sign.", ctaLabel: "Review instructions", defaultHref: "/track" },
+  "stage-5-rejected": { title: "Employment agreement update", body: "Sign in to view the decision on your signed response.", ctaLabel: "View decision", defaultHref: "/track" },
+  "stage-6-unlocked": { title: "Candidate onboarding ready", body: "Sign in to review the current onboarding requests and provide the information securely.", ctaLabel: "Continue securely", defaultHref: "/track" },
   "hr-offer-approval-rejected": { title: "Candidate approval declined", body: "The vacancy approver declined this candidate and offer recommendation. The hiring team must review the internal decision and communicate the applicant's final outcome. This notice is for the hiring team only.", ctaLabel: "Review Internal Decision", defaultHref: "/hr/recruitment" },
   "hr-application-confirmation": { title: "We received your application", body: "Your application has been received and is now in our review queue.", ctaLabel: "Track Application", defaultHref: "/track" },
   "hr-new-application": { title: "New application received", body: "A new candidate application is ready for secure review.", ctaLabel: "Review Application", defaultHref: "/hr/admin/recruitment" },
@@ -37,9 +49,13 @@ const notificationTemplates: Record<string, NotificationTemplate> = {
   "hr-interview-rescheduled": { title: "Interview rescheduled", body: "Your interview schedule has changed. Review the new confirmed time and details.", ctaLabel: "Review New Schedule", defaultHref: "/hr/admin/recruitment" },
   "hr-interview-cancelled": { title: "Interview cancelled", body: "The scheduled interview has been cancelled. Review the secure workspace for any next steps.", ctaLabel: "Review Update", defaultHref: "/hr/admin/recruitment" },
   "hr-assessment-assigned": { title: "Assessment invitation", body: "An assessment is ready for secure review and completion.", ctaLabel: "Review Assessment", defaultHref: "/hr/admin/recruitment" },
+  "hr-assessment-cancelled": { title: "Assessment cancelled", body: "Sign in to check your application for current instructions.", ctaLabel: "View application", defaultHref: "/track" },
   "hr-offer-reminder": { title: "Employment offer reminder", body: "Your employment offer is still awaiting your response. Review the exact approved version before its deadline.", ctaLabel: "Review Offer", defaultHref: "/track" },
   "hr-offer-accepted": { title: "Offer acceptance confirmed", body: "Your acceptance of the exact approved employment offer has been recorded.", ctaLabel: "Review Application", defaultHref: "/track" },
   "hr-offer-declined": { title: "Offer decision confirmed", body: "Your decision to decline the employment offer has been recorded.", ctaLabel: "Review Application", defaultHref: "/track" },
+  "hr-offer-amendment-issued": { title: "Proposed employment offer amendment", body: "Sign in to review the exact proposal and its response deadline. Your currently accepted terms remain in effect unless you accept the proposal.", ctaLabel: "Review proposal", defaultHref: "/track" },
+  "hr-offer-amendment-accepted": { title: "Offer amendment accepted", body: "Your amended terms are recorded. Sign in to see the revised agreement and next steps.", ctaLabel: "See next steps", defaultHref: "/track" },
+  "hr-offer-amendment-declined": { title: "Offer amendment declined", body: "Your decision is recorded. Your previously accepted terms remain in effect.", ctaLabel: "Review application", defaultHref: "/track" },
   "hr-document-requested": { title: "Document requested", body: "HR has requested a document. Upload it only through the secure HR workspace.", ctaLabel: "Review Request", defaultHref: "/hr/employee/documents" },
   "hr-document-available": { title: "Document approved", body: "An HR document has passed verification and is available in your secure workspace.", ctaLabel: "View Document", defaultHref: "/hr/employee/documents" },
   "hr-document-rejected": { title: "Document needs attention", body: "An HR document could not be approved. Review the reason and required next step securely.", ctaLabel: "Review Document", defaultHref: "/hr/employee/documents" },
@@ -47,6 +63,9 @@ const notificationTemplates: Record<string, NotificationTemplate> = {
   "hr-document-scan-result": { title: "Employee document scan completed", body: "A document malware scan completed and is ready for authorized HR review.", ctaLabel: "Review Document", defaultHref: "/hr/admin/documents" },
   "hr-document-expiring": { title: "Document expiration reminder", body: "An HR document is approaching its expiration date. Review it securely and update it if required.", ctaLabel: "Review Document", defaultHref: "/hr/employee/documents" },
   "hr-recruitment-onboarding-prepared": { title: "HR is preparing your onboarding", body: "Your recruitment handover has been prepared. Review your application stages and follow the assigned HR person's instructions. This message does not provide HRMS login access.", ctaLabel: "View Application", defaultHref: "/track" },
+  "hr-recruitment-finalized": { title: "Final hiring review complete", body: "Sign in to view your application and the next steps. Account setup and employment activation are separate steps.", ctaLabel: "View application", defaultHref: "/track" },
+  "hr-recruitment-final-correction": { title: "Action requested on your application", body: "Sign in to view the instructions from your reviewer.", ctaLabel: "View application", defaultHref: "/track" },
+  "hr-recruitment-final-rejected": { title: "An update on your application", body: "Sign in to view the current decision and any instructions from your reviewer.", ctaLabel: "View application", defaultHref: "/track" },
   "hr-lifecycle-started": { title: "Onboarding started", body: "Your onboarding checklist is ready. Complete each assigned task in the secure HR workspace.", ctaLabel: "Start Onboarding", defaultHref: "/hr/employee/tasks" },
   "hr-lifecycle-task-due": { title: "Onboarding reminder", body: "An assigned onboarding task is due. Review and complete it in the secure HR workspace.", ctaLabel: "Review Task", defaultHref: "/hr/employee/tasks" },
   "hr-employee-activated": { title: "Employee account activated", body: "Your employee record is active and your HR self-service workspace is ready.", ctaLabel: "Open HR Workspace", defaultHref: "/hr/employee" },
@@ -181,6 +200,11 @@ export function hrEmailContent(template: string, payload: unknown, applicationBa
     const href = secureHrEmailLink({ href: "/hr/login" }, baseUrl);
     return brandedHrEmail("Your Zentric HR password was changed", `${greeting}Your HR password was successfully changed and all existing HR sessions were signed out.\n\nIf you did not make this change, contact Zentric Analytics HR or Security immediately.`, { label: "Sign In to Zentric HR", href });
   }
+  if (template === "application-received") {
+    const reference = (payload as { applicationReference?: unknown } | null)?.applicationReference;
+    if (typeof reference !== "string" || !reference) throw new Error("Missing application reference.");
+    return applicationReceivedEmail({ applicationId: reference, candidateName: recipientName ?? undefined });
+  }
   const definition = notificationTemplates[template] ?? (template.startsWith("hr-vacancy-") ? vacancyTemplate : null);
   if (!definition) throw new Error(`Unknown HR email template: ${template}`);
   const href = secureHrEmailLink({ href: typeof emailPayload?.href === "string" ? emailPayload.href : definition.defaultHref }, baseUrl);
@@ -193,9 +217,16 @@ export function hrEmailBody(template: string, payload: unknown, applicationBaseU
 
 const dispatcher = createQueueDispatcher({
   client: prisma,
-  policy: recipient => evaluateRuntimeEmailPolicy(process.env, recipient),
+  policy: (recipient, recruitment) => (recruitment ? evaluateRecruitmentEmailPolicy : evaluateRuntimeEmailPolicy)(process.env, recipient),
+  queueScope: () => process.env.STAGING_RECRUITMENT_EMAIL_ENABLED === "true" &&
+    inspectStagingEmailConfiguration(process.env).mode === "recruitment-only"
+    ? { template: { in: [...queuedRecruitmentTemplates, ...contextualRecruitmentTemplates] }, payload: { path: [recruitmentScopeField], equals: recruitmentScopeVersion } }
+    : {},
   providerConfigured: () => process.env.EMAIL_PROVIDER === "resend" && Boolean(process.env.RESEND_API_KEY),
-  render: hrEmailContent,
+  render: (template, payload) => {
+    resolveEmailSender(template);
+    return hrEmailContent(template, payload);
+  },
   send: sendHiringEmail,
 });
 
