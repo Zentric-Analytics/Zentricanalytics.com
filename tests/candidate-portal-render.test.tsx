@@ -59,6 +59,12 @@ it('uses the existing stage access rules in the hiring process', async () => {
   expect(html).not.toContain('/track/portal?stage=3#selected-stage-title');
   expect(await render({ stage: '1' })).not.toContain('The hiring process · 8 stages');
 });
+it('renders the phone stage description without changing which stage can be opened', async () => {
+  const html = await render({ stage: '3' });
+  expect(html).toContain(stages[1].applicantAction);
+  expect(html).toContain('Required fields');
+  expect(html).not.toContain(stages[2].applicantAction);
+});
 it('shows expiry recovery without querying candidate data when cookie is missing', async () => {
   mocks.token.mockResolvedValue(''); const html = await render();
   expect(html).toContain('Request passcode'); expect(mocks.access).not.toHaveBeenCalled();
@@ -75,6 +81,15 @@ it.each(['ISSUED', 'DECLINED', 'ACCEPTED'])('preserves the %s offer lifecycle wi
   expect(html).toContain('The hiring process · 8 stages');
   expect(html.includes('/track/portal?stage=1#selected-stage-title')).toBe(status === 'ACCEPTED');
   expect(html).not.toContain('Â'); expect(html).not.toContain('percentages are hidden once');
+});
+it('marks the offer as selected in the collapsed hiring process when it governs the page', async () => {
+  mocks.offer.mockResolvedValue({ status: 'ISSUED', activeVersion: { id: 'v1', version: 1, positionTitle: 'Engineer', currency: 'USD', salary: 10,
+    payFrequency: 'MONTHLY', workMode: 'REMOTE', startDate: new Date('2098-12-07T17:00:00Z'), terms: { text: 'Synthetic terms' } } });
+  const html = await render();
+  const mobileProcess = html.match(/<details[^>]*><summary>The hiring process · 8 stages<\/summary>[\s\S]*?<\/details>/)?.[0];
+  expect(mobileProcess).toBeDefined();
+  expect(mobileProcess).toMatch(/aria-current="step">(?:(?!<\/li>).)*>Offer Stage</);
+  expect(mobileProcess).not.toContain('/track/portal?stage=');
 });
 it('escapes unknown feedback instead of reflecting arbitrary text', () => {
   expect(renderToStaticMarkup(<PortalFeedback error="<script>secret</script>" />)).not.toContain('secret');

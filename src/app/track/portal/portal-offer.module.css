@@ -3,7 +3,7 @@
   display: none;
 }
 
-@media (min-width: 768px) and ((min-height: 500px) or (orientation: portrait)) {
+@media (width < 768px), (min-width: 768px) and ((min-height: 500px) or (orientation: portrait)) {
   :global([data-recruitment-layout="stage"]) .governed,
   :global([data-recruitment-layout="stage"]) .amendment {
     margin-bottom: 0;
@@ -200,5 +200,24 @@
   :global([data-recruitment-layout="stage"]) .declined {
     border-inline-start-color: #b33030;
     background: #fff7f7;
+  }
+}
+
+@media (max-width: 560px) {
+  :global([data-recruitment-layout="stage"]) :is(.governed, .amendment, .details) {
+    padding: 25px 0 27px;
+  }
+
+  :global([data-recruitment-layout="stage"]) :is(.roleTitle, .heading) {
+    font-size: 18px;
+  }
+
+  :global([data-recruitment-layout="stage"]) .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  :global([data-recruitment-layout="stage"]) .actions > button {
+    width: 100%;
   }
 }

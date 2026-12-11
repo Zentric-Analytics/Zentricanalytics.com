@@ -2,12 +2,11 @@
   display: none;
 }
 
-/* Keep the existing Stage 2 grid and form rhythm on phones. */
 .mobileContents {
   display: contents;
 }
 
-@media (min-width: 768px) and ((min-height: 500px) or (orientation: portrait)) {
+@media (width < 768px), (min-width: 768px) and ((min-height: 500px) or (orientation: portrait)) {
   .desktopOnly[hidden] {
     display: block;
   }
@@ -319,5 +318,72 @@
 @media (min-width: 768px) and (max-width: 1050px) and ((min-height: 500px) or (orientation: portrait)) {
   form.form > button {
     width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .section {
+    padding: 25px 0 27px;
+  }
+
+  .heading,
+  .controls label.photo {
+    font-size: 18px;
+  }
+
+  .heading {
+    margin-bottom: 19px;
+  }
+
+  .fields.fields,
+  .controls .fields,
+  article.agreement .schedule {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .controls .phone.phone {
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .controls .fieldGroup select,
+  .controls input[type='date'] {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .controls input[type='file']:global(.input) {
+    padding: 17px;
+  }
+
+  .controls input[type='file']::file-selector-button {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 0 0 10px;
+    white-space: normal;
+  }
+
+  .section .hint {
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  form.form > button {
+    width: 100%;
+  }
+
+  .form > .screeningHeader {
+    padding-top: 25px;
+  }
+
+  form.form > :not([hidden]) ~ .screeningInstructions:not([hidden]) {
+    padding-bottom: 27px;
+  }
+
+  .form > .declarationHeading[hidden] {
+    margin-top: 25px;
+    margin-bottom: 19px;
   }
 }
