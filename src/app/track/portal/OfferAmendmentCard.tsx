@@ -3,6 +3,7 @@ import { formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
 import { PortalForm } from "./PortalForm";
 import { PortalSubmitButton } from "./PortalSubmitButton";
 import { submitOfferAmendmentDecision } from "./offer-amendment-actions";
+import offerStyles from "./portal-offer.module.css";
 
 export async function OfferAmendmentCard({ organizationId, applicationId, offerId, acceptedVersionId }: {
   organizationId: string; applicationId: string; offerId: string; acceptedVersionId: string;
@@ -27,23 +28,23 @@ export async function OfferAmendmentCard({ organizationId, applicationId, offerI
   const canRespond = proposed.expiresAt > now && !withdrawal;
   const text = typeof proposed.terms === "object" && proposed.terms && !Array.isArray(proposed.terms) && typeof proposed.terms.text === "string"
     ? proposed.terms.text : null;
-  return <section className="card mb-5 space-y-4 p-5" aria-labelledby="offer-amendment-title">
-    <h2 className="text-xl font-bold" id="offer-amendment-title">Proposed employment offer amendment v{proposed.version}</h2>
+  return <section className={`card mb-5 space-y-4 p-5 ${offerStyles.amendment}`} aria-labelledby="offer-amendment-title">
+    <h2 className={`text-xl font-bold ${offerStyles.heading}`} id="offer-amendment-title">Proposed employment offer amendment v{proposed.version}</h2>
     <p className="whitespace-pre-wrap">{amendment.candidateSummary}</p>
-    <dl className="grid gap-2 text-sm sm:grid-cols-2">
+    <dl className={`grid gap-2 text-sm sm:grid-cols-2 ${offerStyles.facts}`}>
       <div><dt>Proposed employment start</dt><dd>{formatEmploymentStart(proposed)}</dd></div>
       <div><dt>Proposed base compensation</dt><dd>{proposed.currency} {proposed.salary.toString()} {proposed.payFrequency}</dd></div>
       <div><dt>Proposed work arrangement</dt><dd>{proposed.workMode}</dd></div>
       <div><dt>Response deadline</dt><dd>{proposed.expiresAt.toISOString()}</dd></div>
     </dl>
-    {text ? <p className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{text}</p> : null}
+    {text ? <p className={`whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm ${offerStyles.terms}`}>{text}</p> : null}
     <p>Your currently accepted terms remain in effect unless you accept this amendment. Acceptance restarts the signed agreement and its dependent reviews.</p>
-    {canRespond ? <PortalForm action={submitOfferAmendmentDecision} className="space-y-3">
+    {canRespond ? <PortalForm action={submitOfferAmendmentDecision} className={`space-y-3 ${offerStyles.decision}`}>
       <input type="hidden" name="amendmentId" value={amendment.id} /><input type="hidden" name="proposedOfferVersionId" value={proposed.id} />
       <input type="hidden" name="expectedVersion" value={amendment.version} />
       <label className="grid gap-1">Optional decision note<textarea className="input" name="candidateDecisionNote" maxLength={1000} /></label>
-      <label className="flex gap-2"><input name="confirmation" type="checkbox" required />This decision applies to proposal v{proposed.version}.</label>
-      <div className="flex gap-2">
+      <label className={`flex gap-2 ${offerStyles.confirmation}`}><input name="confirmation" type="checkbox" required /><span>This decision applies to proposal v{proposed.version}.<span aria-hidden="true" className={offerStyles.requiredMark}>*</span></span></label>
+      <div className={`flex gap-2 ${offerStyles.actions}`}>
         {policy ? <PortalSubmitButton className="btn btn-primary" name="decision" value="ACCEPT">Accept amended terms</PortalSubmitButton> : null}
         <PortalSubmitButton className="btn btn-secondary" name="decision" value="DECLINE">Decline amendment</PortalSubmitButton>
       </div>
