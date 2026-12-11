@@ -7,6 +7,7 @@ import styles from './portal-layout.module.css';
 type ProgressStage = { key: string; title: string; order: number; status: StageStatus; isCurrent: boolean };
 type ProgressProps = { portalStages: ProgressStage[]; selectedStageOrder?: number };
 type TimelineProps = ProgressProps & { readOnly?: boolean };
+type HiringProcessProps = TimelineProps & { mobileSelectedStageOrder?: number };
 
 function stageHref(order: number) {
   return `/track/portal?stage=${order}#selected-stage-title`;
@@ -24,7 +25,7 @@ function HiringTimeline({ portalStages, selectedStageOrder, readOnly }: Timeline
         </>;
 
         return (
-          <li key={key} aria-current={selected ? 'step' : undefined}>
+          <li key={key} data-status={status} aria-current={selected ? 'step' : undefined}>
             {!readOnly && selectable ? <Link className={styles.timelineItem} href={stageHref(order)}>{content}</Link>
               : <span className={styles.timelineItem} aria-disabled={!selectable ? true : undefined}>{content}</span>}
           </li>
@@ -34,7 +35,7 @@ function HiringTimeline({ portalStages, selectedStageOrder, readOnly }: Timeline
   );
 }
 
-export function PortalHiringProcess(props: TimelineProps) {
+export function PortalHiringProcess({ mobileSelectedStageOrder, ...props }: HiringProcessProps) {
   return (
     <aside className={`${applicationStyles.process} ${styles.hiringProcess}`} aria-label="Hiring process">
       <div className={applicationStyles.desktopProcess}>
@@ -43,7 +44,7 @@ export function PortalHiringProcess(props: TimelineProps) {
       </div>
       <details className={applicationStyles.mobileProcess}>
         <summary>The hiring process · {props.portalStages.length} stages</summary>
-        <HiringTimeline {...props} />
+        <HiringTimeline {...props} selectedStageOrder={mobileSelectedStageOrder ?? props.selectedStageOrder} />
       </details>
     </aside>
   );

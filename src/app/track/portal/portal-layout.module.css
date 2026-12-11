@@ -10,8 +10,7 @@
   display: none;
 }
 
-/* Keep short landscape phone viewports on the existing portal layout. */
-@media (min-width: 768px) and ((min-height: 500px) or (orientation: portrait)) {
+@media (width < 768px), (min-width: 768px) and ((min-height: 500px) or (orientation: portrait)) {
   .shell {
     --recruitment-navy: #0b1f3a;
     --recruitment-text: #263449;
@@ -392,5 +391,152 @@
   .portal .hiringProcess {
     align-self: stretch;
     margin: 0;
+  }
+}
+
+.mobileDescription,
+.mobileRequired {
+  display: none;
+}
+
+@media (width < 768px) {
+  .shell {
+    --stage-offset: 0px;
+    --stage-title-size: 36px;
+  }
+
+  .portalMasthead > div {
+    padding-right: 40px;
+  }
+
+  .shell .portalFooter {
+    width: auto;
+    margin-inline: 40px;
+  }
+
+  .portal {
+    padding: 26px 40px 44px;
+  }
+
+  .portal .signOut {
+    position: static;
+    height: auto;
+    margin-bottom: 8px;
+  }
+
+  .portal .signOut button:global(.btn) {
+    height: auto;
+    min-height: 44px;
+    padding-block: 8px;
+  }
+
+  .portal :is(.workspace, .governedWorkspace) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .portal .hiringProcess {
+    align-self: stretch;
+    margin-bottom: 0;
+  }
+
+  .portal .reference > div {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .portal .stageIntro {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .portal .stageIntro > div {
+    flex: auto;
+    width: 100%;
+  }
+
+  .portal .stageTitle {
+    margin-bottom: 16px;
+  }
+
+  .portal .mobileDescription {
+    display: block;
+  }
+
+  :is(.stagePanel, .governedContent):has(form [required]) .mobileRequired {
+    display: block;
+  }
+
+  .portal :global(.input)::placeholder {
+    color: #7b8793;
+  }
+
+  .shell .portal :global(.input) {
+    height: auto;
+    border-radius: 5px;
+    transition: border-color .12s, box-shadow .12s;
+  }
+
+  .portal :global(.btn-primary):disabled {
+    opacity: .6;
+    cursor: wait;
+  }
+
+  .hiringProcess li[data-status='Rejected'] .timelineStatus {
+    color: #b33030;
+  }
+
+  .hiringProcess li:is([data-status='Submitted'], [data-status='Under Review']) .timelineStatus {
+    color: #80510d;
+  }
+
+  .hiringProcess li:is([data-status='Available'], [data-status='In Progress'], [data-status='Correction Requested']) a .timelineStatus {
+    color: var(--recruitment-green);
+  }
+}
+
+/* Follow the phone breakpoint in apply/application.module.css. */
+@media (max-width: 560px) {
+  .shell {
+    --stage-title-size: 32px;
+  }
+
+  .portalMasthead > div {
+    padding-right: 22px;
+  }
+
+  .shell .portalFooter {
+    margin-inline: 22px;
+  }
+
+  .portal {
+    padding: 12px 22px 44px;
+  }
+
+  .portal :is(.workspace, .governedWorkspace) {
+    row-gap: 24px;
+  }
+
+  .portal .overviewFacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-wrap: anywhere;
+  }
+
+  .portal .stageTitle {
+    letter-spacing: -1px;
+  }
+
+  .portal .mobileDescription {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .shell .portal :global(.input):not([type='file']):not(textarea) {
+    min-height: 48px;
+  }
+
+  .portal form :global(.btn-primary) {
+    width: 100%;
   }
 }

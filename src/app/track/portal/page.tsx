@@ -285,11 +285,13 @@ export default async function Portal({
             </PortalForm>}
         </section>}
         <div className={governedLifecycleActive ? styles.governedWorkspace : styles.governedHistory}>
-          {governedLifecycleActive && <PortalHiringProcess portalStages={portalStages} selectedStageOrder={currentStage?.order} readOnly />}
+          {governedLifecycleActive && <PortalHiringProcess portalStages={portalStages} selectedStageOrder={currentStage?.order} mobileSelectedStageOrder={offerStage.order} readOnly />}
           <div className={styles.governedContent}>
             {governedLifecycleActive && <header className={styles.governedIntro}>
               <p className={`${applicationStyles.stageLabel} ${styles.stageLabel}`}>Stage {offerStage.order} of {stageDefs.length}</p>
               <h2 className={styles.stageTitle}>{offerStage.title}</h2>
+              <p className={`${applicationStyles.introText} ${styles.mobileDescription}`}>{offerStage.applicantAction}</p>
+              <p className={`${applicationStyles.requiredNote} ${styles.mobileRequired}`}><span aria-hidden="true">*</span> Required fields</p>
             </header>}
             {governedOffer?.activeVersion && ["ISSUED", "ACCEPTED", "DECLINED"].includes(governedOffer.status) ? <section className={`card mb-5 p-5 sm:p-6 ${offerStyles.governed}`} aria-labelledby="governed-offer-title">
               <p className={`text-xs font-bold uppercase tracking-widest text-accent ${offerStyles.offerVersion}`}>Governed employment offer · exact version {governedOffer.activeVersion.version}</p>
@@ -425,6 +427,10 @@ export default async function Portal({
                     currentStage?.title ??
                     "Application stage"}
                 </h2>
+                {stageLayout && <>
+                  <p className={`${applicationStyles.introText} ${styles.mobileDescription}`}>{selectedStage?.applicantAction}</p>
+                  <p className={`${applicationStyles.requiredNote} ${styles.mobileRequired}`}><span aria-hidden="true">*</span> Required fields</p>
+                </>}
               </div>
               <StatusBadge status={selectedStageStatus} />
             </div>
