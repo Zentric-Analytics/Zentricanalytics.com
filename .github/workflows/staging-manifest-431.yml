@@ -1,0 +1,22 @@
+name: Read-only staging manifest for PR 431
+on:
+  push:
+    branches: [diagnostics/staging-manifest-431-20261211]
+permissions:
+  contents: read
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 10e8991f09d0fc4318bd83e4005f0b2947f50309
+          persist-credentials: false
+      - name: Verify exact candidate and compute manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "10e8991f09d0fc4318bd83e4005f0b2947f50309"
+          echo "CANDIDATE=$(git rev-parse HEAD)"
+          node scripts/hr-release-provenance.mjs | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; const p=JSON.parse(s); console.log("MANIFEST_SHA256="+p.manifestSha256); console.log("FILE_COUNT="+p.fileCount); console.log("MIGRATION_COUNT="+p.migrationCount);'
