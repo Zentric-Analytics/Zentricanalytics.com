@@ -1,14 +1,60 @@
 import Link from 'next/link';
 import type { StageStatus } from '@/lib/hiring';
 import { isComplete, isSelectable, stageCardActionLabel } from '@/lib/candidate-portal-state';
+import applicationStyles from '../../apply/application.module.css';
+import styles from './portal-layout.module.css';
 
 type ProgressStage = { key: string; title: string; order: number; status: StageStatus; isCurrent: boolean };
-export function PortalProgress({ portalStages, selectedStageOrder, progressPercent }: {
-  portalStages: ProgressStage[]; selectedStageOrder?: number; progressPercent: number;
+type ProgressProps = { portalStages: ProgressStage[]; selectedStageOrder?: number };
+type TimelineProps = ProgressProps & { readOnly?: boolean };
+
+function stageHref(order: number) {
+  return `/track/portal?stage=${order}#selected-stage-title`;
+}
+
+function HiringTimeline({ portalStages, selectedStageOrder, readOnly }: TimelineProps) {
+  return (
+    <ol className={applicationStyles.journey} role="list">
+      {portalStages.map(({ key, title, order, status, isCurrent }) => {
+        const selected = selectedStageOrder === order;
+        const selectable = isSelectable(status);
+        const content = <>
+          <span className={`${applicationStyles.stageNumber} ${isComplete(status) ? styles.completeNumber : ''}`} aria-hidden="true">{order}</span>
+          <span>{title}<small className={styles.timelineStatus}>{status}{isCurrent && !selected ? ' · Current stage' : ''}</small></span>
+        </>;
+
+        return (
+          <li key={key} aria-current={selected ? 'step' : undefined}>
+            {!readOnly && selectable ? <Link className={styles.timelineItem} href={stageHref(order)}>{content}</Link>
+              : <span className={styles.timelineItem} aria-disabled={!selectable ? true : undefined}>{content}</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function PortalHiringProcess(props: TimelineProps) {
+  return (
+    <aside className={`${applicationStyles.process} ${styles.hiringProcess}`} aria-label="Hiring process">
+      <div className={applicationStyles.desktopProcess}>
+        <p className={applicationStyles.processLabel}>The hiring process</p>
+        <HiringTimeline {...props} />
+      </div>
+      <details className={applicationStyles.mobileProcess}>
+        <summary>The hiring process · {props.portalStages.length} stages</summary>
+        <HiringTimeline {...props} />
+      </details>
+    </aside>
+  );
+}
+
+export function PortalProgress({ portalStages, selectedStageOrder, progressPercent }: ProgressProps & {
+  progressPercent: number;
 }) {
   return (
           <aside
-            className="card p-5 sm:p-6 lg:col-start-2 lg:row-span-3 lg:row-start-1"
+            className={`card p-5 sm:p-6 lg:col-start-2 lg:row-span-3 lg:row-start-1 ${styles.progress}`}
             aria-labelledby="portal-progress-title"
           >
             <div className="flex items-start justify-between gap-4">
@@ -32,7 +78,7 @@ export function PortalProgress({ portalStages, selectedStageOrder, progressPerce
               {portalStages.map((definition) => {
                 const selected = selectedStageOrder === definition.order;
                 const selectable = isSelectable(definition.status);
-                const href = `/track/portal?stage=${definition.order}#selected-stage-title`;
+                const href = stageHref(definition.order);
                 const cardClassName = `flex items-start gap-3 rounded-2xl border p-3 text-left transition ${
                   selected
                     ? "border-brand bg-brand/5 shadow-sm ring-2 ring-brand/20"

@@ -1,0 +1,204 @@
+.noteLabel,
+.requiredMark {
+  display: none;
+}
+
+@media (min-width: 768px) and ((min-height: 500px) or (orientation: portrait)) {
+  :global([data-recruitment-layout="stage"]) .governed,
+  :global([data-recruitment-layout="stage"]) .amendment {
+    margin-bottom: 0;
+    padding: 31px 0 34px;
+    border: 0;
+    border-bottom: 1px solid var(--recruitment-line);
+    border-radius: 0;
+    box-shadow: none;
+    color: var(--recruitment-text);
+    font-size: 15px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  :global([data-recruitment-layout="stage"]) .offerVersion {
+    color: var(--recruitment-muted);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.7px;
+  }
+
+  :global([data-recruitment-layout="stage"]) .roleTitle,
+  :global([data-recruitment-layout="stage"]) .heading {
+    color: var(--recruitment-navy);
+    font-family: inherit;
+    font-size: 19px;
+    font-weight: 650;
+    letter-spacing: -0.4px;
+    line-height: 1.4;
+  }
+
+  :global([data-recruitment-layout="stage"]) .roleTitle {
+    margin-top: 6px;
+    font-size: 24px;
+  }
+
+  :global([data-recruitment-layout="stage"]) .legacy {
+    display: block;
+    margin-top: 0;
+  }
+
+  :global([data-recruitment-layout="stage"]) .details {
+    padding: 31px 0 34px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  :global([data-recruitment-layout="stage"]) .facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 22px;
+    margin-top: 22px;
+    color: var(--recruitment-text);
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  :global([data-recruitment-layout="stage"]) .facts > :not([hidden]) ~ :not([hidden]) {
+    margin-block: 0;
+  }
+
+  :global([data-recruitment-layout="stage"]) .facts strong,
+  :global([data-recruitment-layout="stage"]) .facts dt {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--recruitment-navy);
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  :global([data-recruitment-layout="stage"]) .terms {
+    grid-column: 1 / -1;
+    padding: 16px 18px;
+    border: 0;
+    border-inline-start: 1px solid var(--recruitment-line);
+    border-radius: 0;
+    background: #f7f9fa;
+    color: var(--recruitment-text);
+    font-size: 15px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  :global([data-recruitment-layout="stage"]) .terms strong {
+    display: inline;
+  }
+
+  :global([data-recruitment-layout="stage"]) .governed .terms {
+    margin-top: 24px;
+  }
+
+  :global([data-recruitment-layout="stage"]) .decision {
+    min-width: 0;
+    padding: 27px 0 0;
+    border: 0;
+    border-top: 1px solid var(--recruitment-line);
+    border-radius: 0;
+  }
+
+  :global([data-recruitment-layout="stage"]) .governed .decision,
+  :global([data-recruitment-layout="stage"]) .amendment .decision {
+    margin-top: 28px;
+  }
+
+  :global([data-recruitment-layout="stage"]) .decision textarea {
+    min-height: 124px;
+    resize: vertical;
+  }
+
+  :global([data-recruitment-layout="stage"]) .noteLabel {
+    display: block;
+    margin: 0;
+    color: var(--recruitment-text);
+    font-size: 14px;
+    font-weight: 550;
+    line-height: 1.4;
+  }
+
+  :global([data-recruitment-layout="stage"]) .decision .noteLabel + textarea {
+    margin-top: 8px;
+  }
+
+  :global([data-recruitment-layout="stage"]) .noteLabel + textarea::placeholder {
+    color: transparent;
+  }
+
+  :global([data-recruitment-layout="stage"]) .legacyPendingCopy {
+    display: none;
+  }
+
+  :global([data-recruitment-layout="stage"]) .confirmation {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    color: var(--recruitment-text);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.65;
+    cursor: pointer;
+  }
+
+  :global([data-recruitment-layout="stage"]) .confirmation input {
+    width: 16px;
+    height: 16px;
+    margin-top: 3px;
+    accent-color: var(--recruitment-green);
+  }
+
+  :global([data-recruitment-layout="stage"]) .requiredMark {
+    display: inline;
+    margin-inline-start: 4px;
+    color: #b33030;
+  }
+
+  :global([data-recruitment-layout="stage"]) .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  :global([data-recruitment-layout="stage"]) .actions p {
+    flex-basis: 100%;
+    color: var(--recruitment-muted);
+  }
+
+  :global([data-recruitment-layout="stage"]) .status {
+    margin-top: 24px;
+    padding: 16px 18px;
+    border: 0;
+    border-inline-start: 3px solid var(--recruitment-line);
+    border-radius: 0;
+    background: #f7f9fa;
+    color: var(--recruitment-text);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  :global([data-recruitment-layout="stage"]) .complete {
+    border-inline-start-color: var(--recruitment-green);
+    background: #f5faf7;
+  }
+
+  :global([data-recruitment-layout="stage"]) .attention {
+    border-inline-start-color: #9a5b10;
+    background: #fffbf1;
+  }
+
+  :global([data-recruitment-layout="stage"]) .declined {
+    border-inline-start-color: #b33030;
+    background: #fff7f7;
+  }
+}

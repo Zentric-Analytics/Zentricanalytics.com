@@ -1,0 +1,396 @@
+.shell,
+.legacyChrome,
+.governedWorkspace,
+.governedHistory,
+.governedContent {
+  display: contents;
+}
+
+.shell :is(.portalMasthead, .portalFooter, .stageLabel, .hiringProcess, .governedIntro) {
+  display: none;
+}
+
+/* Keep short landscape phone viewports on the existing portal layout. */
+@media (min-width: 768px) and ((min-height: 500px) or (orientation: portrait)) {
+  .shell {
+    --recruitment-navy: #0b1f3a;
+    --recruitment-text: #263449;
+    --recruitment-muted: #596777;
+    --recruitment-green: #087a5c;
+    --recruitment-line: #e1e6ea;
+    --process-width: 238px;
+    --column-gap: 75px;
+    --stage-offset: calc(var(--process-width) + var(--column-gap));
+    --stage-title-size: 42px;
+    position: relative;
+    display: block;
+    background: #fff;
+    color: var(--recruitment-text);
+    font-family: var(--font-inter), sans-serif;
+  }
+
+  .legacyChrome,
+  .portal :is(.legacyJump, .progress, .legacyStageLabel) {
+    display: none;
+  }
+
+  .shell .portalMasthead {
+    display: block;
+  }
+
+  .portalMasthead > div {
+    padding-right: 150px;
+  }
+
+  .shell .portalFooter {
+    display: flex;
+    width: calc(100% - 80px);
+  }
+
+  .portal {
+    max-width: 1216px;
+    padding: 48px 40px 80px;
+  }
+
+  .portal > p:first-child {
+    display: none;
+  }
+
+  .portal > h1,
+  .portal .progressBar {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .portal > :global(.za-body) {
+    color: var(--recruitment-text);
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .portal .signOut {
+    position: absolute;
+    top: 0;
+    right: max(40px, calc((100% - 1136px) / 2));
+    height: 80px;
+    align-items: center;
+    margin: 0;
+  }
+
+  .portal .signOut button {
+    padding-inline: 14px;
+    min-height: 44px;
+  }
+
+  .portal :is(.workspace, .governedWorkspace) {
+    grid-template-columns: var(--process-width) minmax(0, 716px);
+    column-gap: var(--column-gap);
+    row-gap: 26px;
+    align-items: start;
+  }
+
+  .portal .workspace {
+    grid-template-rows: auto 1fr;
+  }
+
+  .portal .governedWorkspace {
+    display: grid;
+  }
+
+  .portal .governedContent {
+    display: block;
+    min-width: 0;
+  }
+
+  .portal .governedHistory > .governedContent {
+    max-width: 716px;
+    margin: 0 0 26px var(--stage-offset);
+  }
+
+  .portal .governedHistory > .governedContent:empty {
+    display: none;
+  }
+
+  .portal .governedIntro {
+    display: block;
+    padding-bottom: 25px;
+    border-bottom: 1px solid var(--recruitment-line);
+  }
+
+  .portal .governedStatus {
+    padding: 14px 16px;
+    border: 0;
+    border-left: 3px solid var(--recruitment-line);
+    border-radius: 0;
+    background: #f7f9fa;
+  }
+
+  .portal .hiringProcess {
+    display: block;
+    grid-area: 1 / 1 / span 2;
+  }
+
+  .hiringProcess .timelineItem {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    grid-column: 1 / -1;
+    gap: 13px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .hiringProcess .timelineItem[href]:hover {
+    color: var(--recruitment-green);
+  }
+
+  .hiringProcess .timelineItem:focus-visible {
+    outline: 2px solid var(--recruitment-green);
+    outline-offset: 3px;
+    border-radius: 5px;
+  }
+
+  .hiringProcess .timelineStatus {
+    color: var(--recruitment-muted);
+  }
+
+  .hiringProcess li[aria-current='step'] .timelineStatus {
+    color: var(--recruitment-green);
+  }
+
+  .hiringProcess li:not([aria-current='step']) .completeNumber {
+    border-color: #89b4a5;
+    background: #f5faf7;
+    color: var(--recruitment-green);
+  }
+
+  .portal :is(.overview, .stagePanel, .accountAction, .governedOverview) {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: #fff;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .portal .governedOverview {
+    padding-top: 26px;
+  }
+
+  .portal .overview {
+    grid-area: 1 / 2;
+    padding-bottom: 17px;
+    border-bottom: 1px solid var(--recruitment-line);
+  }
+
+  .portal .reference {
+    border: 0;
+    padding: 0;
+  }
+
+  .portal .referenceLabel,
+  .portal .overviewFacts > div > p:first-child {
+    color: var(--recruitment-muted);
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: .07em;
+    line-height: 1.4;
+  }
+
+  .portal .referenceNumber {
+    margin-top: 3px;
+    font: 650 17px/1.45 var(--font-inter), sans-serif;
+    color: var(--recruitment-navy);
+    letter-spacing: -.2px;
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .portal .referenceNumber + p {
+    margin-top: 3px;
+    color: var(--recruitment-muted);
+    font-size: 13px;
+  }
+
+  .portal .overviewFacts {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .8fr);
+    gap: 12px 20px;
+    padding: 0;
+    margin-top: 14px;
+  }
+
+  .portal .overviewFacts > div {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .portal .overviewFacts > div > p + p {
+    margin-top: 3px;
+    font-size: 13px;
+    line-height: 1.45;
+    font-weight: 550;
+  }
+
+  .portal .stagePanel {
+    grid-area: 2 / 2;
+  }
+
+  .portal .stageIntro {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 20px;
+    padding-bottom: 25px;
+    border-bottom: 1px solid var(--recruitment-line);
+  }
+
+  .portal .stageIntro > div {
+    flex: 1 1 75%;
+    min-width: 0;
+  }
+
+  .portal .stageIntro > span {
+    flex: none;
+    margin-bottom: 3px;
+  }
+
+  .portal .stageLabel {
+    display: flex;
+  }
+
+  .portal .stageTitle {
+    margin: 0;
+    color: var(--recruitment-navy);
+    font-family: inherit;
+    font-size: var(--stage-title-size);
+    font-weight: 650;
+    letter-spacing: -1.7px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    scroll-margin-top: 32px;
+  }
+
+  .portal > :global(.za-body) > [role],
+  .portal .accountAction {
+    max-width: 716px;
+    margin-left: var(--stage-offset);
+  }
+
+  .portal .governedContent .accountAction {
+    margin-left: 0;
+  }
+
+  .portal .accountAction {
+    padding: 13px 0;
+    border-block: 1px solid var(--recruitment-line);
+  }
+
+  .portal :global(.input) {
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid #bbc5ce;
+    border-radius: 5px;
+    background: #fff;
+    color: var(--recruitment-navy);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.5;
+    box-shadow: none;
+  }
+
+  .portal textarea:global(.input) {
+    min-height: 124px;
+    resize: vertical;
+  }
+
+  .portal :global(.input):hover {
+    border-color: #81909e;
+  }
+
+  .portal :global(.input):focus-visible {
+    outline: 2px solid var(--recruitment-green);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px #087a5c16;
+  }
+
+  .portal :global(.input)[aria-invalid='true'] {
+    border-color: #b33030;
+    background: #fffafa;
+  }
+
+  .portal input[type='checkbox'] {
+    flex-shrink: 0;
+    accent-color: var(--recruitment-green);
+  }
+
+  .portal :global(.btn) {
+    min-height: 48px;
+    padding: 12px 20px;
+    border: 1px solid #bbc5ce;
+    border-radius: 5px;
+    box-shadow: none;
+    background: #fff;
+    color: var(--recruitment-navy);
+    font: 600 14px/1.4 var(--font-inter), sans-serif;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .portal :global(.btn-primary) {
+    border-color: var(--recruitment-navy);
+    background: var(--recruitment-navy);
+    color: #fff;
+  }
+
+  .portal :global(.btn-primary):hover:not(:disabled) {
+    background: #183a59;
+  }
+
+  .portal :global(.btn-secondary):hover:not(:disabled) {
+    border-color: #81909e;
+    background: #f5faf7;
+  }
+
+  .portal :is(:global(.btn), input[type='checkbox']):focus-visible {
+    outline: 2px solid var(--recruitment-green);
+    outline-offset: 4px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1050px) and ((min-height: 500px) or (orientation: portrait)) {
+  .shell {
+    --process-width: 218px;
+    --column-gap: 42px;
+    --stage-title-size: 36px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 900px) and ((min-height: 500px) or (orientation: portrait)) {
+  .shell {
+    --stage-offset: 0px;
+  }
+
+  .portal {
+    max-width: 760px;
+    padding-top: 26px;
+  }
+
+  .portal :is(.workspace, .governedWorkspace) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .portal .hiringProcess {
+    align-self: stretch;
+    margin: 0;
+  }
+}

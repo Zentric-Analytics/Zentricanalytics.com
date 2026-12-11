@@ -1,0 +1,323 @@
+.desktopOnly {
+  display: none;
+}
+
+/* Keep the existing Stage 2 grid and form rhythm on phones. */
+.mobileContents {
+  display: contents;
+}
+
+@media (min-width: 768px) and ((min-height: 500px) or (orientation: portrait)) {
+  .desktopOnly[hidden] {
+    display: block;
+  }
+
+  .legacyOnly {
+    display: none;
+  }
+
+  .mobileContents {
+    display: block;
+  }
+
+  form.form {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  form.form > :not([hidden]) ~ :not([hidden]) {
+    margin-block: 0;
+  }
+
+  form.form > :not([hidden]) ~ label:not([hidden]) {
+    margin-top: 18px;
+  }
+
+  form.form > :not([hidden]) ~ button:not([hidden]) {
+    margin-top: 27px;
+  }
+
+  form.form > button {
+    display: flex;
+    width: auto;
+    margin-inline-start: auto;
+  }
+
+  .form > [role="alert"] {
+    margin-block: 22px 0;
+  }
+
+  .section {
+    min-width: 0;
+    padding: 31px 0 34px;
+    border: 0;
+    border-bottom: 1px solid var(--recruitment-line);
+    border-radius: 0;
+    background: transparent;
+    overflow-wrap: anywhere;
+  }
+
+  .heading,
+  .controls label.photo {
+    margin: 0 0 23px;
+    color: var(--recruitment-navy);
+    font-family: inherit;
+    font-size: 19px;
+    font-weight: 650;
+    line-height: 1.4;
+    letter-spacing: -.4px;
+  }
+
+  .heading > span {
+    margin-inline-start: 3px;
+    font-size: 12px;
+    font-weight: 550;
+    letter-spacing: normal;
+  }
+
+  .stageTwoGrid.stageTwoGrid {
+    display: block;
+  }
+
+  .fields.fields {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    margin-top: 0;
+  }
+
+  .fields > :global(.md\:col-span-2),
+  .fields > label:has(> input[type="file"]) {
+    grid-column: 1 / -1;
+  }
+
+  .phone.phone {
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .controls :is(label, .fieldGroup) {
+    min-width: 0;
+    color: var(--recruitment-text);
+    font-size: 14px;
+    font-weight: 550;
+    line-height: 1.4;
+  }
+
+  .controls label > :global(.input) {
+    display: block;
+    margin-top: 8px;
+  }
+
+  .controls label:has(> input[type="checkbox"]) {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-weight: 400;
+    line-height: 1.65;
+    cursor: pointer;
+  }
+
+  .controls input[type="checkbox"] {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    margin-top: 3px;
+    accent-color: var(--recruitment-green);
+  }
+
+  .controls input[type="file"]:global(.input) {
+    min-height: 62px;
+    padding: 10px 14px;
+    border: 1px dashed #a6b7bc;
+    background: #fafcfc;
+    color: var(--recruitment-muted);
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .controls input[type="file"]::file-selector-button {
+    min-height: 40px;
+    margin-inline-end: 12px;
+    padding: 8px 14px;
+    border: 1px solid #bbc5ce;
+    border-radius: 5px;
+    background: #fff;
+    color: var(--recruitment-navy);
+    font: inherit;
+    font-weight: 550;
+    cursor: pointer;
+  }
+
+  .controls input[type="file"]:hover::file-selector-button {
+    border-color: #81909e;
+  }
+
+  .requiredMark {
+    display: inline;
+  }
+
+  .requiredMark::after {
+    content: '*';
+    margin-inline-start: 4px;
+    color: #b33030;
+  }
+
+  .section .hint {
+    margin: 0 0 22px;
+    max-width: 65ch;
+    color: var(--recruitment-muted);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .section .headingWithHint {
+    margin-bottom: 8px;
+  }
+
+  .controls label.photo {
+    margin-bottom: 0;
+  }
+
+  .controls label.photo > :global(.input) {
+    margin-top: 18px;
+  }
+
+  .form > .declarationHeading[hidden] {
+    margin-top: 31px;
+    margin-bottom: 20px;
+  }
+
+  .form > .screeningHeader {
+    padding-top: 31px;
+  }
+
+  .screeningHeader > .heading {
+    margin-block: 0 8px;
+  }
+
+  form.form > :not([hidden]) ~ .screeningInstructions:not([hidden]) {
+    margin-top: 16px;
+    padding: 0 0 32px;
+    border-bottom: 1px solid var(--recruitment-line);
+    border-radius: 0;
+    background: transparent;
+    overflow-wrap: anywhere;
+  }
+
+  .reading,
+  .screeningInstructions {
+    color: var(--recruitment-text);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .recordSection {
+    display: grid;
+    gap: 18px;
+    margin: 0;
+  }
+
+  section.recordSection > :not([hidden]) ~ :not([hidden]) {
+    margin-block: 0;
+  }
+
+  .recordSection > .heading {
+    margin: 0;
+  }
+
+  .record {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--recruitment-text);
+    line-height: 1.65;
+  }
+
+  .record + .record {
+    padding-top: 18px;
+    border-top: 1px solid var(--recruitment-line);
+  }
+
+  .record h4,
+  .subheading {
+    color: var(--recruitment-navy);
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+
+  div.documentLayout {
+    display: block;
+    margin-top: 0;
+  }
+
+  .agreement {
+    color: var(--recruitment-text);
+  }
+
+  .agreement .heading {
+    margin: 0 0 6px;
+  }
+
+  .agreement > .roleScheduleHeading[hidden] {
+    margin-block: 26px 12px;
+  }
+
+  article.agreement > :not([hidden]) ~ .schedule:not([hidden]) {
+    gap: 14px 22px;
+    margin-block: 0;
+    line-height: 1.65;
+  }
+
+  .schedule p {
+    min-width: 0;
+  }
+
+  article.agreement > :not([hidden]) ~ .agreementText:not([hidden]) {
+    margin-top: 26px;
+    padding: 23px 0 0;
+    border-top: 1px solid var(--recruitment-line);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .agreementText p,
+  .policy {
+    max-width: 72ch;
+  }
+
+  form.form > .notice,
+  form.form > :not([hidden]) ~ .notice:not([hidden]) {
+    margin-top: 22px;
+    padding: 15px 18px;
+    border-left: 3px solid var(--recruitment-green);
+    border-radius: 0;
+    background: #f5faf7;
+  }
+
+  .section.policySection .heading {
+    margin-bottom: 14px;
+  }
+
+  .policySection .policy {
+    margin-top: 0;
+    margin-bottom: 17px;
+  }
+
+  .policySection .policy + label {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1050px) and ((min-height: 500px) or (orientation: portrait)) {
+  form.form > button {
+    width: 100%;
+  }
+}
