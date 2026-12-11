@@ -51,6 +51,14 @@ it('keeps rejected stages selectable and labels their action truthfully', async 
   expect(stageCardActionLabel('Rejected', false)).toBe('View decision');
   expect(stageCardActionLabel('Locked', false)).toBe('Locked');
 });
+it('uses the existing stage access rules in the hiring process', async () => {
+  const html = await render();
+  expect(html).toContain('The hiring process · 8 stages');
+  expect(html).toContain('/track/portal?stage=1#selected-stage-title');
+  expect(html).toContain('/track/portal?stage=2#selected-stage-title');
+  expect(html).not.toContain('/track/portal?stage=3#selected-stage-title');
+  expect(await render({ stage: '1' })).not.toContain('The hiring process · 8 stages');
+});
 it('shows expiry recovery without querying candidate data when cookie is missing', async () => {
   mocks.token.mockResolvedValue(''); const html = await render();
   expect(html).toContain('Request passcode'); expect(mocks.access).not.toHaveBeenCalled();
@@ -64,6 +72,8 @@ it.each(['ISSUED', 'DECLINED', 'ACCEPTED'])('preserves the %s offer lifecycle wi
     payFrequency: 'MONTHLY', workMode: 'REMOTE', startDate: new Date('2098-12-07T17:00:00Z'), terms: { text: 'Synthetic terms' } } });
   const html = await render();
   expect(html.includes('id="selected-stage-title"')).toBe(status === 'ACCEPTED');
+  expect(html).toContain('The hiring process · 8 stages');
+  expect(html.includes('/track/portal?stage=1#selected-stage-title')).toBe(status === 'ACCEPTED');
   expect(html).not.toContain('Â'); expect(html).not.toContain('percentages are hidden once');
 });
 it('escapes unknown feedback instead of reflecting arbitrary text', () => {
