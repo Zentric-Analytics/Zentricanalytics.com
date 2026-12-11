@@ -23,6 +23,18 @@ try {
         await db.$disconnect();
       }
     }
+    if (process.env.HR_STAGING_OFFER_PLACEMENT_APPLICATION_ID) {
+      const { PrismaClient } = await import("@prisma/client");
+      const { inspectStagingOfferPlacement } = await import("./hr-staging-offer-placement.mjs");
+      const db = new PrismaClient();
+      try {
+        await inspectStagingOfferPlacement(db, process.env, console.info);
+      } catch {
+        console.error("Staging offer placement inspection did not complete.");
+      } finally {
+        await db.$disconnect();
+      }
+    }
     const message = `PASS staging maintenance release ${release.commit} with manifest ${release.manifestSha256}.\n`;
     await new Promise(resolve => process.stdout.write(message, resolve));
     process.exit(0);

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { sealHrCredential } from "@/lib/hr/auth/crypto";
 import { hasCurrentPrimaryAdminAuthority } from "@/lib/hr/permissions/primary-admin";
 import { decidePosition } from "@/lib/hr/organization/position-commands";
-import { approveOffer, rejectOfferApproval } from "@/lib/hr/recruitment/offers";
+import { approveOffer, createOffer, rejectOfferApproval } from "@/lib/hr/recruitment/offers";
 
 beforeAll(async () => {
   const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid/invalid");
@@ -21,7 +21,7 @@ async function fixture() {
   const organization = await prisma.hrOrganization.create({ data: { slug: "synthetic-authority-" + stamp, name: "Synthetic authority tenant" } });
   const organizationId = organization.id;
   const role = await prisma.hrRole.create({ data: { organizationId, key: "ADMIN", name: "Synthetic Administrator" } });
-  for (const key of ["organization.position.approve", "offer.approve"]) {
+  for (const key of ["organization.position.approve", "offer.approve", "offer.create"]) {
     const permission = await prisma.hrPermission.create({ data: { organizationId, key } });
     await prisma.hrRolePermission.create({ data: { roleId: role.id, permissionId: permission.id } });
   }
@@ -110,4 +110,47 @@ it("keeps ordinary authors from deciding their active offer version even as vaca
   expect(await prisma.hrRecruitmentOfferApproval.count({ where: { offerId: offer.id } })).toBe(0);
   expect(await prisma.hrRecruitmentOfferDelivery.count({ where: { offerId: offer.id } })).toBe(0);
   expect((await prisma.hrRecruitmentOffer.findUniqueOrThrow({ where: { id: offer.id } })).status).toBe("PENDING_APPROVAL");
+});
+
+it("rejects a direct draft submission for an open position in a different department", async () => {
+  const { organizationId, primary, department, stamp } = await fixture();
+  const actorUserId = primary.id;
+  const effectiveFrom = new Date("2020-01-01");
+  const entity = await prisma.hrLegalEntity.create({ data: {
+    organizationId, code: "OFFER-ENTITY", name: "Synthetic entity", countryCode: "NG",
+    defaultCurrency: "NGN", timezone: "Africa/Lagos", effectiveFrom,
+  } });
+  const location = await prisma.hrLocation.create({ data: {
+    organizationId, legalEntityId: entity.id, code: "OFFER-LOCATION", name: "Synthetic worksite",
+    locationType: "HEAD_OFFICE", countryCode: "NG", timezone: "Africa/Lagos", effectiveFrom,
+  } });
+  const otherDepartment = await prisma.hrDepartment.create({ data: { organizationId, code: "OTHER", name: "Other department" } });
+  const position = await prisma.hrPosition.create({ data: {
+    organizationId, departmentId: otherDepartment.id, legalEntityId: entity.id, code: "OPEN",
+    title: "Synthetic open position", lifecycleStatus: "OPEN", effectiveFrom,
+  } });
+  const team = await prisma.hrHiringTeam.create({ data: { organizationId, name: "Synthetic team", createdById: actorUserId } });
+  const vacancy = await prisma.hrVacancy.create({ data: {
+    organizationId, vacancyNumber: "synthetic-" + stamp, publicSlug: "synthetic-" + stamp, departmentId: department.id,
+    title: "Synthetic vacancy", hiringTeamId: team.id, vacancyOwnerId: actorUserId, responsibleHrTeamId: team.id,
+    legalEntityId: entity.id, locationId: location.id, employmentType: "FULL_TIME", workMode: "REMOTE",
+    numberOfOpenings: 1, description: "Synthetic", responsibilities: [], minimumQualifications: [],
+    preferredQualifications: [], requiredDocuments: [], screeningQuestions: [], createdById: actorUserId, updatedById: actorUserId,
+  } });
+  const applicant = await prisma.applicant.create({ data: { organizationId, fullName: "Synthetic applicant", email: stamp + "@example.test" } });
+  const application = await prisma.jobApplication.create({ data: {
+    organizationId, applicantId: applicant.id, vacancyId: vacancy.id, applicationId: "synthetic-" + stamp,
+    currentStageOrder: 4, status: "Offer Pending", recruitmentStatus: "FINAL_REVIEW", roleAppliedFor: vacancy.title,
+    stages: { create: { stageOrder: 3, stageKey: "screening", title: "Screening", status: "Approved" } },
+  } });
+
+  await expect(prisma.$transaction(tx => createOffer(tx, {
+    organizationId, actorUserId, applicationId: application.id, positionId: position.id, positionTitle: position.title,
+    departmentId: otherDepartment.id, legalEntityId: entity.id, employmentType: "FULL_TIME", workMode: "REMOTE",
+    contractType: "PERMANENT", payFrequency: "MONTHLY", salary: "1000.25", currency: "NGN",
+    expiresAt: "2099-01-01T15:00", start: { kind: "DATE_ONLY", date: "2099-02-01" }, terms: { text: "Synthetic terms" },
+  }))).rejects.toMatchObject({ field: "departmentId", message: "The position's department does not match the vacancy's department." });
+
+  expect(await prisma.hrRecruitmentOffer.count({ where: { applicationId: application.id } })).toBe(0);
+  expect(await prisma.jobApplication.findUnique({ where: { id: application.id }, select: { version: true } })).toEqual({ version: application.version });
 });

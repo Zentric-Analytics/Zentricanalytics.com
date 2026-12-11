@@ -9,7 +9,6 @@ import { assessmentResponse } from "@/lib/hr/recruitment/candidate-assessments";
 import { screeningProgress } from "@/lib/hr/recruitment/screening-progress";
 import { WorkflowExceptions } from "./WorkflowExceptions";
 import { isPrimaryAdministrator } from "@/lib/hr/permissions/primary-admin";
-import { activeOn } from "@/lib/hr/organization/record-input";
 import { canReviewVacancyOffer } from "@/lib/hr/recruitment/delegation";
 import { OrganizationRecordForm, type OrganizationField } from "@/components/OrganizationRecordForm";
 import { createOfferWithStateAction } from "./actions";
@@ -17,6 +16,7 @@ import { formatInterviewTime } from "@/lib/hr/recruitment/interview-time";
 import { historicalStageRepair } from "@/lib/hr/recruitment/stage-status";
 import { StageAuthorityError } from "@/lib/hr/recruitment/stage-authority-error";
 import { formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
+import { offerPositionIssues, offerWorksiteIssue } from "@/lib/hr/recruitment/offer-placement";
 
 const label = (value: string) => value.replaceAll("_", " ");
 
@@ -41,8 +41,8 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
   }
 
   const organizationId = auth.user.organizationId;
-  const today = activeOn(new Date());
-  const [application, users, positions, departments, legalEntities, grades] = await Promise.all([
+  const now = new Date();
+  const [application, users, departments, legalEntities, grades] = await Promise.all([
     prisma.jobApplication.findFirst({
       where: { id, organizationId },
       include: {
@@ -54,13 +54,8 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
       },
     }),
     prisma.hrUser.findMany({ where: { organizationId, status: "ACTIVE" }, orderBy: { email: "asc" } }),
-    prisma.hrPosition.findMany({
-      where: { organizationId, ...today, lifecycleStatus: { in: ["OPEN", "PARTIALLY_FILLED"] }, department: { organizationId, status: "ACTIVE" } },
-      include: { department: true },
-      orderBy: { title: "asc" },
-    }),
     prisma.hrDepartment.findMany({ where: { organizationId, status: "ACTIVE" }, orderBy: { name: "asc" } }),
-    prisma.hrLegalEntity.findMany({ where: { organizationId, ...today }, orderBy: { name: "asc" } }),
+    prisma.hrLegalEntity.findMany({ where: { organizationId }, select: { id: true, name: true, status: true, effectiveFrom: true, effectiveTo: true } }),
     prisma.hrGrade.findMany({ where: { organizationId, status: "ACTIVE" }, orderBy: { name: "asc" } }),
   ]);
   if (!application?.recruitmentStatus) notFound();
@@ -86,7 +81,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
   const [progress, legacyOffer, worksite] = await Promise.all([
     screeningProgress(prisma, { applicationId: application.id, organizationId }),
     prisma.offer.findUnique({ where: { applicationId: id }, select: { id: true } }),
-    vacancy?.locationId ? prisma.hrLocation.findFirst({ where: { id: vacancy.locationId, organizationId, ...today } }) : null,
+    vacancy?.locationId ? prisma.hrLocation.findFirst({ where: { id: vacancy.locationId, organizationId }, select: { legalEntityId: true, timezone: true, status: true, effectiveFrom: true, effectiveTo: true } }) : null,
   ]);
   const screeningComplete = application.stages.some(stage => stage.stageOrder === 3 && ["Approved", "Completed"].includes(stage.status));
   const decidingOwnOffer = offer?.activeVersion?.createdById === auth.user.id;
@@ -94,8 +89,40 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
     auth.permissions.has("offer.approve") && (primary || (!decidingOwnOffer && await canReviewVacancyOffer(prisma, {
       organizationId, vacancyId: vacancy.id, actorUserId: auth.user.id,
     }, vacancy))));
-  const eligiblePositions = positions.filter(position => vacancy?.departmentId === position.departmentId && worksite?.legalEntityId === position.legalEntityId &&
-    (!vacancy?.legalEntityId || vacancy.legalEntityId === position.legalEntityId) && legalEntities.some(entity => entity.id === position.legalEntityId));
+  const current = application.recruitmentStatus as RecruitmentApplicationStatus;
+  const openApplication = !application.deletedAt && !["Rejected", "Withdrawn", "Hired"].includes(application.status) &&
+    !["REJECTED", "WITHDRAWN", "HIRED", "ON_HOLD"].includes(application.recruitmentStatus);
+  const mayDraftOffer = openApplication && application.currentStageOrder === 4 && canPrepareOffer && auth.permissions.has("offer.create") &&
+    (["FINAL_REVIEW", "OFFER_DRAFT"].includes(current) || (current === "OFFER_PENDING_APPROVAL" && offer?.status === "REJECTED")) &&
+    !["ISSUED", "ACCEPTED"].includes(offer?.status ?? "");
+  const worksiteIssue = offerWorksiteIssue(vacancy, worksite, now);
+  const positions = mayDraftOffer && screeningComplete && vacancy && worksite && !worksiteIssue ? await prisma.hrPosition.findMany({
+    where: {
+      organizationId,
+      ...(primary ? { OR: [
+        { departmentId: vacancy.departmentId },
+        { lifecycleStatus: { in: ["OPEN", "PARTIALLY_FILLED"] } },
+        { title: { equals: vacancy.title, mode: "insensitive" } },
+      ] } : { departmentId: vacancy.departmentId }),
+    },
+    select: {
+      id: true, code: true, title: true, departmentId: true, legalEntityId: true, gradeId: true,
+      status: true, effectiveFrom: true, effectiveTo: true, lifecycleStatus: true,
+      department: { select: { name: true, organizationId: true, status: true } },
+    },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+  }) : [];
+  const entityById = new Map(legalEntities.map(entity => [entity.id, entity]));
+  const positionChecks = vacancy && worksite ? positions.map(position => ({
+    position,
+    issues: offerPositionIssues({
+      organizationId, vacancy, worksite, position, now,
+      legalEntity: position.legalEntityId ? entityById.get(position.legalEntityId) ?? null : null,
+    }),
+  })) : [];
+  const eligiblePositions = positionChecks.filter(check => !check.issues.length).map(check => check.position)
+    .sort((first, second) => first.title.localeCompare(second.title));
+  const excludedPositions = positionChecks.filter(check => check.issues.length);
   const draftFields: OrganizationField[] = [
     { name: "applicationId", label: "", type: "hidden", defaultValue: application.id },
     { name: "expectedApplicationVersion", label: "", type: "hidden", defaultValue: String(application.version) },
@@ -122,11 +149,8 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
     { name: "terms", label: "Applicant-visible terms and conditions", type: "textarea", required: true },
   ];
   const canRepair = team && historicalStageRepair(application, application.stages, Boolean(offer || legacyOffer)).stage !== null;
-  const openApplication = !application.deletedAt && !["Rejected", "Withdrawn", "Hired"].includes(application.status) &&
-    !["REJECTED", "WITHDRAWN", "HIRED", "ON_HOLD"].includes(application.recruitmentStatus);
   const interviewReplacements = interviews.filter(row => progress.interviewReplacements.some(item => item.id === row.id));
   const assessmentReplacements = assessments.filter(row => progress.assessmentReplacements.some(item => item.id === row.id));
-  const current = application.recruitmentStatus as RecruitmentApplicationStatus;
   return <main className="space-y-7">
     <header>
       <Link className="text-sm font-semibold text-teal-800 underline" href={`/hr/recruitment/${id}`}>Back to stage review</Link>
@@ -255,18 +279,27 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
     <section id="offers" className="rounded-2xl border bg-white p-5">
       <div>
         <h2 className="text-xl font-bold">Versioned offer</h2>
-        {openApplication && application.currentStageOrder === 4 && canPrepareOffer && auth.permissions.has("offer.create") &&
-          (["FINAL_REVIEW", "OFFER_DRAFT"].includes(current) || (current === "OFFER_PENDING_APPROVAL" && offer?.status === "REJECTED")) &&
-          !["ISSUED", "ACCEPTED"].includes(offer?.status ?? "") ? (
-            !screeningComplete ? <p>Complete Stage 3 review before drafting an offer.</p>
-              : !worksite ? <p>Assign an active, approved worksite to the vacancy before drafting an offer. <a className="underline" href="/hr/admin/vacancies">Manage vacancies</a></p>
-                : <>
-                  <p className="text-sm text-slate-600">Contractual starts and expiry use the approved worksite timezone, {worksite.timezone}. Date-only starts use the approved activation policy.</p>
-                  <OrganizationRecordForm action={createOfferWithStateAction} fields={draftFields}
-                    submitLabel={offer ? "Create new immutable version" : "Create draft offer"}
-                    className="mt-3 rounded-2xl border bg-white p-4 grid gap-2 sm:grid-cols-2" />
-                </>
-          ) : null}
+        {mayDraftOffer ? (
+          !screeningComplete ? <p>Complete Stage 3 review before drafting an offer.</p>
+            : worksiteIssue ? <p>{worksiteIssue.message} <Link className="underline" href="/hr/admin/vacancies">Manage vacancies</Link></p>
+              : worksite ? <>
+                <p className="text-sm text-slate-600">Contractual starts and expiry use the approved worksite timezone, {worksite.timezone}. Date-only starts use the approved activation policy.</p>
+                {excludedPositions.length ? <details className="mt-3 rounded-xl border p-3 text-sm" open={!eligiblePositions.length}>
+                  <summary className="cursor-pointer font-semibold">Why positions are unavailable for this vacancy</summary>
+                  <p className="mt-2">Vacancy department: {vacancy?.department.name}. Compare placement and status in <Link className="underline" href="/hr/admin/positions">Manage positions</Link> and <Link className="underline" href="/hr/admin/vacancies">Manage vacancies</Link>.</p>
+                  <ul className="mt-2 space-y-2">{excludedPositions.slice(0, 20).map(({ position, issues }) => (
+                    <li key={position.id}>
+                      <strong>{position.title} ({position.code})</strong>
+                      <ul className="list-disc pl-5">{issues.map(issue => <li key={issue.message}>{issue.message}</li>)}</ul>
+                    </li>
+                  ))}</ul>
+                  {excludedPositions.length > 20 ? <p className="mt-2">Showing the 20 most recently updated unavailable positions.</p> : null}
+                </details> : !eligiblePositions.length ? <p className="mt-2 text-sm">There are no positions to evaluate for this vacancy. <Link className="underline" href="/hr/admin/positions">Manage positions</Link></p> : null}
+                <OrganizationRecordForm action={createOfferWithStateAction} fields={draftFields}
+                  submitLabel={offer ? "Create new immutable version" : "Create draft offer"}
+                  className="mt-3 rounded-2xl border bg-white p-4 grid gap-2 sm:grid-cols-2" />
+              </> : null
+        ) : null}
         {offer ? <article className="mt-3 rounded-2xl border bg-white p-4">
           <strong>Status: {offer.status} · record v{offer.version}</strong>
           <p className="text-sm text-slate-600">Active version: {offer.activeVersion?.version ?? "none"} · accepted version: {offer.acceptedVersion?.version ?? "none"}</p>

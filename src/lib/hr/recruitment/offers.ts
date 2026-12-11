@@ -9,7 +9,7 @@ import { hasGovernedEmploymentStart, requireCurrentOfferStartPolicy, resolveEmpl
 import { lockHrAccountEligibility, lockHrAuthority } from "./hr-authority-lock";
 
 import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
-import { activeOn } from "../organization/record-input";
+import { offerPositionIssues, offerWorksiteIssue } from "./offer-placement";
 import { assertOfferStage } from "./offer-authority";
 import { OfferInputError, offerVersionInput, resolveOfferExpiry } from "./offer-input";
 
@@ -42,23 +42,32 @@ export async function requireCurrentOfferPermission(
   if (!access) throw new Error("This operation requires current offer authority.");
 }
 
-async function assertDraftPlacement(tx: Client, organizationId: string, vacancy: { departmentId: string; legalEntityId: string | null; gradeId: string | null }, terms: z.output<typeof offerVersionInput>, now: Date) {
+async function assertDraftPlacement(
+  tx: Client, organizationId: string,
+  vacancy: { departmentId: string; legalEntityId: string | null; gradeId: string | null; locationId: string | null },
+  worksite: { legalEntityId: string }, terms: z.output<typeof offerVersionInput>, now: Date,
+) {
   const active = { organizationId, status: "ACTIVE" as const };
-  const [position, legalEntity, manager, grade] = await Promise.all([
-    tx.hrPosition.findFirst({ where: {
-      organizationId, id: terms.positionId, ...activeOn(now), lifecycleStatus: { in: ["OPEN", "PARTIALLY_FILLED"] },
-      department: active,
-    } }),
-    tx.hrLegalEntity.findFirst({ where: { organizationId, id: terms.legalEntityId, ...activeOn(now) }, select: { id: true } }),
+  const position = await tx.hrPosition.findFirst({
+    where: { organizationId, id: terms.positionId },
+    include: { department: { select: { organizationId: true, status: true } } },
+  });
+  if (!position) throw new OfferInputError("positionId", "Select a position in this organization.");
+  const [legalEntity, manager, grade] = await Promise.all([
+    position.legalEntityId ? tx.hrLegalEntity.findFirst({
+      where: { organizationId, id: position.legalEntityId },
+      select: { status: true, effectiveFrom: true, effectiveTo: true },
+    }) : null,
     terms.managerId ? tx.hrUser.findFirst({ where: { ...active, id: terms.managerId }, select: { id: true } }) : null,
     terms.gradeId ? tx.hrGrade.findFirst({ where: { ...active, id: terms.gradeId }, select: { id: true } }) : null,
   ]);
-  if (!position) throw new OfferInputError("positionId", "Select an effective open or partially filled position in an active department.");
-  if (terms.departmentId !== position.departmentId || vacancy.departmentId !== position.departmentId) {
+  const [issue] = offerPositionIssues({ organizationId, vacancy, worksite, position, legalEntity, now });
+  if (issue) throw new OfferInputError(issue.field, issue.message);
+  if (terms.departmentId !== position.departmentId) {
     throw new OfferInputError("departmentId", "Select the department shared by the position and vacancy.");
   }
-  if (!legalEntity || position.legalEntityId !== legalEntity.id || (vacancy.legalEntityId && vacancy.legalEntityId !== legalEntity.id)) {
-    throw new OfferInputError("legalEntityId", "Select the active legal entity shared by the position and vacancy.");
+  if (terms.legalEntityId !== position.legalEntityId) {
+    throw new OfferInputError("legalEntityId", "Select the active legal entity shared by the position, vacancy and approved worksite.");
   }
   if (terms.managerId && !manager) throw new OfferInputError("managerId", "Select an active manager in this organization.");
   if (terms.gradeId && (!grade || (position.gradeId && position.gradeId !== grade.id) || (vacancy.gradeId && vacancy.gradeId !== grade.id))) {
@@ -107,14 +116,15 @@ export async function createOffer(
     where: { id: application.vacancyId, organizationId: input.organizationId },
     select: { locationId: true, departmentId: true, legalEntityId: true, gradeId: true },
   });
-  if (!vacancy.locationId) throw new OfferInputError("applicationId", "Assign an approved worksite to the vacancy before drafting the offer.");
   const now = new Date();
-  await assertDraftPlacement(tx, input.organizationId, vacancy, { ...terms, start, expiresAt: expiry }, now);
-  const worksite = await tx.hrLocation.findFirst({
-    where: { organizationId: input.organizationId, id: vacancy.locationId, legalEntityId: terms.legalEntityId, ...activeOn(now) },
-    select: { id: true },
-  });
-  if (!worksite) throw new OfferInputError("legalEntityId", "The vacancy's worksite must be active and belong to the selected legal entity.");
+  const worksite = vacancy.locationId ? await tx.hrLocation.findFirst({
+    where: { organizationId: input.organizationId, id: vacancy.locationId },
+    select: { id: true, legalEntityId: true, status: true, effectiveFrom: true, effectiveTo: true },
+  }) : null;
+  const worksiteIssue = offerWorksiteIssue(vacancy, worksite, now);
+  if (worksiteIssue) throw new OfferInputError(worksiteIssue.field, worksiteIssue.message);
+  if (!worksite) throw new OfferInputError("legalEntityId", "Select a vacancy with an approved worksite.");
+  await assertDraftPlacement(tx, input.organizationId, vacancy, worksite, { ...terms, start, expiresAt: expiry }, now);
   const startTerms = await resolveEmploymentStart(tx, {
     organizationId: input.organizationId, worksiteId: worksite.id, legalEntityId: terms.legalEntityId,
   }, start, now);
