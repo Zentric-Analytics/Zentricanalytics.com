@@ -219,9 +219,29 @@ describe('public layout shell', () => {
     expect(footer).toContain('Send an enquiry');
     expect(footer).toContain('© 2026 Zentric Analytics. All rights reserved.');
     expect(footer).toContain('Software • Web • AI • Data Analytics • Research');
-    expect(footer).not.toContain('SocialLink');
     expect(footer).not.toContain('Newsletter');
     primaryNavLinks.forEach((label) => expect(navigation).toContain(label));
+  });
+
+  it('renders the approved external social profiles with accessible, safe links', () => {
+    const footer = readFileSync('src/components/SiteFooter.tsx', 'utf8');
+    const links = footer.match(/const socialLinks = \[([\s\S]*?)\] as const;/)?.[1];
+    expect(links).toBeDefined();
+    expect([...links!.matchAll(/href: '([^']+)'/g)].map((match) => match[1])).toEqual([
+      'https://www.tiktok.com/@zentricanalytics_ng',
+      'https://youtube.com/@zentricanalytics_ng',
+      'https://x.com/zentricanalytic',
+    ]);
+    ['TikTok', 'YouTube', 'X (Twitter)'].forEach((label) => expect(links).toContain(label));
+    expect(footer).toContain('<nav aria-label="Follow us"');
+    expect(footer).toContain('{socialLinks.map(({ label, href, path }) => (');
+    expect(footer).toContain('href={href}');
+    expect(footer).toContain('target="_blank"');
+    expect(footer).toContain('rel="noopener noreferrer"');
+    expect(footer).toContain('aria-label={`Zentric Analytics on ${label} (opens in a new tab)`}');
+    expect(footer).toContain('aria-hidden="true" focusable="false"');
+    expect(footer).toContain('flex flex-wrap items-center gap-2');
+    expect(footer).toContain('h-11 w-11');
   });
 
   it('keeps the mobile drawer hidden on desktop breakpoints', () => {
