@@ -2,13 +2,18 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { zonedDateTime } from "@/lib/zoned-calendar";
 
+export class EmploymentStartError extends Error {
+  constructor(readonly field: string, message: string) { super(message); }
+}
+
 const localTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 export const employmentStartInput = z.object({
   kind: z.enum(["DATE_ONLY", "DATE_TIME"]),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  time: z.string().regex(localTime).optional(),
+  date: z.iso.date({ message: "Enter a valid contractual start date." }),
+  time: z.string().regex(localTime, "Enter a valid worksite local time.").optional(),
 }).refine((value) => (value.kind === "DATE_TIME") === Boolean(value.time), {
-  message: "Supply a local time for a date-and-time start only.",
+  path: ["time"],
+  message: "Enter a local time for a date-and-time start, or clear it for a date-only start.",
 });
 
 type StoredEmploymentStart = {
@@ -49,7 +54,7 @@ export async function resolveEmploymentStart(
   now = new Date(),
 ) {
   const owner = await tx.hrFinalHiringOwner.findUnique({ where: { organizationId: scope.organizationId }, select: { userId: true } });
-  if (!owner) throw new Error("Company owner authority must be configured before authoring employment start terms.");
+  if (!owner) throw new EmploymentStartError("applicationId", "Company owner authority must be configured before authoring employment start terms.");
   const [worksite, policies] = await Promise.all([
     tx.hrLocation.findFirst({
       where: { id: scope.worksiteId, organizationId: scope.organizationId, legalEntityId: scope.legalEntityId,
@@ -65,17 +70,17 @@ export async function resolveEmploymentStart(
   if (!worksite || !policy || policy.timezone !== worksite.timezone || !policy.approvalReference.trim() ||
       !["RUN_WHEN_READY", "MANUAL_REVIEW"].includes(policy.lateMode) || policy.scheduledGraceMinutes < 0 ||
       !/^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*$/.test(policy.timezone)) {
-    throw new Error("An effective approved start policy matching the assigned worksite is required.");
+    throw new EmploymentStartError("applicationId", "An effective approved start policy matching the assigned worksite is required.");
   }
   const time = input.kind === "DATE_ONLY" ? policy.dateOnlyLocalTime : input.time;
-  if (!time || !localTime.test(time)) throw new Error("An approved worksite activation time is required for a date-only start.");
+  if (!time || !localTime.test(time)) throw new EmploymentStartError("startKind", "An approved worksite activation time is required for a date-only start.");
   const [year, month, day] = input.date.split("-").map(Number);
   const [hour, minute] = time.split(":").map(Number);
   let startDate: Date;
   try {
     startDate = zonedDateTime({ year, month, day, hour, minute, second: 0, millisecond: 0 }, policy.timezone);
   } catch {
-    throw new Error("This local start is invalid or ambiguous in the approved worksite timezone. Choose an unambiguous time or request policy review.");
+    throw new EmploymentStartError("startDate", "This local start is invalid or ambiguous in the approved worksite timezone. Choose an unambiguous time or request policy review.");
   }
   return {
     startDate,

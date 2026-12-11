@@ -77,12 +77,14 @@ describe("Unit 3 connected recruitment workspaces", () => {
       "Immutable stage history",
     ]) expect(page).toContain(section);
     expect(page).toContain("prisma.hrDepartment.findMany");
-    expect(page).toContain('name="positionId" required><option value="">Approved open position');
-    expect(page).toContain("departments.map((department)");
+    expect(page).toContain('name: "positionId", label: "Approved open position", required: true');
+    expect(page).toContain('name: "departmentId", label: "Department", required: true, dependsOn: "positionId"');
     const actions = read("src/app/hr/admin/applications/[id]/actions.ts");
-    expect(actions).toContain("positionId: z.string().cuid()");
+    expect(actions).toContain("offerDraftInput.parse");
+    const offerInput = read("src/lib/hr/recruitment/offer-input.ts");
+    expect(offerInput).toContain('positionId: selectId("open position")');
     const offers = read("src/lib/hr/recruitment/offers.ts");
-    expect(offers).toContain("positionId: z.string().cuid()");
+    expect(offers).toContain("offerVersionInput.parse");
   });
 
   it("keeps submitted interviewer feedback private and locked", () => {

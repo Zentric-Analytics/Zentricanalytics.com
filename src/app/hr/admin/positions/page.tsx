@@ -13,6 +13,7 @@ import { PositionDecisionForm } from "./PositionDecisionForm";
 import { PositionReviewModal } from "./PositionReviewModal";
 import { OrganizationRecordForm, type OrganizationField } from "@/components/OrganizationRecordForm";
 import { organizationOption, prerequisite } from "@/lib/hr/organization/form-options";
+import { isPrimaryAdministrator } from "@/lib/hr/permissions/primary-admin";
 import { activeOn } from "@/lib/hr/organization/record-input";
 import type { HrPosition } from "@prisma/client";
 export default async function PositionsPage() {
@@ -175,20 +176,19 @@ export default async function PositionsPage() {
                       submitLabel="Save draft" resetOnSuccess={false} />}
                     {["DRAFT", "REJECTED", "CLOSED", "CANCELLED"].includes(p.lifecycleStatus) && <OrganizationRecordForm
                       action={archivePositionWithStateAction} fields={managementFields} className="hr-inline-action" submitLabel="Archive position" />}
-                    {p.lifecycleStatus === "DRAFT" && (
+                    {p.lifecycleStatus === "DRAFT" && auth.permissions.has("organization.position.create") && (
                       <DecisionForm
                         action={submitPositionAction}
                         id={p.id}
                         label="Submit for approval"
                       />
                     )}
-                    {p.lifecycleStatus === "PENDING_APPROVAL" && (
-                      <>
+                    {p.lifecycleStatus === "PENDING_APPROVAL" && auth.permissions.has("organization.position.approve") &&
+                      (p.requestedById !== auth.user.id || isPrimaryAdministrator({ ...auth.user, roles: auth.roles }) ? <>
                         <PositionDecisionForm decision="approve" id={p.id} />
                         <PositionDecisionForm decision="reject" id={p.id} />
-                      </>
-                    )}
-                    {p.lifecycleStatus === "APPROVED" && (
+                      </> : <p>A different authorized administrator must decide this request.</p>)}
+                    {p.lifecycleStatus === "APPROVED" && auth.permissions.has("organization.position.manage_state") && (
                       <DecisionForm
                         action={openPositionAction}
                         id={p.id}

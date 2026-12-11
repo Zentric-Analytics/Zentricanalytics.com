@@ -5,7 +5,6 @@ import { useActionState } from "react";
 import { draftAmendmentAction, reviewAmendmentAction, screeningWaiverAction } from "./exception-actions";
 import {
   createAssessmentWithStateAction,
-  createOfferWithStateAction,
   evaluateAssessmentWithStateAction,
   feedbackWithStateAction,
   manageInterviewWithStateAction,
@@ -25,7 +24,6 @@ const actions = {
   feedback: feedbackWithStateAction,
   createAssessment: createAssessmentWithStateAction,
   evaluateAssessment: evaluateAssessmentWithStateAction,
-  createOffer: createOfferWithStateAction,
   manageOffer: manageOfferWithStateAction,
   screenWaiver: screeningWaiverAction,
   draftAmendment: draftAmendmentAction,

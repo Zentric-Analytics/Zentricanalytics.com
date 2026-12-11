@@ -11,11 +11,14 @@ import { approveOffer, createOffer, issueOffer, submitOfferForApproval, rejectOf
 import { transitionApplication } from "@/lib/hr/recruitment/applications";
 import { assertRecruitmentStageAccess } from "@/lib/hr/recruitment/stage-access";
 import { prisma } from "@/lib/prisma";
+import { OfferInputError, offerDraftInput } from "@/lib/hr/recruitment/offer-input";
+import { requireOfferStageAccess } from "@/lib/hr/recruitment/offer-authority";
+import { EmploymentStartError } from "@/lib/hr/recruitment/employment-start";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
 import { reconcileRecruitmentStageStatus } from "@/lib/hr/recruitment/stage-status";
 import { interviewLocalRange } from "@/lib/hr/recruitment/interview-time";
 
-export type RecruitmentActionState = { status: "idle" | "success" | "error"; message?: string };
+export type RecruitmentActionState = { status: "idle" | "success" | "error"; message?: string; errors?: Record<string, string> };
 const success = (message: string): RecruitmentActionState => ({ status: "success", message });
 const failure = (error: unknown): RecruitmentActionState => ({
   status: "error",
@@ -261,54 +264,34 @@ export async function createOfferWithStateAction(
   _state: RecruitmentActionState,
   formData: FormData,
 ): Promise<RecruitmentActionState> {
+  const auth = await requirePermission("offer.create");
   try {
     const raw = Object.fromEntries(formData);
-    const input = z.object({
-      applicationId: z.string().cuid(),
-      positionId: z.string().cuid(),
-      positionTitle: z.string().trim().min(2),
-      departmentId: z.string().cuid(),
-      managerId: z.string().cuid().optional().or(z.literal("")),
-      legalEntityId: z.string().cuid(),
-      employmentType: z.string().trim().min(1),
-      gradeId: z.string().cuid().optional().or(z.literal("")),
-      salary: z.coerce.number().positive(),
-      currency: z.string().trim().length(3),
-      payFrequency: z.string().trim().min(1),
-      location: z.string().trim().optional(),
-      workMode: z.string().trim().min(1),
-      startDate: z.string(),
-      startKind: z.enum(["DATE_ONLY", "DATE_TIME"]),
-      startTime: z.string().optional().or(z.literal("")),
-      probationPeriod: z.string().trim().optional(),
-      contractType: z.string().trim().min(1),
-      expiresAt: z.coerce.date(),
-      terms: z.string().trim().min(3),
-    }).parse(raw);
-    const auth = await requirePermission("offer.create");
-    await prisma.$transaction(async (tx) => {
-      const application = await assertRecruitmentStageAccess(tx, { applicationId: input.applicationId, organizationId: auth.user.organizationId, actorUserId: auth.user.id, stage: 3 });
-      const screening = await tx.hiringStage.findFirst({
-        where: { applicationId: application.id, stageOrder: 3, status: { in: ["Approved", "Completed"] } },
-        select: { id: true },
-      });
-      if (application.currentStageOrder !== 4 || !screening) throw new Error("Complete Stage 3 review before drafting an offer.");
-      return createOffer(tx, {
-      ...input,
-      start: { kind: input.startKind, date: input.startDate, time: input.startTime || undefined },
-      managerId: input.managerId || undefined,
-      gradeId: input.gradeId || undefined,
-      allowances: {},
-      benefits: {},
-      terms: { text: input.terms },
-      organizationId: auth.user.organizationId,
-      actorUserId: auth.user.id,
-      actorRole: auth.roles[0],
-    }); });
+    const input = offerDraftInput.parse({
+      ...raw,
+      start: { kind: raw.startKind, date: raw.startDate, time: raw.startTime === "" ? undefined : raw.startTime },
+    });
+    await prisma.$transaction(async tx => {
+      const context = { applicationId: input.applicationId, organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0] };
+      await requireOfferStageAccess(tx, context, "offer.create");
+      return createOffer(tx, { ...input, terms: { text: input.terms }, ...context });
+    });
     revalidatePath(`/hr/recruitment/${input.applicationId}/tools`);
     revalidatePath(`/hr/recruitment/${input.applicationId}`);
     return success("Immutable offer version created.");
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      const errors: Record<string, string> = {};
+      for (const issue of error.issues) {
+        const [group, field] = issue.path;
+        const target = group === "start" && typeof field === "string" ? "start" + field[0].toUpperCase() + field.slice(1) : String(group);
+        errors[target] ??= issue.message;
+      }
+      return { status: "error", message: "Correct the highlighted offer fields and submit again.", errors };
+    }
+    if (error instanceof OfferInputError || error instanceof EmploymentStartError) {
+      return { status: "error", message: error.message, errors: { [error.field]: error.message } };
+    }
     return failure(error);
   }
 }
@@ -329,7 +312,9 @@ export async function manageOfferWithStateAction(
     const auth = await requirePermission(permission);
     await prisma.$transaction(async (tx) => {
       await tx.hrRecruitmentOffer.findFirstOrThrow({ where: { id: input.offerId, applicationId: input.applicationId, organizationId: auth.user.organizationId } });
-      if (!["APPROVE", "REJECT"].includes(input.operation)) await assertRecruitmentStageAccess(tx, { applicationId: input.applicationId, organizationId: auth.user.organizationId, actorUserId: auth.user.id, stage: 3 });
+      if (input.operation === "SUBMIT" || input.operation === "ISSUE") {
+        await requireOfferStageAccess(tx, { applicationId: input.applicationId, organizationId: auth.user.organizationId, actorUserId: auth.user.id }, input.operation === "SUBMIT" ? "offer.submit" : "offer.issue");
+      }
       if (input.operation === "SUBMIT") {
         await submitOfferForApproval(tx, {
           ...input, organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0],
@@ -357,6 +342,7 @@ export async function manageOfferWithStateAction(
     revalidatePath(`/hr/recruitment/${input.applicationId}`);
     return success(`Offer ${input.operation.toLowerCase()} completed.`);
   } catch (error) {
+    if (error instanceof OfferInputError) return { status: "error", message: error.message };
     return failure(error);
   }
 }

@@ -8,12 +8,12 @@ vi.mock("../src/lib/hr/recruitment/handover", () => ({ initializeHandoverRequire
 vi.mock("../src/lib/hr/notifications/outbox", () => ({ enqueueHrEmail: vi.fn() }));
 function fixture(status = "ISSUED") {
   const startDate = new Date("2098-12-07T17:00:00Z");
-  const activeVersion = { id: "v1", createdById: "drafter", expiresAt: new Date("2099-01-01"), positionTitle: "Engineer",
+  const activeVersion = { id: "v1", version: 1, createdById: "drafter", expiresAt: new Date("2099-01-01"), positionTitle: "Engineer",
     salary: 100, currency: "NGN", workMode: "REMOTE", startKind: "DATE_TIME", startLocalDate: "2098-12-07",
     startLocalTime: "17:00", startTimezone: "UTC", startDate, startWorksiteId: "worksite", startPolicyId: "start-policy",
     startLateMode: "RUN_WHEN_READY", startGraceMinutes: 30 };
   const offer = { id: "offer", applicationId: "application", activeVersionId: "v1", acceptedVersionId: "v1", version: 1, createdById: "creator", status, activeVersion };
-  const application = { id: "application", applicantId: "candidate", vacancyId: "vacancy", applicationId: "public", applicant: { email: "candidate@example.test", fullName: "Test" } };
+  const application = { id: "application", currentStageOrder: 4, status: "Offer Pending", applicantId: "candidate", vacancyId: "vacancy", applicationId: "public", applicant: { email: "candidate@example.test", fullName: "Test" } };
   const acceptance = { id: "accepted", offerId: offer.id, applicantId: "candidate", offerVersionId: "v1" };
   const mocks = {
     $queryRaw: vi.fn().mockResolvedValue([{ id: "offer" }]),
@@ -28,7 +28,7 @@ function fixture(status = "ISSUED") {
       findMany: vi.fn().mockResolvedValue([1, 2, 3].map(stageOrder => ({ stageOrder, status: "Approved" }))), updateMany: vi.fn() },
     offer: { findUnique: vi.fn().mockResolvedValue(null), create: vi.fn() },
     employmentAgreement: { findUnique: vi.fn().mockResolvedValue({ status: "Approved", candidateSubmittedAt: new Date() }) },
-    hrVacancy: { findFirst: vi.fn().mockResolvedValue({ responsibleHrUserId: "hr", responsibleHrTeamId: "team" }) },
+    hrVacancy: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: "vacancy", hiringTeamId: "team" }), findFirst: vi.fn().mockResolvedValue({ responsibleHrUserId: "hr", responsibleHrTeamId: "team" }) },
     hrUser: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: "hr", email: "hr@example.test" }) },
     hrRecruitmentHandover: { upsert: vi.fn().mockResolvedValue({ id: "handover" }) },
     hrAuditEvent: { create: vi.fn() },
@@ -47,6 +47,24 @@ describe("reviewed offer approval and agreement handover", () => {
     const { tx, mocks } = fixture("PENDING_APPROVAL");
     await expect(approveOffer(tx, { organizationId: "org", offerId: "offer", actorUserId: "drafter" })).rejects.toThrow("different authorized reviewer");
     expect(mocks.hrRecruitmentOfferApproval.upsert).not.toHaveBeenCalled();
+  });
+  it("allows a live primary administrator to approve the exact version and audits the explicit decision", async () => {
+    const { tx, mocks } = fixture("PENDING_APPROVAL");
+    mocks.$queryRaw.mockImplementation(async (sql: TemplateStringsArray) =>
+      sql.join("").includes('"isPrimaryAdmin"') ? [{ id: "drafter", authorized: true } as { id: string }] : [{ id: "locked" }]);
+    await expect(approveOffer(tx, { organizationId: "org", offerId: "offer", actorUserId: "drafter" })).rejects.toThrow("Enter a reason");
+    await approveOffer(tx, { organizationId: "org", offerId: "offer", actorUserId: "drafter", comments: "Explicit approval" });
+    expect(assertVacancyCreatorOrDelegate).not.toHaveBeenCalled();
+    expect(mocks.hrAuditEvent.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      actorUserId: "drafter", reason: "Explicit approval",
+      newValues: expect.objectContaining({ status: "APPROVED", offerVersionId: "v1", offerVersion: 1, primaryAdministratorSelfDecision: true, decidedAt: expect.any(String) }),
+    }) });
+    expect(enqueueHrEmail).not.toHaveBeenCalled();
+  });
+  it("denies an ordinary administrator's own rejection as well as approval", async () => {
+    const { tx, mocks } = fixture("PENDING_APPROVAL");
+    await expect(rejectOfferApproval(tx, { organizationId: "org", offerId: "offer", actorUserId: "drafter", expectedVersion: 1, reason: "Self decision" })).rejects.toThrow("different authorized reviewer");
+    expect(mocks.hrRecruitmentOfferApproval.create).not.toHaveBeenCalled();
   });
   it("denies actors rejected by scoped authority", async () => {
     const { tx, mocks } = fixture("PENDING_APPROVAL");

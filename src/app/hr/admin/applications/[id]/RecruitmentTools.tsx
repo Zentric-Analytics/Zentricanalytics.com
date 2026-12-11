@@ -8,6 +8,11 @@ import { WorkflowActionForm } from "./WorkflowActionForm";
 import { assessmentResponse } from "@/lib/hr/recruitment/candidate-assessments";
 import { screeningProgress } from "@/lib/hr/recruitment/screening-progress";
 import { WorkflowExceptions } from "./WorkflowExceptions";
+import { isPrimaryAdministrator } from "@/lib/hr/permissions/primary-admin";
+import { activeOn } from "@/lib/hr/organization/record-input";
+import { canReviewVacancyOffer } from "@/lib/hr/recruitment/delegation";
+import { OrganizationRecordForm, type OrganizationField } from "@/components/OrganizationRecordForm";
+import { createOfferWithStateAction } from "./actions";
 import { formatInterviewTime } from "@/lib/hr/recruitment/interview-time";
 import { historicalStageRepair } from "@/lib/hr/recruitment/stage-status";
 import { StageAuthorityError } from "@/lib/hr/recruitment/stage-authority-error";
@@ -26,14 +31,17 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
   }
   // UI capabilities are scoped to this application; server actions independently recheck them.
   const team = await prisma.$transaction(tx => assertRecruitmentStageAccess(tx, { applicationId: id, organizationId: auth.user.organizationId, actorUserId: auth.user.id, stage: 3 })).then(() => true, () => false);
+  const primary = isPrimaryAdministrator({ ...auth.user, roles: auth.roles });
+  const canPrepareOffer = team || primary;
   auth.permissions = new Set(auth.permissions);
-  const recruitmentControls = ["application.review", "application.request_information", "application.shortlist", "application.hold", "application.reject", "interview.schedule", "interview.reschedule", "interview.cancel", "assessment.create", "offer.create", "offer.submit", "offer.issue"] as const;
+  const recruitmentControls = ["application.review", "application.request_information", "application.shortlist", "application.hold", "application.reject", "interview.schedule", "interview.reschedule", "interview.cancel", "assessment.create"] as const;
   for (const permission of recruitmentControls) {
     if (!team) auth.permissions.delete(permission);
     else if (!permission.startsWith("offer.")) auth.permissions.add(permission);
   }
 
   const organizationId = auth.user.organizationId;
+  const today = activeOn(new Date());
   const [application, users, positions, departments, legalEntities, grades] = await Promise.all([
     prisma.jobApplication.findFirst({
       where: { id, organizationId },
@@ -47,12 +55,12 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
     }),
     prisma.hrUser.findMany({ where: { organizationId, status: "ACTIVE" }, orderBy: { email: "asc" } }),
     prisma.hrPosition.findMany({
-      where: { organizationId, status: "ACTIVE", lifecycleStatus: { in: ["OPEN", "PARTIALLY_FILLED"] } },
+      where: { organizationId, ...today, lifecycleStatus: { in: ["OPEN", "PARTIALLY_FILLED"] }, department: { organizationId, status: "ACTIVE" } },
       include: { department: true },
       orderBy: { title: "asc" },
     }),
     prisma.hrDepartment.findMany({ where: { organizationId, status: "ACTIVE" }, orderBy: { name: "asc" } }),
-    prisma.hrLegalEntity.findMany({ where: { organizationId, status: "ACTIVE" }, orderBy: { name: "asc" } }),
+    prisma.hrLegalEntity.findMany({ where: { organizationId, ...today }, orderBy: { name: "asc" } }),
     prisma.hrGrade.findMany({ where: { organizationId, status: "ACTIVE" }, orderBy: { name: "asc" } }),
   ]);
   if (!application?.recruitmentStatus) notFound();
@@ -75,14 +83,44 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
       take: 20,
     }),
   ]);
-  const [progress, legacyOffer, canApproveOffer] = await Promise.all([
+  const [progress, legacyOffer, worksite] = await Promise.all([
     screeningProgress(prisma, { applicationId: application.id, organizationId }),
     prisma.offer.findUnique({ where: { applicationId: id }, select: { id: true } }),
-    offer?.status === "PENDING_APPROVAL" && application.currentStageOrder === 4 && auth.permissions.has("offer.approve")
-      ? prisma.$transaction(tx => assertRecruitmentStageAccess(tx, { applicationId: id,
-        organizationId, actorUserId: auth.user.id, stage: 4 })).then(() => true, () => false)
-      : false,
+    vacancy?.locationId ? prisma.hrLocation.findFirst({ where: { id: vacancy.locationId, organizationId, ...today } }) : null,
   ]);
+  const screeningComplete = application.stages.some(stage => stage.stageOrder === 3 && ["Approved", "Completed"].includes(stage.status));
+  const decidingOwnOffer = offer?.activeVersion?.createdById === auth.user.id;
+  const canApproveOffer = Boolean(vacancy && offer?.status === "PENDING_APPROVAL" && application.currentStageOrder === 4 && screeningComplete &&
+    auth.permissions.has("offer.approve") && (primary || (!decidingOwnOffer && await canReviewVacancyOffer(prisma, {
+      organizationId, vacancyId: vacancy.id, actorUserId: auth.user.id,
+    }, vacancy))));
+  const eligiblePositions = positions.filter(position => vacancy?.departmentId === position.departmentId && worksite?.legalEntityId === position.legalEntityId &&
+    (!vacancy?.legalEntityId || vacancy.legalEntityId === position.legalEntityId) && legalEntities.some(entity => entity.id === position.legalEntityId));
+  const draftFields: OrganizationField[] = [
+    { name: "applicationId", label: "", type: "hidden", defaultValue: application.id },
+    { name: "expectedApplicationVersion", label: "", type: "hidden", defaultValue: String(application.version) },
+    { name: "positionId", label: "Approved open position", required: true, options: eligiblePositions.map(position => ({ value: position.id, label: `${position.title} · ${position.department.name}` })), prerequisite: { href: "/hr/admin/positions", label: "Manage positions" } },
+    { name: "positionTitle", label: "Offer title", required: true, maxLength: 160, defaultValue: application.roleAppliedFor },
+    { name: "departmentId", label: "Department", required: true, dependsOn: "positionId", options: eligiblePositions.flatMap(position => departments.filter(department => department.id === position.departmentId).map(department => ({ value: department.id, label: department.name, parent: position.id }))) },
+    { name: "legalEntityId", label: "Legal entity", required: true, dependsOn: "positionId", options: eligiblePositions.flatMap(position => legalEntities.filter(entity => entity.id === position.legalEntityId).map(entity => ({ value: entity.id, label: entity.name, parent: position.id }))) },
+    { name: "gradeId", label: "Grade", dependsOn: "positionId", options: eligiblePositions.flatMap(position => grades.filter(grade => (!position.gradeId || grade.id === position.gradeId) && (!vacancy?.gradeId || grade.id === vacancy.gradeId)).map(grade => ({ value: grade.id, label: grade.name, parent: position.id }))) },
+    { name: "managerId", label: "Manager", options: users.map(user => ({ value: user.id, label: user.email })) },
+    { name: "employmentType", label: "Employment type", required: true, defaultValue: vacancy?.employmentType ?? "FULL_TIME", options: ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN", "TEMPORARY"].map(value => ({ value, label: label(value) })) },
+    { name: "salary", label: "Salary", type: "number", min: "0.01", step: "0.01", required: true },
+    { name: "currency", label: "Currency", required: true, defaultValue: vacancy?.currency ?? "NGN", maxLength: 3 },
+    { name: "payFrequency", label: "Pay frequency", required: true, defaultValue: "MONTHLY", maxLength: 40 },
+    { name: "location", label: "Location", maxLength: 160 },
+    { name: "workMode", label: "Work mode", required: true, defaultValue: vacancy?.workMode ?? "REMOTE", options: ["REMOTE", "HYBRID", "ONSITE"].map(value => ({ value, label: label(value) })) },
+    { name: "startKind", label: "Contractual start type", required: true, defaultValue: "DATE_ONLY", options: [
+      { value: "DATE_ONLY", label: "Worksite calendar date" }, { value: "DATE_TIME", label: "Worksite local date and time" },
+    ] },
+    { name: "startDate", label: "Contractual start date", type: "date", required: true },
+    { name: "startTime", label: "Contractual start time", type: "time", required: true, visibleWhen: { field: "startKind", value: "DATE_TIME" } },
+    { name: "probationPeriod", label: "Probation period", maxLength: 80 },
+    { name: "contractType", label: "Contract type", required: true, defaultValue: "PERMANENT", maxLength: 80 },
+    { name: "expiresAt", label: `Offer expiry (${worksite?.timezone ?? "worksite local time"})`, type: "datetime-local", required: true },
+    { name: "terms", label: "Applicant-visible terms and conditions", type: "textarea", required: true },
+  ];
   const canRepair = team && historicalStageRepair(application, application.stages, Boolean(offer || legacyOffer)).stage !== null;
   const openApplication = !application.deletedAt && !["Rejected", "Withdrawn", "Hired"].includes(application.status) &&
     !["REJECTED", "WITHDRAWN", "HIRED", "ON_HOLD"].includes(application.recruitmentStatus);
@@ -217,46 +255,30 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
     <section id="offers" className="rounded-2xl border bg-white p-5">
       <div>
         <h2 className="text-xl font-bold">Versioned offer</h2>
-        {openApplication && application.currentStageOrder === 4 && auth.permissions.has("offer.create") && ["FINAL_REVIEW", "OFFER_DRAFT"].includes(current) ? <WorkflowActionForm actionName="createOffer" submitLabel={offer ? "Create new immutable version" : "Create draft offer"} className="mt-3 rounded-2xl border bg-white p-4 grid gap-2 sm:grid-cols-2">
-          <input type="hidden" name="applicationId" value={application.id} />
-          <select className="input" name="positionId" required><option value="">Approved open position</option>{positions.map((position) => <option value={position.id} key={position.id}>{position.title} · {position.department.name}</option>)}</select>
-          <input className="input" name="positionTitle" defaultValue={application.roleAppliedFor} required />
-          <select className="input" name="departmentId" required><option value="">Department</option>{departments.map((department) => <option value={department.id} key={department.id}>{department.name}</option>)}</select>
-          <select className="input" name="managerId"><option value="">Manager</option>{users.map((user) => <option value={user.id} key={user.id}>{user.email}</option>)}</select>
-          <select className="input" name="legalEntityId" required><option value="">Legal entity</option>{legalEntities.map((entity) => <option value={entity.id} key={entity.id}>{entity.name}</option>)}</select>
-          <select className="input" name="gradeId"><option value="">Grade</option>{grades.map((grade) => <option value={grade.id} key={grade.id}>{grade.name}</option>)}</select>
-          <select className="input" name="employmentType"><option value="FULL_TIME">Full time</option><option value="PART_TIME">Part time</option><option value="CONTRACT">Contract</option></select>
-          <input className="input" name="salary" type="number" min={1} placeholder="Salary" required />
-          <input className="input" name="currency" defaultValue="NGN" required />
-          <input className="input" name="payFrequency" defaultValue="MONTHLY" required />
-          <input className="input" name="location" placeholder="Location" />
-          <select className="input" name="workMode"><option>REMOTE</option><option>HYBRID</option><option>ONSITE</option></select>
-          <label className="grid gap-1">Contractual start type
-            <select className="input" name="startKind" required><option value="DATE_ONLY">Worksite calendar date</option><option value="DATE_TIME">Worksite local date and time</option></select>
-          </label>
-          <label className="grid gap-1">Contractual start date
-            <input className="input" name="startDate" type="date" required />
-          </label>
-          <label className="grid gap-1">Local time for date-and-time starts
-            <input className="input" name="startTime" type="time" />
-          </label>
-          <p className="text-sm text-slate-600">Starts use the vacancy’s approved worksite timezone and activation policy. The exact terms are displayed before approval.</p>
-          <input className="input" name="probationPeriod" placeholder="Probation period" />
-          <input className="input" name="contractType" defaultValue="PERMANENT" required />
-          <input className="input" name="expiresAt" type="datetime-local" required />
-          <textarea className="input sm:col-span-2" name="terms" placeholder="Applicant-visible terms and conditions" required />
-        </WorkflowActionForm> : null}
+        {openApplication && application.currentStageOrder === 4 && canPrepareOffer && auth.permissions.has("offer.create") &&
+          (["FINAL_REVIEW", "OFFER_DRAFT"].includes(current) || (current === "OFFER_PENDING_APPROVAL" && offer?.status === "REJECTED")) &&
+          !["ISSUED", "ACCEPTED"].includes(offer?.status ?? "") ? (
+            !screeningComplete ? <p>Complete Stage 3 review before drafting an offer.</p>
+              : !worksite ? <p>Assign an active, approved worksite to the vacancy before drafting an offer. <a className="underline" href="/hr/admin/vacancies">Manage vacancies</a></p>
+                : <>
+                  <p className="text-sm text-slate-600">Contractual starts and expiry use the approved worksite timezone, {worksite.timezone}. Date-only starts use the approved activation policy.</p>
+                  <OrganizationRecordForm action={createOfferWithStateAction} fields={draftFields}
+                    submitLabel={offer ? "Create new immutable version" : "Create draft offer"}
+                    className="mt-3 rounded-2xl border bg-white p-4 grid gap-2 sm:grid-cols-2" />
+                </>
+          ) : null}
         {offer ? <article className="mt-3 rounded-2xl border bg-white p-4">
           <strong>Status: {offer.status} · record v{offer.version}</strong>
           <p className="text-sm text-slate-600">Active version: {offer.activeVersion?.version ?? "none"} · accepted version: {offer.acceptedVersion?.version ?? "none"}</p>
-          <ul className="mt-2 text-sm">{offer.versions.map((version) => <li key={version.id}>v{version.version} · {version.positionTitle} · {version.currency} {version.salary.toString()} · start {formatEmploymentStart(version)} · expires {version.expiresAt.toLocaleString()}</li>)}</ul>
+          <ul className="mt-2 text-sm">{offer.versions.map((version) => <li key={version.id}>v{version.version} · {version.positionTitle} · {version.currency} {version.salary.toString()} · start {formatEmploymentStart(version)} · expires {formatInterviewTime(version.expiresAt, version.startTimezone ?? "UTC")}</li>)}</ul>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            {openApplication && application.currentStageOrder === 4 && offer.status === "DRAFT" && auth.permissions.has("offer.submit") ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="SUBMIT" labelText="Submit for approval" /> : null}
-            {offer.status === "PENDING_APPROVAL" && canApproveOffer ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="APPROVE" labelText="Approve exact version" /> : null}
-            {offer.status === "PENDING_APPROVAL" && canApproveOffer ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="REJECT" labelText="Decline internally — notify hiring team" /> : null}
-            {openApplication && application.currentStageOrder === 4 && offer.status === "APPROVED" && auth.permissions.has("offer.issue") ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="ISSUE" labelText="Issue offer" /> : null}
+            {openApplication && canPrepareOffer && screeningComplete && application.currentStageOrder === 4 && offer.status === "DRAFT" && auth.permissions.has("offer.submit") ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="SUBMIT" labelText="Submit for approval" /> : null}
+            {openApplication && offer.status === "PENDING_APPROVAL" && canApproveOffer ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="APPROVE" labelText="Approve exact version" /> : null}
+            {openApplication && offer.status === "PENDING_APPROVAL" && canApproveOffer ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="REJECT" labelText="Decline internally — notify hiring team" /> : null}
+            {openApplication && canPrepareOffer && screeningComplete && application.currentStageOrder === 4 && offer.status === "APPROVED" && auth.permissions.has("offer.issue") ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="ISSUE" labelText="Issue offer" /> : null}
           </div>
-          {offer.status === "REJECTED" ? <p className="mt-3 text-sm">The creator declined this recommendation internally. The hiring team must select Rejected in the application transition control to notify the applicant. No rejection email was sent to the applicant by this offer decision.</p> : null}
+          {offer.status === "PENDING_APPROVAL" && decidingOwnOffer && !primary && <p>A different authorized reviewer must decide this offer version.</p>}
+          {offer.status === "REJECTED" ? <p className="mt-3 text-sm">An authorized reviewer declined this recommendation internally. The hiring team must select Rejected in the application transition control to notify the applicant. No rejection email was sent to the applicant by this offer decision.</p> : null}
           {offer.approvals.filter(decision => decision.decision === "REJECTED").map(decision => <p className="mt-2 text-sm" key={decision.id}>Internal decision: {decision.comments}</p>)}
         </article> : null}
       </div>

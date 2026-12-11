@@ -19,7 +19,8 @@ function fixture() {
     hrEmploymentStartPolicy: { findFirst: vi.fn().mockResolvedValue({ id: "start-policy" }) },
     hrRecruitmentOffer: { findFirstOrThrow: vi.fn().mockResolvedValue(offer), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     hrRecruitmentOfferDelivery: { upsert: vi.fn() },
-    jobApplication: { findFirstOrThrow: vi.fn().mockResolvedValue({ applicationId: "test", applicant: { fullName: "Test" } }), updateMany: vi.fn() },
+    hiringStage: { findFirst: vi.fn().mockResolvedValue({ id: "screening" }) },
+    jobApplication: { findFirstOrThrow: vi.fn().mockResolvedValue({ currentStageOrder: 4, status: "Offer Pending", applicationId: "test", applicant: { fullName: "Test" } }), updateMany: vi.fn() },
     hrAuditEvent: { create: vi.fn() },
   };
   return { offer, mocks, tx: mocks as unknown as Prisma.TransactionClient };

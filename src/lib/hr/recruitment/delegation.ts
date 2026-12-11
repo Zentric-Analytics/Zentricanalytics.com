@@ -18,6 +18,15 @@ function memberWhere(organizationId: string, hiringTeamId: string, userIds: stri
   };
 }
 
+/** Read-only capability for rendering controls. Decisions recheck under a lock. */
+export async function canReviewVacancyOffer(tx: Prisma.TransactionClient, input: Scope, vacancy: { createdById: string; hiringTeamId: string }) {
+  if (vacancy.createdById === input.actorUserId) return true;
+  const delegation = await tx.hrVacancyDelegation.findFirst({ where: { vacancyId: input.vacancyId, delegateUserId: input.actorUserId, endedAt: null }, select: { id: true } });
+  return Boolean(delegation && await tx.hrHiringTeamMember.findFirst({
+    where: memberWhere(input.organizationId, vacancy.hiringTeamId, [input.actorUserId], new Date()), select: { id: true },
+  }));
+}
+
 /** Must run in the same transaction as the approval it authorizes. No global role is granted. */
 export async function assertVacancyCreatorOrDelegate(tx: Prisma.TransactionClient, input: Scope) {
   const vacancy = await scopedVacancy(tx, input);

@@ -14,7 +14,7 @@ export type OrganizationOption = {
 export type OrganizationField = {
   name: string;
   label: string;
-  type?: "text" | "date" | "datetime-local" | "number" | "textarea" | "hidden";
+  type?: "text" | "date" | "time" | "datetime-local" | "number" | "textarea" | "hidden";
   options?: OrganizationOption[];
   required?: boolean;
   defaultValue?: string;
@@ -23,6 +23,7 @@ export type OrganizationField = {
   step?: string;
   prerequisite?: { href: string; label: string };
   dependsOn?: string;
+  visibleWhen?: { field: string; value: string };
 };
 
 type Props = {
@@ -46,6 +47,7 @@ export function OrganizationRecordForm({ action, fields, submitLabel, className,
   }, [state]);
 
   const date = draft.effectiveFrom || asOf;
+  const visible = (field: OrganizationField) => !field.visibleWhen || draft[field.visibleWhen.field] === field.visibleWhen.value;
   const visibleOptions = (field: OrganizationField) => field.options?.filter(option => {
     if (field.dependsOn && option.parent !== draft[field.dependsOn]) return false;
     if (!date || !option.effectiveFrom) return true;
@@ -57,6 +59,7 @@ export function OrganizationRecordForm({ action, fields, submitLabel, className,
     setDraft(previous => {
       const next = { ...previous, [field.name]: value };
       for (const optionField of fields) {
+        if (optionField.visibleWhen?.field === field.name && optionField.visibleWhen.value !== value) next[optionField.name] = "";
         if ((field.name === "effectiveFrom" && optionField.options?.some(option => option.effectiveFrom)) || optionField.dependsOn === field.name ||
           (optionField.dependsOn && next[optionField.dependsOn] !== previous[optionField.dependsOn])) next[optionField.name] = "";
       }
@@ -72,7 +75,7 @@ export function OrganizationRecordForm({ action, fields, submitLabel, className,
     if (state.status === "success" && resetOnSuccess) setDraft(defaults());
   }
 
-  const missing = fields.some(field => field.required && field.options && !visibleOptions(field)?.length);
+  const missing = fields.some(field => visible(field) && field.required && field.options && !visibleOptions(field)?.length);
   return <form action={formAction} className={className} aria-busy={pending} onSubmit={event => {
     // Dispatch after preventing React's automatic reset of select controls.
     event.preventDefault();
@@ -80,12 +83,12 @@ export function OrganizationRecordForm({ action, fields, submitLabel, className,
     const data = new FormData(event.currentTarget);
     startTransition(() => formAction(data));
   }}>
-    {fields.map(field => {
+    {fields.filter(visible).map(field => {
       const id = prefix + field.name;
       const options = visibleOptions(field);
       const error = state.errors?.[field.name];
       const value = draft[field.name] ?? "";
-      if (field.type === "hidden") return <input key={field.name} type="hidden" name={field.name} value={value} />;
+      if (field.type === "hidden") return <input key={field.name} type="hidden" name={field.name} value={field.defaultValue ?? ""} />;
       const empty = options?.length === 0;
       const waitingForParent = field.dependsOn && !draft[field.dependsOn];
       const control = { id, name: field.name, className: "input", value, required: field.required,

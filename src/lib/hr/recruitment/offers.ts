@@ -5,8 +5,15 @@ import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
 import { initializeHandoverRequirements } from "./handover";
 import { assertVacancyCreatorOrDelegate } from "./delegation";
-import { employmentStartInput, hasGovernedEmploymentStart, requireCurrentOfferStartPolicy, resolveEmploymentStart } from "./employment-start";
-import { lockHrAccountEligibility } from "./hr-authority-lock";
+import { hasGovernedEmploymentStart, requireCurrentOfferStartPolicy, resolveEmploymentStart } from "./employment-start";
+import { lockHrAccountEligibility, lockHrAuthority } from "./hr-authority-lock";
+
+import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
+import { activeOn } from "../organization/record-input";
+import { assertOfferStage } from "./offer-authority";
+import { OfferInputError, offerVersionInput, resolveOfferExpiry } from "./offer-input";
+
+export { offerVersionInput } from "./offer-input";
 
 type Client = Prisma.TransactionClient;
 
@@ -35,27 +42,40 @@ export async function requireCurrentOfferPermission(
   if (!access) throw new Error("This operation requires current offer authority.");
 }
 
-export const offerVersionInput = z.object({
-  positionId: z.string().cuid(),
-  positionTitle: z.string().trim().min(2).max(160),
-  departmentId: z.string().cuid(),
-  managerId: z.string().cuid().optional(),
-  legalEntityId: z.string().cuid(),
-  employmentType: z.string().trim().min(1).max(40),
-  gradeId: z.string().cuid().optional(),
-  salary: z.coerce.number().positive(),
-  currency: z.string().trim().length(3).transform((value) => value.toUpperCase()),
-  payFrequency: z.string().trim().min(1).max(40),
-  allowances: z.record(z.string(), z.unknown()).default({}),
-  benefits: z.record(z.string(), z.unknown()).default({}),
-  location: z.string().trim().max(160).optional(),
-  workMode: z.string().trim().min(1).max(40),
-  start: employmentStartInput,
-  probationPeriod: z.string().trim().max(80).optional(),
-  contractType: z.string().trim().min(1).max(80),
-  expiresAt: z.coerce.date(),
-  terms: z.record(z.string(), z.unknown()).default({}),
-}).refine((value) => value.expiresAt > new Date(), { path: ["expiresAt"], message: "Offer expiry must be in the future." });
+async function assertDraftPlacement(tx: Client, organizationId: string, vacancy: { departmentId: string; legalEntityId: string | null; gradeId: string | null }, terms: z.output<typeof offerVersionInput>, now: Date) {
+  const active = { organizationId, status: "ACTIVE" as const };
+  const [position, legalEntity, manager, grade] = await Promise.all([
+    tx.hrPosition.findFirst({ where: {
+      organizationId, id: terms.positionId, ...activeOn(now), lifecycleStatus: { in: ["OPEN", "PARTIALLY_FILLED"] },
+      department: active,
+    } }),
+    tx.hrLegalEntity.findFirst({ where: { organizationId, id: terms.legalEntityId, ...activeOn(now) }, select: { id: true } }),
+    terms.managerId ? tx.hrUser.findFirst({ where: { ...active, id: terms.managerId }, select: { id: true } }) : null,
+    terms.gradeId ? tx.hrGrade.findFirst({ where: { ...active, id: terms.gradeId }, select: { id: true } }) : null,
+  ]);
+  if (!position) throw new OfferInputError("positionId", "Select an effective open or partially filled position in an active department.");
+  if (terms.departmentId !== position.departmentId || vacancy.departmentId !== position.departmentId) {
+    throw new OfferInputError("departmentId", "Select the department shared by the position and vacancy.");
+  }
+  if (!legalEntity || position.legalEntityId !== legalEntity.id || (vacancy.legalEntityId && vacancy.legalEntityId !== legalEntity.id)) {
+    throw new OfferInputError("legalEntityId", "Select the active legal entity shared by the position and vacancy.");
+  }
+  if (terms.managerId && !manager) throw new OfferInputError("managerId", "Select an active manager in this organization.");
+  if (terms.gradeId && (!grade || (position.gradeId && position.gradeId !== grade.id) || (vacancy.gradeId && vacancy.gradeId !== grade.id))) {
+    throw new OfferInputError("gradeId", "Select an active grade compatible with the position and vacancy.");
+  }
+}
+
+async function requireOfferDecisionAuthority(tx: Client, input: { organizationId: string; actorUserId: string }, vacancyId: string) {
+  if (await hasCurrentPrimaryAdminAuthority(tx, input, "offer.approve")) {
+    await lockHrAuthority(tx, input.organizationId, vacancyId);
+    const vacancy = await tx.hrVacancy.findFirstOrThrow({ where: { id: vacancyId, organizationId: input.organizationId } });
+    return { vacancy, primary: true };
+  }
+  await requireCurrentOfferPermission(tx, input, "offer.approve");
+  const vacancy = await assertVacancyCreatorOrDelegate(tx, { ...input, vacancyId });
+  return { vacancy, primary: false };
+}
 
 export async function createOffer(
   tx: Client,
@@ -64,28 +84,42 @@ export async function createOffer(
     applicationId: string;
     actorUserId: string;
     actorRole?: string;
+    expectedApplicationVersion?: number;
   },
 ) {
-  const { start, ...terms } = offerVersionInput.parse(input);
+  const { start, expiresAt: expiry, ...terms } = offerVersionInput.parse(input);
   const application = await lockApplicationForOfferDecision(tx, input.organizationId, input.applicationId);
-  if (!["FINAL_REVIEW", "OFFER_DRAFT"].includes(application.recruitmentStatus ?? "")) {
-    throw new Error("An offer may only be created during final review.");
+  await assertOfferStage(tx, application);
+  if (input.expectedApplicationVersion !== undefined && application.version !== input.expectedApplicationVersion) {
+    throw new OfferInputError("applicationId", "The application changed. Reload and review the current offer before saving.");
   }
-  if (!application.vacancyId) throw new Error("An advertised vacancy and approved worksite are required.");
+  const existing = await tx.hrRecruitmentOffer.findUnique({ where: { applicationId: application.id } });
+  if (existing && ["ISSUED", "ACCEPTED"].includes(existing.status)) {
+    throw new OfferInputError("applicationId", "Issued or accepted offers cannot be edited. Supersede the offer first.");
+  }
+  if (!["FINAL_REVIEW", "OFFER_DRAFT"].includes(application.recruitmentStatus ?? "") &&
+      !(application.recruitmentStatus === "OFFER_PENDING_APPROVAL" && existing?.status === "REJECTED")) {
+    throw new OfferInputError("applicationId", "An offer may only be drafted during final review or after an internal decline.");
+  }
+  if (!application.vacancyId) throw new OfferInputError("applicationId", "Link the application to an advertised vacancy before drafting the offer.");
   await requireCurrentOfferPermission(tx, input, "offer.create");
   const vacancy = await tx.hrVacancy.findFirstOrThrow({
     where: { id: application.vacancyId, organizationId: input.organizationId },
-    select: { locationId: true },
+    select: { locationId: true, departmentId: true, legalEntityId: true, gradeId: true },
   });
-  if (!vacancy.locationId) throw new Error("Assign an approved worksite to the vacancy before drafting the offer.");
+  if (!vacancy.locationId) throw new OfferInputError("applicationId", "Assign an approved worksite to the vacancy before drafting the offer.");
+  const now = new Date();
+  await assertDraftPlacement(tx, input.organizationId, vacancy, { ...terms, start, expiresAt: expiry }, now);
+  const worksite = await tx.hrLocation.findFirst({
+    where: { organizationId: input.organizationId, id: vacancy.locationId, legalEntityId: terms.legalEntityId, ...activeOn(now) },
+    select: { id: true },
+  });
+  if (!worksite) throw new OfferInputError("legalEntityId", "The vacancy's worksite must be active and belong to the selected legal entity.");
   const startTerms = await resolveEmploymentStart(tx, {
-    organizationId: input.organizationId, worksiteId: vacancy.locationId, legalEntityId: terms.legalEntityId,
-  }, start);
-  const existing = await tx.hrRecruitmentOffer.findUnique({ where: { applicationId: application.id } });
+    organizationId: input.organizationId, worksiteId: worksite.id, legalEntityId: terms.legalEntityId,
+  }, start, now);
+  const expiresAt = resolveOfferExpiry(expiry, startTerms.startTimezone, now);
   const nextVersion = existing ? (await tx.hrRecruitmentOfferVersion.count({ where: { offerId: existing.id } })) + 1 : 1;
-  if (existing && ["ISSUED", "ACCEPTED"].includes(existing.status)) {
-    throw new Error("Issued or accepted offers cannot be edited. Supersede the offer first.");
-  }
   const offer = existing ?? await tx.hrRecruitmentOffer.create({
     data: { organizationId: input.organizationId, applicationId: application.id, createdById: input.actorUserId, updatedById: input.actorUserId },
   });
@@ -95,7 +129,7 @@ export async function createOffer(
       version: nextVersion,
       ...terms,
       ...startTerms,
-      salary: terms.salary,
+      expiresAt,
       allowances: terms.allowances as Prisma.InputJsonValue,
       benefits: terms.benefits as Prisma.InputJsonValue,
       terms: terms.terms as Prisma.InputJsonValue,
@@ -106,12 +140,10 @@ export async function createOffer(
     where: { id: offer.id },
     data: { activeVersionId: version.id, status: "DRAFT", updatedById: input.actorUserId, version: { increment: existing ? 1 : 0 } },
   });
-  if (application.recruitmentStatus !== "OFFER_DRAFT") {
-    await tx.jobApplication.update({
-      where: { id: application.id },
-      data: { recruitmentStatus: "OFFER_DRAFT", version: { increment: 1 } },
-    });
-  }
+  await tx.jobApplication.update({
+    where: { id: application.id },
+    data: { recruitmentStatus: "OFFER_DRAFT", version: { increment: 1 } },
+  });
   await appendHrAudit(tx, {
     organizationId: input.organizationId,
     actorUserId: input.actorUserId,
@@ -137,23 +169,26 @@ export async function approveOffer(
   if (input.expectedVersion !== undefined && offer.version !== input.expectedVersion) throw new Error("Offer changed concurrently. Reload and try again.");
   const application = await lockApplicationForOfferDecision(tx, input.organizationId, offer.applicationId);
   if (!application.vacancyId) throw new Error("Offer must belong to a vacancy before approval.");
-  await assertVacancyCreatorOrDelegate(tx, { ...input, vacancyId: application.vacancyId });
-  await requireCurrentOfferPermission(tx, input, "offer.approve");
+  const { primary } = await requireOfferDecisionAuthority(tx, input, application.vacancyId);
+  await assertOfferStage(tx, application);
   const activeVersion = await tx.hrRecruitmentOfferVersion.findFirstOrThrow({ where: { id: offer.activeVersionId, offerId: offer.id } });
-  if (activeVersion.createdById === input.actorUserId) throw new Error("A different authorized reviewer must approve this offer version.");
+  const selfDecision = activeVersion.createdById === input.actorUserId;
+  if (selfDecision && !primary) throw new Error("A different authorized reviewer must approve this offer version.");
+  if (selfDecision && (input.comments?.trim().length ?? 0) < 3) throw new Error("Enter a reason for the primary administrator decision.");
+  const decidedAt = new Date();
   if (offer.status !== "PENDING_APPROVAL") throw new Error("Offer is not awaiting approval.");
   const changed = await tx.hrRecruitmentOffer.updateMany({ where: { id: offer.id, organizationId: input.organizationId, version: offer.version, activeVersionId: offer.activeVersionId, status: offer.status }, data: { status: "APPROVED", updatedById: input.actorUserId, version: { increment: 1 } } });
   if (changed.count !== 1) throw new Error("Offer changed concurrently. Reload and try again.");
   await tx.hrRecruitmentOfferApproval.upsert({
     where: { offerVersionId_step: { offerVersionId: offer.activeVersionId, step: 1 } },
     update: {},
-    create: { offerId: offer.id, offerVersionId: offer.activeVersionId, step: 1, decision: "APPROVED", approverId: input.actorUserId, comments: input.comments },
+    create: { offerId: offer.id, offerVersionId: offer.activeVersionId, step: 1, decision: "APPROVED", approverId: input.actorUserId, comments: input.comments, decidedAt },
   });
   const approved = { ...offer, status: "APPROVED" as const, version: offer.version + 1, updatedById: input.actorUserId };
   await appendHrAudit(tx, {
     organizationId: input.organizationId, actorUserId: input.actorUserId, actorRole: input.actorRole,
     entityType: "HrRecruitmentOffer", entityId: offer.id, action: "hr.recruitment.offer.approved",
-    previousValues: { status: offer.status }, newValues: { status: "APPROVED", offerVersionId: offer.activeVersionId },
+    previousValues: { status: offer.status }, newValues: { status: "APPROVED", offerVersionId: offer.activeVersionId, offerVersion: activeVersion.version, primaryAdministratorSelfDecision: selfDecision, decidedAt },
     reason: input.comments ?? "Offer approved", correlationId: crypto.randomUUID(),
   });
   return approved;
@@ -167,7 +202,7 @@ export async function submitOfferForApproval(
   const current = await tx.hrRecruitmentOffer.findFirstOrThrow({
     where: { id: input.offerId, organizationId: input.organizationId }, select: { applicationId: true },
   });
-  await lockApplicationForOfferDecision(tx, input.organizationId, current.applicationId);
+  await assertOfferStage(tx, await lockApplicationForOfferDecision(tx, input.organizationId, current.applicationId));
   const result = await tx.hrRecruitmentOffer.updateMany({
     where: { id: input.offerId, organizationId: input.organizationId, status: "DRAFT", version: input.expectedVersion, activeVersionId: { not: null } },
     data: { status: "PENDING_APPROVAL", updatedById: input.actorUserId, version: { increment: 1 } },
@@ -196,7 +231,7 @@ export async function issueOffer(
     where: { id: input.offerId, organizationId: input.organizationId, status: "APPROVED" },
     include: { activeVersion: true, approvals: true },
   });
-  await lockApplicationForOfferDecision(tx, input.organizationId, offer.applicationId);
+  await assertOfferStage(tx, await lockApplicationForOfferDecision(tx, input.organizationId, offer.applicationId));
   if (offer.version !== input.expectedVersion) throw new Error("Offer changed. Reload and review the current offer before sending.");
   if (!offer.activeVersion || !offer.approvals.some((approval) => approval.offerVersionId === offer.activeVersionId && approval.decision === "APPROVED")) {
     throw new Error("The active offer version is not approved.");
@@ -350,16 +385,22 @@ export async function rejectOfferApproval(tx: Client, input: { organizationId: s
   if (!reason) throw new Error("An internal rejection reason is required.");
   const offer = await tx.hrRecruitmentOffer.findFirstOrThrow({ where: { id: input.offerId, organizationId: input.organizationId } });
   if (offer.status !== "PENDING_APPROVAL" || !offer.activeVersionId || offer.version !== input.expectedVersion) throw new Error("Offer is not awaiting approval or changed concurrently.");
-  const application = await tx.jobApplication.findFirstOrThrow({ where: { id: offer.applicationId, organizationId: input.organizationId, deletedAt: null } });
+  const application = await lockApplicationForOfferDecision(tx, input.organizationId, offer.applicationId);
   if (!application.vacancyId) throw new Error("Offer must belong to a vacancy.");
-  const vacancy = await assertVacancyCreatorOrDelegate(tx, { ...input, vacancyId: application.vacancyId });
+  const { vacancy, primary } = await requireOfferDecisionAuthority(tx, input, application.vacancyId);
+  await assertOfferStage(tx, application);
+  const activeVersion = await tx.hrRecruitmentOfferVersion.findFirstOrThrow({ where: { id: offer.activeVersionId, offerId: offer.id } });
+  const selfDecision = activeVersion.createdById === input.actorUserId;
+  if (selfDecision && !primary) throw new Error("A different authorized reviewer must reject this offer version.");
+  if (selfDecision && reason.length < 3) throw new Error("Enter a reason for the primary administrator decision.");
+  const decidedAt = new Date();
   const result = await tx.hrRecruitmentOffer.updateMany({ where: { id: offer.id, organizationId: input.organizationId, version: input.expectedVersion, activeVersionId: offer.activeVersionId, status: "PENDING_APPROVAL" }, data: { status: "REJECTED", version: { increment: 1 }, updatedById: input.actorUserId } });
   if (result.count !== 1) throw new Error("Offer changed concurrently. Reload and try again.");
-  await tx.hrRecruitmentOfferApproval.create({ data: { offerId: offer.id, offerVersionId: offer.activeVersionId, step: 1, decision: "REJECTED", approverId: input.actorUserId, comments: reason } });
-  const now = new Date();
+  await tx.hrRecruitmentOfferApproval.create({ data: { offerId: offer.id, offerVersionId: offer.activeVersionId, step: 1, decision: "REJECTED", approverId: input.actorUserId, comments: reason, decidedAt } });
+  const now = decidedAt;
   const members = await tx.hrHiringTeamMember.findMany({ where: { hiringTeamId: vacancy.hiringTeamId, status: "ACTIVE", effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }], user: { organizationId: input.organizationId, status: "ACTIVE" } }, include: { user: true } });
   for (const member of members) await enqueueHrEmail(tx, { organizationId: input.organizationId, recipient: member.user.email, template: "hr-offer-approval-rejected", subject: "Candidate recommendation declined: hiring team action required", payload: { offerId: offer.id, applicationId: application.id, href: `/hr/recruitment/${application.id}` }, idempotencyKey: `offer-approval-rejected:${offer.id}:${offer.activeVersionId}:${member.userId}` });
-  await appendHrAudit(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, actorRole: input.actorRole, entityType: "HrRecruitmentOffer", entityId: offer.id, action: "hr.recruitment.offer.approval_rejected", previousValues: { status: offer.status }, newValues: { status: "REJECTED", offerVersionId: offer.activeVersionId }, reason });
+  await appendHrAudit(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, actorRole: input.actorRole, entityType: "HrRecruitmentOffer", entityId: offer.id, action: "hr.recruitment.offer.approval_rejected", previousValues: { status: offer.status }, newValues: { status: "REJECTED", offerVersionId: offer.activeVersionId, offerVersion: activeVersion.version, primaryAdministratorSelfDecision: selfDecision, decidedAt }, reason });
 }
 
 /** Call after the signed agreement is approved, inside that approval transaction. */
