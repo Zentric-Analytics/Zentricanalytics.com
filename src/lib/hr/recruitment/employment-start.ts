@@ -47,31 +47,69 @@ export function hasGovernedEmploymentStart(term: StoredEmploymentStart) {
     Number.isFinite(term.startDate.getTime()));
 }
 
-export async function resolveEmploymentStart(
-  tx: Prisma.TransactionClient,
-  scope: { organizationId: string; worksiteId: string; legalEntityId: string },
-  input: z.infer<typeof employmentStartInput>,
-  now = new Date(),
-) {
+export function usableWorksiteTimezone(timezone: string) {
+  if (!/^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*$/.test(timezone)) return false;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: timezone });
+    return true;
+  } catch { return false; }
+}
+
+type StartScope = { organizationId: string; worksiteId: string; legalEntityId: string };
+type StartConfigurationIssue = "owner_missing" | "worksite_invalid" | "timezone_invalid" | "policy_missing" | "policy_overlap" | "policy_invalid";
+
+const startConfigurationMessages: Record<StartConfigurationIssue, string> = {
+  owner_missing: "Company owner authority must be configured before authoring employment start terms.",
+  worksite_invalid: "An active worksite in the offer's legal entity is required.",
+  timezone_invalid: "The assigned worksite needs a valid time zone before authoring employment start terms.",
+  policy_missing: "The assigned worksite needs a current employment start policy approved by the company owner.",
+  policy_overlap: "More than one approved employment start policy applies to this worksite. Ask the company owner to resolve the overlap.",
+  policy_invalid: "The approved worksite start policy needs review. Its time zone, approval reference or activation settings do not meet the release requirements.",
+};
+
+async function readEmploymentStartConfiguration(tx: Prisma.TransactionClient, scope: StartScope, now: Date) {
   const owner = await tx.hrFinalHiringOwner.findUnique({ where: { organizationId: scope.organizationId }, select: { userId: true } });
-  if (!owner) throw new EmploymentStartError("applicationId", "Company owner authority must be configured before authoring employment start terms.");
+  if (!owner) return { issue: "owner_missing" as const };
   const [worksite, policies] = await Promise.all([
     tx.hrLocation.findFirst({
       where: { id: scope.worksiteId, organizationId: scope.organizationId, legalEntityId: scope.legalEntityId,
         status: "ACTIVE", effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] },
     }),
     tx.hrEmploymentStartPolicy.findMany({
-      where: { organizationId: scope.organizationId, worksiteId: scope.worksiteId, approvedById: owner.userId, approvedAt: { lte: now }, effectiveFrom: { lte: now },
-        OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] },
+      where: { organizationId: scope.organizationId, worksiteId: scope.worksiteId, approvedById: owner.userId,
+        approvedAt: { lte: now }, effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] },
       take: 2,
     }),
   ]);
-  const policy = policies.length === 1 ? policies[0] : null;
-  if (!worksite || !policy || policy.timezone !== worksite.timezone || !policy.approvalReference.trim() ||
-      !["RUN_WHEN_READY", "MANUAL_REVIEW"].includes(policy.lateMode) || policy.scheduledGraceMinutes < 0 ||
-      !/^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*$/.test(policy.timezone)) {
-    throw new EmploymentStartError("applicationId", "An effective approved start policy matching the assigned worksite is required.");
+  if (!worksite) return { issue: "worksite_invalid" as const };
+  if (!usableWorksiteTimezone(worksite.timezone)) return { issue: "timezone_invalid" as const };
+  const [policy] = policies;
+  if (!policy) return { issue: "policy_missing" as const };
+  if (policies.length > 1) return { issue: "policy_overlap" as const };
+  if (policy.timezone !== worksite.timezone || !policy.approvalReference.trim() ||
+      !["RUN_WHEN_READY", "MANUAL_REVIEW"].includes(policy.lateMode) || policy.scheduledGraceMinutes < 0) {
+    return { issue: "policy_invalid" as const };
   }
+  return { issue: null, worksite, policy };
+}
+
+export async function readEmploymentStartReadiness(tx: Prisma.TransactionClient, scope: StartScope, now = new Date()) {
+  const config = await readEmploymentStartConfiguration(tx, scope, now);
+  return config.issue ? { issue: config.issue, message: startConfigurationMessages[config.issue] }
+    : { issue: null, message: config.policy.dateOnlyLocalTime && localTime.test(config.policy.dateOnlyLocalTime)
+      ? "The approved worksite policy supports both start types."
+      : "A date-and-time start can use the approved policy. A date-only start also needs an approved local activation time." };
+}
+
+export async function resolveEmploymentStart(
+  tx: Prisma.TransactionClient,
+  scope: StartScope,
+  input: z.infer<typeof employmentStartInput>,
+  now = new Date(),
+) {
+  const config = await readEmploymentStartConfiguration(tx, scope, now);
+  if (config.issue) throw new EmploymentStartError("applicationId", startConfigurationMessages[config.issue]);
+  const { worksite, policy } = config;
   const time = input.kind === "DATE_ONLY" ? policy.dateOnlyLocalTime : input.time;
   if (!time || !localTime.test(time)) throw new EmploymentStartError("startKind", "An approved worksite activation time is required for a date-only start.");
   const [year, month, day] = input.date.split("-").map(Number);

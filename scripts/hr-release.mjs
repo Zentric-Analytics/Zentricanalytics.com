@@ -136,6 +136,10 @@ try {
   await reconcileHrRolePermissions(prisma, report);
   const preflight = await runHrPreflight(prisma, process.env, report, { ...releaseOptions, allowInitialMfaEnrollment: created });
   if (!preflight.ready) throw new Error("HRMS release preflight failed.");
+  if (stagingRelease) {
+    const { reportStagingRecruitmentConfiguration } = await import("./hr-staging-recruitment-readiness.mjs");
+    await reportStagingRecruitmentConfiguration(prisma, report);
+  }
   if (stagingRelease && process.env.HR_STAGING_RECEIPT_RECOVERY_SINCE) {
     const { recoverStagingApplicationReceipts } = await import("./hr-staging-email-recovery.mjs");
     await recoverStagingApplicationReceipts(prisma, process.env, report);

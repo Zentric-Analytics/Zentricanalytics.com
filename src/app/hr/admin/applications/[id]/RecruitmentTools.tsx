@@ -15,7 +15,7 @@ import { createOfferWithStateAction } from "./actions";
 import { formatInterviewTime } from "@/lib/hr/recruitment/interview-time";
 import { historicalStageRepair } from "@/lib/hr/recruitment/stage-status";
 import { StageAuthorityError } from "@/lib/hr/recruitment/stage-authority-error";
-import { formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
+import { readEmploymentStartReadiness, formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
 import { offerPositionIssues, offerWorksiteIssue } from "@/lib/hr/recruitment/offer-placement";
 
 const label = (value: string) => value.replaceAll("_", " ");
@@ -123,6 +123,9 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
   const eligiblePositions = positionChecks.filter(check => !check.issues.length).map(check => check.position)
     .sort((first, second) => first.title.localeCompare(second.title));
   const excludedPositions = positionChecks.filter(check => check.issues.length);
+  const startReadiness = mayDraftOffer && vacancy?.locationId && worksite && !worksiteIssue
+    ? await readEmploymentStartReadiness(prisma, { organizationId, worksiteId: vacancy.locationId, legalEntityId: worksite.legalEntityId }, now)
+    : null;
   const draftFields: OrganizationField[] = [
     { name: "applicationId", label: "", type: "hidden", defaultValue: application.id },
     { name: "expectedApplicationVersion", label: "", type: "hidden", defaultValue: String(application.version) },
@@ -279,6 +282,19 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
     <section id="offers" className="rounded-2xl border bg-white p-5">
       <div>
         <h2 className="text-xl font-bold">Versioned offer</h2>
+        {openApplication && application.currentStageOrder === 4 && <aside className="mt-3 rounded-xl border p-3 text-sm" aria-label="Offer readiness">
+          <h3 className="font-semibold">Offer readiness</h3>
+          <ul className="mt-2 space-y-2">
+            <li>Application · {screeningComplete ? "Stage 3 review complete." : "Complete Stage 3 review before drafting an offer."} <Link className="underline" href={`/hr/recruitment/${id}#stage-3`}>Review Stage 3</Link></li>
+            <li>Access · {canPrepareOffer && auth.permissions.has("offer.create") ? "You have draft Offer authority."
+              : "Drafting needs Offer creation permission and an active hiring-team assignment or verified primary administrator authority."} <Link className="underline" href="/hr/admin/hiring-teams">Review hiring teams</Link></li>
+            {mayDraftOffer && <li>Vacancy · {worksiteIssue ? worksiteIssue.message : eligiblePositions.length
+              ? `${eligiblePositions.length} compatible positions for this vacancy.` : "Check position readiness and compatibility below."}</li>}
+            {startReadiness && <li>Employment start · {startReadiness.message} {startReadiness.issue === "owner_missing" && auth.permissions.has("settings.manage")
+              ? <Link className="underline" href="/hr/admin/settings#company-owner">Set up company owner authority</Link>
+              : startReadiness.issue ? <Link className="underline" href="/hr/admin/locations">Review contractual worksites</Link> : null}</li>}
+          </ul>
+        </aside>}
         {mayDraftOffer ? (
           !screeningComplete ? <p>Complete Stage 3 review before drafting an offer.</p>
             : worksiteIssue ? <p>{worksiteIssue.message} <Link className="underline" href="/hr/admin/vacancies">Manage vacancies</Link></p>
