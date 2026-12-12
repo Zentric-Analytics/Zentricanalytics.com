@@ -17,7 +17,7 @@ export const employmentStartInput = z.object({
 });
 
 type StoredEmploymentStart = {
-  startDate: Date;
+  startDate: Date | null;
   startKind?: string | null;
   startLocalDate?: string | null;
   startLocalTime?: string | null;
@@ -32,19 +32,19 @@ export function formatEmploymentStart(term: StoredEmploymentStart) {
   if (term.startKind === "DATE_ONLY" && term.startLocalDate && term.startTimezone) {
     return `${term.startLocalDate} (${term.startTimezone}, date only)`;
   }
-  if (term.startKind === "DATE_TIME" && term.startLocalDate && term.startLocalTime && term.startTimezone) {
+  if (term.startKind === "DATE_TIME" && term.startLocalDate && term.startLocalTime && term.startTimezone && term.startDate) {
     return `${term.startLocalDate} at ${term.startLocalTime} (${term.startTimezone}, ${term.startDate.toISOString()})`;
   }
-  return `${term.startDate.toISOString()} (recorded UTC start)`;
+  return term.startDate ? `${term.startDate.toISOString()} (recorded UTC start)` : "Contractual start unavailable";
 }
 
-export function hasGovernedEmploymentStart(term: StoredEmploymentStart) {
+export function hasGovernedEmploymentStart<T extends StoredEmploymentStart>(term: T): term is T & { startDate: Date } {
   return Boolean((term.startKind === "DATE_ONLY" || term.startKind === "DATE_TIME") &&
     term.startLocalDate && term.startTimezone && term.startWorksiteId && term.startPolicyId &&
     (term.startKind === "DATE_ONLY" || term.startLocalTime) &&
     (term.startLateMode === "RUN_WHEN_READY" || term.startLateMode === "MANUAL_REVIEW") &&
     Number.isInteger(term.startGraceMinutes) && term.startGraceMinutes! >= 0 &&
-    Number.isFinite(term.startDate.getTime()));
+    term.startDate && Number.isFinite(term.startDate.getTime()));
 }
 
 export function usableWorksiteTimezone(timezone: string) {
@@ -95,10 +95,62 @@ async function readEmploymentStartConfiguration(tx: Prisma.TransactionClient, sc
 
 export async function readEmploymentStartReadiness(tx: Prisma.TransactionClient, scope: StartScope, now = new Date()) {
   const config = await readEmploymentStartConfiguration(tx, scope, now);
-  return config.issue ? { issue: config.issue, message: startConfigurationMessages[config.issue] }
+  return config.issue ? { issue: config.issue, message: config.issue === "owner_missing"
+    ? "Company owner authority is needed to approve a worksite activation policy."
+    : startConfigurationMessages[config.issue] }
     : { issue: null, message: config.policy.dateOnlyLocalTime && localTime.test(config.policy.dateOnlyLocalTime)
       ? "The approved worksite policy supports both start types."
       : "A date-and-time start can use the approved policy. A date-only start also needs an approved local activation time." };
+}
+
+function resolveLocalStart(date: string, time: string, timezone: string) {
+  const [year, month, day] = date.split("-").map(Number);
+  const [hour, minute] = time.split(":").map(Number);
+  let startDate: Date;
+  try {
+    startDate = zonedDateTime({ year, month, day, hour, minute, second: 0, millisecond: 0 }, timezone);
+  } catch {
+    throw new EmploymentStartError("startDate", "This local start is invalid or ambiguous in the approved worksite timezone. Choose an unambiguous time or request policy review.");
+  }
+  return startDate;
+}
+
+/** Contractual drafts can exist before an owner-approved activation snapshot is available. */
+export async function resolveDraftEmploymentStart(
+  tx: Prisma.TransactionClient,
+  scope: StartScope,
+  input: z.infer<typeof employmentStartInput>,
+  worksiteTimezone: string,
+  now = new Date(),
+) {
+  if (!usableWorksiteTimezone(worksiteTimezone)) {
+    throw new EmploymentStartError("applicationId", startConfigurationMessages.timezone_invalid);
+  }
+  const contract = {
+    startKind: input.kind,
+    startLocalDate: input.date,
+    startLocalTime: input.kind === "DATE_TIME" ? input.time! : null,
+    startTimezone: worksiteTimezone,
+    startWorksiteId: scope.worksiteId,
+  };
+  const contractualInstant = contract.startLocalTime ? resolveLocalStart(input.date, contract.startLocalTime, worksiteTimezone) : null;
+  const config = await readEmploymentStartConfiguration(tx, scope, now);
+  const unbound = { ...contract, startDate: contractualInstant, startPolicyId: null, startLateMode: null, startGraceMinutes: null };
+  if (config.issue || config.worksite.timezone !== worksiteTimezone) return unbound;
+
+  const activationTime = contractualInstant ? null : config.policy.dateOnlyLocalTime;
+  let startDate = contractualInstant;
+  if (!startDate) {
+    if (!activationTime || !localTime.test(activationTime)) return unbound;
+    try {
+      startDate = resolveLocalStart(input.date, activationTime, worksiteTimezone);
+    } catch (error) {
+      if (error instanceof EmploymentStartError) return unbound;
+      throw error;
+    }
+  }
+  return { ...contract, startDate, startPolicyId: config.policy.id,
+    startLateMode: config.policy.lateMode, startGraceMinutes: config.policy.scheduledGraceMinutes };
 }
 
 export async function resolveEmploymentStart(
@@ -112,14 +164,7 @@ export async function resolveEmploymentStart(
   const { worksite, policy } = config;
   const time = input.kind === "DATE_ONLY" ? policy.dateOnlyLocalTime : input.time;
   if (!time || !localTime.test(time)) throw new EmploymentStartError("startKind", "An approved worksite activation time is required for a date-only start.");
-  const [year, month, day] = input.date.split("-").map(Number);
-  const [hour, minute] = time.split(":").map(Number);
-  let startDate: Date;
-  try {
-    startDate = zonedDateTime({ year, month, day, hour, minute, second: 0, millisecond: 0 }, policy.timezone);
-  } catch {
-    throw new EmploymentStartError("startDate", "This local start is invalid or ambiguous in the approved worksite timezone. Choose an unambiguous time or request policy review.");
-  }
+  const startDate = resolveLocalStart(input.date, time, policy.timezone);
   return {
     startDate,
     startKind: input.kind,
@@ -133,8 +178,8 @@ export async function resolveEmploymentStart(
   };
 }
 
-export async function requireCurrentOfferStartPolicy(tx: Prisma.TransactionClient, organizationId: string, term: StoredEmploymentStart, now = new Date()) {
-  if (!hasGovernedEmploymentStart(term)) throw new Error("Create and approve a new offer version with a governed worksite start before issuing.");
+export async function readOfferStartIssuanceIssue(tx: Prisma.TransactionClient, organizationId: string, term: StoredEmploymentStart, now = new Date()) {
+  if (!hasGovernedEmploymentStart(term)) return "Issuance requires an approved activation snapshot on this version. Once the worksite policy is ready, create and approve a new Offer version.";
   const owner = await tx.hrFinalHiringOwner.findUnique({ where: { organizationId }, select: { userId: true } });
   const policy = owner && await tx.hrEmploymentStartPolicy.findFirst({
     where: {
@@ -144,5 +189,11 @@ export async function requireCurrentOfferStartPolicy(tx: Prisma.TransactionClien
       lateMode: term.startLateMode!, scheduledGraceMinutes: term.startGraceMinutes!,
     }, select: { id: true },
   });
-  if (!policy) throw new Error("The approved worksite start policy changed. Create a new offer version for review.");
+  return policy ? null : "The approved worksite start policy changed. Create a new offer version for review.";
+}
+
+export async function requireCurrentOfferStartPolicy(tx: Prisma.TransactionClient, organizationId: string, term: StoredEmploymentStart, now = new Date()) {
+  const issue = await readOfferStartIssuanceIssue(tx, organizationId, term, now);
+  if (issue || !term.startDate) throw new Error(issue ?? "The offer needs a recorded start instant before issuance.");
+  return term.startDate;
 }

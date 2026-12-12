@@ -40,7 +40,7 @@ function database(publicSchema: boolean, hasLedger: boolean, hasObjects: boolean
   const $queryRaw = vi.fn().mockResolvedValueOnce([{ publicSchema, hasLedger, hasObjects }]).mockResolvedValueOnce([]);
   return {
     $executeRaw, $queryRaw,
-    $transaction: vi.fn(async (action: (tx: { $executeRaw: typeof $executeRaw; $queryRaw: typeof $queryRaw }) => Promise<void>) =>
+    $transaction: vi.fn(async (action: (tx: { $executeRaw: typeof $executeRaw; $queryRaw: typeof $queryRaw }) => Promise<number>) =>
       action({ $executeRaw, $queryRaw })),
   };
 }

@@ -49,7 +49,9 @@ export function verifyStagingMigrationCompatibility(prisma) {
 
 // Record each owner-approved, rolling-compatible migration by its exact SQL digest.
 // Existing migrations are already in the verified ledger and need no entry here.
-const reviewedOnlineMigrations = Object.freeze({});
+const reviewedOnlineMigrations = Object.freeze({
+  "20261212160000_contractual_offer_start": "0d24647f2eccf5637ee740372ae7aa9a68e3d36c013a721f9ae9fd18015ab127",
+});
 
 export function assertStagingOnlineMigrations(pending, reviewed = reviewedOnlineMigrations) {
   for (const { name, checksum } of pending) {

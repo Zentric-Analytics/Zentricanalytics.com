@@ -34,7 +34,7 @@ export default async function OnboardingPage({ params }: { params: Promise<{ id:
     <header><p className="text-sm font-bold uppercase tracking-widest text-teal-700">Pre-hire onboarding</p><h1 className="mt-2 text-3xl font-bold">{employee.legalFirstName} {employee.lastName}</h1><p className="mt-2 text-slate-600">{employee.employeeNumber} · {employee.employmentStatus}</p></header>
     <section className="rounded-2xl border bg-white p-5"><h2 className="text-xl font-bold">Employment timing and activation</h2>
       <p>Contractual start: {offer?.acceptedVersion ? formatEmploymentStart(offer.acceptedVersion) : "Awaiting verified employment terms"}</p>
-      <p>Earliest activation: {offer?.acceptedVersion?.startDate.toISOString() ?? "Unavailable"}</p>
+      <p>Earliest activation: {offer?.acceptedVersion?.startDate?.toISOString() ?? "Unavailable"}</p>
       <p>Actual activation: {activation?.employeeActivatedAt?.toISOString() ?? "Awaiting guarded activation"}</p>
       <p className="mt-2 text-sm">{complete}/{onboarding.tasks.length} tasks completed · {onboarding.tasks.filter((task) => task.required && task.status !== "COMPLETED").length} blocking tasks remain</p>
       {lastAttempt ? <p>Latest readiness check: {lastAttempt.status.replaceAll("_", " ").toLowerCase()}{lastAttempt.reasonCode ? ` · ${lastAttempt.reasonCode.replaceAll("_", " ").replaceAll(",", ", ").toLowerCase()}` : ""}</p> : null}

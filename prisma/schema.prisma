@@ -4594,7 +4594,7 @@ model HrRecruitmentOfferVersion {
   benefits         Json
   location         String?
   workMode         String
-  startDate        DateTime
+  startDate        DateTime?
   startKind        String?
   startLocalDate   String?
   startLocalTime   String?

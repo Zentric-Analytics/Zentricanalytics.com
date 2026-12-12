@@ -15,7 +15,7 @@ import { createOfferWithStateAction } from "./actions";
 import { formatInterviewTime } from "@/lib/hr/recruitment/interview-time";
 import { historicalStageRepair } from "@/lib/hr/recruitment/stage-status";
 import { StageAuthorityError } from "@/lib/hr/recruitment/stage-authority-error";
-import { readEmploymentStartReadiness, formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
+import { readEmploymentStartReadiness, readOfferStartIssuanceIssue, usableWorksiteTimezone, formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
 import { offerPositionIssues, offerWorksiteIssue } from "@/lib/hr/recruitment/offer-placement";
 
 const label = (value: string) => value.replaceAll("_", " ");
@@ -93,7 +93,8 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
   const openApplication = !application.deletedAt && !["Rejected", "Withdrawn", "Hired"].includes(application.status) &&
     !["REJECTED", "WITHDRAWN", "HIRED", "ON_HOLD"].includes(application.recruitmentStatus);
   const mayDraftOffer = openApplication && application.currentStageOrder === 4 && canPrepareOffer && auth.permissions.has("offer.create") &&
-    (["FINAL_REVIEW", "OFFER_DRAFT"].includes(current) || (current === "OFFER_PENDING_APPROVAL" && offer?.status === "REJECTED")) &&
+    (["FINAL_REVIEW", "OFFER_DRAFT"].includes(current) || (current === "OFFER_PENDING_APPROVAL" && (offer?.status === "REJECTED" ||
+      (offer?.status === "APPROVED" && offer.activeVersion?.startKind && !offer.activeVersion.startPolicyId)))) &&
     !["ISSUED", "ACCEPTED"].includes(offer?.status ?? "");
   const worksiteIssue = offerWorksiteIssue(vacancy, worksite, now);
   const positions = mayDraftOffer && screeningComplete && vacancy && worksite && !worksiteIssue ? await prisma.hrPosition.findMany({
@@ -126,6 +127,8 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
   const startReadiness = mayDraftOffer && vacancy?.locationId && worksite && !worksiteIssue
     ? await readEmploymentStartReadiness(prisma, { organizationId, worksiteId: vacancy.locationId, legalEntityId: worksite.legalEntityId }, now)
     : null;
+  const issuanceIssue = offer?.activeVersion && ["DRAFT", "PENDING_APPROVAL", "APPROVED"].includes(offer.status)
+    ? await readOfferStartIssuanceIssue(prisma, organizationId, offer.activeVersion, now) : null;
   const draftFields: OrganizationField[] = [
     { name: "applicationId", label: "", type: "hidden", defaultValue: application.id },
     { name: "expectedApplicationVersion", label: "", type: "hidden", defaultValue: String(application.version) },
@@ -290,16 +293,25 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
               : "Drafting needs Offer creation permission and an active hiring-team assignment or verified primary administrator authority."} <Link className="underline" href="/hr/admin/hiring-teams">Review hiring teams</Link></li>
             {mayDraftOffer && <li>Vacancy · {worksiteIssue ? worksiteIssue.message : eligiblePositions.length
               ? `${eligiblePositions.length} compatible positions for this vacancy.` : "Check position readiness and compatibility below."}</li>}
-            {startReadiness && <li>Employment start · {startReadiness.message} {startReadiness.issue === "owner_missing" && auth.permissions.has("settings.manage")
+            {worksite && !worksiteIssue && <li>Draft · {usableWorksiteTimezone(worksite.timezone)
+              ? "Contractual terms can be saved using the worksite time zone before activation rules are ready."
+              : "The worksite needs a valid time zone to save contractual terms."}</li>}
+            {offer && <li>Approval · {offer.status === "APPROVED" ? "The active Offer version is approved."
+              : offer.status === "PENDING_APPROVAL" ? "The exact submitted version needs an authorized decision."
+              : offer.status === "DRAFT" ? "Submit the draft for a decision on its exact version." : "See the Offer status below."}</li>}
+            {issuanceIssue && <li>Issuance · {issuanceIssue}</li>}
+            {startReadiness && <li>Activation policy · {startReadiness.message} {startReadiness.issue === "owner_missing" && auth.permissions.has("settings.manage")
               ? <Link className="underline" href="/hr/admin/settings#company-owner">Set up company owner authority</Link>
               : startReadiness.issue ? <Link className="underline" href="/hr/admin/locations">Review contractual worksites</Link> : null}</li>}
+            <li>Final hiring · Review current candidate evidence and independent company and HR approvals in <Link className="underline" href={`/hr/recruitment/${id}/final-hiring`}>Final hiring</Link>.</li>
+            <li>Employee activation · An accepted governed start and the remaining employee-readiness checks apply after conversion.</li>
           </ul>
         </aside>}
         {mayDraftOffer ? (
           !screeningComplete ? <p>Complete Stage 3 review before drafting an offer.</p>
             : worksiteIssue ? <p>{worksiteIssue.message} <Link className="underline" href="/hr/admin/vacancies">Manage vacancies</Link></p>
               : worksite ? <>
-                <p className="text-sm text-slate-600">Contractual starts and expiry use the approved worksite timezone, {worksite.timezone}. Date-only starts use the approved activation policy.</p>
+                <p className="text-sm text-slate-600">Contractual starts and expiry use the approved worksite timezone, {worksite.timezone}. A date-only draft records the calendar date. Issuance needs an approved activation snapshot.</p>
                 {excludedPositions.length ? <details className="mt-3 rounded-xl border p-3 text-sm" open={!eligiblePositions.length}>
                   <summary className="cursor-pointer font-semibold">Why positions are unavailable for this vacancy</summary>
                   <p className="mt-2">Vacancy department: {vacancy?.department.name}. Compare placement and status in <Link className="underline" href="/hr/admin/positions">Manage positions</Link> and <Link className="underline" href="/hr/admin/vacancies">Manage vacancies</Link>.</p>

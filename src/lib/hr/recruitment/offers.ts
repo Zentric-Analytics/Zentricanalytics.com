@@ -5,7 +5,7 @@ import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
 import { initializeHandoverRequirements } from "./handover";
 import { assertVacancyCreatorOrDelegate } from "./delegation";
-import { hasGovernedEmploymentStart, requireCurrentOfferStartPolicy, resolveEmploymentStart } from "./employment-start";
+import { hasGovernedEmploymentStart, requireCurrentOfferStartPolicy, resolveDraftEmploymentStart } from "./employment-start";
 import { lockHrAccountEligibility, lockHrAuthority } from "./hr-authority-lock";
 
 import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
@@ -102,12 +102,13 @@ export async function createOffer(
   if (input.expectedApplicationVersion !== undefined && application.version !== input.expectedApplicationVersion) {
     throw new OfferInputError("applicationId", "The application changed. Reload and review the current offer before saving.");
   }
-  const existing = await tx.hrRecruitmentOffer.findUnique({ where: { applicationId: application.id } });
+  const existing = await tx.hrRecruitmentOffer.findUnique({ where: { applicationId: application.id }, include: { activeVersion: true } });
   if (existing && ["ISSUED", "ACCEPTED"].includes(existing.status)) {
     throw new OfferInputError("applicationId", "Issued or accepted offers cannot be edited. Supersede the offer first.");
   }
   if (!["FINAL_REVIEW", "OFFER_DRAFT"].includes(application.recruitmentStatus ?? "") &&
-      !(application.recruitmentStatus === "OFFER_PENDING_APPROVAL" && existing?.status === "REJECTED")) {
+      !(application.recruitmentStatus === "OFFER_PENDING_APPROVAL" && (existing?.status === "REJECTED" ||
+        (existing?.status === "APPROVED" && existing.activeVersion?.startKind && !existing.activeVersion.startPolicyId)))) {
     throw new OfferInputError("applicationId", "An offer may only be drafted during final review or after an internal decline.");
   }
   if (!application.vacancyId) throw new OfferInputError("applicationId", "Link the application to an advertised vacancy before drafting the offer.");
@@ -119,15 +120,15 @@ export async function createOffer(
   const now = new Date();
   const worksite = vacancy.locationId ? await tx.hrLocation.findFirst({
     where: { organizationId: input.organizationId, id: vacancy.locationId },
-    select: { id: true, legalEntityId: true, status: true, effectiveFrom: true, effectiveTo: true },
+    select: { id: true, legalEntityId: true, status: true, effectiveFrom: true, effectiveTo: true, timezone: true },
   }) : null;
   const worksiteIssue = offerWorksiteIssue(vacancy, worksite, now);
   if (worksiteIssue) throw new OfferInputError(worksiteIssue.field, worksiteIssue.message);
   if (!worksite) throw new OfferInputError("legalEntityId", "Select a vacancy with an approved worksite.");
   await assertDraftPlacement(tx, input.organizationId, vacancy, worksite, { ...terms, start, expiresAt: expiry }, now);
-  const startTerms = await resolveEmploymentStart(tx, {
+  const startTerms = await resolveDraftEmploymentStart(tx, {
     organizationId: input.organizationId, worksiteId: worksite.id, legalEntityId: terms.legalEntityId,
-  }, start, now);
+  }, start, worksite.timezone, now);
   const expiresAt = resolveOfferExpiry(expiry, startTerms.startTimezone, now);
   const nextVersion = existing ? (await tx.hrRecruitmentOfferVersion.count({ where: { offerId: existing.id } })) + 1 : 1;
   const offer = existing ?? await tx.hrRecruitmentOffer.create({
@@ -328,6 +329,7 @@ export async function acceptOffer(
       throw new Error("Complete the initial application, identity and screening stages before accepting the offer.");
     }
     const version = offer.activeVersion;
+    if (!version.startDate) throw new Error("This accepted version requires employment start reconciliation.");
     const source = `Governed offer version: ${version.id}`;
     const prior = await tx.offer.findUnique({ where: { applicationId: application.id } });
     if (prior && (prior.specialConditions !== source || prior.status !== "Accepted")) throw new Error("A conflicting legacy offer exists. Reconcile it before accepting this offer.");

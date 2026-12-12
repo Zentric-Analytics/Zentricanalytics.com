@@ -10,6 +10,7 @@ import { changeOfferAmendment, decideOfferAmendment, draftOfferAmendment, requir
 import { withOfferAcceptanceRetry } from "@/lib/hr/recruitment/acceptance-retry";
 import { requestRecruitmentException } from "@/lib/hr/recruitment/recruitment-exceptions";
 import { requireAgreementOffer, requireSignedAgreementRevision } from "@/lib/hr/recruitment/agreement-revisions";
+import { readReleaseMigrations } from "../../scripts/hr-migration-ledger.mjs";
 
 const transaction = <T>(run: (tx: Prisma.TransactionClient) => Promise<T>) => prisma.$transaction(run, { isolationLevel: "Serializable" });
 
@@ -21,7 +22,7 @@ beforeAll(async () => {
   const [identity] = await prisma.$queryRaw<Array<{ name: string; address: string; port: number; role: string; cluster: string; migrations: number }>>`
     SELECT current_database() AS name, host(inet_server_addr()) AS address, inet_server_port() AS port, current_user AS role, current_setting('cluster_name') AS cluster,
       (SELECT count(*)::int FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL) AS migrations`;
-  expect(identity).toEqual({ name: "zentric_m2_acceptance", address: "127.0.0.1", port: 55448, role: "zentric_m2_app", cluster: "", migrations: 82 });
+  expect(identity).toEqual({ name: "zentric_m2_acceptance", address: "127.0.0.1", port: 55448, role: "zentric_m2_app", cluster: "", migrations: (await readReleaseMigrations()).length });
 });
 afterAll(() => prisma.$disconnect());
 
@@ -162,6 +163,7 @@ it("leaves the accepted contract unchanged on decline and amends only once under
   await prisma.hrRecruitmentOffer.update({ where: { id: offer.id }, data: { activeVersionId: base.id, acceptedVersionId: base.id } });
   await prisma.hrRecruitmentOfferApproval.create({ data: { offerId: offer.id, offerVersionId: base.id, step: 1, decision: "APPROVED", approverId: owner.id } });
   const originalAcceptance = await prisma.hrRecruitmentOfferAcceptance.create({ data: { offerId: offer.id, offerVersionId: base.id, applicantId: applicant.id, method: "TEST_ONLY_HISTORY" } });
+  if (!base.startDate) throw new Error("Synthetic governed example requires a start instant.");
   await prisma.offer.create({ data: { applicationId, roleOffered: base.positionTitle, status: "Accepted", salary: "1000 USD",
     workMode: "REMOTE", startDate: base.startDate, specialConditions: `Governed offer version: ${base.id}` } });
   const handover = await prisma.hrRecruitmentHandover.create({ data: { ...scope, status: "APPROVED", offerAcceptanceId: originalAcceptance.id, assignedHrTeamId: team.id, ownerUserId: hr.id } });

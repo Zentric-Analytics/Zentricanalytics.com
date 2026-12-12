@@ -254,7 +254,7 @@ export async function decideOfferAmendment(tx: Tx, input: Scope & {
         } })) throw new OfferAmendmentError("The amendment no longer has an authorized independent approval.");
     await requireCurrentOfferPermission(tx, { organizationId: input.organizationId, actorUserId: approver }, "offer.approve");
     await assertVacancyCreatorOrDelegate(tx, { ...input, actorUserId: approver, vacancyId: scope.vacancyId });
-    await requireCurrentOfferStartPolicy(tx, input.organizationId, proposal, now);
+    const startDate = await requireCurrentOfferStartPolicy(tx, input.organizationId, proposal, now);
     const response = await tx.hrRecruitmentOfferAcceptance.create({ data: {
       offerId: scope.offer.id, offerVersionId: proposal.id, applicantId: input.applicantId, method: "SECURE_CANDIDATE_AMENDMENT",
       acceptedAt: now, evidence: { amendmentId: amendment.id, replacedAcceptanceId: scope.acceptance.id, candidateDecisionNote },
@@ -277,7 +277,7 @@ export async function decideOfferAmendment(tx: Tx, input: Scope & {
     const legacy = await tx.offer.updateMany({ where: {
       applicationId: input.applicationId, status: "Accepted", specialConditions: `Governed offer version: ${scope.base.id}`,
     }, data: {
-      roleOffered: proposal.positionTitle, salary: `${proposal.salary.toString()} ${proposal.currency}`, startDate: proposal.startDate,
+      roleOffered: proposal.positionTitle, salary: `${proposal.salary.toString()} ${proposal.currency}`, startDate,
       workMode: proposal.workMode, probationPeriod: proposal.probationPeriod, offerExpiryDate: proposal.expiresAt,
       specialConditions: `Governed offer version: ${proposal.id}`, candidateDecisionAt: now,
     } });

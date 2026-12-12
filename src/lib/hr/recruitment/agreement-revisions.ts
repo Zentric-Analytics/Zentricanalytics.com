@@ -34,7 +34,9 @@ export async function requireAgreementOffer(tx: Prisma.TransactionClient, input:
       !offer.approvals.some(approval => approval.offerVersionId === offer.acceptedVersion!.id)) {
     throw new Error('The agreement requires the current approved offer accepted by this candidate.');
   }
-  return offer.acceptedVersion;
+  const startDate = offer.acceptedVersion.startDate;
+  if (!startDate) throw new Error('The accepted offer requires a reconciled employment start before preparing an agreement.');
+  return { ...offer.acceptedVersion, startDate };
 }
 
 export async function requireSignedAgreementRevision(tx: Prisma.TransactionClient, input: TenantApplication & {

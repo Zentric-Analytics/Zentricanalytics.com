@@ -24,7 +24,7 @@ export async function reconcileRecruitmentEmployment(tx: Prisma.TransactionClien
   });
   const terms = offer.acceptedVersion;
   const acceptance = terms ? await tx.hrRecruitmentOfferAcceptance.findUnique({ where: { offerVersionId: terms.id } }) : null;
-  if (!terms?.positionId || acceptance?.offerId !== offer.id || acceptance.offerVersionId !== terms.id ||
+  if (!terms?.positionId || !terms.startDate || acceptance?.offerId !== offer.id || acceptance.offerVersionId !== terms.id ||
       acceptance.applicantId !== application.applicantId ||
       !offer.approvals.some(approval => approval.offerVersionId === terms.id && approval.decision === "APPROVED")) {
     throw new Error("An approved, accepted offer version for this applicant is required.");
