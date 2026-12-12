@@ -44,9 +44,11 @@ describe("enterprise organization management", () => {
     expect(provisioning).toContain('lifecycleStatus: { in: ["OPEN", "PARTIALLY_FILLED"] }');
     for (const dimension of ["legalEntityId", "businessUnitId", "divisionId", "locationId", "costCenterId", "jobProfileId", "gradeId"]) expect(placement).toContain(dimension);
   });
-  it("ships every required organization administration route", () => {
+  it("ships the remaining organization administration routes", () => {
     const workspace = readFileSync("src/app/hr/admin/organization/page.tsx", "utf8");
-    for (const route of ["legal-entities", "business-units", "divisions", "departments", "teams", "locations", "cost-centers", "job-families", "jobs", "grades", "positions", "org-chart", "headcount"]) expect(workspace).toContain(`/hr/admin/${route}`);
+    for (const route of ["legal-entities", "business-units", "divisions", "departments", "teams", "locations", "cost-centers", "job-families", "jobs", "grades", "positions"]) expect(workspace).toContain(`/hr/admin/${route}`);
+    expect(workspace).not.toContain("/hr/admin/org-chart");
+    expect(workspace).not.toContain("/hr/admin/headcount");
   });
   it("validates imports before any commit", () => {
     const valid = parseOrganizationCsv("legal-entity", "code,name,countryCode,currency,timezone\nZA,Zentric Analytics,NG,NGN,Africa/Lagos");

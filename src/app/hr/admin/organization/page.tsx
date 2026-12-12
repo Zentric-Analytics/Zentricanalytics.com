@@ -8,7 +8,7 @@ const dimensions = [
   ["Legal entities", "/hr/admin/legal-entities"], ["Business units", "/hr/admin/business-units"], ["Divisions", "/hr/admin/divisions"],
   ["Departments", "/hr/admin/departments"], ["Teams", "/hr/admin/teams"], ["Locations", "/hr/admin/locations"],
   ["Cost centers", "/hr/admin/cost-centers"], ["Job families", "/hr/admin/job-families"], ["Jobs", "/hr/admin/jobs"],
-  ["Grades", "/hr/admin/grades"], ["Positions", "/hr/admin/positions"], ["Org chart", "/hr/admin/org-chart"], ["Headcount", "/hr/admin/headcount"],
+  ["Grades", "/hr/admin/grades"], ["Positions", "/hr/admin/positions"],
 ];
 
 export default async function OrganizationPage() {
