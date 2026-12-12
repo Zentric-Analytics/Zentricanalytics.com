@@ -15,6 +15,16 @@ HRMS database authentication is separate from legacy recruitment administration.
 
 Render performs guarded migration/initialization/preflight through `preDeployCommand`. Bootstrap remains absent from build/start and runs only when no active ADMIN exists and `HR_BOOTSTRAP_ENABLED=true`.
 
+## Single-phase releases to the existing Render staging service
+
+Keep automatic deploys off. Verify the exact approved GitHub `dev` revision and the source digest from `node scripts/hr-release-provenance.mjs`. Set `HR_RELEASE_SOURCE_SHA` and `HR_RELEASE_MANIFEST_SHA256` for that revision. The staging release also requires the existing `HR_RELEASE_EXECUTION_CONFIRM=apply-approved-release` authorization and private database binding. Trigger one manual deployment. Render builds the application, runs `yarn hr:release`, then starts the normal application with `yarn start`.
+
+The pre-deploy command verifies database identity, the migration ledger, the completed recruitment-number cutover, both read-only guards on the retired counters, schema compatibility, existing administrator access, and the standard HRMS preflight. When the ledger is current, the command skips Prisma migration deployment. Keep the existing staging email restrictions and disabled in-process worker sweep.
+
+For a release with pending migrations, review each SQL file for compatibility with both the running and candidate versions, safe lock and execution budgets, and a recoverable database state. Record the exact file digest in `reviewedOnlineMigrations` in `scripts/hr-staging-migration-preflight.mjs` as part of the separately reviewed release. Unreviewed migrations fail before Prisma runs. If a migration requires exclusive access or downtime, obtain approval for a separate migration operation. Preserve the current application and database when a release check fails.
+
+After Render reports the pinned revision live, check `/`, `/hr/login`, `/careers`, the applicable candidate routes, and `/api/health/live` and `/api/health/ready`. Record the deploy ID, both health responses, and any route or authentication limitation. The service has an attached disk, so allow for the normal Render restart during rollout.
+
 ## First initialization
 
 1. Confirm the environment, private database and HTTPS application URL without printing credentials.

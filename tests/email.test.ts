@@ -118,8 +118,7 @@ describe('email provider abstraction', () => {
     for (const [key,value] of Object.entries({
       EMAIL_PROVIDER:'resend',RESEND_API_KEY:'synthetic-key',AUTH_SECRET:'offline-auth-secret-1234567890123456',
       RENDER_SERVICE_ID:'srv-d8s6ovvavr4c73fctksg',RENDER_GIT_BRANCH:'dev',APP_ENV:'staging',
-      APPLICATION_BASE_URL:'https://staging.zentricanalytics.com',HR_STAGING_RELEASE_PHASE:'shared-default',
-      HR_WORKERS_ENABLED:'false',HR_STAGING_INTAKE_FIXTURE:'',STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS:'true',
+      APPLICATION_BASE_URL:'https://staging.zentricanalytics.com',HR_WORKERS_ENABLED:'false',HR_STAGING_INTAKE_FIXTURE:'',STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS:'true',
       STAGING_EMAIL_RECIPIENT_ALLOWLIST:'[]',
     })) vi.stubEnv(key,value);
     const fetchMock=vi.fn(async()=>new Response(JSON.stringify({id:'otp_accepted'}),{status:200}));

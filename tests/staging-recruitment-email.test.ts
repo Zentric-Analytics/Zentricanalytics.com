@@ -25,7 +25,7 @@ it("records an application receipt outside the allowlist and keeps general mail 
     RENDER: "true", IS_PULL_REQUEST: "false", APP_ENV: "staging", RENDER_SERVICE_TYPE: "web",
     RENDER_SERVICE_ID: "srv-d8s6ovvavr4c73fctksg", RENDER_GIT_REPO_SLUG: "Zentric-Analytics/Zentricanalytics.com",
     RENDER_GIT_BRANCH: "dev", APPLICATION_BASE_URL: "https://staging.zentricanalytics.com",
-    HR_STAGING_RELEASE_PHASE: "shared-default", HR_WORKERS_ENABLED: "false",
+    HR_WORKERS_ENABLED: "false",
     STAGING_RECRUITMENT_EMAIL_ENABLED: "true", STAGING_EMAIL_RECIPIENT_ALLOWLIST: "[]",
     EMAIL_PROVIDER: "resend", RESEND_API_KEY: "synthetic-key",
   })) vi.stubEnv(key, value);

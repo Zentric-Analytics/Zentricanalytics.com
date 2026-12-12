@@ -24,7 +24,7 @@ const environment = {
   RENDER_GIT_REPO_SLUG: "Zentric-Analytics/Zentricanalytics.com", RENDER_GIT_BRANCH: "dev",
   APPLICATION_BASE_URL: "https://staging.zentricanalytics.com", EMAIL_PROVIDER: "resend",
   RESEND_API_KEY: "offline-test-placeholder", STAGING_EMAIL_RECIPIENT_ALLOWLIST: JSON.stringify([email]),
-  HR_STAGING_INTAKE_FIXTURE: "", MISSION2_DISPOSABLE: "", HR_WORKERS_ENABLED: "false", HR_STAGING_RELEASE_PHASE: "shared-default", STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS: "false", AUTH_SECRET: "offline-only-auth-secret-for-otp-tests-123456789",
+  HR_STAGING_INTAKE_FIXTURE: "", MISSION2_DISPOSABLE: "", HR_WORKERS_ENABLED: "false", STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS: "false", AUTH_SECRET: "offline-only-auth-secret-for-otp-tests-123456789",
 };
 const policy = {
   id: "policy", organizationId, version: 1, approvedByUserId: "owner", ownerRevision: 1,

@@ -5,44 +5,9 @@ import { verifyReleaseMigrationLedger } from "./hr-migration-ledger.mjs";
 import { assertApprovedReleaseProvenance, readReleaseProvenance } from "./hr-release-provenance.mjs";
 import { acceptsArchivedRestoreForRelease } from "./hr-backup-policy.mjs";
 import { verifyRecruitmentReleaseSafety, verifyStagingRecruitmentHistory } from "./hr-recruitment-release.mjs";
-import { assertSharedStagingApplicationServices, assertStagingMaintenanceIsLive, readStagingReleasePhase, verifyStagingMaintenanceRelease } from "./hr-staging-maintenance.mjs";
-import { verifyStagingMigrationCompatibility } from "./hr-staging-migration-preflight.mjs";
-
-let stagingReleasePhase;
-try {
-  stagingReleasePhase = readStagingReleasePhase(process.env);
-  if (stagingReleasePhase === "maintenance") {
-    const release = await verifyStagingMaintenanceRelease(process.env);
-    if (process.env.HR_STAGING_EMAIL_INCIDENT_INVENTORY === "true") {
-      const { PrismaClient } = await import("@prisma/client");
-      const { inspectStagingEmailIncident } = await import("./hr-staging-email-recovery.mjs");
-      const db = new PrismaClient();
-      try {
-        await inspectStagingEmailIncident(db, process.env, console.info);
-      } finally {
-        await db.$disconnect();
-      }
-    }
-    if (process.env.HR_STAGING_OFFER_PLACEMENT_APPLICATION_ID) {
-      const { PrismaClient } = await import("@prisma/client");
-      const { inspectStagingOfferPlacement } = await import("./hr-staging-offer-placement.mjs");
-      const db = new PrismaClient();
-      try {
-        await inspectStagingOfferPlacement(db, process.env, console.info);
-      } catch {
-        console.error("Staging offer placement inspection did not complete.");
-      } finally {
-        await db.$disconnect();
-      }
-    }
-    const message = `PASS staging maintenance release ${release.commit} with manifest ${release.manifestSha256}.\n`;
-    await new Promise(resolve => process.stdout.write(message, resolve));
-    process.exit(0);
-  }
-} catch {
-  console.error("BLOCKED staging maintenance release identity or source could not be verified.");
-  process.exit(1);
-}
+import { assertStagingReleaseConfiguration } from "./hr-staging-release.mjs";
+import { assertSharedStagingDatabase, verifyStagingLegacyCounterFence } from "./hr-staging-legacy-counter-fence.mjs";
+import { assertStagingOnlineMigrations, verifyStagingMigrationCompatibility } from "./hr-staging-migration-preflight.mjs";
 
 const { PrismaClient } = await import("@prisma/client");
 
@@ -54,7 +19,7 @@ if (configuration.issues.length) {
   process.exit(1);
 }
 const protectedRelease = ["staging", "production"].includes(configuration.appEnv);
-const stagingSharedDefault = stagingReleasePhase === "shared-default";
+const stagingRelease = configuration.appEnv === "staging";
 const migrationUrl = process.env.MIGRATION_DATABASE_URL;
 let provenance;
 try {
@@ -64,9 +29,8 @@ try {
     if (process.env.HR_RELEASE_EXECUTION_CONFIRM !== "apply-approved-release") {
       throw new Error("Release requires explicit execution authorization.");
     }
-    if (stagingSharedDefault) {
-      assertSharedStagingApplicationServices(process.env);
-      await assertStagingMaintenanceIsLive(process.env);
+    if (stagingRelease) {
+      assertStagingReleaseConfiguration(process.env);
     } else if (!migrationUrl) {
       throw new Error("Release requires explicit execution authorization and an independent migration connection.");
     }
@@ -86,30 +50,29 @@ if (acceptsArchivedRestoreForRelease(process.env)) {
 // Runtime keeps DATABASE_URL. Only the bounded migration subprocess receives
 // the separately approved DDL connection, when configured.
 const ledgerClient = new PrismaClient(migrationUrl ? { datasources: { db: { url: migrationUrl } } } : undefined);
-const runtimeBindingClient = stagingSharedDefault ? null : new PrismaClient();
-const stagingFence = stagingSharedDefault ? await import("./hr-staging-legacy-counter-fence.mjs") : null;
+const runtimeBindingClient = stagingRelease ? null : new PrismaClient();
+let pendingMigrations;
 try {
-  if (stagingSharedDefault) await stagingFence.assertSharedStagingDatabase(ledgerClient, process.env);
-  await verifyReleaseMigrationLedger(ledgerClient, provenance.migrations, configuration.appEnv);
+  if (stagingRelease) await assertSharedStagingDatabase(ledgerClient);
+  const completed = await verifyReleaseMigrationLedger(ledgerClient, provenance.migrations, configuration.appEnv);
+  pendingMigrations = provenance.migrations.slice(completed);
   report("PASS release migration ledger is compatible with the candidate.");
-  const recruitment = stagingSharedDefault
+  const recruitment = stagingRelease
     ? await verifyStagingRecruitmentHistory(ledgerClient)
     : await verifyRecruitmentReleaseSafety(ledgerClient, process.env, runtimeBindingClient);
   report(`PASS recruitment numeric history and release prerequisites checked. Pending cutover: ${recruitment.pendingCutover}.`);
-  if (stagingSharedDefault) {
+  if (stagingRelease) {
     await verifyStagingMigrationCompatibility(ledgerClient);
     const initialized = await ledgerClient.hrUserRole.count({
       where: { revokedAt: null, role: { key: "ADMIN" }, user: { status: "ACTIVE" } },
     });
     if (!initialized) throw new Error("Release requires an existing staging HRMS administrator before migration.");
-    await assertStagingMaintenanceIsLive(process.env);
     if (recruitment.pendingCutover) {
-      await stagingFence.installStagingLegacyCounterFence(ledgerClient, process.env);
-    } else {
-      await stagingFence.verifyStagingLegacyCounterFence(ledgerClient, process.env);
+      throw new Error("Release staging recruitment cutover requires a separately authorized migration operation.");
     }
-    await verifyStagingRecruitmentHistory(ledgerClient);
-    report("PASS staging maintenance, migration compatibility, and retired counter guards.");
+    await verifyStagingLegacyCounterFence(ledgerClient);
+    assertStagingOnlineMigrations(pendingMigrations);
+    report("PASS staging migration compatibility, retired counter guards, and online migration admission.");
   }
 } catch (error) {
   const message = error instanceof Error && /^Release [\w .]+$/.test(error.message)
@@ -122,22 +85,27 @@ try {
 }
 if (process.exitCode) process.exit(process.exitCode);
 
-const executable = process.platform === "win32" ? "yarn.cmd" : "yarn";
-const migration = spawnSync(executable, ["prisma", "migrate", "deploy"], { stdio: "inherit", shell: false, env: { ...process.env, ...(migrationUrl ? { DATABASE_URL: migrationUrl } : {}) } });
-if (migration.error || migration.status !== 0) {
-  console.error("BLOCKED Prisma migration deployment failed.");
-  process.exit(1);
+if (!stagingRelease || pendingMigrations.length) {
+  const executable = process.platform === "win32" ? "yarn.cmd" : "yarn";
+  const migration = spawnSync(executable, ["prisma", "migrate", "deploy"], {
+    stdio: "inherit", shell: false, env: { ...process.env, ...(migrationUrl ? { DATABASE_URL: migrationUrl } : {}) },
+  });
+  if (migration.error || migration.status !== 0) {
+    console.error("BLOCKED Prisma migration deployment failed.");
+    process.exit(1);
+  }
+} else {
+  report("PASS staging migration ledger is complete. No pending migrations; Prisma migration deployment was skipped.");
 }
 
 const migratedLedgerClient = new PrismaClient(migrationUrl ? { datasources: { db: { url: migrationUrl } } } : undefined);
 try {
   await verifyReleaseMigrationLedger(migratedLedgerClient, provenance.migrations, configuration.appEnv, { requireComplete: true });
-  if (stagingSharedDefault) {
-    await stagingFence.verifyStagingLegacyCounterFence(migratedLedgerClient, process.env);
+  if (stagingRelease) {
+    await verifyStagingLegacyCounterFence(migratedLedgerClient);
     const recruitment = await verifyStagingRecruitmentHistory(migratedLedgerClient);
     if (recruitment.pendingCutover) throw new Error("Release staging recruitment cutover remains pending.");
     await verifyStagingMigrationCompatibility(migratedLedgerClient);
-    await assertStagingMaintenanceIsLive(process.env);
   }
   report("PASS all approved migration entries are complete.");
 } catch {
@@ -156,7 +124,7 @@ try {
   });
   let created = false;
   if (!initialized) {
-    if (stagingSharedDefault) throw new Error("Release requires an existing staging HRMS administrator.");
+    if (stagingRelease) throw new Error("Release requires an existing staging HRMS administrator.");
     if (String(process.env.HR_BOOTSTRAP_ENABLED).toLowerCase() !== "true") {
       throw new Error("HRMS is not initialized. Set the one-time HR_BOOTSTRAP_ENABLED flag and guarded bootstrap secrets.");
     }
@@ -168,7 +136,7 @@ try {
   await reconcileHrRolePermissions(prisma, report);
   const preflight = await runHrPreflight(prisma, process.env, report, { ...releaseOptions, allowInitialMfaEnrollment: created });
   if (!preflight.ready) throw new Error("HRMS release preflight failed.");
-  if (stagingSharedDefault && process.env.HR_STAGING_RECEIPT_RECOVERY_SINCE) {
+  if (stagingRelease && process.env.HR_STAGING_RECEIPT_RECOVERY_SINCE) {
     const { recoverStagingApplicationReceipts } = await import("./hr-staging-email-recovery.mjs");
     await recoverStagingApplicationReceipts(prisma, process.env, report);
   }

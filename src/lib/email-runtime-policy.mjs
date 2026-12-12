@@ -40,7 +40,7 @@ export function evaluateRuntimeEmailPolicy(env,recipient){
 
 function scopedRecruitmentConfiguration(env){
  return env.STAGING_RECRUITMENT_EMAIL_ENABLED==='true' &&
-  env.HR_STAGING_RELEASE_PHASE==='shared-default' && env.HR_WORKERS_ENABLED==='false' &&
+  env.HR_WORKERS_ENABLED==='false' &&
   !env.HR_STAGING_INTAKE_FIXTURE && env.EMAIL_PROVIDER==='resend' && Boolean(env.RESEND_API_KEY?.trim());
 }
 
@@ -86,7 +86,7 @@ export function inspectStagingEmailConfiguration(env){
  * web service only. This is never authority for general or queued email. */
 export function permitsOpenStagingCandidateOtpDelivery(env){
  if(!env || env.STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS!=='true' ||
-    env.HR_STAGING_RELEASE_PHASE!=='shared-default' || env.HR_WORKERS_ENABLED!=='false' ||
+    env.HR_WORKERS_ENABLED!=='false' ||
     env.HR_STAGING_INTAKE_FIXTURE || env.EMAIL_PROVIDER!=='resend' ||
     !env.RESEND_API_KEY?.trim() || (env.AUTH_SECRET?.length??0)<32)return false;
  const runtime=resolveEmailRuntime(env);

@@ -46,3 +46,15 @@ export function verifyStagingMigrationCompatibility(prisma) {
     }
   }, { isolationLevel: "RepeatableRead", timeout: 30_000 });
 }
+
+// Record each owner-approved, rolling-compatible migration by its exact SQL digest.
+// Existing migrations are already in the verified ledger and need no entry here.
+const reviewedOnlineMigrations = Object.freeze({});
+
+export function assertStagingOnlineMigrations(pending, reviewed = reviewedOnlineMigrations) {
+  for (const { name, checksum } of pending) {
+    if (!Object.hasOwn(reviewed, name) || reviewed[name] !== checksum) {
+      throw new Error(`Release staging migration ${name} requires a separate compatibility approval or migration operation.`);
+    }
+  }
+}

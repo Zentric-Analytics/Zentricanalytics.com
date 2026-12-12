@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
-import { verifyStagingMigrationCompatibility } from "../scripts/hr-staging-migration-preflight.mjs";
+import { assertStagingOnlineMigrations, verifyStagingMigrationCompatibility } from "../scripts/hr-staging-migration-preflight.mjs";
 import { verifyStagingRecruitmentHistory } from "../scripts/hr-recruitment-release.mjs";
 
 const initialShape = {
@@ -103,4 +103,12 @@ describe("shared staging recruitment ledger and counters", () => {
     await expect(verifyStagingRecruitmentHistory(historyDatabase(false, false, 1))).rejects.toThrow("safe allocation capacity");
     await expect(verifyStagingRecruitmentHistory(historyDatabase(false, false, 0, true))).rejects.toThrow("reference catalog is incomplete");
   });
+});
+
+it("admits completed ledgers and only checksum-pinned rolling-compatible pending migrations", () => {
+  const pending = [{ name: "20261212000100_add_nullable_column", checksum: "a".repeat(64) }];
+  expect(() => assertStagingOnlineMigrations([])).not.toThrow();
+  expect(() => assertStagingOnlineMigrations(pending)).toThrow("requires a separate compatibility approval or migration operation");
+  expect(() => assertStagingOnlineMigrations(pending, { [pending[0].name]: "b".repeat(64) })).toThrow();
+  expect(() => assertStagingOnlineMigrations(pending, { [pending[0].name]: pending[0].checksum })).not.toThrow();
 });

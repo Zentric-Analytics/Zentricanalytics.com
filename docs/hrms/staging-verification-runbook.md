@@ -4,14 +4,14 @@ Run only after explicit authorization against an isolated staging service with s
 
 | Step | Action | Expected result | Evidence | Failure response | Blocking |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Record authorization, operator, service, approved commit, maintenance window | Scope is unambiguous and non-production | Change record IDs and commit SHA | Stop; obtain approval | Yes |
+| 1 | Record authorization, operator, service, approved commit and any migration approval | Scope is unambiguous and non-production | Change record IDs and commit SHA | Stop; obtain approval | Yes |
 | 2 | Create database backup/PITR point and record legacy recruitment/HR row counts | Recoverable pre-migration state | Provider backup ID, timestamp, counts | Stop; repair backup | Yes |
 | 3 | Configure `.env.staging.example` keys in Render secret manager; never print values | Required variables exist with staging-only values | Redacted configuration checklist | Stop; correct secret scope | Yes |
 | 4 | Configure private S3-compatible bucket, encryption, blocked public access, least-privilege key | Private object boundary is usable | Provider policy/encryption evidence | Stop; deny uploads | Yes |
 | 5 | First initialization only: set `HR_BOOTSTRAP_ENABLED=true`, matching confirmation, email, bcrypt hash | One-time authorization is explicit | Secret names/config timestamps only | Stop; do not bypass guard | Yes |
-| 6 | Deploy approved stack; Render runs `yarn hr:release` | Environment validation, `migrate deploy`, guarded bootstrap if needed, preflight pass | Sanitized release log and migration list | Roll back code; preserve DB; investigate | Yes |
+| 6 | Manually deploy the pinned `dev` revision to the existing staging service | Verified ledger and guards, approved compatible migrations only if pending, preflight pass | Sanitized release log and migration list | Roll back code; preserve DB; investigate | Yes |
 | 7 | Remove bootstrap flag/hash/confirmation immediately after first initialization | Future releases cannot bootstrap | Secret-removal audit | Suspend initialization account if exposure suspected | Yes |
-| 8 | Open `/api/health/live`, `/api/health/ready`, `/hr/login` | 200; no connection details or secrets | Status/time screenshots without data | Stop traffic; fix readiness | Yes |
+| 8 | Open `/`, `/hr/login`, `/careers`, candidate routes, `/api/health/live` and `/api/health/ready` | Website and sign-in respond; health reports live and ready | Status/time screenshots without data | Stop traffic; fix readiness | Yes |
 | 9 | Sign in as initial ADMIN and enroll MFA before other operations | MFA succeeds; replayed code fails | Audit event IDs, not secret/QR | Suspend account and investigate | Yes |
 | 10 | Redeploy without bootstrap secrets | Bootstrap skipped; full preflight passes including MFA | Sanitized release log | Stop; repair readiness | Yes |
 | 11 | Test invitation, activation, reset, logout, rotation, suspension, role change, emergency MFA reset | Generic errors; links single-use/expiring; sessions revoked | Synthetic account/audit IDs | Disable affected auth flow | Yes |

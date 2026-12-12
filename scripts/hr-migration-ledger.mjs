@@ -42,7 +42,7 @@ export function assertReleaseMigrationLedger(source, ledger, organizationVariant
 }
 
 export async function verifyReleaseMigrationLedger(prisma, source, environment, { requireComplete = false } = {}) {
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SET TRANSACTION READ ONLY`;
     const [catalog] = await tx.$queryRaw`
       SELECT current_schema() = 'public' AS "publicSchema",
@@ -55,7 +55,7 @@ export async function verifyReleaseMigrationLedger(prisma, source, environment, 
     if (!catalog.hasLedger) {
       if (catalog.hasObjects) throw new Error("Release database has objects but no Prisma migration ledger.");
       if (requireComplete) throw new Error("Release migration ledger is incomplete after migration.");
-      return;
+      return 0;
     }
     const ledger = await tx.$queryRaw`
       SELECT migration_name AS name, checksum, finished_at IS NOT NULL AS finished,
@@ -73,6 +73,7 @@ export async function verifyReleaseMigrationLedger(prisma, source, environment, 
     const organizationVariantVerified = needsOrganizationVerification && await verifyStagingOrganizationShape(tx);
     const completed = assertReleaseMigrationLedger(source, ledger, organizationVariantVerified);
     if (requireComplete && completed !== source.length) throw new Error("Release migration ledger is incomplete after migration.");
+    return completed;
   }, { isolationLevel: "RepeatableRead" });
 }
 

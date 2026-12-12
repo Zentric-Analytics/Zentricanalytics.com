@@ -47,7 +47,7 @@ function database(publicSchema: boolean, hasLedger: boolean, hasObjects: boolean
 
 it("checks the database in a read-only transaction and distinguishes a clean first install", async () => {
   const clean = database(true, false, false);
-  await expect(verifyReleaseMigrationLedger(clean, source)).resolves.toBeUndefined();
+  await expect(verifyReleaseMigrationLedger(clean, source)).resolves.toBe(0);
   expect(clean.$executeRaw).toHaveBeenCalledWith(["SET TRANSACTION READ ONLY"]);
   expect(clean.$transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "RepeatableRead" });
   expect(clean.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(clean.$queryRaw.mock.invocationCallOrder[0]);
@@ -72,7 +72,7 @@ it("requires the reviewed staging catalog and checks every other ledger entry", 
     return client;
   }
 
-  await expect(verifyReleaseMigrationLedger(staging(), candidate, "staging")).resolves.toBeUndefined();
+  await expect(verifyReleaseMigrationLedger(staging(), candidate, "staging")).resolves.toBe(2);
   await expect(verifyReleaseMigrationLedger(staging(), candidate, "production")).rejects.toThrow("checksum differs");
   await expect(verifyReleaseMigrationLedger(staging([original]), candidate, "staging")).rejects.toThrow("checksum differs");
   await expect(verifyReleaseMigrationLedger(staging(undefined, false), candidate, "staging")).rejects.toThrow("checksum differs");

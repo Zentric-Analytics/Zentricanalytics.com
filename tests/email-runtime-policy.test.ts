@@ -17,7 +17,7 @@ describe('server runtime email policy',()=>{
 });
 
 describe('explicitly enabled candidate OTP recipient exception',()=>{
- const open={...staging,EMAIL_PROVIDER:'resend',RESEND_API_KEY:'offline-key',AUTH_SECRET:'offline-test-auth-secret-1234567890',HR_WORKERS_ENABLED:'false',HR_STAGING_RELEASE_PHASE:'shared-default',STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS:'true',STAGING_EMAIL_RECIPIENT_ALLOWLIST:'[]'};
+ const open={...staging,EMAIL_PROVIDER:'resend',RESEND_API_KEY:'offline-key',AUTH_SECRET:'offline-test-auth-secret-1234567890',HR_WORKERS_ENABLED:'false',STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS:'true',STAGING_EMAIL_RECIPIENT_ALLOWLIST:'[]'};
  it('allows fresh candidate OTPs without allowing arbitrary other messages',()=>{
   assert.equal(permitsOpenOtp(open),true);
   assert.equal(otp(open,'candidate@gmail.com').decision,'ALLOW');
@@ -30,7 +30,7 @@ describe('explicitly enabled candidate OTP recipient exception',()=>{
   assert.equal(otp(closed,'candidate@gmail.com').decision,'HOLD');
  });
  for(const recipient of ['invalid','test@example.invalid','a@example.com,b@example.com','x\n@example.com'])it('rejects invalid or synthetic recipient '+JSON.stringify(recipient),()=>assert.equal(otp(open,recipient).decision,'INVALID_RECIPIENT'));
- for(const [key,value] of [['APP_ENV','production'],['RENDER_SERVICE_ID','unknown'],['RENDER_SERVICE_TYPE','cron'],['IS_PULL_REQUEST','true'],['RENDER_GIT_BRANCH','main'],['APPLICATION_BASE_URL','https://other.example.com'],['HR_WORKERS_ENABLED','true'],['HR_STAGING_INTAKE_FIXTURE','{}'],['HR_STAGING_RELEASE_PHASE','maintenance'],['EMAIL_PROVIDER','console'],['RESEND_API_KEY',''],['AUTH_SECRET','short']])it('blocks open candidate OTP for '+key,()=>assert.notEqual(otp({...open,[key]:value},'candidate@gmail.com').decision,'ALLOW'));
+ for(const [key,value] of [['APP_ENV','production'],['RENDER_SERVICE_ID','unknown'],['RENDER_SERVICE_TYPE','cron'],['IS_PULL_REQUEST','true'],['RENDER_GIT_BRANCH','main'],['APPLICATION_BASE_URL','https://other.example.com'],['HR_WORKERS_ENABLED','true'],['HR_STAGING_INTAKE_FIXTURE','{}'],['EMAIL_PROVIDER','console'],['RESEND_API_KEY',''],['AUTH_SECRET','short']])it('blocks open candidate OTP for '+key,()=>assert.notEqual(otp({...open,[key]:value},'candidate@gmail.com').decision,'ALLOW'));
  it('never authorizes a candidate OTP in production or local runtime through this exception',()=>{
   assert.notEqual(otp({...open,...production},'candidate@gmail.com').decision,'ALLOW');
   assert.notEqual(otp({NODE_ENV:'test',STAGING_CANDIDATE_EMAIL_OTP_OPEN_RECIPIENTS:'true'},'candidate@gmail.com').decision,'ALLOW');
@@ -39,8 +39,7 @@ describe('explicitly enabled candidate OTP recipient exception',()=>{
 
 describe('scoped staging recruitment delivery', () => {
  const config = {...staging, EMAIL_PROVIDER:'resend', RESEND_API_KEY:'synthetic-key',
-  HR_WORKERS_ENABLED:'false', HR_STAGING_RELEASE_PHASE:'shared-default',
-  STAGING_RECRUITMENT_EMAIL_ENABLED:'true', STAGING_EMAIL_RECIPIENT_ALLOWLIST:'[]'};
+  HR_WORKERS_ENABLED:'false', STAGING_RECRUITMENT_EMAIL_ENABLED:'true', STAGING_EMAIL_RECIPIENT_ALLOWLIST:'[]'};
  it('admits a valid applicant without admitting them to general staging email', () => {
   assert.equal(inspectStagingEmailConfiguration(config).mode, 'recruitment-only');
   assert.equal(recruitment(config, 'applicant@gmail.com').decision, 'ALLOW');

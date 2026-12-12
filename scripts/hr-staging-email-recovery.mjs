@@ -1,79 +1,13 @@
-import { evaluateRecruitmentEmailPolicy } from "../src/lib/email-runtime-policy.mjs";
 import { normalizedEmail } from "../src/lib/environment-policy-rules.mjs";
-import { queuedRecruitmentTemplates, recruitmentScopeField, recruitmentScopeVersion } from "../src/lib/hr/notifications/recruitment-email-scope.mjs";
+import { evaluateRecruitmentEmailPolicy } from "../src/lib/email-runtime-policy.mjs";
+import { recruitmentScopeField, recruitmentScopeVersion } from "../src/lib/hr/notifications/recruitment-email-scope.mjs";
 import { assertSharedStagingDatabase } from "./hr-staging-legacy-counter-fence.mjs";
-import { readStagingReleasePhase } from "./hr-staging-maintenance.mjs";
 
 const failureReason = "INVALID_STAGING_RECIPIENT_ALLOWLIST";
 const receiptTemplate = "application-received";
 
-function allowlistState(raw) {
-  if (raw === undefined) return "missing";
-  try {
-    const values = JSON.parse(raw);
-    if (!Array.isArray(values)) return "not-an-array";
-    if (!values.length) return "empty-array";
-    return values.every(normalizedEmail) ? "valid-nonempty-array" : "invalid-entry";
-  } catch {
-    return "invalid-json";
-  }
-}
-
-function assertStagingOperation(env, phase) {
-  if (readStagingReleasePhase(env) !== phase || env.HR_RELEASE_EXECUTION_CONFIRM !== "apply-approved-release" ||
-      env.MIGRATION_DATABASE_URL) throw new Error("Release email operations require the approved staging deployment.");
-}
-
-export async function inspectStagingEmailIncident(db, env, report) {
-  assertStagingOperation(env, "maintenance");
-  await assertSharedStagingDatabase(db, { ...env, HR_STAGING_RELEASE_PHASE: "shared-default" });
-  const [direct, outbox, expired] = await db.$transaction(async tx => {
-    await tx.$executeRawUnsafe("SET TRANSACTION READ ONLY");
-    return Promise.all([
-      tx.emailNotification.groupBy({
-        by: ["template", "status", "failureReason"], _count: { _all: true, providerMessageId: true },
-      }),
-      tx.hrEmailOutbox.groupBy({
-        by: ["template", "status", "holdReason", "dispatchPhase", "safetyContractVersion", "attemptCount"],
-        _count: { _all: true, providerMessageId: true, providerAcceptedAt: true },
-      }),
-      tx.hrEmailOutbox.count({
-        where: { status: { in: ["PENDING", "FAILED", "HELD"] }, messageExpiresAt: { lte: new Date() } },
-      }),
-    ]);
-  });
-  // Limit emitted fields to governed values and counts. No recipient, message body,
-  // provider credential, payload, or provider response is included.
-  const directSummary = {};
-  let directProviderIds = 0;
-  for (const row of direct) {
-    const state = ["sent", "failed", "held", "dispatching", "uncertain", "simulated", "configuration_blocked"].includes(row.status)
-      ? row.status : "other";
-    const kind = row.template === receiptTemplate ? "receipt" : row.template === "access-code" ? "access-code" : "other";
-    const key = [kind, state, row.failureReason === failureReason ? "allowlist" : ""].filter(Boolean).join("/");
-    directProviderIds += row._count.providerMessageId;
-    directSummary[key] = (directSummary[key] ?? 0) + row._count._all;
-  }
-  const queueSummary = {};
-  let queueProviderIds = 0;
-  let queueProviderAcceptances = 0;
-  for (const row of outbox) {
-    const kind = queuedRecruitmentTemplates.includes(row.template) ? "recruitment" : "other";
-    queueProviderIds += row._count.providerMessageId;
-    queueProviderAcceptances += row._count.providerAcceptedAt;
-    const key = [kind, row.status, row.holdReason ?? row.dispatchPhase ?? "legacy",
-      row.safetyContractVersion === 1 ? "v1" : "legacy", row.attemptCount === 0 ? "zero-attempts" : "attempted"].join("/");
-    queueSummary[key] = (queueSummary[key] ?? 0) + row._count._all;
-  }
-  report("Staging email incident inventory " + JSON.stringify({
-    allowlist: allowlistState(env.STAGING_EMAIL_RECIPIENT_ALLOWLIST),
-    resendConfigured: env.EMAIL_PROVIDER === "resend" && Boolean(env.RESEND_API_KEY?.trim()),
-    direct: directSummary, directProviderIds, outbox: queueSummary, queueProviderIds, queueProviderAcceptances, expired,
-  }));
-}
-
 export async function recoverStagingApplicationReceipts(db, env, report, now = new Date()) {
-  assertStagingOperation(env, "shared-default");
+  await assertSharedStagingDatabase(db, env);
   const since = new Date(env.HR_STAGING_RECEIPT_RECOVERY_SINCE);
   const age = now.getTime() - since.getTime();
   if (!Number.isFinite(age) || age <= 0 || age > 48 * 60 * 60_000 ||
