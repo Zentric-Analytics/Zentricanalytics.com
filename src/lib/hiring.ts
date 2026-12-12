@@ -544,23 +544,47 @@ export const stage3InterviewModes = [
   "In person",
   "Not applicable",
 ] as const;
+export const stage3InstructionLimits = {
+  title: 160, instructions: 5000, location: 500, meetingLink: 2048, allowedUploadNote: 500,
+};
+
+export function stage3IncludesInterview(type: string) {
+  return type === "Interview" || type === "Interview + Assessment";
+}
+
+const optionalStage3Date = (message: string) =>
+  z.string().trim().pipe(z.union([z.literal(""), z.iso.datetime({ local: true, error: message })])).optional();
+
+const optionalStage3MeetingLink = z.string().trim()
+  .max(stage3InstructionLimits.meetingLink, "Use at most 2048 characters for the meeting link.")
+  .pipe(z.union([z.literal(""), z.url({ protocol: /^https?$/, error: "Enter a meeting link starting with https:// or http://, or leave it blank." })]))
+  .optional();
+
 export const stage3InstructionSchema = z.object({
-  screeningType: z.enum(stage3ScreeningTypes),
-  title: z.string().trim().min(2, "Enter a Stage 3 title.").max(160),
-  instructions: z
-    .string()
-    .trim()
-    .min(5, "Enter Stage 3 instructions.")
-    .max(5000),
-  interviewMode: z.enum(stage3InterviewModes),
-  meetingLink: optionalUrl,
-  location: optionalText(500),
-  scheduledAt: optionalText(80),
-  deadlineAt: optionalText(80),
-  requiresCandidateResponse: z.coerce.boolean().default(false),
-  requiresUpload: z.coerce.boolean().default(false),
-  allowedUploadNote: optionalText(500),
-});
+  screeningType: z.enum(stage3ScreeningTypes, { error: "Select a screening type." }),
+  title: z.string().trim().min(2, "Enter a Stage 3 title of at least 2 characters.")
+    .max(stage3InstructionLimits.title, "Use at most 160 characters for the title."),
+  instructions: z.string().trim().min(5, "Enter at least 5 characters of candidate instructions.")
+    .max(stage3InstructionLimits.instructions, "Use at most 5000 characters for candidate instructions."),
+  interviewMode: z.enum(stage3InterviewModes, { error: "Select an interview mode." }),
+  meetingLink: optionalStage3MeetingLink,
+  location: z.string().trim().max(stage3InstructionLimits.location, "Use at most 500 characters for the location.").optional(),
+  scheduledAt: optionalStage3Date("Enter a valid scheduled date and time."),
+  deadlineAt: optionalStage3Date("Enter a valid deadline date and time."),
+  requiresCandidateResponse: z.boolean().default(false),
+  requiresUpload: z.boolean().default(false),
+  allowedUploadNote: z.string().trim().max(stage3InstructionLimits.allowedUploadNote, "Use at most 500 characters for upload instructions.").optional(),
+}).refine(data => !stage3IncludesInterview(data.screeningType) || data.interviewMode !== "Not applicable", {
+  path: ["interviewMode"], message: "Select how the interview will take place.",
+}).transform(data => ({
+  ...data,
+  interviewMode: stage3IncludesInterview(data.screeningType) ? data.interviewMode : "Not applicable" as const,
+  meetingLink: stage3IncludesInterview(data.screeningType) ? data.meetingLink || "" : "",
+  location: stage3IncludesInterview(data.screeningType) ? data.location || "" : "",
+  scheduledAt: stage3IncludesInterview(data.screeningType) ? data.scheduledAt || "" : "",
+  deadlineAt: data.deadlineAt || "",
+  allowedUploadNote: data.requiresUpload ? data.allowedUploadNote || "" : "",
+}));
 export type Stage3InstructionInput = z.infer<typeof stage3InstructionSchema>;
 export type Stage3Metadata = Stage3InstructionInput & {
   releasedAt?: string;
@@ -580,6 +604,10 @@ export const stage3SubmissionSchema = z.object({
   }),
 });
 export type Stage3SubmissionInput = z.infer<typeof stage3SubmissionSchema>;
+export function isStage3InstructionResponse(payload: unknown) {
+  return Boolean(payload && typeof payload === "object" && "declarationAccuracy" in payload && payload.declarationAccuracy === true);
+}
+
 export function toStage3SubmissionPayload(data: Stage3SubmissionInput) {
   const { declarationAccuracy, ...safeData } = data;
   return { ...safeData, declarationAccuracy: declarationAccuracy === "on" };

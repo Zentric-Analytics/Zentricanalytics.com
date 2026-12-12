@@ -17,6 +17,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
   parseStage3Metadata,
+  isStage3InstructionResponse,
   stages as stageDefs,
   toStageStatus,
   parseStage5RoleSchedule,
@@ -198,6 +199,68 @@ export default async function Portal({
     offer.status === "Released",
   );
   const stage3Metadata = parseStage3Metadata(portalStages[2]?.stage?.metadata);
+  const releasedStage3Instructions = stage3Metadata.releasedAt ? <>
+    <div className={formStyles.screeningHeader}>
+      <p className={`text-xs font-semibold uppercase tracking-[0.2em] text-brand ${formStyles.legacyOnly}`}>
+        Stage 3 workspace
+      </p>
+      <h3 className={`mt-2 text-lg font-bold text-ink ${formStyles.heading}`}>
+        {stage3Metadata.title ?? <>
+          <span className={formStyles.legacyOnly}>Screening / Interview / Assessment</span>
+          <span hidden className={formStyles.desktopOnly}>Screening instructions</span>
+        </>}
+      </h3>
+      <p className="mt-1 text-sm text-slate-600">
+        Screening type:{" "}
+        {stage3Metadata.screeningType ?? "Screening"}
+      </p>
+    </div>
+    <div className={`space-y-3 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700 ${formStyles.screeningInstructions}`}>
+      <p className="whitespace-pre-wrap">
+        <strong>Candidate instructions:</strong>{" "}
+        {stage3Metadata.instructions}
+      </p>
+      {stage3Metadata.interviewMode && stage3Metadata.interviewMode !== "Not applicable" && <p>
+        <strong>Interview mode:</strong>{" "}{stage3Metadata.interviewMode}
+      </p>}
+      {stage3Metadata.meetingLink ? (
+        <p>
+          <strong>Meeting link:</strong>{" "}
+          <a
+            className="text-brand underline"
+            href={stage3Metadata.meetingLink}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {stage3Metadata.meetingLink}
+          </a>
+        </p>
+      ) : null}
+      {stage3Metadata.location ? (
+        <p>
+          <strong>Location:</strong> {stage3Metadata.location}
+        </p>
+      ) : null}
+      {stage3Metadata.scheduledAt ? (
+        <p>
+          <strong>Scheduled date/time:</strong>{" "}
+          {stage3Metadata.scheduledAt}
+        </p>
+      ) : null}
+      {stage3Metadata.deadlineAt ? (
+        <p>
+          <strong>Deadline:</strong> {stage3Metadata.deadlineAt}
+        </p>
+      ) : null}
+      {stage3Metadata.requiresUpload ? (
+        <p>
+          <strong>Upload instructions:</strong>{" "}
+          {stage3Metadata.allowedUploadNote ||
+            "Upload the requested assessment file before submitting."}
+        </p>
+      ) : null}
+    </div>
+  </> : null;
   const showOfferDecision = Boolean(
     offer &&
     offer.status === "Released" &&
@@ -514,73 +577,15 @@ export default async function Portal({
                 <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">
                   Stage 3 unlocks after Stage 2 approval.
                 </p>
-              ) : selectedStageIsActionable && stage3Metadata.releasedAt ? (
+              ) : stage3Metadata.releasedAt && (selectedStageIsActionable ||
+                (selectedStageIsReview && application.currentStageOrder === 3 &&
+                  !portalStages[2]?.stage?.submissions.some(item => isStage3InstructionResponse(item.payload)))) ? (
                 <PortalForm
                   action={submitStage3}
                   className={`mt-6 space-y-5 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}
                 >
 
-                  <div className={formStyles.screeningHeader}>
-                    <p className={`text-xs font-semibold uppercase tracking-[0.2em] text-brand ${formStyles.legacyOnly}`}>
-                      Stage 3 workspace
-                    </p>
-                    <h3 className={`mt-2 text-lg font-bold text-ink ${formStyles.heading}`}>
-                      {stage3Metadata.title ?? <>
-                        <span className={formStyles.legacyOnly}>Screening / Interview / Assessment</span>
-                        <span hidden className={formStyles.desktopOnly}>Screening instructions</span>
-                      </>}
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-600">
-                      Screening type:{" "}
-                      {stage3Metadata.screeningType ?? "Screening"}
-                    </p>
-                  </div>
-                  <div className={`space-y-3 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700 ${formStyles.screeningInstructions}`}>
-                    <p className="whitespace-pre-wrap">
-                      <strong>Candidate instructions:</strong>{" "}
-                      {stage3Metadata.instructions}
-                    </p>
-                    <p>
-                      <strong>Interview mode:</strong>{" "}
-                      {stage3Metadata.interviewMode ?? "Not specified"}
-                    </p>
-                    {stage3Metadata.meetingLink ? (
-                      <p>
-                        <strong>Meeting link:</strong>{" "}
-                        <a
-                          className="text-brand underline"
-                          href={stage3Metadata.meetingLink}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {stage3Metadata.meetingLink}
-                        </a>
-                      </p>
-                    ) : null}
-                    {stage3Metadata.location ? (
-                      <p>
-                        <strong>Location:</strong> {stage3Metadata.location}
-                      </p>
-                    ) : null}
-                    {stage3Metadata.scheduledAt ? (
-                      <p>
-                        <strong>Scheduled date/time:</strong>{" "}
-                        {stage3Metadata.scheduledAt}
-                      </p>
-                    ) : null}
-                    {stage3Metadata.deadlineAt ? (
-                      <p>
-                        <strong>Deadline:</strong> {stage3Metadata.deadlineAt}
-                      </p>
-                    ) : null}
-                    {stage3Metadata.requiresUpload ? (
-                      <p>
-                        <strong>Upload instructions:</strong>{" "}
-                        {stage3Metadata.allowedUploadNote ??
-                          "Upload the requested assessment file before submitting."}
-                      </p>
-                    ) : null}
-                  </div>
+                  {releasedStage3Instructions}
                   <h3 hidden className={`${formStyles.desktopOnly} ${formStyles.heading} ${formStyles.declarationHeading}`}>Your response</h3>
                   <label className="block text-sm font-semibold">
                     Availability / confirmation{" "}
@@ -636,9 +641,12 @@ export default async function Portal({
                     : "Screening details will be shared by the admin."}
                 </p>
               ) : selectedStageIsReview ? (
-                <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
-                  Stage 3 submitted and under review.
-                </p>
+                <>
+                  {releasedStage3Instructions && <div className="mt-5 space-y-3">{releasedStage3Instructions}</div>}
+                  <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+                    Stage 3 submitted and under review.
+                  </p>
+                </>
               ) : selectedStageIsComplete ? (
                 <p className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
                   Stage 3 is complete and approved.

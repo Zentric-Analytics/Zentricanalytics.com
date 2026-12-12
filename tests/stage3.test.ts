@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { isStage3InstructionResponse, stage3InstructionSchema } from "../src/lib/hiring";
 
 describe("Stage 3 screening/interview/assessment source checks", () => {
   it("adds generic HiringStage metadata and migration for Stage 3 instructions", () => {
@@ -62,11 +63,10 @@ describe("Stage 3 screening/interview/assessment source checks", () => {
     );
     const workflow = readFileSync("src/lib/workflow.ts", "utf8");
     expect(detail).toContain("Stage 3 Screening / Interview / Assessment");
-    expect(detail).toContain("Screening setup");
-    expect(detail).toContain("Interview details");
-    expect(detail).toContain("Assessment requirements");
-    expect(detail).toContain("Candidate instructions");
-    expect(detail).toContain("Release/update Stage 3 instructions");
+    const form = readFileSync("src/app/admin/applications/[id]/Stage3InstructionForm.tsx", "utf8");
+    for (const label of ["Screening setup", "Interview details", "Assessment requirements", "Candidate instructions",
+      "Release/update Stage 3 instructions"]) expect(form).toContain(label);
+    expect(detail).toContain("Stage3InstructionForm");
     expect(detail).toContain("Candidate response");
     expect(detail).toContain("Uploaded Stage 3 files");
     expect(detail).toContain("AdminDocumentActions");
@@ -101,5 +101,26 @@ describe("Stage 3 screening/interview/assessment source checks", () => {
       "deletePrivateUpload(item.storageKey, item.provider, item)",
     );
     expect(storage).not.toContain("console.log");
+  });
+});
+
+describe("Stage 3 instruction input", () => {
+  const input = { title: "Stage 3", instructions: "Please respond in the portal.", interviewMode: "Online" };
+  it.each(["Screening", "Interview", "Assessment", "Interview + Assessment"])("accepts valid %s and normalizes blanks", screeningType => {
+    const parsed = stage3InstructionSchema.parse({ ...input, screeningType, meetingLink: "   ", location: "  ", deadlineAt: "  " });
+    expect(parsed).toMatchObject({ screeningType, meetingLink: "", location: "", deadlineAt: "" });
+  });
+  it("identifies invalid URLs, impossible dates and oversized fields", () => {
+    const parsed = stage3InstructionSchema.safeParse({ ...input, screeningType: "Interview", meetingLink: "javascript:alert(1)",
+      scheduledAt: "2026-02-30T09:00", title: "x".repeat(161), instructions: "x".repeat(5001) });
+    expect(parsed.error?.issues.map(issue => issue.path[0])).toEqual(expect.arrayContaining(["meetingLink", "scheduledAt", "title", "instructions"]));
+  });
+  it("requires an interview mode only for applicable screening types", () => {
+    expect(stage3InstructionSchema.safeParse({ ...input, screeningType: "Interview", interviewMode: "Not applicable" }).error?.issues[0]?.path).toEqual(["interviewMode"]);
+    expect(stage3InstructionSchema.parse({ ...input, screeningType: "Assessment", location: "unused" })).toMatchObject({ interviewMode: "Not applicable", location: "" });
+  });
+  it("distinguishes the declared instruction response from a governed assessment response", () => {
+    expect(isStage3InstructionResponse({ declarationAccuracy: true })).toBe(true);
+    expect(isStage3InstructionResponse({ kind: "assessment-response", response: "Synthetic answer" })).toBe(false);
   });
 });

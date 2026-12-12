@@ -3,7 +3,7 @@ import { sha256 } from './security';
 
 /** Lock in the same order as HR decisions: application, then stage. */
 export async function lockCandidateStage(tx: Prisma.TransactionClient, input: {
-  applicationId: string; stageId: string; stageOrder: number; session: string;
+  applicationId: string; stageId: string; stageOrder: number; session: string; allowStage3Review?: boolean;
 }) {
   await tx.$queryRaw`SELECT id FROM "JobApplication" WHERE id = ${input.applicationId} FOR UPDATE`;
   await tx.$queryRaw`SELECT id FROM "HiringStage" WHERE id = ${input.stageId} FOR UPDATE`;
@@ -15,7 +15,8 @@ export async function lockCandidateStage(tx: Prisma.TransactionClient, input: {
   const stage = app?.stages.find(item => item.id === input.stageId);
   if (!app || !stage || app.currentStageOrder > input.stageOrder ||
       ['Hired', 'Rejected', 'Withdrawn'].includes(app.status) || app.recruitmentStatus === 'WITHDRAWN' ||
-      !['Available', 'In Progress', 'Correction Requested'].includes(stage.status)) {
+      !(['Available', 'In Progress', 'Correction Requested'].includes(stage.status) ||
+        (input.stageOrder === 3 && input.allowStage3Review && ['Submitted', 'Under Review'].includes(stage.status)))) {
     throw new Error('Candidate stage is no longer open.');
   }
   const previous = app.stages.find(item => item.stageOrder === input.stageOrder - 1);
@@ -28,4 +29,11 @@ export async function lockCandidateStage(tx: Prisma.TransactionClient, input: {
 export async function nextSubmissionVersion(tx: Prisma.TransactionClient, stageId: string) {
   const latest = await tx.stageSubmission.aggregate({ where: { stageId }, _max: { version: true } });
   return (latest._max.version ?? 0) + 1;
+}
+
+export async function hasStage3InstructionResponse(tx: Prisma.TransactionClient, stageId: string) {
+  return Boolean(await tx.stageSubmission.findFirst({
+    where: { stageId, payload: { path: ["declarationAccuracy"], equals: true } },
+    select: { id: true },
+  }));
 }

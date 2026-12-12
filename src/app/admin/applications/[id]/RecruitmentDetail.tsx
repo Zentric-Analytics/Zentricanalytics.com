@@ -23,9 +23,8 @@ import {
 } from "@/lib/storage";
 import {
   parseStage3Metadata,
+  isStage3InstructionResponse,
   parseStage5RoleSchedule,
-  stage3InterviewModes,
-  stage3ScreeningTypes,
 } from "@/lib/hiring";
 import {
   adminStage1Action,
@@ -34,7 +33,6 @@ import {
   softDeleteApplicationAction,
   adminStage2Action,
   adminStage3Action,
-  adminStage3InstructionAction,
   adminOfferAction,
   adminStage5AgreementAction,
   adminStage5Action,
@@ -42,6 +40,7 @@ import {
   adminStage7Action,
   adminStage8Action,
 } from "../actions";
+import { Stage3InstructionForm } from "./Stage3InstructionForm";
 import { AdminDocumentActions } from "./AdminDocumentActions";
 
 type AdminApplication = Prisma.JobApplicationGetPayload<{
@@ -495,7 +494,9 @@ export default async function AdminApplicationDetail({
     (stage: ApplicationStage) => stage.stageOrder === 3,
   );
   const stageThreeMetadata = parseStage3Metadata(stageThree?.metadata);
-  const stageThreeSubmission = stageThree?.submissions[0];
+  const latestStageThreeSubmission = stageThree?.submissions[0];
+  const instructionResponse = stageThree?.submissions.find(submission => isStage3InstructionResponse(submission.payload));
+  const stageThreeSubmission = instructionResponse ?? latestStageThreeSubmission;
   const stageThreePayload = (stageThreeSubmission?.payload ?? {}) as Record<
     string,
     string | boolean
@@ -1115,164 +1116,7 @@ export default async function AdminApplicationDetail({
                 will appear when this stage becomes available.
               </p>
             ) : (
-              <form
-                action={adminStage3InstructionAction}
-                className="mt-5 space-y-5 rounded-2xl border border-slate-200 p-4"
-              >
-                <input
-                  type="hidden"
-                  name="applicationDbId"
-                  value={application.id}
-                />
-                <div className="rounded-2xl bg-slate-50 p-4">
-                  <h3 className="font-semibold">Screening setup</h3>
-                  <div className="mt-3 grid gap-4 md:grid-cols-2">
-                    <label className="text-sm font-semibold">
-                      Screening type{" "}
-                      <span className="text-red-600">(required)</span>
-                      <select
-                        className="input mt-1"
-                        name="screeningType"
-                        defaultValue={
-                          stageThreeMetadata.screeningType ?? "Screening"
-                        }
-                      >
-                        {stage3ScreeningTypes.map((type) => (
-                          <option key={type}>{type}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="text-sm font-semibold">
-                      Title <span className="text-red-600">(required)</span>
-                      <input
-                        className="input mt-1"
-                        name="title"
-                        defaultValue={stageThreeMetadata.title ?? ""}
-                        required
-                      />
-                    </label>
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-slate-50 p-4">
-                  <h3 className="font-semibold">Interview details</h3>
-                  <div className="mt-3 grid gap-4 md:grid-cols-2">
-                    <label className="text-sm font-semibold">
-                      Interview mode{" "}
-                      <span className="text-red-600">(required)</span>
-                      <select
-                        className="input mt-1"
-                        name="interviewMode"
-                        defaultValue={
-                          stageThreeMetadata.interviewMode ?? "Not applicable"
-                        }
-                      >
-                        {stage3InterviewModes.map((mode) => (
-                          <option key={mode}>{mode}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="text-sm font-semibold">
-                      Meeting link{" "}
-                      <span className="text-slate-500">(optional)</span>
-                      <input
-                        className="input mt-1"
-                        name="meetingLink"
-                        placeholder="https://..."
-                        defaultValue={stageThreeMetadata.meetingLink ?? ""}
-                      />
-                    </label>
-                    <label className="text-sm font-semibold">
-                      Location{" "}
-                      <span className="text-slate-500">(optional)</span>
-                      <input
-                        className="input mt-1"
-                        name="location"
-                        defaultValue={stageThreeMetadata.location ?? ""}
-                      />
-                    </label>
-                    <label className="text-sm font-semibold">
-                      Scheduled date/time{" "}
-                      <span className="text-slate-500">(optional)</span>
-                      <input
-                        className="input mt-1"
-                        name="scheduledAt"
-                        type="datetime-local"
-                        defaultValue={stageThreeMetadata.scheduledAt ?? ""}
-                      />
-                    </label>
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-slate-50 p-4">
-                  <h3 className="font-semibold">Assessment requirements</h3>
-                  <div className="mt-3 grid gap-4 md:grid-cols-2">
-                    <label className="text-sm font-semibold">
-                      Deadline{" "}
-                      <span className="text-slate-500">(optional)</span>
-                      <input
-                        className="input mt-1"
-                        name="deadlineAt"
-                        type="datetime-local"
-                        defaultValue={stageThreeMetadata.deadlineAt ?? ""}
-                      />
-                    </label>
-                    <label className="text-sm font-semibold">
-                      Upload instructions / accepted file note{" "}
-                      <span className="text-slate-500">(optional)</span>
-                      <input
-                        className="input mt-1"
-                        name="allowedUploadNote"
-                        defaultValue={
-                          stageThreeMetadata.allowedUploadNote ?? ""
-                        }
-                      />
-                    </label>
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold">
-                    <label className="flex gap-2">
-                      <input
-                        name="requiresCandidateResponse"
-                        type="checkbox"
-                        defaultChecked={
-                          stageThreeMetadata.requiresCandidateResponse ?? true
-                        }
-                      />{" "}
-                      Candidate response required
-                    </label>
-                    <label className="flex gap-2">
-                      <input
-                        name="requiresUpload"
-                        type="checkbox"
-                        defaultChecked={
-                          stageThreeMetadata.requiresUpload ?? false
-                        }
-                      />{" "}
-                      Assessment upload required
-                    </label>
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-slate-50 p-4">
-                  <h3 className="font-semibold">Candidate instructions</h3>
-                  <label className="mt-3 block text-sm font-semibold">
-                    Instructions{" "}
-                    <span className="text-red-600">(required)</span>
-                    <textarea
-                      className="input mt-1 min-h-32"
-                      name="instructions"
-                      defaultValue={stageThreeMetadata.instructions ?? ""}
-                      required
-                    />
-                  </label>
-                </div>
-                <div className="flex flex-col gap-3 rounded-2xl border border-brand/20 bg-brand/5 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm text-slate-700">
-                    Release or update the Stage 3 workspace shown to the
-                    candidate.
-                  </p>
-                  <button className="btn btn-primary">
-                    Release/update Stage 3 instructions
-                  </button>
-                </div>
-              </form>
+              <Stage3InstructionForm applicationId={application.id} saved={stageThreeMetadata} />
             )}
             <div className="mt-5 grid gap-4 lg:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
@@ -1284,6 +1128,17 @@ export default async function AdminApplicationDetail({
                   {stageThreeMetadata.instructions ??
                     "No instructions released yet."}
                 </p>
+                {stageThreeMetadata.releasedAt && <div className="mt-3 space-y-1 text-sm">
+                  <div>Screening type · {stageThreeMetadata.screeningType}</div>
+                  {stageThreeMetadata.interviewMode && stageThreeMetadata.interviewMode !== "Not applicable" &&
+                    <div>Interview mode · {stageThreeMetadata.interviewMode}</div>}
+                  {stageThreeMetadata.meetingLink && <div className="break-all">Meeting link · {stageThreeMetadata.meetingLink}</div>}
+                  {stageThreeMetadata.location && <div>Location · {stageThreeMetadata.location}</div>}
+                  {stageThreeMetadata.scheduledAt && <div>Scheduled time · {stageThreeMetadata.scheduledAt}</div>}
+                  {stageThreeMetadata.deadlineAt && <div>Deadline · {stageThreeMetadata.deadlineAt}</div>}
+                  {stageThreeMetadata.requiresCandidateResponse && <div>Candidate response required</div>}
+                  {stageThreeMetadata.requiresUpload && <div>Assessment upload required{stageThreeMetadata.allowedUploadNote ? " · " + stageThreeMetadata.allowedUploadNote : ""}</div>}
+                </div>}
                 <p className="mt-2 text-xs text-slate-500">
                   Released: {stageThreeMetadata.releasedAt ?? "Not available"} · By:{" "}
                   {stageThreeMetadata.releasedByAdminEmail ?? "Not available"}
@@ -1388,7 +1243,7 @@ export default async function AdminApplicationDetail({
                 action={adminStage3Action}
                 applicationId={application.id}
                 stage="Stage 3"
-                availability={availability(3, stageThree?.status, Boolean(stageThreeSubmission))} expectedSubmissionId={stageThreeSubmission?.id ?? ''}
+                availability={availability(3, stageThree?.status, Boolean(instructionResponse))} expectedSubmissionId={latestStageThreeSubmission?.id ?? ''}
               />
             )}
           </ReviewStage>

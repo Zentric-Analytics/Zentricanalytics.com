@@ -4,6 +4,7 @@ import { stages, generateApplicationId, parseStage3Metadata } from './hiring';
 import { isCurrentRecruitmentStage } from './hr/recruitment/stage-review';
 import { recordReviewedStageRejection, syncApprovedRecruitmentStage } from './hr/recruitment/stage-status';
 import type { StageOneCorrection } from './hr/recruitment/candidate-corrections';
+import { hasStage3InstructionResponse } from './candidate-submission';
 import { enqueueHrEmail } from './hr/notifications/outbox';
 
 export class StageActionError extends Error {
@@ -164,7 +165,8 @@ export async function approveStage3(applicationId: string, adminEmail: string, n
     const alreadyApproved = stageDecisionIsRepeat(app, stage3, true);
     if (alreadyApproved) return { alreadyApproved, stage3Found: true, stage4Found: true, previousStage3Status: stage3.status };
     const screening = parseStage3Metadata(stage3.metadata);
-    if (stage3.status === 'Correction Requested' || ((screening.requiresCandidateResponse || screening.requiresUpload) && !['Under Review', 'Submitted'].includes(stage3.status))) {
+    if (stage3.status === 'Correction Requested' || ((screening.requiresCandidateResponse || screening.requiresUpload) &&
+      (!['Under Review', 'Submitted'].includes(stage3.status) || !await hasStage3InstructionResponse(tx, stage3.id)))) {
       throw new StageActionError('review_not_ready', 'The required screening response is not ready for review.');
     }
     await syncApprovedRecruitmentStage(tx, app, 3, adminEmail);

@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { lockScreeningApplication } from './screening-progress';
 import { z } from 'zod';
+import { parseStage3Metadata } from '@/lib/hiring';
 import { sha256 } from '@/lib/security';
 import { enqueueHrEmail } from '../notifications/outbox';
 
@@ -52,7 +53,10 @@ export async function submitCandidateAssessmentResponse(tx: Prisma.TransactionCl
   const submission = await tx.stageSubmission.create({ data: { stageId: stage.id, version: (latest._max.version ?? 0) + 1,
     payload: { kind: 'assessment-response', assessmentId: assessment.id, assessmentVersion: input.expectedVersion, response: input.response },
     status: 'Under Review', submittedAt: new Date() } });
-  await tx.hiringStage.update({ where: { id: stage.id }, data: { status: 'Under Review', submittedAt: new Date() } });
+  const instructions = parseStage3Metadata(stage.metadata);
+  if (stage.status !== 'Correction Requested' || (!instructions.requiresCandidateResponse && !instructions.requiresUpload)) {
+    await tx.hiringStage.update({ where: { id: stage.id }, data: { status: 'Under Review', submittedAt: new Date() } });
+  }
   await tx.auditLog.create({ data: { applicationId: app.id, actorType: 'applicant', actorRef: 'masked-email',
     action: 'Applicant submitted assessment response', metadata: { assessmentId: assessment.id, submissionId: submission.id } } });
   if (assessment.evaluatorId) {

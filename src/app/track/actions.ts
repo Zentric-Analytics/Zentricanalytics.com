@@ -12,7 +12,7 @@ import { requestRecruitmentException } from "@/lib/hr/recruitment/recruitment-ex
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { candidateSessionToken, setCandidateSession, clearCandidateSession, CANDIDATE_SESSION_SECONDS } from "@/lib/candidate-session";
-import { lockCandidateStage, nextSubmissionVersion } from "@/lib/candidate-submission";
+import { hasStage3InstructionResponse, lockCandidateStage, nextSubmissionVersion } from "@/lib/candidate-submission";
 import { candidateUploadsTooLarge } from "@/lib/candidate-upload-limits";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
@@ -653,10 +653,12 @@ export async function submitStage3(formData: FormData) {
   const metadata = parseStage3Metadata(stage3?.metadata);
   if (
     !stage3 ||
-    !["Available", "In Progress", "Correction Requested"].includes(
+    !["Available", "In Progress", "Correction Requested", "Submitted", "Under Review"].includes(
       stage3.status,
     )
   )
+    redirect(portalUrl({ stage: "3", error: "stage3_not_open" }));
+  if (["Submitted", "Under Review"].includes(stage3.status) && await hasStage3InstructionResponse(prisma, stage3.id))
     redirect(portalUrl({ stage: "3", error: "stage3_not_open" }));
   if (!metadata.releasedAt)
     redirect(portalUrl({ stage: "3", error: "stage3_not_released" }));
@@ -687,7 +689,10 @@ export async function submitStage3(formData: FormData) {
       diagnostics.uploadSaved = true;
     }
     await prisma.$transaction(async (tx) => {
-      const currentStage = await lockCandidateStage(tx, { applicationId: application.id, stageId: stage3.id, stageOrder: 3, session });
+      const currentStage = await lockCandidateStage(tx, { applicationId: application.id, stageId: stage3.id, stageOrder: 3, session, allowStage3Review: true });
+      if (["Submitted", "Under Review"].includes(currentStage.status) && await hasStage3InstructionResponse(tx, currentStage.id)) {
+        throw new Error("A Stage 3 instruction response is already under review.");
+      }
       if (JSON.stringify(currentStage.metadata) !== JSON.stringify(stage3.metadata)) throw new Error("Screening instructions changed.");
       const version = await nextSubmissionVersion(tx, stage3.id);
       const submission = await tx.stageSubmission.create({
