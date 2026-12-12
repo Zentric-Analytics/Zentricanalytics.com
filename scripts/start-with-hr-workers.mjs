@@ -44,7 +44,6 @@ async function tick() {
       ["/api/internal/hr/organization-changes", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/leave", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/time", process.env.ORGANIZATION_WORKER_SECRET],
-      ["/api/internal/hr/performance", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/compensation", process.env.ORGANIZATION_WORKER_SECRET],
     ], invoke, () => stopped);
     for (const result of results) {

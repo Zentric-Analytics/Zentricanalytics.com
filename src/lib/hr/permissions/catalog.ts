@@ -11,14 +11,6 @@ export const HR_PERMISSIONS = [
   "supervisor.assign", "supervisor.revoke", "supervisor.read_team", "supervisor.review_assigned",
   "leave.request", "leave.read_self", "leave.read_all", "leave.review_assigned", "leave.approve", "leave.override", "leave.policy.manage",
   "time.capture_self", "time.read_self", "time.read_team", "time.read_all", "time.schedule.manage", "time.policy.manage", "time.correction.request", "time.correction.review", "time.timesheet.submit", "time.timesheet.approve", "time.period.lock", "time.authoritative.read", "time.authoritative.export",
-  "performance.goal.read_self", "performance.goal.manage_self", "performance.goal.read_team", "performance.goal.review_team", "performance.goal.read_all", "performance.goal.admin",
-  "performance.feedback.create", "performance.feedback.read_self", "performance.feedback.read_team", "performance.feedback.read_confidential",
-  "performance.checkin.manage_self", "performance.checkin.manage_team",
-  "performance.review.submit_self", "performance.review.read_self", "performance.review.manage_team", "performance.review.read_all", "performance.review.admin",
-  "performance.calibration.participate", "performance.calibration.admin",
-  "performance.career.manage_self", "performance.career.read_team", "performance.development.manage_self", "performance.development.manage_team", "performance.development.admin",
-  "performance.readiness.read_self", "performance.readiness.assess", "performance.promotion.recommend", "performance.promotion.review", "performance.promotion.approve",
-  "performance.framework.manage", "performance.report.read", "performance.report.export", "performance.audit.read",
   "compensation.architecture.manage", "compensation.cycle.manage", "compensation.budget.manage", "compensation.budget.read", "compensation.recommendation.create", "compensation.recommendation.review", "compensation.calibration.manage", "compensation.exception.review", "compensation.decision.approve", "compensation.read_all", "compensation.read_self", "compensation.statement.read", "compensation.payroll_handoff.read", "compensation.audit.read", "compensation.bonus.manage", "compensation.retroactive.manage", "compensation.report.read",
   "payroll.read", "payroll.create", "payroll.certify", "payroll.freeze", "payroll.calculate", "payroll.review", "payroll.approve", "payroll.finalize", "payroll.mark_paid", "payroll.export", "payroll.read_salary", "payroll.read_bank_details",
   "payroll.rules.manage", "payroll.rules.certify", "payroll.regulatory_watch.manage", "payroll.payment.prepare", "payroll.payment.approve", "payroll.payment.submit", "payroll.payment.reconcile",
@@ -77,8 +69,8 @@ const rolePermissions: Record<HrRoleKey, readonly HrPermissionKey[]> = {
   COMPENSATION_ADMIN: HR_PERMISSIONS.filter((permission) => permission.startsWith("compensation.")),
   BUDGET_OWNER: ["compensation.budget.read", "compensation.budget.manage", "compensation.recommendation.review", "compensation.decision.approve", "compensation.report.read"],
   PAYROLL_READER: ["compensation.payroll_handoff.read"],
-  EMPLOYEE: ["employee.read_self", "employee.update_self", "employee.profile_change.request", "workforce_event.read_self", "leave.request", "leave.read_self", "time.capture_self", "time.read_self", "time.correction.request", "time.timesheet.submit", "performance.goal.read_self", "performance.goal.manage_self", "performance.feedback.create", "performance.feedback.read_self", "performance.checkin.manage_self", "performance.review.submit_self", "performance.review.read_self", "performance.career.manage_self", "performance.development.manage_self", "performance.readiness.read_self", "compensation.read_self", "compensation.statement.read", "compensation.recommendation.create", "document.read_self", "asset.read_self", "workflow.task.complete"],
-  AUDITOR: ["audit.read", "report.read", "performance.audit.read", "compensation.audit.read"],
+  EMPLOYEE: ["employee.read_self", "employee.update_self", "employee.profile_change.request", "workforce_event.read_self", "leave.request", "leave.read_self", "time.capture_self", "time.read_self", "time.correction.request", "time.timesheet.submit", "compensation.read_self", "compensation.statement.read", "compensation.recommendation.create", "document.read_self", "asset.read_self", "workflow.task.complete"],
+  AUDITOR: ["audit.read", "report.read", "compensation.audit.read"],
 };
 
 export function permissionsForRole(role: HrRoleKey) {
