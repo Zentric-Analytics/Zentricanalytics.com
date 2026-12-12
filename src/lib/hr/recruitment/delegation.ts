@@ -19,11 +19,13 @@ function memberWhere(organizationId: string, hiringTeamId: string, userIds: stri
 }
 
 /** Read-only capability for rendering controls. Decisions recheck under a lock. */
-export async function canReviewVacancyOffer(tx: Prisma.TransactionClient, input: Scope, vacancy: { createdById: string; hiringTeamId: string }) {
+export async function canReviewVacancyOffer(tx: Prisma.TransactionClient, input: Scope, vacancy: { createdById: string; hiringTeamId: string | null }) {
   if (vacancy.createdById === input.actorUserId) return true;
+  const hiringTeamId = vacancy.hiringTeamId;
+  if (!hiringTeamId) return false;
   const delegation = await tx.hrVacancyDelegation.findFirst({ where: { vacancyId: input.vacancyId, delegateUserId: input.actorUserId, endedAt: null }, select: { id: true } });
   return Boolean(delegation && await tx.hrHiringTeamMember.findFirst({
-    where: memberWhere(input.organizationId, vacancy.hiringTeamId, [input.actorUserId], new Date()), select: { id: true },
+    where: memberWhere(input.organizationId, hiringTeamId, [input.actorUserId], new Date()), select: { id: true },
   }));
 }
 
@@ -31,6 +33,7 @@ export async function canReviewVacancyOffer(tx: Prisma.TransactionClient, input:
 export async function assertVacancyCreatorOrDelegate(tx: Prisma.TransactionClient, input: Scope) {
   const vacancy = await scopedVacancy(tx, input);
   if (vacancy.createdById === input.actorUserId) return vacancy;
+  if (vacancy.hiringTeamId === null) throw new Error("Only the vacancy creator or an eligible primary administrator may decide this offer.");
   // Hold the same row lock as manual revocation until the caller's approval commits.
   const locked = await tx.hrVacancy.updateMany({ where: { id: vacancy.id, organizationId: input.organizationId, delegationVersion: vacancy.delegationVersion }, data: { delegationVersion: { increment: 1 } } });
   if (locked.count !== 1) throw new Error("Delegation changed concurrently. Reload and try again.");
@@ -56,6 +59,7 @@ export async function delegateVacancyApprovals(tx: Prisma.TransactionClient, inp
   const vacancy = await scopedVacancy(tx, input);
   if (vacancy.createdById !== input.actorUserId) throw new Error("Only the vacancy creator may assign delegates.");
   const now = new Date();
+  if (!vacancy.hiringTeamId) throw new Error("This vacancy does not use hiring-team delegation.");
   const members = await tx.hrHiringTeamMember.findMany({ where: memberWhere(input.organizationId, vacancy.hiringTeamId, ids, now), select: { userId: true } });
   const eligible = new Set(members.map((member) => member.userId));
   if (ids.some((id) => !eligible.has(id))) throw new Error("Every delegate must be an active member of this vacancy's hiring team.");

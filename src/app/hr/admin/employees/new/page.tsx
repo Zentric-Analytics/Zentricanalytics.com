@@ -2,13 +2,30 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { provisioningPayloadSchema, provisioningReadiness } from "@/lib/hr/employees/provisioning";
 import { EmployeeProvisioningWizard } from "@/components/EmployeeProvisioningWizard";
-import { createProvisioningDraftAction } from "./actions";
+import { createBasicEmployeeRecordAction } from "./actions";
 
 export default async function NewEmployeePage({ searchParams }: { searchParams: Promise<{ draft?: string; step?: string; saved?: string }> }) {
   const auth = await requirePermission("employee.create");
   const params = await searchParams;
   const drafts = await prisma.hrEmployeeProvisioningDraft.findMany({ where: { organizationId: auth.user.organizationId, status: { in: ["DRAFT", "PENDING_APPROVAL"] } }, orderBy: { updatedAt: "desc" }, take: 20 });
-  if (!params.draft) return <><h1 className="text-3xl font-bold">Provision an employee</h1><p className="mt-2 text-slate-600">Create a complete, independently approved employee record without partial activation.</p><form action={createProvisioningDraftAction} className="mt-6"><button className="btn btn-primary">Start employee provisioning</button></form><section className="mt-8 rounded-2xl bg-white p-5"><h2 className="font-bold">Open drafts</h2><div className="mt-3 space-y-2">{drafts.map(draft => <a className="block rounded-xl border p-3 hover:border-teal-500" href={`?draft=${draft.id}&step=${draft.currentStep}`} key={draft.id}>{draft.status} · {draft.readinessScore}% ready · updated {draft.updatedAt.toLocaleString()}</a>)}{!drafts.length && <p className="text-slate-500">No open provisioning drafts.</p>}</div></section></>;
+  if (!params.draft) return <main>
+    <h1 className="text-3xl font-bold">Create employee record</h1>
+    <p className="mt-2 text-slate-600">Save a draft employee record. Account access is managed separately.</p>
+    <form action={createBasicEmployeeRecordAction} className="mt-6 grid gap-3 sm:grid-cols-2">
+      <label>Legal first name<input className="input w-full" name="legalFirstName" maxLength={80} required /></label>
+      <label>Last name<input className="input w-full" name="lastName" maxLength={80} required /></label>
+      <label>Middle name<input className="input w-full" name="middleName" maxLength={80} /></label>
+      <label>Preferred name<input className="input w-full" name="preferredName" maxLength={80} /></label>
+      <label>Personal email<input className="input w-full" name="personalEmail" type="email" maxLength={180} /></label>
+      <label>Phone<input className="input w-full" name="phone" type="tel" maxLength={40} /></label>
+      <label>Hire date<input className="input w-full" name="hireDate" type="date" required /></label>
+      <button className="btn btn-primary">Save employee draft</button>
+    </form>
+    {drafts.length > 0 && <section className="mt-8 rounded-2xl bg-white p-5">
+      <h2 className="font-bold">Existing provisioning drafts</h2>
+      <div className="mt-3 space-y-2">{drafts.map(draft => <a className="block rounded-xl border p-3 hover:border-teal-500" href={`?draft=${draft.id}&step=${draft.currentStep}`} key={draft.id}>{draft.status} · {draft.readinessScore}% ready · updated {draft.updatedAt.toLocaleString()}</a>)}</div>
+    </section>}
+  </main>;
   const draft = drafts.find(({ id }) => id === params.draft);
   if (!draft) throw new Error("Provisioning draft is unavailable.");
   const payload = provisioningPayloadSchema.parse(draft.payload);

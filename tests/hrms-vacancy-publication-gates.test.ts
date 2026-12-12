@@ -145,7 +145,7 @@ describe("vacancy publication service blocking gates", () => {
       data: expect.objectContaining({ careersVisible: true, status: "OPEN" }),
     }));
     expect(enqueueHrEmail).toHaveBeenCalledTimes(1);
-    expect(lockPublicationEligibility).toHaveBeenCalledWith(f.tx, "org", "vacancy");
+    expect(lockPublicationEligibility).toHaveBeenCalledWith(f.tx, "org", "vacancy", "creator");
     expect(vi.mocked(lockPublicationEligibility).mock.invocationCallOrder[0]).toBeLessThan(f.tx.hrVacancy.findFirstOrThrow.mock.invocationCallOrder[0]);
   });
   it("reopens a paused vacancy with unchanged valid approval and active ownership", async () => {

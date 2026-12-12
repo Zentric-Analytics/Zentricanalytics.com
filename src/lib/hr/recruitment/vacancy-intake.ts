@@ -22,7 +22,7 @@ type IntakeVacancy = Pick<HrVacancy, 'id' | 'organizationId' | 'hiringTeamId' | 
 
 export function intakeTeamMembership(vacancy: IntakeVacancy, now: Date): Prisma.HrHiringTeamMemberWhereInput {
   return {
-    hiringTeamId: vacancy.hiringTeamId, status: 'ACTIVE', effectiveFrom: { lte: now },
+    hiringTeamId: vacancy.hiringTeamId ?? '', status: 'ACTIVE', effectiveFrom: { lte: now },
     OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }],
     hiringTeam: { organizationId: vacancy.organizationId, status: 'ACTIVE' },
     user: { organizationId: vacancy.organizationId, status: 'ACTIVE' },
@@ -32,19 +32,21 @@ export function intakeTeamMembership(vacancy: IntakeVacancy, now: Date): Prisma.
 
 export function intakeHrFallback(vacancy: IntakeVacancy): Prisma.HrUserWhereInput {
   return {
-    id: vacancy.intakeHrFallbackEnabled ? vacancy.responsibleHrUserId ?? '' : '',
+    id: (vacancy.hiringTeamId === null || vacancy.intakeHrFallbackEnabled) ? vacancy.responsibleHrUserId ?? '' : '',
     organizationId: vacancy.organizationId, status: 'ACTIVE',
-    roles: { some: { revokedAt: null, role: { organizationId: vacancy.organizationId, key: { in: stageOneHrRoles } } } },
+    roles: { some: { revokedAt: null, role: { organizationId: vacancy.organizationId, key: { in: stageOneHrRoles },
+      ...(vacancy.hiringTeamId !== null ? {} : { permissions: { some: { permission: { organizationId: vacancy.organizationId, key: reviewPermission } } } }),
+    } } },
   };
 }
 
 export async function findIntakeReviewer(db: IntakeStore, vacancy: IntakeVacancy, now: Date) {
-  const membership = await db.hrHiringTeamMember.findFirst({
+  const membership = vacancy.hiringTeamId !== null && await db.hrHiringTeamMember.findFirst({
     where: intakeTeamMembership(vacancy, now), orderBy: [{ effectiveFrom: 'asc' }, { id: 'asc' }],
     select: { user: { select: { id: true, email: true } } },
   });
   if (membership) return { ...membership.user, route: 'TEAM' as const };
-  if (!vacancy.intakeHrFallbackEnabled || !vacancy.responsibleHrUserId) return null;
+  if (!vacancy.responsibleHrUserId || (vacancy.hiringTeamId !== null && !vacancy.intakeHrFallbackEnabled)) return null;
   const fallback = await db.hrUser.findFirst({ where: intakeHrFallback(vacancy), select: { id: true, email: true } });
   return fallback ? { ...fallback, route: 'HR' as const } : null;
 }

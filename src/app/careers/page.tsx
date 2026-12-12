@@ -105,7 +105,7 @@ export default async function Careers() {
                   <div><p className="text-xs font-bold text-[#0B7F60]">{vacancy.vacancyNumber}</p><h3 className="min-w-0 text-[18px] font-bold leading-[1.25] tracking-[-0.02em] text-[#0B1F3A]">{vacancy.title}</h3></div>
                 </div>
                 <p className="mt-3 text-[14px] font-normal leading-[1.5] text-[#475569]">{vacancy.description}</p>
-                <p className="mt-3 text-xs font-semibold text-[#475569]">{vacancy.department.name} · {vacancy.employmentType.replaceAll("_", " ")} · {vacancy.workMode}{vacancy.locationLabel ? ` · ${vacancy.locationLabel}` : ""}</p>
+                <p className="mt-3 text-xs font-semibold text-[#475569]">{vacancy.department ? `${vacancy.department.name} · ` : ""}{vacancy.employmentType.replaceAll("_", " ")} · {vacancy.workMode}{vacancy.locationLabel ? ` · ${vacancy.locationLabel}` : ""}</p>
                 {vacancy.publicSalary && vacancy.salaryMinimum && vacancy.salaryMaximum ? <p className="mt-2 text-sm font-semibold">{vacancy.currency} {vacancy.salaryMinimum.toString()}–{vacancy.salaryMaximum.toString()}</p> : null}
                 {availability.available
                   ? <Link className="mt-4 font-bold text-[#0B7F60]" href={`/apply?vacancy=${encodeURIComponent(vacancy.publicSlug)}`}>Apply for this role</Link>

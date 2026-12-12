@@ -19,20 +19,21 @@ async function currentPolicy(tx: Prisma.TransactionClient, scope: Scope, now: Da
     include: { offerAcceptance: { include: { offer: { include: { acceptedVersion: true } } } } },
   });
   const terms = handover.offerAcceptance.offer.acceptedVersion;
-  if (!terms?.startWorksiteId || terms.id !== handover.offerAcceptance.offerVersionId) {
-    throw new Error("An accepted offer with an approved worksite is required for eligibility review.");
+  if (!terms || terms.id !== handover.offerAcceptance.offerVersionId) {
+    throw new Error("Current accepted offer terms are required for eligibility review.");
   }
-  const worksite = await tx.hrLocation.findFirst({
+  const worksite = terms.startWorksiteId && terms.legalEntityId ? await tx.hrLocation.findFirst({
     where: {
       id: terms.startWorksiteId, legalEntityId: terms.legalEntityId, organizationId: scope.organizationId,
       status: "ACTIVE", effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }],
     },
     select: { countryCode: true },
-  });
-  if (!worksite) throw new Error("The accepted worksite jurisdiction is unresolved.");
+  }) : null;
+  const countryCode = terms.employerName ? terms.workplaceCountry : worksite?.countryCode;
+  if (!countryCode) throw new Error("The accepted workplace jurisdiction is unresolved.");
   const policies = await tx.hrRecruitmentVerificationPolicy.findMany({
     where: {
-      organizationId: scope.organizationId, legalEntityId: terms.legalEntityId, countryCode: worksite.countryCode,
+      organizationId: scope.organizationId, countryCode, legalEntityId: terms.legalEntityId,
       approvedById: { not: null }, approvedAt: { lte: now }, effectiveFrom: { lte: now },
       OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }],
     },

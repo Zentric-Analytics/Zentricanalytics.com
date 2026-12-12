@@ -4,7 +4,7 @@ import { normalizeHrEmail } from "../auth/crypto";
 import { enqueueHrEmail } from "../notifications/outbox";
 import { evaluateActivationReadiness, hasCompletedAccountSecurity } from "./states";
 import { verifiedEmployeeMailbox } from "./mailbox-proof";
-import { hasGovernedEmploymentStart } from "./employment-start";
+import { contractualStartReached, hasGovernedEmploymentStart, isContractualOffer } from "./employment-start";
 import { requireFinalizedRecruitmentConversionAuthority } from "./final-hiring";
 import { lockHrAccountEligibility } from "./hr-authority-lock";
 import { assertRecruitmentStageAccess } from "./stage-access";
@@ -86,27 +86,37 @@ export async function activateReadyEmployee(
     include: { acceptedVersion: true },
   });
   const term = offer.acceptedVersion;
-  if (!term || !hasGovernedEmploymentStart(term) || employee.startDate?.getTime() !== term.startDate.getTime()) {
-    throw new EmployeeActivationBlock("GOVERNED_START_RECONCILIATION_REQUIRED", true);
+  if (term && isContractualOffer(term)) {
+    // No scheduled behavior is inferred from a contractual date. An authorized
+    // operator may act once the accepted date or exact instant has arrived.
+    if (input.source !== "USER") throw new EmployeeActivationBlock("MANUAL_ACTIVATION_REQUIRED", true);
+    if (!contractualStartReached(term, now)) throw new EmployeeActivationBlock("start_date_not_reached");
+    if (!hasCompletedAccountSecurity(employee.user) || !employee.user?.mfaSecretEncrypted) {
+      throw new EmployeeActivationBlock("security_setup_incomplete");
+    }
+  } else {
+    if (!term || !hasGovernedEmploymentStart(term) || employee.startDate?.getTime() !== term.startDate.getTime()) {
+      throw new EmployeeActivationBlock("GOVERNED_START_RECONCILIATION_REQUIRED", true);
+    }
+    if (input.source === "SCHEDULED_JOB" && term.startLateMode === "MANUAL_REVIEW" &&
+        now.getTime() - term.startDate.getTime() > term.startGraceMinutes! * 60_000) {
+      throw new EmployeeActivationBlock("LATE_START_MANUAL_REVIEW_REQUIRED", true);
+    }
+    const onboarding = employee.lifecycleInstances.find(instance => instance.id === conversion?.lifecycleInstanceId);
+    const requiredTasksComplete = Boolean(onboarding?.tasks.filter((task) => task.required).every((task) => task.status === "COMPLETED"));
+    const readiness = evaluateActivationReadiness({
+      finalHrApprovalComplete: Boolean(conversion && conversion.organizationId === input.organizationId && conversion.applicationId === employee.recruitmentApplicationId) && Boolean(employee.recruitmentApplicationId && await tx.hiringStage.findFirst({ where: { applicationId: employee.recruitmentApplicationId, stageOrder: 8, status: "Approved" } })),
+      blockingRequirementsComplete: requiredTasksComplete,
+      startDate: term.startDate,
+      now,
+      securitySetupComplete: hasCompletedAccountSecurity(employee.user) && Boolean(employee.user?.mfaSecretEncrypted),
+      activeAssignmentExists: employee.employmentAssignments.some(assignment =>
+        assignment.isPrimary && assignment.positionId === term.positionId && assignment.departmentId === term.departmentId &&
+        assignment.legalEntityId === term.legalEntityId && assignment.locationId === term.startWorksiteId),
+      cancelledOrOnHold: ["CANCELLED", "ON_HOLD"].includes(employee.employmentStatus),
+    });
+    if (!readiness.ready) throw new EmployeeActivationBlock(readiness.blockers.join(","));
   }
-  if (input.source === "SCHEDULED_JOB" && term.startLateMode === "MANUAL_REVIEW" &&
-      now.getTime() - term.startDate.getTime() > term.startGraceMinutes! * 60_000) {
-    throw new EmployeeActivationBlock("LATE_START_MANUAL_REVIEW_REQUIRED", true);
-  }
-  const onboarding = employee.lifecycleInstances.find(instance => instance.id === conversion?.lifecycleInstanceId);
-  const requiredTasksComplete = Boolean(onboarding?.tasks.filter((task) => task.required).every((task) => task.status === "COMPLETED"));
-  const readiness = evaluateActivationReadiness({
-    finalHrApprovalComplete: Boolean(conversion && conversion.organizationId === input.organizationId && conversion.applicationId === employee.recruitmentApplicationId) && Boolean(employee.recruitmentApplicationId && await tx.hiringStage.findFirst({ where: { applicationId: employee.recruitmentApplicationId, stageOrder: 8, status: "Approved" } })),
-    blockingRequirementsComplete: requiredTasksComplete,
-    startDate: term.startDate,
-    now,
-    securitySetupComplete: hasCompletedAccountSecurity(employee.user) && Boolean(employee.user?.mfaSecretEncrypted),
-    activeAssignmentExists: employee.employmentAssignments.some(assignment =>
-      assignment.isPrimary && assignment.positionId === term.positionId && assignment.departmentId === term.departmentId &&
-      assignment.legalEntityId === term.legalEntityId && assignment.locationId === term.startWorksiteId),
-    cancelledOrOnHold: ["CANCELLED", "ON_HOLD"].includes(employee.employmentStatus),
-  });
-  if (!readiness.ready) throw new EmployeeActivationBlock(readiness.blockers.join(","));
   const provisionedUser = employee.user;
   if (!provisionedUser || provisionedUser.organizationId !== input.organizationId || !employee.companyEmail || normalizeHrEmail(employee.companyEmail) !== normalizeHrEmail(provisionedUser.email)) {
     throw new EmployeeActivationBlock("LINKED_COMPANY_ACCOUNT_REQUIRED");

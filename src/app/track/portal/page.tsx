@@ -361,6 +361,8 @@ export default async function Portal({
               <h2 id="governed-offer-title" className={`mt-2 text-2xl font-bold ${offerStyles.roleTitle}`}>{governedOffer.activeVersion.positionTitle}</h2>
               <div className={`mt-4 grid gap-3 text-sm sm:grid-cols-2 ${offerStyles.facts}`}>
                 <p><strong>Compensation:</strong> {governedOffer.activeVersion.currency} {governedOffer.activeVersion.salary.toString()} {governedOffer.activeVersion.payFrequency}</p>
+                {governedOffer.activeVersion.employerName && <p><strong>Employer:</strong> {governedOffer.activeVersion.employerName}</p>}
+                {governedOffer.activeVersion.location && <p><strong>Workplace:</strong> {governedOffer.activeVersion.location}</p>}
                 <p><strong>Employment start:</strong> {formatEmploymentStart(governedOffer.activeVersion)}</p>
                 <p><strong>Work arrangement:</strong> {governedOffer.activeVersion.workMode}</p>
                 <p><strong>Expires:</strong> {formatDate(governedOffer.activeVersion.expiresAt)}</p>
@@ -698,7 +700,7 @@ export default async function Portal({
                       </p>
                       <p>
                         <strong>Start date:</strong>{" "}
-                        {offer ? formatEmploymentStart(offer) : 'Not available'}
+                        {governedOffer?.acceptedVersion ? formatEmploymentStart(governedOffer.acceptedVersion) : offer ? formatEmploymentStart(offer) : 'Not available'}
                       </p>
                       <p>
                         <strong>Work mode:</strong> {offer?.workMode}

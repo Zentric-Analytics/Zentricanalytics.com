@@ -304,7 +304,7 @@ model Offer {
   application           JobApplication @relation(fields: [applicationId], references: [id])
   roleOffered           String
   salary                String
-  startDate             DateTime
+  startDate             DateTime?
   workMode              String
   reportingManager      String?
   probationPeriod       String?
@@ -4194,11 +4194,11 @@ model HrVacancy {
   vacancyNumber           String              @unique
   publicSlug              String              @unique
   title                   String
-  departmentId            String
-  hiringTeamId            String
+  departmentId            String?
+  hiringTeamId            String?
   vacancyOwnerId          String
   hiringManagerId         String?
-  responsibleHrTeamId     String
+  responsibleHrTeamId     String?
   responsibleHrUserId     String?
   delegationVersion       Int @default(0)
   legalEntityId           String?
@@ -4236,9 +4236,9 @@ model HrVacancy {
   createdAt               DateTime            @default(now())
   updatedAt               DateTime            @updatedAt
   organization            HrOrganization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  department              HrDepartment        @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  hiringTeam              HrHiringTeam        @relation("VacancyHiringTeam", fields: [hiringTeamId], references: [id], onDelete: Restrict)
-  responsibleHrTeam       HrHiringTeam        @relation("VacancyResponsibleHrTeam", fields: [responsibleHrTeamId], references: [id], onDelete: Restrict)
+  department              HrDepartment?        @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  hiringTeam              HrHiringTeam?        @relation("VacancyHiringTeam", fields: [hiringTeamId], references: [id], onDelete: Restrict)
+  responsibleHrTeam       HrHiringTeam?        @relation("VacancyResponsibleHrTeam", fields: [responsibleHrTeamId], references: [id], onDelete: Restrict)
   vacancyOwner            HrUser              @relation("VacancyOwner", fields: [vacancyOwnerId], references: [id], onDelete: Restrict)
   hiringManager           HrUser?             @relation("VacancyHiringManager", fields: [hiringManagerId], references: [id], onDelete: Restrict)
   createdBy               HrUser              @relation("VacancyCreator", fields: [createdById], references: [id], onDelete: Restrict)
@@ -4463,7 +4463,7 @@ model HrApplicationReviewTask {
   id             String    @id @default(cuid())
   organizationId String
   applicationId  String
-  hiringTeamId   String
+  hiringTeamId   String?
   ownerUserId    String?
   status         String    @default("OPEN")
   dueAt          DateTime?
@@ -4582,9 +4582,11 @@ model HrRecruitmentOfferVersion {
   version          Int
   positionId       String?
   positionTitle    String
-  departmentId     String
+  departmentId     String?
   managerId        String?
-  legalEntityId    String
+  legalEntityId    String?
+  employerName     String?
+  workplaceCountry String?
   employmentType   String
   gradeId          String?
   salary           Decimal             @db.Decimal(18, 2)
@@ -4750,7 +4752,7 @@ model HrRecruitmentHandover {
   organizationId     String
   applicationId      String
   offerAcceptanceId  String                        @unique
-  assignedHrTeamId   String
+  assignedHrTeamId   String?
   ownerUserId        String?
   status             String                        @default("PENDING_HR_REVIEW")
   version            Int                           @default(1)
@@ -4841,7 +4843,7 @@ model HrPreHireConversion {
   applicantId         String                @unique
   applicationId       String                @unique
   employeeId          String                @unique
-  lifecycleInstanceId String                @unique
+  lifecycleInstanceId String?               @unique
   idempotencyKey      String                @unique
   convertedById       String
   companyApprovalId   String?
@@ -4900,7 +4902,7 @@ model HrFinalHiringDecision {
 model HrRecruitmentVerificationPolicy {
   id             String @id @default(cuid())
   organizationId String
-  legalEntityId  String
+  legalEntityId  String?
   countryCode    String
   revision       Int
   effectiveFrom  DateTime

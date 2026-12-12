@@ -8,7 +8,7 @@ export async function notifyRecruitmentStageSubmitted(tx: Prisma.TransactionClie
   if (!app.vacancyId || app.deletedAt) throw new Error("A current vacancy link is required for submission routing.");
   const vacancy = await tx.hrVacancy.findFirstOrThrow({ where: { id: app.vacancyId, organizationId: app.organizationId } });
   const recipients: Array<{ id: string; email: string }> = [];
-  if (input.stage >= 6) {
+  if (input.stage >= 6 || vacancy.hiringTeamId === null) {
     if (!vacancy.responsibleHrUserId) throw new Error("A named HR reviewer must be assigned before submission.");
     recipients.push(await tx.hrUser.findFirstOrThrow({ where: { id: vacancy.responsibleHrUserId, organizationId: app.organizationId, status: "ACTIVE" }, select: { id: true, email: true } }));
   } else {

@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   while (true) {
     const candidates = await prisma.hrVacancy.findMany({
       where: { status: "SCHEDULED", scheduledPublishAt: { lte: now }, ...(cursor ? { id: { gt: cursor } } : {}) },
-      select: { id: true, organizationId: true, createdById: true, version: true },
+      select: { id: true, organizationId: true, createdById: true, updatedById: true, hiringTeamId: true, version: true },
       orderBy: { id: "asc" }, take: 50,
     });
     if (!candidates.length) break;
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       try {
         await prisma.$transaction(tx => transitionVacancy(tx, {
           vacancyId: vacancy.id, organizationId: vacancy.organizationId,
-          actorUserId: vacancy.createdById, expectedVersion: vacancy.version,
+          actorUserId: vacancy.hiringTeamId === null ? vacancy.updatedById : vacancy.createdById, expectedVersion: vacancy.version,
           to: "OPEN", source: "SCHEDULED_JOB", now,
           reason: "Scheduled publication time reached; publication safeguards rechecked.",
         }), { isolationLevel: "Serializable" });

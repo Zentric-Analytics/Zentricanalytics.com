@@ -18,9 +18,9 @@ const optionalDateInput = z.preprocess(
 
 export const vacancyInput = z.object({
   title: z.string().trim().min(2).max(160),
-  departmentId: z.string().cuid(),
-  hiringTeamId: z.string().cuid(),
-  responsibleHrTeamId: z.string().cuid(),
+  departmentId: z.string().cuid().optional(),
+  hiringTeamId: z.string().cuid().optional(),
+  responsibleHrTeamId: z.string().cuid().optional(),
   responsibleHrUserId: z.string().cuid(),
   vacancyOwnerId: z.string().cuid(),
   hiringManagerId: z.string().cuid().optional().or(z.literal("")).transform((value) => value || undefined),
@@ -59,16 +59,26 @@ export async function createVacancy(
   tx: VacancyClient,
   input: z.infer<typeof vacancyInput> & { organizationId: string; actorUserId: string; actorRole?: string },
 ) {
-  const [department, hiringTeam, responsibleHrTeam, owner] = await Promise.all([
-    tx.hrDepartment.findFirstOrThrow({ where: { id: input.departmentId, organizationId: input.organizationId, status: "ACTIVE" } }),
-    tx.hrHiringTeam.findFirstOrThrow({ where: { id: input.hiringTeamId, organizationId: input.organizationId, status: "ACTIVE" } }),
-    tx.hrHiringTeam.findFirstOrThrow({ where: { id: input.responsibleHrTeamId, organizationId: input.organizationId, status: "ACTIVE" } }),
-    tx.hrUser.findFirstOrThrow({ where: { id: input.actorUserId, organizationId: input.organizationId, status: "ACTIVE" } }),
-  ]);
-  if (hiringTeam.departmentId && hiringTeam.departmentId !== department.id) throw new Error("Hiring Team does not support the selected department.");
+  const owner = await tx.hrUser.findFirstOrThrow({ where: {
+    id: input.actorUserId, organizationId: input.organizationId, status: "ACTIVE",
+  } });
+  const legacyPlacement = [input.departmentId, input.hiringTeamId, input.responsibleHrTeamId];
+  if (legacyPlacement.some(Boolean)) {
+    if (!input.departmentId || !input.hiringTeamId || !input.responsibleHrTeamId) {
+      throw new Error("Historical vacancy placement must include a department and both team references.");
+    }
+    const [department, hiringTeam] = await Promise.all([
+      tx.hrDepartment.findFirstOrThrow({ where: { id: input.departmentId, organizationId: input.organizationId, status: "ACTIVE" } }),
+      tx.hrHiringTeam.findFirstOrThrow({ where: { id: input.hiringTeamId, organizationId: input.organizationId, status: "ACTIVE" } }),
+      tx.hrHiringTeam.findFirstOrThrow({ where: { id: input.responsibleHrTeamId, organizationId: input.organizationId, status: "ACTIVE" } }),
+    ]);
+    if (hiringTeam.departmentId && hiringTeam.departmentId !== department.id) throw new Error("Hiring Team does not support the selected department.");
+  }
   await tx.hrUser.findFirstOrThrow({ where: {
     id: input.responsibleHrUserId, organizationId: input.organizationId, status: "ACTIVE",
-    roles: { some: { revokedAt: null, role: { key: { in: ["ADMIN", "HR_ADMIN"] } } } },
+    roles: { some: { revokedAt: null, role: { organizationId: input.organizationId, key: { in: ["ADMIN", "HR_ADMIN"] },
+      ...(input.hiringTeamId ? {} : { permissions: { some: { permission: { organizationId: input.organizationId, key: "application.review" } } } }),
+    } } },
   } });
   if (input.hiringManagerId) {
     await tx.hrUser.findFirstOrThrow({ where: { id: input.hiringManagerId, organizationId: input.organizationId, status: "ACTIVE" } });
@@ -84,7 +94,7 @@ export async function createVacancy(
   const publicSlug = `${input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${vacancyNumber.toLowerCase()}`;
   const vacancy = await tx.hrVacancy.create({ data: {
     organizationId: input.organizationId, vacancyNumber, publicSlug, title: input.title,
-    departmentId: department.id, hiringTeamId: hiringTeam.id, responsibleHrTeamId: responsibleHrTeam.id,
+    departmentId: input.departmentId, hiringTeamId: input.hiringTeamId, responsibleHrTeamId: input.responsibleHrTeamId,
     responsibleHrUserId: input.responsibleHrUserId,
     vacancyOwnerId: owner.id, hiringManagerId: input.hiringManagerId, employmentType: input.employmentType,
     workMode: input.workMode, numberOfOpenings: input.numberOfOpenings, applicationLimit: input.applicationLimit,
@@ -113,7 +123,7 @@ export async function transitionVacancy(
   input: { vacancyId: string; organizationId: string; actorUserId: string; actorRole?: string; expectedVersion: number; to: HrVacancyStatus; reason: string; scheduledPublishAt?: Date; source?: "SCHEDULED_JOB"; now?: Date },
 ) {
   if (input.to === "OPEN" || input.to === "SCHEDULED") {
-    await lockPublicationEligibility(tx, input.organizationId, input.vacancyId);
+    await lockPublicationEligibility(tx, input.organizationId, input.vacancyId, input.actorUserId);
   }
   const vacancy = await tx.hrVacancy.findFirstOrThrow({
     where: { id: input.vacancyId, organizationId: input.organizationId },
@@ -146,14 +156,13 @@ export async function transitionVacancy(
     )) throw new Error("This approver is not eligible for the vacancy creator's approval route.");
   }
   if (["OPEN", "SCHEDULED"].includes(input.to)) {
-    if (vacancy.createdById !== input.actorUserId) throw new Error("Only the vacancy creator may publish this vacancy.");
     // Recheck inside the write transaction; the action's earlier authorization
     // may predate a role revocation. Apply equally to manual and worker paths.
     const publisher = await tx.hrUser.findFirst({ where: {
       id: input.actorUserId, organizationId: input.organizationId, status: "ACTIVE",
-      roles: { some: { revokedAt: null, role: { permissions: { some: { permission: { key: "vacancy.publish" } } } } } },
+      roles: { some: { revokedAt: null, role: { organizationId: input.organizationId, permissions: { some: { permission: { organizationId: input.organizationId, key: "vacancy.publish" } } } } } },
     } });
-    if (!publisher) throw new Error("The vacancy creator no longer has publication permission.");
+    if (!publisher) throw new Error("The publisher no longer has publication permission.");
     if (vacancy.applicationDeadline && vacancy.applicationDeadline <= (input.to === "SCHEDULED" ? input.scheduledPublishAt! : now)) {
       throw new Error("Publication must occur before the application deadline.");
     }
@@ -167,9 +176,11 @@ export async function transitionVacancy(
     }
     if (!vacancy.responsibleHrUser || vacancy.responsibleHrUser.status !== "ACTIVE" || !vacancy.responsibleHrUser.roles.some(({ role }) => ["ADMIN", "HR_ADMIN"].includes(role.key))) throw new Error("Assign an active responsible HR person before publication.");
     const gate = canPublishVacancy({
-      status: vacancy.status, activeHiringTeam: vacancy.hiringTeam.status === "ACTIVE",
-      vacancyOwnerId: vacancy.vacancyOwner.status === "ACTIVE" ? vacancy.vacancyOwnerId : null,
-      responsibleHrTeamId: vacancy.responsibleHrTeam.status === "ACTIVE" ? vacancy.responsibleHrTeamId : null,
+      status: vacancy.status, activeHiringTeam: !vacancy.hiringTeamId || vacancy.hiringTeam?.status === "ACTIVE",
+      vacancyOwnerId: !vacancy.hiringTeamId ? vacancy.responsibleHrUserId
+        : vacancy.vacancyOwner.status === "ACTIVE" ? vacancy.vacancyOwnerId : null,
+      responsibleHrTeamId: !vacancy.hiringTeamId ? vacancy.responsibleHrUserId
+        : vacancy.responsibleHrTeam?.status === "ACTIVE" ? vacancy.responsibleHrTeamId : null,
       requiredApprovalsComplete: vacancy.approvals.some((approval) => approval.vacancyVersion === vacancy.approvedVersion),
     });
     if (!gate.publishable) throw new Error(`Vacancy cannot be published: ${gate.blockers.join(", ")}.`);

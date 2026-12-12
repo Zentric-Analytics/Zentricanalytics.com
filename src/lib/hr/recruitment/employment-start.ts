@@ -115,6 +115,35 @@ function resolveLocalStart(date: string, time: string, timezone: string) {
   return startDate;
 }
 
+/** Contractual terms without an operational activation policy or worksite catalogue. */
+export function resolveContractualEmploymentStart(input: z.infer<typeof employmentStartInput>, timezone: string) {
+  if (!usableWorksiteTimezone(timezone)) throw new EmploymentStartError("timezone", "Enter a valid workplace time zone, for example Africa/Lagos.");
+  const local = input.kind === "DATE_TIME" ? input.time! : null;
+  return {
+    startKind: input.kind, startLocalDate: input.date, startLocalTime: local, startTimezone: timezone,
+    startDate: local ? resolveLocalStart(input.date, local, timezone) : null,
+  };
+}
+
+export function isContractualOffer(term: StoredEmploymentStart & { employerName?: string | null; workplaceCountry?: string | null }) {
+  return Boolean(term.employerName && term.workplaceCountry && term.startLocalDate && term.startTimezone &&
+    (term.startKind === "DATE_ONLY" && term.startDate === null ||
+      term.startKind === "DATE_TIME" && term.startLocalTime && term.startDate));
+}
+
+export function contractualStartReached(
+  term: StoredEmploymentStart & { employerName?: string | null; workplaceCountry?: string | null },
+  now: Date,
+) {
+  if (!isContractualOffer(term)) return false;
+  if (term.startKind === "DATE_TIME") return Boolean(term.startDate && term.startDate <= now);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: term.startTimezone!, year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(now);
+  const value = (key: string) => parts.find(part => part.type === key)?.value;
+  return `${value("year")}-${value("month")}-${value("day")}` >= term.startLocalDate!;
+}
+
 /** Contractual drafts can exist before an owner-approved activation snapshot is available. */
 export async function resolveDraftEmploymentStart(
   tx: Prisma.TransactionClient,
@@ -178,7 +207,8 @@ export async function resolveEmploymentStart(
   };
 }
 
-export async function readOfferStartIssuanceIssue(tx: Prisma.TransactionClient, organizationId: string, term: StoredEmploymentStart, now = new Date()) {
+export async function readOfferStartIssuanceIssue(tx: Prisma.TransactionClient, organizationId: string, term: StoredEmploymentStart & { employerName?: string | null; workplaceCountry?: string | null }, now = new Date()) {
+  if (isContractualOffer(term)) return null;
   if (!hasGovernedEmploymentStart(term)) return "Issuance requires an approved activation snapshot on this version. Once the worksite policy is ready, create and approve a new Offer version.";
   const owner = await tx.hrFinalHiringOwner.findUnique({ where: { organizationId }, select: { userId: true } });
   const policy = owner && await tx.hrEmploymentStartPolicy.findFirst({

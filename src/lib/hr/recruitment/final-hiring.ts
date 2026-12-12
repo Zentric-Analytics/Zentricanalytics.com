@@ -1,3 +1,4 @@
+import { isContractualOffer } from "./employment-start";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { stage8ChecklistKeys } from "@/lib/hiring";
@@ -141,7 +142,7 @@ export async function finalHiringSnapshot(tx: Tx, scope: Case, alreadyConverted 
   const offer = acceptance?.offer;
   const terms = offer?.acceptedVersion;
   const offerApproval = offer?.approvals.find((approval) => approval.offerVersionId === terms?.id && approval.decision === "APPROVED");
-  if (!handover || !offerApproval || !terms?.startKind || !terms.startWorksiteId || !acceptance || !offer ||
+  if (!handover || !offerApproval || !terms?.startKind || (!terms.startWorksiteId && !isContractualOffer(terms)) || !acceptance || !offer ||
       offer.status !== "ACCEPTED" || offer.applicationId !== application.id || offer.organizationId !== scope.organizationId ||
       acceptance.applicantId !== application.applicantId || acceptance.offerVersionId !== terms.id) {
     throw new FinalHiringBlocked("Current exact approved and accepted offer terms are required.");

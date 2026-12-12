@@ -84,10 +84,10 @@ async function amendmentCase(tx: Tx, scope: Scope) {
   }
   const acceptance = await tx.hrRecruitmentOfferAcceptance.findUnique({ where: { offerVersionId: base.id } });
   if (!acceptance || acceptance.offerId !== offer.id || acceptance.applicantId !== application.applicantId ||
-      !hasGovernedEmploymentStart(base) || !await tx.hrRecruitmentOfferApproval.findFirst({ where: {
+      !base.legalEntityId || !hasGovernedEmploymentStart(base) || !await tx.hrRecruitmentOfferApproval.findFirst({ where: {
         offerId: offer.id, offerVersionId: base.id, decision: "APPROVED",
       } })) throw new OfferAmendmentError("Reconcile the current accepted offer evidence before proposing an amendment.");
-  return { application, vacancyId: application.vacancyId, offer, base, acceptance };
+  return { application, vacancyId: application.vacancyId, offer, base: { ...base, legalEntityId: base.legalEntityId }, acceptance };
 }
 
 async function draftChanges(tx: Tx, scope: Scope, base: Awaited<ReturnType<typeof amendmentCase>>["base"], raw: z.infer<typeof changeInput>, now: Date) {

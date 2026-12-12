@@ -11,7 +11,7 @@ import { approveOffer, createOffer, issueOffer, submitOfferForApproval, rejectOf
 import { transitionApplication } from "@/lib/hr/recruitment/applications";
 import { assertRecruitmentStageAccess } from "@/lib/hr/recruitment/stage-access";
 import { prisma } from "@/lib/prisma";
-import { OfferInputError, offerDraftInput } from "@/lib/hr/recruitment/offer-input";
+import { OfferInputError, contractualOfferDraftInput } from "@/lib/hr/recruitment/offer-input";
 import { requireOfferStageAccess } from "@/lib/hr/recruitment/offer-authority";
 import { EmploymentStartError } from "@/lib/hr/recruitment/employment-start";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
@@ -267,7 +267,7 @@ export async function createOfferWithStateAction(
   const auth = await requirePermission("offer.create");
   try {
     const raw = Object.fromEntries(formData);
-    const input = offerDraftInput.parse({
+    const input = contractualOfferDraftInput.parse({
       ...raw,
       start: { kind: raw.startKind, date: raw.startDate, time: raw.startTime === "" ? undefined : raw.startTime },
     });

@@ -10,19 +10,13 @@ import { publicVacancyAvailability } from "@/lib/hr/recruitment/vacancy-intake";
 export default async function VacanciesPage() {
   const auth = await requirePermission("vacancy.view");
   const now = new Date();
-  const effective = { status: "ACTIVE" as const, effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] };
-  const [vacancies, departments, hiringTeams, users, worksites] = await Promise.all([
+  const [vacancies, users] = await Promise.all([
     prisma.hrVacancy.findMany({
       where: { organizationId: auth.user.organizationId },
       include: { department: true, hiringTeam: { include: { members: { where: { status: "ACTIVE", user: { status: "ACTIVE" } }, include: { user: true } } } }, responsibleHrTeam: true, responsibleHrUser: true, vacancyOwner: true, delegations: { where: { endedAt: null }, include: { delegateUser: true } } },
       orderBy: { updatedAt: "desc" },
     }),
-    prisma.hrDepartment.findMany({ where: { organizationId: auth.user.organizationId, status: "ACTIVE" }, orderBy: { name: "asc" } }),
-    prisma.hrHiringTeam.findMany({ where: { organizationId: auth.user.organizationId, status: "ACTIVE" }, orderBy: { name: "asc" } }),
     prisma.hrUser.findMany({ where: { organizationId: auth.user.organizationId, status: "ACTIVE" }, include: { roles: { where: { revokedAt: null }, include: { role: true } } }, orderBy: { email: "asc" } }),
-    prisma.hrLocation.findMany({ where: { organizationId: auth.user.organizationId, ...effective,
-      legalEntity: { organizationId: auth.user.organizationId, ...effective } },
-      select: { id: true, name: true, legalEntity: { select: { name: true } } }, orderBy: { name: "asc" } }),
   ]);
   const publicAvailability = new Map(await Promise.all(vacancies.filter(v => v.publishedAt).map(async vacancy => [vacancy.id, await publicVacancyAvailability(prisma, vacancy, now)] as const)));
   const published = vacancies.filter(vacancy => vacancy.status === "OPEN" && vacancy.careersVisible).length;
@@ -38,8 +32,6 @@ export default async function VacanciesPage() {
     {auth.permissions.has("vacancy.create") ? <VacancyCreateForm>
       <h2 className="text-xl font-bold md:col-span-2">Create vacancy</h2>
       <input className="input" name="title" placeholder="Job title" required />
-      <select className="input" name="departmentId" required><option value="">Department</option>{departments.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select>
-      <select className="input" name="hiringTeamId" required><option value="">Hiring Team</option>{hiringTeams.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select>
       <select className="input" name="responsibleHrUserId" required><option value="">Responsible HR person</option>{users.filter(item => item.roles.some(({ role }) => ["ADMIN", "HR_ADMIN"].includes(role.key))).map((item) => <option value={item.id} key={item.id}>{item.email}</option>)}</select>
       <input type="hidden" name="vacancyOwnerId" value={auth.user.id} />
       <select className="input" name="hiringManagerId"><option value="">Hiring manager (optional)</option>{users.map((item) => <option value={item.id} key={item.id}>{item.email}</option>)}</select>
@@ -47,8 +39,6 @@ export default async function VacanciesPage() {
       <select className="input" name="workMode" required>{["ONSITE","HYBRID","REMOTE"].map((item) => <option key={item}>{item}</option>)}</select>
       <input className="input" name="numberOfOpenings" type="number" min={1} defaultValue={1} required />
       <label>Application limit (optional)<input className="input" name="applicationLimit" type="number" min={1} /></label>
-      <label><input name="intakeHrFallbackEnabled" type="checkbox" /> Use the named responsible HR reviewer when no hiring-team reviewer is available</label>
-      <label>Contractual worksite<select className="input" name="locationId"><option value="">Choose a worksite to enable governed offers</option>{worksites.map((worksite) => <option key={worksite.id} value={worksite.id}>{worksite.name} · {worksite.legalEntity.name}</option>)}</select></label>
       <input className="input" name="locationLabel" placeholder="Public location" />
       <input className="input" name="opensAt" type="datetime-local" />
       <input className="input" name="applicationDeadline" type="datetime-local" />
@@ -63,17 +53,17 @@ export default async function VacanciesPage() {
     <section className="mt-7 space-y-4">
       {vacancies.map((vacancy) => <article className="rounded-2xl border bg-white p-5" key={vacancy.id}>
         <div className="flex flex-wrap justify-between gap-3">
-          <div><p className="text-sm font-semibold text-teal-700">{vacancy.vacancyNumber}</p><h2 className="text-xl font-bold">{vacancy.title}</h2><p className="text-sm text-slate-600">{vacancy.department.name} · {vacancy.hiringTeam.name} · owner {vacancy.vacancyOwner.email}</p></div>
+          <div><p className="text-sm font-semibold text-teal-700">{vacancy.vacancyNumber}</p><h2 className="text-xl font-bold">{vacancy.title}</h2><p className="text-sm text-slate-600">{[vacancy.department?.name, vacancy.hiringTeam?.name].filter(Boolean).join(" · ")} · owner {vacancy.vacancyOwner.email}</p></div>
           <p className="font-bold">{vacancy.status} · v{vacancy.version}</p>
         </div>
         <p className="mt-3 text-sm text-slate-700">{vacancy.description}</p>
         <p>Responsible HR: {vacancy.responsibleHrUser?.email ?? "Not assigned — legacy record requires assignment"}</p>
-        <p>Stage 1 HR fallback: {vacancy.intakeHrFallbackEnabled ? "Enabled when no eligible team reviewer exists" : "Not enabled"}</p>
+        {vacancy.hiringTeamId && <p>Stage 1 HR fallback: {vacancy.intakeHrFallbackEnabled ? "Enabled when no eligible team reviewer exists" : "Not enabled"}</p>}
         {vacancy.publishedAt && <p className="mt-2 text-sm font-medium">Candidate applications: {publicAvailability.get(vacancy.id)?.label ?? "Not yet evaluated"}</p>}
-        {!vacancy.intakeHrFallbackEnabled && vacancy.responsibleHrUserId && !["CLOSED", "FILLED", "CANCELLED"].includes(vacancy.status) && auth.permissions.has("vacancy.publish") && (vacancy.createdById === auth.user.id || auth.user.isPrimaryAdmin) && <VacancyHrFallbackForm key={`${vacancy.id}:${vacancy.version}`} vacancyId={vacancy.id} expectedVersion={vacancy.version} /> }
+        {vacancy.hiringTeamId && !vacancy.intakeHrFallbackEnabled && vacancy.responsibleHrUserId && !["CLOSED", "FILLED", "CANCELLED"].includes(vacancy.status) && auth.permissions.has("vacancy.publish") && (vacancy.createdById === auth.user.id || auth.user.isPrimaryAdmin) && <VacancyHrFallbackForm key={`${vacancy.id}:${vacancy.version}`} vacancyId={vacancy.id} expectedVersion={vacancy.version} /> }
         {vacancy.status === "SCHEDULED" && <p>Scheduled publication: {vacancy.scheduledPublishAt?.toISOString().replace("T", " ").replace(".000Z", " UTC") ?? "Missing — automatic publication is blocked"}. Remains hidden until all publication checks pass.</p>}
         {(vacancy.createdById === auth.user.id || auth.user.isPrimaryAdmin) && <form action={assignResponsibleHrAction} className="flex gap-2"><input type="hidden" name="vacancyId" value={vacancy.id} /><select className="input" name="responsibleHrUserId" required defaultValue={vacancy.responsibleHrUserId ?? ""}><option value="">Assign responsible HR person</option>{users.filter(item => item.roles.some(({ role }) => ["ADMIN", "HR_ADMIN"].includes(role.key))).map(item => <option key={item.id} value={item.id}>{item.email}</option>)}</select><button className="btn">Save HR owner</button></form>}
-        {vacancy.createdById === auth.user.id && <details className="mt-3"><summary>Approval delegation</summary>
+        {vacancy.hiringTeam && vacancy.createdById === auth.user.id && <details className="mt-3"><summary>Approval delegation</summary>
           <p>Selected delegates may approve individually for this vacancy only.</p>
           <form action={vacancyDelegationAction} className="grid gap-2">
             <input type="hidden" name="vacancyId" value={vacancy.id} />

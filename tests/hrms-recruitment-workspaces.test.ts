@@ -10,7 +10,7 @@ describe("Unit 3 connected recruitment workspaces", () => {
     const page = read("src/app/hr/admin/applications/[id]/RecruitmentTools.tsx");
     expect(page).toContain('responsibleHrUser: { select: { email: true } }');
     expect(page).toContain('<Info name="Responsible HR" value={vacancy?.responsibleHrUser?.email ?? "Not assigned — named HR person required"} />');
-    expect(page).toContain('<Info name="Hiring Team" value={vacancy?.hiringTeam.name ?? "Not assigned"} />');
+    expect(page).toContain('<Info name="Hiring Team" value={vacancy?.hiringTeam?.name ?? "Not assigned"} />');
     expect(page).not.toContain("responsibleHrTeam");
     expect(read("src/app/hr/recruitment/[id]/tools/page.tsx")).toContain('export { default } from "@/app/hr/admin/applications/[id]/RecruitmentTools"');
   });
@@ -76,11 +76,12 @@ describe("Unit 3 connected recruitment workspaces", () => {
       "Versioned offer",
       "Immutable stage history",
     ]) expect(page).toContain(section);
-    expect(page).toContain("prisma.hrDepartment.findMany");
-    expect(page).toContain('name: "positionId", label: "Approved open position", required: true');
-    expect(page).toContain('name: "departmentId", label: "Department", required: true, dependsOn: "positionId"');
+    expect(page).not.toContain("prisma.hrDepartment.findMany");
+    expect(page).not.toContain('name: "positionId"');
+    expect(page).toContain('name: "employerName", label: "Registered employer name"');
+    expect(page).toContain('name: "timezone", label: "Workplace time zone"');
     const actions = read("src/app/hr/admin/applications/[id]/actions.ts");
-    expect(actions).toContain("offerDraftInput.parse");
+    expect(actions).toContain("contractualOfferDraftInput.parse");
     const offerInput = read("src/lib/hr/recruitment/offer-input.ts");
     expect(offerInput).toContain('positionId: selectId("open position")');
     const offers = read("src/lib/hr/recruitment/offers.ts");

@@ -5,7 +5,7 @@ type EffectiveRecord = {
 };
 
 type VacancyPlacement = {
-  departmentId: string;
+  departmentId: string | null;
   legalEntityId: string | null;
   locationId: string | null;
 };

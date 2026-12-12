@@ -1,4 +1,6 @@
 "use server";
+
+import { createEmployeeAction } from "../actions";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -11,14 +13,15 @@ import { requirePermission } from "@/lib/hr/permissions/authorize";
 const sections: Array<keyof ProvisioningPayload> = ["personal", "employment", "assignment", "compensation", "payroll", "access", "onboarding"];
 const clean = (value: FormDataEntryValue | null) => typeof value === "string" && value.trim() ? value.trim() : undefined;
 
-export async function createProvisioningDraftAction() {
-  const auth = await requirePermission("employee.create");
-  const draft = await prisma.$transaction(async (tx) => {
-    const created = await tx.hrEmployeeProvisioningDraft.create({ data: { organizationId: auth.user.organizationId, payload: {}, createdById: auth.user.id, updatedById: auth.user.id } });
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrEmployeeProvisioningDraft", entityId: created.id, action: "hr.employee.provisioning_draft.created" });
-    return created;
-  });
-  redirect(`/hr/admin/employees/new?draft=${draft.id}&step=1`);
+export async function createBasicEmployeeRecordAction(formData: FormData) {
+  const basicRecord = new FormData();
+  for (const name of ["legalFirstName", "middleName", "lastName", "preferredName", "personalEmail", "phone", "hireDate"]) {
+    const value = formData.get(name);
+    if (typeof value === "string") basicRecord.set(name, value);
+  }
+  basicRecord.set("employmentStatus", "DRAFT");
+  await createEmployeeAction(basicRecord);
+  redirect("/hr/admin/employees");
 }
 
 export async function saveProvisioningStepAction(formData: FormData) {

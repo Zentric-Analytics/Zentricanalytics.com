@@ -51,7 +51,8 @@ export async function createVacancyWithStateAction(
   const auth = await requirePermission("vacancy.create");
   const raw = Object.fromEntries(formData);
   const input = vacancyInput.safeParse({
-    ...raw, vacancyOwnerId: auth.user.id, responsibleHrTeamId: raw.hiringTeamId,
+    ...raw, departmentId: undefined, hiringTeamId: undefined, responsibleHrTeamId: undefined, locationId: undefined,
+    vacancyOwnerId: auth.user.id,
     publicSalary: formData.get("publicSalary") === "true",
   });
   if (!input.success) {
@@ -68,22 +69,15 @@ export async function createVacancyWithStateAction(
       actorRole: auth.roles[0],
     }));
   } catch {
-    return { status: "error", message: "The vacancy could not be created. Check the selected hiring team, department and responsible HR person, then try again." };
+    return { status: "error", message: "The vacancy could not be created. Choose an active HR reviewer with application review permission and try again." };
   }
   revalidatePath("/hr/admin/vacancies");
   return { status: "success" };
 }
 
 export async function createVacancyAction(formData: FormData) {
-  const auth = await requirePermission("vacancy.create");
-  const raw = Object.fromEntries(formData);
-  // Preserve the legacy required team reference; named HR owns new routing.
-  const input = vacancyInput.parse({ ...raw, vacancyOwnerId: auth.user.id, responsibleHrTeamId: raw.hiringTeamId, publicSalary: formData.get("publicSalary") === "true" });
-  await prisma.$transaction((tx) => createVacancy(tx, {
-    ...input, organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0],
-  }));
-  revalidatePath("/hr/admin/vacancies");
-  revalidatePath("/careers");
+  const result = await createVacancyWithStateAction({ status: "idle" }, formData);
+  if (result.status === "error") throw new Error(result.message);
 }
 
 const transitionInput = z.object({

@@ -27,6 +27,7 @@ export async function requireRecruitmentRead(applicationId: string) {
   if (!app.vacancyId) throw new Error('Application has no scoped vacancy.');
   const vacancy = await prisma.hrVacancy.findFirstOrThrow({ where: { id: app.vacancyId, organizationId: auth.user.organizationId } });
   if (vacancy.createdById === auth.user.id || vacancy.responsibleHrUserId === auth.user.id) return auth.user;
+  if (!vacancy.hiringTeamId) throw new StageAuthorityError('Application is outside your assigned recruitment scope.');
   const now = new Date();
   const member = await prisma.hrHiringTeamMember.findFirst({ where: {
     hiringTeamId: vacancy.hiringTeamId, userId: auth.user.id, status: 'ACTIVE', effectiveFrom: { lte: now },
@@ -68,7 +69,13 @@ export async function assertRecruitmentStageAccess(tx: Prisma.TransactionClient,
   if (input.stage >= 6) await lockNamedHrEligibility(tx, input.organizationId, application.vacancyId, input.actorUserId);
   await tx.hrUser.findFirstOrThrow({ where: { id: input.actorUserId, organizationId: input.organizationId, status: 'ACTIVE' } });
   const vacancy = await tx.hrVacancy.findFirstOrThrow({ where: { id: application.vacancyId, organizationId: input.organizationId } });
-  if (input.stage >= 6) {
+  if (vacancy.hiringTeamId === null && input.stage !== 4) {
+    await lockNamedHrEligibility(tx, input.organizationId, vacancy.id, input.actorUserId);
+    if (vacancy.responsibleHrUserId !== input.actorUserId ||
+        !await tx.hrUser.findFirst({ where: intakeHrFallback(vacancy), select: { id: true } })) {
+      throw new StageAuthorityError('Only the assigned, eligible HR reviewer may review this stage.');
+    }
+  } else if (input.stage >= 6) {
     if (vacancy.responsibleHrUserId !== input.actorUserId) throw new StageAuthorityError('Only the assigned HR person may review this stage.');
     const currentHrRole = await tx.hrUserRole.findFirst({ where: { userId: input.actorUserId, revokedAt: null, role: { organizationId: input.organizationId, key: { in: ['ADMIN', 'HR_ADMIN'] } } } });
     if (!currentHrRole) throw new StageAuthorityError('The assigned HR person must retain an active HR Admin or Admin role.');
@@ -77,7 +84,7 @@ export async function assertRecruitmentStageAccess(tx: Prisma.TransactionClient,
   } else {
     const now = new Date();
     const member = await tx.hrHiringTeamMember.findFirst({ where: {
-      hiringTeamId: vacancy.hiringTeamId, userId: input.actorUserId, status: 'ACTIVE',
+      hiringTeamId: vacancy.hiringTeamId ?? '', userId: input.actorUserId, status: 'ACTIVE',
       effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }],
       hiringTeam: { organizationId: input.organizationId, status: 'ACTIVE' },
     } });

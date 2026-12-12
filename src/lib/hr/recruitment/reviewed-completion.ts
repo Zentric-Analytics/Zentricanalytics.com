@@ -1,3 +1,4 @@
+import { isContractualOffer } from "./employment-start";
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
 import { reconcileRecruitmentEmployment } from "./employment-handover";
@@ -28,7 +29,10 @@ export async function completeReviewedRecruitment(tx: Prisma.TransactionClient, 
   checkpoint('handover_requirements');
   const handover = await tx.hrRecruitmentHandover.findFirstOrThrow({
     where: { organizationId: input.organizationId, applicationId: input.applicationId },
+    include: { offerAcceptance: { include: { offer: { include: { acceptedVersion: true } } } } },
   });
+  const terms = handover.offerAcceptance?.offer.acceptedVersion;
+  const contractual = terms && isContractualOffer(terms);
   await requireCurrentHandoverVerification(tx, { organizationId: input.organizationId, handoverId: handover.id });
   const decisionScope = { organizationId: input.organizationId, applicationId: input.applicationId, handoverId: handover.id };
   const company = await tx.hrFinalHiringDecision.findFirst({ where: { ...decisionScope, id: decisions.companyApprovalId, kind: "COMPANY" } });
@@ -52,16 +56,34 @@ export async function completeReviewedRecruitment(tx: Prisma.TransactionClient, 
   checkpoint('personal_profile_transfer');
   await transferApprovedOnboardingProfile(tx, input);
   const repaired = await tx.hrEmployee.findUniqueOrThrow({ where: { id: employee.id } });
-  if (!repaired.startDate) throw new Error("Accepted start date is required.");
+  if (!contractual && !repaired.startDate) throw new Error("Accepted start date is required.");
+  if (contractual) {
+    if (!application.vacancyId) throw new Error("The accepted hire needs an attributable vacancy.");
+    // Older conversions used Position capacity without writing filledOpenings.
+    // Count both lineages before taking the vacancy opening in this transaction.
+    const filled = await tx.$executeRaw`
+      WITH historical AS (
+        SELECT count(*)::int AS converted FROM "HrPreHireConversion" c
+        JOIN "JobApplication" a ON a.id = c."applicationId" AND a."organizationId" = c."organizationId"
+        WHERE c."organizationId" = ${input.organizationId} AND a."vacancyId" = ${application.vacancyId}
+      )
+      UPDATE "HrVacancy" v SET "filledOpenings" = GREATEST(v."filledOpenings", historical.converted) + 1,
+        "updatedAt" = CURRENT_TIMESTAMP
+      FROM historical
+      WHERE v.id = ${application.vacancyId} AND v."organizationId" = ${input.organizationId}
+        AND GREATEST(v."filledOpenings", historical.converted) < v."numberOfOpenings"
+    `;
+    if (filled !== 1) throw new FinalHiringBlocked("The vacancy has no remaining hiring capacity.");
+  }
   checkpoint('lifecycle_template');
-  const template = await tx.hrLifecycleTemplate.upsert({ where: { organizationId_name_type_version: {
+  const template = contractual ? null : await tx.hrLifecycleTemplate.upsert({ where: { organizationId_name_type_version: {
     organizationId: input.organizationId, name: "Reviewed eight-stage recruitment", type: "ONBOARDING", version: 1,
   } }, update: {}, create: { organizationId: input.organizationId, name: "Reviewed eight-stage recruitment", type: "ONBOARDING", version: 1,
     description: "Completed recruitment stages retained as the employee onboarding record; no duplicate tasks." } });
   checkpoint('lifecycle_create');
-  const lifecycle = await tx.hrLifecycleInstance.create({ data: {
+  const lifecycle = template ? await tx.hrLifecycleInstance.create({ data: {
     organizationId: input.organizationId, employeeId: employee.id, templateId: template.id,
-    type: "ONBOARDING", status: "COMPLETED", effectiveDate: repaired.startDate, startedAt: application.createdAt,
+    type: "ONBOARDING", status: "COMPLETED", effectiveDate: repaired.startDate!, startedAt: application.createdAt,
     completedAt, createdById: input.actorUserId, reason: "Completed through the reviewed eight-stage recruitment flow",
     tasks: { create: application.stages.filter(stage => stage.stageOrder >= 1 && stage.stageOrder <= 8).map(stage => ({
       organizationId: input.organizationId, templateTaskKey: `recruitment-stage-${stage.stageOrder}`,
@@ -70,7 +92,7 @@ export async function completeReviewedRecruitment(tx: Prisma.TransactionClient, 
       completedById: input.actorUserId,
       evidenceReference: `recruitment-stage:${stage.id}`, completionNotes: "Final HR reviewer recorded completion from the source approval history retained on the linked application; this is not a new stage approval.",
     })) },
-  } });
+  } }) : null;
   checkpoint('candidate_link');
   const link = await tx.hrCandidateEmployeeLink.findUnique({ where: { applicantId: application.applicantId } });
   if (link && (link.employeeId !== employee.id || link.applicationId !== application.id || link.organizationId !== input.organizationId)) throw new Error("Conflicting candidate identity link.");
@@ -78,7 +100,7 @@ export async function completeReviewedRecruitment(tx: Prisma.TransactionClient, 
   checkpoint('conversion_create');
   const conversion = await tx.hrPreHireConversion.create({ data: { organizationId: input.organizationId, handoverId: handover.id,
     applicantId: application.applicantId, applicationId: application.id, employeeId: employee.id,
-    lifecycleInstanceId: lifecycle.id, idempotencyKey: `reviewed-completion:${application.id}`, convertedById: input.actorUserId,
+    lifecycleInstanceId: lifecycle?.id ?? null, idempotencyKey: `reviewed-completion:${application.id}`, convertedById: input.actorUserId,
     companyApprovalId: company.id, finalHrApprovalId: hr.id } });
   checkpoint('handover_complete');
   await tx.hrRecruitmentHandover.update({ where: { id: handover.id }, data: { status: "CONVERTED_TO_PRE_HIRE", approvedById: input.actorUserId, approvedAt: completedAt, version: { increment: 1 } } });
@@ -90,7 +112,7 @@ export async function completeReviewedRecruitment(tx: Prisma.TransactionClient, 
       previousStatus: "DRAFT", newStatus: "PRE_HIRE", effectiveAt: new Date(), reason: "Reviewed recruitment completed", changedById: input.actorUserId } });
   }
   await appendHrAudit(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, entityType: "HrEmployee", entityId: employee.id,
-    action: "hr.recruitment.reviewed_flow.completed", newValues: { applicationId: application.id, lifecycleInstanceId: lifecycle.id, conversionId: conversion.id },
+    action: "hr.recruitment.reviewed_flow.completed", newValues: { applicationId: application.id, lifecycleInstanceId: lifecycle?.id ?? null, conversionId: conversion.id },
     reason: "Existing approvals connected to employee onboarding without new tasks, email or activation" });
   return conversion;
 }

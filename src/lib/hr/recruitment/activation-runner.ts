@@ -105,6 +105,8 @@ export async function dueRecruitmentActivations(now = new Date()) {
     LEFT JOIN "HrRecruitmentActivation" a ON a."employeeId" = e."id" AND a."organizationId" = e."organizationId"
     WHERE e."recruitmentApplicationId" IS NOT NULL AND e."employmentStatus" IN ('PRE_HIRE', 'READY_FOR_START')
       AND e."startDate" <= clock.instant AND a."employeeActivatedAt" IS NULL
+      AND NOT EXISTS (SELECT 1 FROM "HrPreHireConversion" c WHERE c."employeeId" = e.id
+        AND c."organizationId" = e."organizationId" AND c."lifecycleInstanceId" IS NULL)
       AND (a."nextAttemptAt" IS NULL OR a."nextAttemptAt" <= clock.instant)
       AND (a."leaseExpiresAt" IS NULL OR a."leaseExpiresAt" <= clock.instant)
       AND a."disposition" IS DISTINCT FROM 'REVIEW_REQUIRED'

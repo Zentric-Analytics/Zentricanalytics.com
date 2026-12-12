@@ -455,7 +455,7 @@ export async function adminStage5AgreementAction(formData: FormData) {
       }
       const terms = await requireAgreementOffer(tx, { organizationId: adminSession.organizationId, applicationId });
       const roleSchedule = toStage5RoleSchedule(parsed.data);
-      if (roleSchedule.startDate !== (terms.startLocalDate ?? terms.startDate.toISOString().slice(0, 10)) ||
+      if (roleSchedule.startDate !== (terms.startLocalDate ?? terms.startDate?.toISOString().slice(0, 10)) ||
           roleSchedule.roleOffered !== terms.positionTitle || roleSchedule.compensationSalary !== `${terms.salary.toString()} ${terms.currency}` ||
           roleSchedule.workMode !== terms.workMode) throw new Error('The agreement must preserve the accepted offer terms.');
       const content = { title: parsed.data.title, agreementText: parsed.data.agreementText, roleSchedule };

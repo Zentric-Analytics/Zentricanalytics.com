@@ -1,3 +1,4 @@
+import { isContractualOffer } from "./employment-start";
 import { assertStoredPlacementCapacity } from "@/lib/hr/core/placement-capacity";
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
@@ -24,13 +25,27 @@ export async function reconcileRecruitmentEmployment(tx: Prisma.TransactionClien
   });
   const terms = offer.acceptedVersion;
   const acceptance = terms ? await tx.hrRecruitmentOfferAcceptance.findUnique({ where: { offerVersionId: terms.id } }) : null;
-  if (!terms?.positionId || !terms.startDate || acceptance?.offerId !== offer.id || acceptance.offerVersionId !== terms.id ||
+  if (!terms || acceptance?.offerId !== offer.id || acceptance.offerVersionId !== terms.id ||
       acceptance.applicantId !== application.applicantId ||
       !offer.approvals.some(approval => approval.offerVersionId === terms.id && approval.decision === "APPROVED")) {
     throw new Error("An approved, accepted offer version for this applicant is required.");
   }
   if (!["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN", "TEMPORARY"].includes(terms.employmentType) ||
       !["ONSITE", "HYBRID", "REMOTE"].includes(terms.workMode)) throw new Error("Unsupported accepted employment terms.");
+  if (isContractualOffer(terms)) {
+    if (employee.employmentAssignments.length || !["DRAFT", "PRE_HIRE", "ONBOARDING"].includes(employee.employmentStatus) ||
+        (employee.startDate && employee.startDate.getTime() !== terms.startDate?.getTime()) ||
+        (employee.hireDate && employee.hireDate.getTime() !== terms.startDate?.getTime()) ||
+        (employee.workMode && employee.workMode !== terms.workMode)) {
+      throw new Error("Existing employment details conflict with the accepted offer. Use governed HR review.");
+    }
+    return tx.hrEmployee.update({ where: { id: employee.id }, data: {
+      hireDate: terms.startDate, startDate: terms.startDate, workMode: terms.workMode as "ONSITE" | "HYBRID" | "REMOTE",
+    } });
+  }
+  if (!terms.positionId || !terms.departmentId || !terms.legalEntityId || !terms.startDate) {
+    throw new Error("Historical employment terms require placement reconciliation.");
+  }
   const position = await tx.hrPosition.findFirstOrThrow({ where: {
     id: terms.positionId, organizationId: input.organizationId, departmentId: terms.departmentId, status: "ACTIVE",
   } });
