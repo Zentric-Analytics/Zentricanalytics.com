@@ -1,11 +1,9 @@
 import { readFileSync } from "node:fs";
-import type { PrismaClient } from "@prisma/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sealHrCredential } from "../src/lib/hr/auth/crypto";
 import { validateHrDocumentFile } from "../src/lib/hr/documents/validation";
 import { hrEmailBody, hrEmailContent } from "../src/lib/hr/notifications/worker";
 import { privilegedMfaRequired } from "../src/lib/hr/permissions/mfa-policy";
-import { activeSupervisorForEmployee, supervisedEmployeeIds } from "../src/lib/hr/supervisors/scope";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
@@ -56,50 +54,6 @@ describe("final HRMS remediation security behavior", () => {
     expect(privilegedMfaRequired({ roles: ["EMPLOYEE"], user: { mfaEnabled: false } })).toBe(false);
     expect(privilegedMfaRequired({ roles: ["PAYROLL_ADMIN"], user: { mfaEnabled: true } })).toBe(false);
     expect(privilegedMfaRequired({ roles: ["AUDITOR"], user: { mfaEnabled: false } })).toBe(true);
-  });
-
-  it("resolves direct, team, and department supervisor scope without crossing organizations", async () => {
-    const client = {
-      hrSupervisorAssignment: {
-        findMany: vi.fn(async () => [
-          { assignmentType: "DIRECT_REPORT", assignedEmployeeId: "direct", departmentScopeId: null, teamScopeId: null },
-          { assignmentType: "TEAM", assignedEmployeeId: null, departmentScopeId: "department-a", teamScopeId: "team-a" },
-          { assignmentType: "DEPARTMENT", assignedEmployeeId: null, departmentScopeId: "department-b", teamScopeId: null },
-        ]),
-      },
-      hrEmployee: {
-        findMany: vi.fn(async ({ where }) => {
-          expect(where.organizationId).toBe("org-a");
-          return [
-            { id: "team-member", employmentAssignments: [{ departmentId: "department-a", teamId: "team-a" }] },
-            { id: "unrelated-team", employmentAssignments: [{ departmentId: "department-a", teamId: "team-b" }] },
-            { id: "moved", employmentAssignments: [{ departmentId: "department-c", teamId: "team-c" }] },
-            { id: "department-member", employmentAssignments: [{ departmentId: "department-b", teamId: null }] },
-          ];
-        }),
-      },
-    } as unknown as PrismaClient;
-    await expect(supervisedEmployeeIds(client, { organizationId: "org-a", supervisorEmployeeId: "supervisor" }))
-      .resolves.toEqual(["direct", "team-member", "department-member"]);
-  });
-
-  it("selects direct supervisors ahead of team and department candidates", async () => {
-    const direct = { assignmentType: "DIRECT_REPORT", assignedEmployeeId: "employee", teamScopeId: null, departmentScopeId: null, supervisorEmployee: { userId: "direct-user" } };
-    const client = {
-      hrEmployeeAssignment: { findFirst: vi.fn(async () => ({ departmentId: "department-a", teamId: "team-a" })) },
-      hrSupervisorAssignment: { findMany: vi.fn(async () => [
-        { assignmentType: "DEPARTMENT", assignedEmployeeId: null, teamScopeId: null, departmentScopeId: "department-a", supervisorEmployee: { userId: "department-user" } },
-        { assignmentType: "TEAM", assignedEmployeeId: null, teamScopeId: "team-a", departmentScopeId: "department-a", supervisorEmployee: { userId: "team-user" } },
-        direct,
-      ]) },
-    } as unknown as PrismaClient;
-    await expect(activeSupervisorForEmployee(client, { organizationId: "org-a", employeeId: "employee" })).resolves.toBe(direct);
-  });
-
-  it("revokes sessions after every role assignment and revocation", () => {
-    const actions = read("src/app/hr/admin/users/actions.ts");
-    expect(actions).toMatch(/assignHrRoleAction[\s\S]*?revokeAllHrSessions\(target\.id\)/);
-    expect(actions).toMatch(/revokeHrRoleAction[\s\S]*?revokeAllHrSessions\(input\.userId\)/);
   });
 
   it("renders the accessible 403 boundary and derives manager authority from live scope", () => {

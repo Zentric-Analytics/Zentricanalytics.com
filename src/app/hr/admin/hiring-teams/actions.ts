@@ -12,9 +12,6 @@ const cuid = z.string().cuid();
 export async function createHiringTeamAction(formData: FormData) {
   const auth = await requirePermission("hiring_team.create");
   const input = hiringTeamInput.parse(Object.fromEntries(formData));
-  if (input.departmentId) {
-    await prisma.hrDepartment.findFirstOrThrow({ where: { id: input.departmentId, organizationId: auth.user.organizationId, status: "ACTIVE" } });
-  }
   if (input.defaultResponsibleHrTeamId) {
     await prisma.hrHiringTeam.findFirstOrThrow({ where: { id: input.defaultResponsibleHrTeamId, organizationId: auth.user.organizationId, status: "ACTIVE" } });
   }

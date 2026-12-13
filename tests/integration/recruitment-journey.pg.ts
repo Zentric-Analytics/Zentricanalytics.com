@@ -30,8 +30,6 @@ import { createHrSession, getAuthenticatedHrUser, HR_SESSION_COOKIE } from '@/li
 import { canAccessEmployee } from '@/lib/hr/permissions/authorize';
 import { sealHrCredential } from '@/lib/hr/auth/crypto';
 import { generateTotpSecret, totpCode } from '@/lib/hr/auth/totp';
-import { createSupervisorAssignmentAction } from '../../src/app/hr/admin/assignments/actions';
-import { activeSupervisorForEmployee } from '../../src/lib/hr/supervisors/scope';
 import { nextRecruitmentPublicNumber } from '../../src/lib/hr/recruitment/public-number';
 
 import { POST as scanDocument } from '@/app/api/internal/hr/document-scan/route';
@@ -46,7 +44,8 @@ import { hrLoginAction, hrMfaAction } from '@/app/hr/login/actions';
 import { enableMfaAction } from '@/app/hr/security/actions';
 import { activateLinkedEmployeeAction } from '@/app/hr/recruitment/[id]/access/actions';
 import EmployeeDashboard from '@/app/hr/employee/page';
-import { updateEmployeeProfileAction } from '@/app/hr/admin/employees/actions';
+import { assignHrRoleAction, revokeHrRoleAction } from '@/app/hr/admin/users/actions';
+import { endEmploymentAction, updateEmployeeProfileAction } from '@/app/hr/admin/employees/actions';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { unsealHrCredential } from '@/lib/hr/auth/crypto';
 
@@ -110,7 +109,7 @@ it('continues one public application through signed recruitment stages and enfor
       update: { revokedAt: null }, create: { userId: hr.id, roleId: role.id },
     });
     await prisma.hrUserRole.create({ data: { userId: approver.id, roleId: role.id } });
-    for (const key of ['vacancy.publish', 'application.review', 'offer.create', 'offer.submit', 'offer.approve', 'offer.issue', 'document.verify', 'recruitment.admin', 'user.invite', 'employee.activate', 'employee.update']) {
+    for (const key of ['vacancy.publish', 'application.review', 'offer.create', 'offer.submit', 'offer.approve', 'offer.issue', 'document.verify', 'recruitment.admin', 'user.invite', 'employee.activate', 'employee.update', 'user.suspend', 'user.role.assign', 'user.role.revoke']) {
       const permission = await prisma.hrPermission.upsert({ where: { organizationId_key: { organizationId: org.id, key } }, update: {}, create: { organizationId: org.id, key } });
       await prisma.hrRolePermission.createMany({ data: [{ roleId: role.id, permissionId: permission.id }], skipDuplicates: true });
     }
@@ -344,6 +343,19 @@ it('continues one public application through signed recruitment stages and enfor
     await expectRedirect(hrMfaAction(form({ code: totpCode(employeeTotp) })), '/hr');
     expect(await getAuthenticatedHrUser()).toMatchObject({ roles: ['EMPLOYEE'], user: { id: issued.userId } });
     expect(renderToStaticMarkup(await EmployeeDashboard())).toContain('My HR dashboard');
+    const employeeSession = request.cookies.get(HR_SESSION_COOKIE)!;
+    request.cookies.set(HR_SESSION_COOKIE, primarySession);
+    const hrRole = await prisma.hrRole.upsert({ where: { organizationId_key: { organizationId: org.id, key: 'HR_ADMIN' } },
+      update: {}, create: { organizationId: org.id, key: 'HR_ADMIN', name: 'Synthetic HR role' } });
+    const roleForm = form({ userId: approver.id, role: hrRole.key });
+    await assignHrRoleAction(roleForm);
+    const assignmentWhere = { userId_roleId: { userId: approver.id, roleId: hrRole.id } };
+    expect(await prisma.hrUserRole.findUniqueOrThrow({ where: assignmentWhere })).toMatchObject({ revokedAt: null });
+    await revokeHrRoleAction(roleForm);
+    expect((await prisma.hrUserRole.findUniqueOrThrow({ where: assignmentWhere })).revokedAt).toBeInstanceOf(Date);
+    await endEmploymentAction(form({ employeeId: employee.id, reason: 'Synthetic employment end and access revocation' }));
+    request.cookies.set(HR_SESSION_COOKIE, employeeSession);
+    expect(await getAuthenticatedHrUser()).toBeNull();
   } finally {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -379,34 +391,6 @@ it('rejects foreign role, permission and employee links while preserving valid s
   await prisma.hrRolePermission.create({ data: { roleId: ownRole.id, permissionId: validPermission.id } });
   expect(await canAccessEmployee(user.id, ownEmployee.id)).toBe(true);
   expect(await canAccessEmployee(user.id, foreignEmployee.id)).toBe(false);
-});
-
-it('retains the current supervisor until a future reassignment and serializes competing graph changes', async () => {
-  const target = new URL(process.env.DATABASE_URL ?? 'postgresql://missing/missing');
-  expect([process.env.APP_ENV, target.hostname, target.port, target.pathname]).toEqual(['test', '127.0.0.1', '55439', '/za_mission_20261130']);
-  const run = crypto.randomUUID();
-  const org = await prisma.hrOrganization.create({ data: { slug: `supervisor-${run}`, name: 'Synthetic supervisor boundaries' } });
-  const hr = await prisma.hrUser.create({ data: { organizationId: org.id, email: `hr-${run}@example.test`, status: 'ACTIVE', mfaEnabled: true, mfaSecretEncrypted: sealHrCredential(generateTotpSecret()) } });
-  const role = await prisma.hrRole.create({ data: { organizationId: org.id, key: 'HR_ADMIN', name: 'Synthetic HR Admin' } });
-  await prisma.hrUserRole.create({ data: { userId: hr.id, roleId: role.id } });
-  const permission = await prisma.hrPermission.create({ data: { organizationId: org.id, key: 'supervisor.assign' } });
-  await prisma.hrRolePermission.create({ data: { roleId: role.id, permissionId: permission.id } });
-  const employees = await Promise.all(Array.from({ length: 5 }, (_, index) => prisma.hrEmployee.create({ data: { organizationId: org.id, employeeNumber: `SYN-${index}`, legalFirstName: 'Synthetic', lastName: `Employee ${index}`, employmentStatus: 'ACTIVE' } })));
-  await createHrSession(hr.id);
-  const now = new Date();
-  const future = new Date(now.getTime() + 86_400_000);
-  const form = (manager: string, employee: string, effectiveFrom: Date) => { const data = new FormData(); for (const [key, value] of Object.entries({ supervisorEmployeeId: manager, assignedEmployeeId: employee, effectiveFrom: effectiveFrom.toISOString(), reason: 'Synthetic supervisor fixture' })) data.set(key, value); return data; };
-  await createSupervisorAssignmentAction(form(employees[0].id, employees[1].id, new Date(now.getTime() - 86_400_000)));
-  await createSupervisorAssignmentAction(form(employees[2].id, employees[1].id, future));
-  expect((await activeSupervisorForEmployee(prisma, { organizationId: org.id, employeeId: employees[1].id, now }))?.supervisorEmployeeId).toBe(employees[0].id);
-  expect((await activeSupervisorForEmployee(prisma, { organizationId: org.id, employeeId: employees[1].id, now: future }))?.supervisorEmployeeId).toBe(employees[2].id);
-  await expect(createSupervisorAssignmentAction(form(employees[1].id, employees[0].id, now))).rejects.toThrow('reporting cycle');
-  const competing = await Promise.allSettled([
-    createSupervisorAssignmentAction(form(employees[3].id, employees[4].id, now)),
-    createSupervisorAssignmentAction(form(employees[4].id, employees[3].id, now)),
-  ]);
-  expect(competing.filter(result => result.status === 'fulfilled')).toHaveLength(1);
-  expect(await prisma.hrSupervisorAssignment.count({ where: { organizationId: org.id, assignedEmployeeId: { in: [employees[3].id, employees[4].id] } } })).toBe(1);
 });
 
 it('allocates unique public references concurrently across the global uniqueness boundary', async () => {

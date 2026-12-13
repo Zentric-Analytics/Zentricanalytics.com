@@ -3,7 +3,6 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { establishInitialCompanyOwner } from "@/lib/hr/recruitment/company-owner";
 import { readOrganizationRecruitmentReadiness } from "@/lib/hr/recruitment/recruitment-readiness";
-import { readEmploymentStartReadiness, resolveEmploymentStart } from "@/lib/hr/recruitment/employment-start";
 
 beforeAll(async () => {
   const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid/invalid");
@@ -41,38 +40,4 @@ it("requires verified primary authority, isolates tenants and preserves the firs
   expect(await prisma.hrFinalHiringOwner.findUnique({ where: { organizationId: other.id } })).toBeNull();
   expect(await prisma.hrAuditEvent.count({ where: { organizationId, action: "hr.recruitment.company_owner.established" } })).toBe(1);
   expect(await readOrganizationRecruitmentReadiness(prisma, organizationId)).toMatchObject({ ownerRevision: 1, ownerEligible: true });
-});
-
-it("keeps both employment start modes subject to a current worksite policy", async () => {
-  const org = await prisma.hrOrganization.findUniqueOrThrow({ where: { slug: "zentric-analytics" } });
-  const worksite = await prisma.hrLocation.findFirstOrThrow({ where: { organizationId: org.id } });
-  const owner = await prisma.hrUser.findFirstOrThrow({ where: { organizationId: org.id, isPrimaryAdmin: true } });
-  // Use a second synthetic organization so this test never configures the browser fixture.
-  const tenant = await prisma.hrOrganization.create({ data: { slug: randomUUID(), name: "Synthetic worksite policy tenant" } });
-  const organizationId = tenant.id;
-  const user = await prisma.hrUser.create({ data: { organizationId, email: randomUUID() + "@example.test", status: "ACTIVE" } });
-  const legalEntity = await prisma.hrLegalEntity.create({ data: { organizationId, code: "TEST", name: "Synthetic entity", countryCode: "NG",
-    defaultCurrency: "NGN", timezone: worksite.timezone, effectiveFrom: new Date("2020-01-01") } });
-  const location = await prisma.hrLocation.create({ data: { organizationId, legalEntityId: legalEntity.id, code: "TEST",
-    name: "Synthetic worksite", countryCode: "NG", locationType: "HEAD_OFFICE", timezone: worksite.timezone, effectiveFrom: new Date("2020-01-01") } });
-  const scope = { organizationId, worksiteId: location.id, legalEntityId: legalEntity.id };
-  const date = { kind: "DATE_TIME" as const, date: "2035-02-02", time: "09:17" };
-  expect((await readEmploymentStartReadiness(prisma, scope)).issue).toBe("owner_missing");
-  await expect(resolveEmploymentStart(prisma, scope, date)).rejects.toThrow("Company owner authority");
-  expect(owner.organizationId).not.toBe(organizationId);
-  await prisma.hrFinalHiringOwner.create({ data: { organizationId, userId: user.id } });
-  expect((await readEmploymentStartReadiness(prisma, scope)).issue).toBe("policy_missing");
-  await expect(resolveEmploymentStart(prisma, scope, date)).rejects.toThrow("policy approved by the company owner");
-  const policy = await prisma.hrEmploymentStartPolicy.create({ data: {
-    organizationId, worksiteId: location.id, approvedById: user.id, revision: 1, timezone: location.timezone,
-    effectiveFrom: new Date("2020-01-01"), approvedAt: new Date("2020-01-01"), approvalReference: "Synthetic test policy",
-    dateOnlyLocalTime: "08:00", lateMode: "MANUAL_REVIEW", scheduledGraceMinutes: 17,
-  } });
-  expect((await readEmploymentStartReadiness(prisma, scope)).issue).toBeNull();
-  expect(await resolveEmploymentStart(prisma, scope, date)).toMatchObject({
-    startPolicyId: policy.id, startLocalTime: "09:17", startLateMode: "MANUAL_REVIEW", startGraceMinutes: 17,
-  });
-  expect(await resolveEmploymentStart(prisma, scope, { kind: "DATE_ONLY", date: date.date })).toMatchObject({
-    startPolicyId: policy.id, startLocalTime: null, startKind: "DATE_ONLY",
-  });
 });

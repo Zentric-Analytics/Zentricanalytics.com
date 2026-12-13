@@ -957,8 +957,8 @@ enum HrSeparationStatus {
 model HrOrganization {
   employmentStartPolicies HrEmploymentStartPolicy[]
   employeeAccountGrants HrEmployeeAccountGrant[]
-  employeeMailboxPolicies HrEmployeeMailboxPolicy[]
-  employeeMailboxProofs HrEmployeeMailboxProof[]
+  employeeMailboxPolicies HrEmployeeMailboxPolicy[] @ignore
+  employeeMailboxProofs HrEmployeeMailboxProof[] @ignore
   recruitmentActivationAttempts HrRecruitmentActivationAttempt[]
   contactRetentionReviews ContactRetentionReview[]
   contactEnquiries ContactEnquiry[]
@@ -978,33 +978,33 @@ model HrOrganization {
   permissions                 HrPermission[]
   employees                   HrEmployee[]
   departments                 HrDepartment[]
-  teams                       HrTeam[]
+  teams                       HrTeam[] @ignore
   positions                   HrPosition[]
-  employeeAssignments         HrEmployeeAssignment[]
+  employeeAssignments         HrEmployeeAssignment[] @ignore
   leaveTypes                  HrLeaveType[]
   leavePolicies               HrLeavePolicy[]
   leaveBalances               HrLeaveBalance[]
   leaveRequests               HrLeaveRequest[]
-  publicHolidays              HrPublicHoliday[]
-  salaryRecords               HrSalaryRecord[]
-  payrollComponents           HrPayrollComponent[]
-  payrollPeriods              HrPayrollPeriod[]
-  payrollRuns                 HrPayrollRun[]
-  payrollItems                HrPayrollItem[]
-  payrollExports              HrPayrollExport[]
+  publicHolidays              HrPublicHoliday[] @ignore
+  salaryRecords               HrSalaryRecord[] @ignore
+  payrollComponents           HrPayrollComponent[] @ignore
+  payrollPeriods              HrPayrollPeriod[] @ignore
+  payrollRuns                 HrPayrollRun[] @ignore
+  payrollItems                HrPayrollItem[] @ignore
+  payrollExports              HrPayrollExport[] @ignore
   employeeDocuments           HrEmployeeDocument[]
   documentVersions            HrEmployeeDocumentVersion[]
   documentAccessLogs          HrDocumentAccessLog[]
-  assets                      HrAsset[]
-  assetAssignments            HrAssetAssignment[]
-  lifecycleTemplates          HrLifecycleTemplate[]
-  lifecycleInstances          HrLifecycleInstance[]
-  lifecycleTasks              HrLifecycleTask[]
-  workflowDefinitions         HrWorkflowDefinition[]
-  workflowInstances           HrWorkflowInstance[]
-  workflowStageRuns           HrWorkflowStageRun[]
+  assets                      HrAsset[] @ignore
+  assetAssignments            HrAssetAssignment[] @ignore
+  lifecycleTemplates          HrLifecycleTemplate[] @ignore
+  lifecycleInstances          HrLifecycleInstance[] @ignore
+  lifecycleTasks              HrLifecycleTask[] @ignore
+  workflowDefinitions         HrWorkflowDefinition[] @ignore
+  workflowInstances           HrWorkflowInstance[] @ignore
+  workflowStageRuns           HrWorkflowStageRun[] @ignore
   recruitmentApplications     JobApplication[]
-  supervisorAssignments       HrSupervisorAssignment[]
+  supervisorAssignments       HrSupervisorAssignment[] @ignore
   auditEvents                 HrAuditEvent[]
   emailOutbox                 HrEmailOutbox[]
   notifications               HrNotification[]
@@ -1012,57 +1012,57 @@ model HrOrganization {
   settings                    HrOrganizationSetting[]
   employeeNumberSequences     HrEmployeeNumberSequence[]
   employeeStatusHistory       HrEmployeeStatusHistory[]
-  systemAccessAssignments     HrSystemAccessAssignment[]
-  employeeProvisioningDrafts  HrEmployeeProvisioningDraft[]
+  systemAccessAssignments     HrSystemAccessAssignment[] @ignore
+  employeeProvisioningDrafts  HrEmployeeProvisioningDraft[] @ignore
   legalEntities               HrLegalEntity[]
-  businessUnits               HrBusinessUnit[]
-  divisions                   HrDivision[]
+  businessUnits               HrBusinessUnit[] @ignore
+  divisions                   HrDivision[] @ignore
   locations                   HrLocation[]
-  costCenters                 HrCostCenter[]
-  jobFamilies                 HrJobFamily[]
-  jobProfiles                 HrJobProfile[]
-  grades                      HrGrade[]
+  costCenters                 HrCostCenter[] @ignore
+  jobFamilies                 HrJobFamily[] @ignore
+  jobProfiles                 HrJobProfile[] @ignore
+  grades                      HrGrade[] @ignore
   positionApprovals           HrPositionApproval[] @ignore
   organizationChanges         HrOrganizationChange[] @ignore
   organizationImportBatches   HrOrganizationImportBatch[] @ignore
   organizationRevisions       HrOrganizationStructureRevision[] @ignore
   hiringTeams                 HrHiringTeam[]
-  hiringTeamDefaults          HrDepartmentHiringTeamDefault[]
+  hiringTeamDefaults          HrDepartmentHiringTeamDefault[] @ignore
   recruitmentRoutingRules     HrRecruitmentRoutingRule[]
   recruitmentFallbackQueues   HrRecruitmentFallbackQueue[]
   vacancies                   HrVacancy[]
   vacancyNumberSequences      HrVacancyNumberSequence[]
-  people                      HrPerson[]
-  workRelationships           HrWorkRelationship[]
-  workforceEvents             HrWorkforceEvent[]
-  profileChangeRequests       HrProfileChangeRequest[]
-  probationCases              HrProbationCase[]
-  employmentContracts         HrEmploymentContract[]
-  separationCases             HrSeparationCase[]
-  unit5PolicyApplicability    HrLeavePolicyApplicability[]
+  people                      HrPerson[] @ignore
+  workRelationships           HrWorkRelationship[] @ignore
+  workforceEvents             HrWorkforceEvent[] @ignore
+  profileChangeRequests       HrProfileChangeRequest[] @ignore
+  probationCases              HrProbationCase[] @ignore
+  employmentContracts         HrEmploymentContract[] @ignore
+  separationCases             HrSeparationCase[] @ignore
+  unit5PolicyApplicability    HrLeavePolicyApplicability[] @ignore
   workSchedules               HrWorkSchedule[]
   holidayCalendars            HrHolidayCalendar[]
-  unit5LeaveAccounts          HrLeaveAccount[]
+  unit5LeaveAccounts          HrLeaveAccount[] @ignore
   unit5LeaveRequests          HrLeaveRequestVersion[]
-  leaveDelegations            HrLeaveDelegation[]
-  leaveLongAbsences           HrLeaveLongAbsence[]
-  leaveJobRuns                HrLeaveJobRun[]
-  HrWorkScheduleAssignment    HrWorkScheduleAssignment[]
-  HrHolidayCalendarAssignment HrHolidayCalendarAssignment[]
-  timePolicies                HrTimePolicy[]
-  timePolicyApplicability     HrTimePolicyApplicability[]
-  timePolicyAssignments       HrTimePolicyAssignment[]
-  scheduleIntervals           HrScheduleInterval[]
-  shiftTemplates              HrShiftTemplate[]
-  shiftAssignments            HrShiftAssignment[]
-  timeEvents                  HrTimeEvent[]
-  clockSessions               HrClockSession[]
-  timesheets                  HrTimesheet[]
-  attendanceDays              HrAttendanceDay[]
-  timeCorrections             HrTimeCorrection[]
-  attendancePeriods           HrAttendancePeriod[]
-  authoritativeTimeEntries    HrAuthoritativeTimeEntry[]
-  timeWorkerRuns              HrTimeWorkerRun[]
+  leaveDelegations            HrLeaveDelegation[] @ignore
+  leaveLongAbsences           HrLeaveLongAbsence[] @ignore
+  leaveJobRuns                HrLeaveJobRun[] @ignore
+  HrWorkScheduleAssignment    HrWorkScheduleAssignment[] @ignore
+  HrHolidayCalendarAssignment HrHolidayCalendarAssignment[] @ignore
+  timePolicies                HrTimePolicy[] @ignore
+  timePolicyApplicability     HrTimePolicyApplicability[] @ignore
+  timePolicyAssignments       HrTimePolicyAssignment[] @ignore
+  scheduleIntervals           HrScheduleInterval[] @ignore
+  shiftTemplates              HrShiftTemplate[] @ignore
+  shiftAssignments            HrShiftAssignment[] @ignore
+  timeEvents                  HrTimeEvent[] @ignore
+  clockSessions               HrClockSession[] @ignore
+  timesheets                  HrTimesheet[] @ignore
+  attendanceDays              HrAttendanceDay[] @ignore
+  timeCorrections             HrTimeCorrection[] @ignore
+  attendancePeriods           HrAttendancePeriod[] @ignore
+  authoritativeTimeEntries    HrAuthoritativeTimeEntry[] @ignore
+  timeWorkerRuns              HrTimeWorkerRun[] @ignore
 }
 
 model HrUser {
@@ -1070,8 +1070,8 @@ model HrUser {
   employeeAccountActorGrants HrEmployeeAccountGrant[] @relation("EmployeeAccountGrantActor")
   employeeAccountTargetGrants HrEmployeeAccountGrant[] @relation("EmployeeAccountGrantTarget")
   approvedEmployeeAccountGrants HrEmployeeAccountGrant[] @relation("EmployeeAccountGrantApprover")
-  approvedMailboxPolicies HrEmployeeMailboxPolicy[] @relation("MailboxPolicyApprover")
-  verifiedMailboxProofs HrEmployeeMailboxProof[] @relation("MailboxProofVerifier")
+  approvedMailboxPolicies HrEmployeeMailboxPolicy[] @relation("MailboxPolicyApprover") @ignore
+  verifiedMailboxProofs HrEmployeeMailboxProof[] @relation("MailboxProofVerifier") @ignore
   recruitmentActivationAttempts HrRecruitmentActivationAttempt[] @relation("RecruitmentActivationAttemptActor")
   contactRetentionReviews ContactRetentionReview[]
   contactAuthorityGrants ContactAuthorityGrant[]
@@ -1100,54 +1100,54 @@ model HrUser {
   passwordResetChallenges          HrPasswordResetChallenge[]
   loginAttempts                    HrLoginAttempt[]
   employee                         HrEmployee?
-  assignmentsGranted               HrSupervisorAssignment[]        @relation("SupervisorAssignmentGrantor")
-  assignmentsEnded                 HrSupervisorAssignment[]        @relation("SupervisorAssignmentEnder")
-  employeeAssignmentsCreated       HrEmployeeAssignment[]          @relation("EmployeeAssignmentCreator")
-  employeeAssignmentsEnded         HrEmployeeAssignment[]          @relation("EmployeeAssignmentEnder")
+  assignmentsGranted               HrSupervisorAssignment[]        @relation("SupervisorAssignmentGrantor") @ignore
+  assignmentsEnded                 HrSupervisorAssignment[]        @relation("SupervisorAssignmentEnder") @ignore
+  employeeAssignmentsCreated       HrEmployeeAssignment[]          @relation("EmployeeAssignmentCreator") @ignore
+  employeeAssignmentsEnded         HrEmployeeAssignment[]          @relation("EmployeeAssignmentEnder") @ignore
   leaveRequestsCreated             HrLeaveRequest[]                @relation("LeaveRequester")
   leaveRequestsToReview            HrLeaveRequest[]                @relation("LeaveCurrentReviewer")
-  leaveApprovals                   HrLeaveApproval[]               @relation("LeaveReviewer")
-  leavePoliciesAssigned            HrEmployeeLeavePolicy[]         @relation("LeavePolicyAssigner")
-  leavePoliciesEnded               HrEmployeeLeavePolicy[]         @relation("LeavePolicyEnder")
-  leaveLedgerEntries               HrLeaveLedger[]
-  leaveAttachmentsUploaded         HrLeaveAttachment[]
-  salaryChangesCreated             HrSalaryRecord[]                @relation("SalaryRecordCreator")
-  salaryChangesApproved            HrSalaryRecord[]                @relation("SalaryRecordApprover")
-  payrollRunsCreated               HrPayrollRun[]                  @relation("PayrollRunCreator")
-  payrollApprovals                 HrPayrollApproval[]
-  payrollAdjustmentsCreated        HrPayrollAdjustment[]
-  payrollComponentsCreated         HrEmployeePayrollComponent[]
-  payrollPaymentsMarked            HrPayrollItem[]                 @relation("PayrollPaymentMarker")
-  payrollExportsCreated            HrPayrollExport[]
+  leaveApprovals                   HrLeaveApproval[]               @relation("LeaveReviewer") @ignore
+  leavePoliciesAssigned            HrEmployeeLeavePolicy[]         @relation("LeavePolicyAssigner") @ignore
+  leavePoliciesEnded               HrEmployeeLeavePolicy[]         @relation("LeavePolicyEnder") @ignore
+  leaveLedgerEntries               HrLeaveLedger[] @ignore
+  leaveAttachmentsUploaded         HrLeaveAttachment[] @ignore
+  salaryChangesCreated             HrSalaryRecord[]                @relation("SalaryRecordCreator") @ignore
+  salaryChangesApproved            HrSalaryRecord[]                @relation("SalaryRecordApprover") @ignore
+  payrollRunsCreated               HrPayrollRun[]                  @relation("PayrollRunCreator") @ignore
+  payrollApprovals                 HrPayrollApproval[] @ignore
+  payrollAdjustmentsCreated        HrPayrollAdjustment[] @ignore
+  payrollComponentsCreated         HrEmployeePayrollComponent[] @ignore
+  payrollPaymentsMarked            HrPayrollItem[]                 @relation("PayrollPaymentMarker") @ignore
+  payrollExportsCreated            HrPayrollExport[] @ignore
   documentsCreated                 HrEmployeeDocument[]            @relation("DocumentCreator")
   documentVersionsUploaded         HrEmployeeDocumentVersion[]     @relation("DocumentVersionUploader")
   documentScansRecorded            HrEmployeeDocumentVersion[]     @relation("DocumentScanRecorder")
   documentsArchived                HrEmployeeDocument[]            @relation("DocumentArchiver")
   documentAccessLogs               HrDocumentAccessLog[]
-  assetsCreated                    HrAsset[]                       @relation("AssetCreator")
-  assetAssignmentsCreated          HrAssetAssignment[]             @relation("AssetAssignmentCreator")
-  assetReturnsRecorded             HrAssetAssignment[]             @relation("AssetReturnRecorder")
-  lifecycleInstancesCreated        HrLifecycleInstance[]           @relation("LifecycleInstanceCreator")
-  lifecycleTasksAssigned           HrLifecycleTask[]               @relation("LifecycleTaskAssignee")
-  lifecycleTasksCompleted          HrLifecycleTask[]               @relation("LifecycleTaskCompleter")
-  workflowDefinitionsCreated       HrWorkflowDefinition[]          @relation("WorkflowDefinitionCreator")
-  workflowInstancesStarted         HrWorkflowInstance[]            @relation("WorkflowInstanceStarter")
-  workflowApprovals                HrWorkflowApproval[]
+  assetsCreated                    HrAsset[]                       @relation("AssetCreator") @ignore
+  assetAssignmentsCreated          HrAssetAssignment[]             @relation("AssetAssignmentCreator") @ignore
+  assetReturnsRecorded             HrAssetAssignment[]             @relation("AssetReturnRecorder") @ignore
+  lifecycleInstancesCreated        HrLifecycleInstance[]           @relation("LifecycleInstanceCreator") @ignore
+  lifecycleTasksAssigned           HrLifecycleTask[]               @relation("LifecycleTaskAssignee") @ignore
+  lifecycleTasksCompleted          HrLifecycleTask[]               @relation("LifecycleTaskCompleter") @ignore
+  workflowDefinitionsCreated       HrWorkflowDefinition[]          @relation("WorkflowDefinitionCreator") @ignore
+  workflowInstancesStarted         HrWorkflowInstance[]            @relation("WorkflowInstanceStarter") @ignore
+  workflowApprovals                HrWorkflowApproval[] @ignore
   auditEvents                      HrAuditEvent[]
   emailDispatchEvents              HrEmailDispatchEvent[]
   notifications                    HrNotification[]
   notificationPreferences          HrNotificationPreference[]
   employeeStatusChanges            HrEmployeeStatusHistory[]
-  systemAccessAssignmentsCreated   HrSystemAccessAssignment[]      @relation("SystemAccessCreator")
-  systemAccessAssignmentsEnded     HrSystemAccessAssignment[]      @relation("SystemAccessEnder")
-  provisioningDraftsCreated        HrEmployeeProvisioningDraft[]   @relation("ProvisioningDraftCreator")
-  provisioningDraftsUpdated        HrEmployeeProvisioningDraft[]   @relation("ProvisioningDraftUpdater")
-  provisioningDraftsFinalized      HrEmployeeProvisioningDraft[]   @relation("ProvisioningDraftFinalizer")
+  systemAccessAssignmentsCreated   HrSystemAccessAssignment[]      @relation("SystemAccessCreator") @ignore
+  systemAccessAssignmentsEnded     HrSystemAccessAssignment[]      @relation("SystemAccessEnder") @ignore
+  provisioningDraftsCreated        HrEmployeeProvisioningDraft[]   @relation("ProvisioningDraftCreator") @ignore
+  provisioningDraftsUpdated        HrEmployeeProvisioningDraft[]   @relation("ProvisioningDraftUpdater") @ignore
+  provisioningDraftsFinalized      HrEmployeeProvisioningDraft[]   @relation("ProvisioningDraftFinalizer") @ignore
   hiringTeamsCreated               HrHiringTeam[]                  @relation("HiringTeamCreator")
   hiringTeamMemberships            HrHiringTeamMember[]            @relation("HiringTeamMemberUser")
   hiringTeamMembersAdded           HrHiringTeamMember[]            @relation("HiringTeamMemberAdder")
   hiringTeamPermissionsGranted     HrHiringTeamMemberPermission[]  @relation("HiringTeamPermissionGrantor")
-  hiringTeamDefaultsConfigured     HrDepartmentHiringTeamDefault[] @relation("HiringTeamDefaultConfigurator")
+  hiringTeamDefaultsConfigured     HrDepartmentHiringTeamDefault[] @relation("HiringTeamDefaultConfigurator") @ignore
   recruitmentRoutingRulesCreated   HrRecruitmentRoutingRule[]      @relation("RecruitmentRoutingRuleCreator")
   recruitmentRoutingAssignments    HrRecruitmentRoutingRule[]      @relation("RecruitmentRoutingOwner")
   recruitmentFallbackQueuesCreated HrRecruitmentFallbackQueue[]    @relation("RecruitmentFallbackQueueCreator")
@@ -1162,8 +1162,8 @@ model HrUser {
   vacanciesManaged                 HrVacancy[]                     @relation("VacancyHiringManager")
   vacancyApprovals                 HrVacancyApproval[]
   vacancyHistoryEvents             HrVacancyHistory[]
-  leaveDelegationsFrom             HrLeaveDelegation[]             @relation("LeaveDelegator")
-  leaveDelegationsTo               HrLeaveDelegation[]             @relation("LeaveDelegate")
+  leaveDelegationsFrom             HrLeaveDelegation[]             @relation("LeaveDelegator") @ignore
+  leaveDelegationsTo               HrLeaveDelegation[]             @relation("LeaveDelegate") @ignore
 
   @@unique([organizationId, email])
   @@index([organizationId, status])
@@ -1305,7 +1305,7 @@ model HrLoginAttempt {
 
 model HrEmployee {
   accountOperationGrants HrEmployeeAccountGrant[]
-  mailboxProofs HrEmployeeMailboxProof[]
+  mailboxProofs HrEmployeeMailboxProof[] @ignore
   recruitmentActivationAttempts HrRecruitmentActivationAttempt[]
   id                           String                        @id @default(cuid())
   organizationId               String
@@ -1338,42 +1338,42 @@ model HrEmployee {
   organization                 HrOrganization                @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   recruitmentApplication       JobApplication?               @relation(fields: [recruitmentApplicationId], references: [id], onDelete: SetNull)
   user                         HrUser?                       @relation(fields: [userId], references: [id], onDelete: SetNull)
-  supervisedAssignments        HrSupervisorAssignment[]      @relation("SupervisorEmployee")
-  assignedToAssignments        HrSupervisorAssignment[]      @relation("AssignedEmployee")
-  employmentAssignments        HrEmployeeAssignment[]
+  supervisedAssignments        HrSupervisorAssignment[]      @relation("SupervisorEmployee") @ignore
+  assignedToAssignments        HrSupervisorAssignment[]      @relation("AssignedEmployee") @ignore
+  employmentAssignments        HrEmployeeAssignment[] @ignore
   addresses                    HrEmployeeAddress[]
   emergencyContacts            HrEmergencyContact[]
   identifiers                  HrEmployeeIdentifier[]
-  bankAccounts                 HrEmployeeBankAccount[]
-  taxProfile                   HrEmployeeTaxProfile?
+  bankAccounts                 HrEmployeeBankAccount[] @ignore
+  taxProfile                   HrEmployeeTaxProfile? @ignore
   departmentsLed               HrDepartment[]                @relation("DepartmentHead")
-  leavePolicyAssignments       HrEmployeeLeavePolicy[]
+  leavePolicyAssignments       HrEmployeeLeavePolicy[] @ignore
   leaveBalances                HrLeaveBalance[]
   leaveRequests                HrLeaveRequest[]
-  salaryRecords                HrSalaryRecord[]
-  payrollComponentAssignments  HrEmployeePayrollComponent[]
-  payrollItems                 HrPayrollItem[]
-  payrollAdjustments           HrPayrollAdjustment[]
+  salaryRecords                HrSalaryRecord[] @ignore
+  payrollComponentAssignments  HrEmployeePayrollComponent[] @ignore
+  payrollItems                 HrPayrollItem[] @ignore
+  payrollAdjustments           HrPayrollAdjustment[] @ignore
   documents                    HrEmployeeDocument[]
-  assetAssignments             HrAssetAssignment[]
-  lifecycleInstances           HrLifecycleInstance[]
-  knowledgeTransferAssignments HrLifecycleInstance[]         @relation("LifecycleKnowledgeTransfer")
-  workflowSubjects             HrWorkflowInstance[]
+  assetAssignments             HrAssetAssignment[] @ignore
+  lifecycleInstances           HrLifecycleInstance[] @ignore
+  knowledgeTransferAssignments HrLifecycleInstance[]         @relation("LifecycleKnowledgeTransfer") @ignore
+  workflowSubjects             HrWorkflowInstance[] @ignore
   statusHistory                HrEmployeeStatusHistory[]
-  systemAccessAssignments      HrSystemAccessAssignment[]
-  provisioningDraft            HrEmployeeProvisioningDraft?
+  systemAccessAssignments      HrSystemAccessAssignment[] @ignore
+  provisioningDraft            HrEmployeeProvisioningDraft? @ignore
   personId                     String?
-  person                       HrPerson?                     @relation(fields: [personId], references: [id], onDelete: Restrict)
-  workRelationships            HrWorkRelationship[]
-  workforceEvents              HrWorkforceEvent[]
-  profileChangeRequests        HrProfileChangeRequest[]
-  probationCases               HrProbationCase[]
-  employmentContracts          HrEmploymentContract[]
-  separationCases              HrSeparationCase[]
-  unit5LeaveAccounts           HrLeaveAccount[]
-  workScheduleAssignments      HrWorkScheduleAssignment[]
-  holidayCalendarAssignments   HrHolidayCalendarAssignment[]
-  leaveLongAbsences            HrLeaveLongAbsence[]
+  person                       HrPerson?                     @relation(fields: [personId], references: [id], onDelete: Restrict) @ignore
+  workRelationships            HrWorkRelationship[] @ignore
+  workforceEvents              HrWorkforceEvent[] @ignore
+  profileChangeRequests        HrProfileChangeRequest[] @ignore
+  probationCases               HrProbationCase[] @ignore
+  employmentContracts          HrEmploymentContract[] @ignore
+  separationCases              HrSeparationCase[] @ignore
+  unit5LeaveAccounts           HrLeaveAccount[] @ignore
+  workScheduleAssignments      HrWorkScheduleAssignment[] @ignore
+  holidayCalendarAssignments   HrHolidayCalendarAssignment[] @ignore
+  leaveLongAbsences            HrLeaveLongAbsence[] @ignore
   HrLeaveRequestVersion        HrLeaveRequestVersion[]
 
   @@unique([organizationId, employeeNumber])
@@ -1407,6 +1407,8 @@ model HrEmployeeProvisioningDraft {
 
   @@index([organizationId, status, updatedAt])
   @@index([createdById, status])
+
+  @@ignore
 }
 
 model HrEmployeeNumberSequence {
@@ -1463,6 +1465,8 @@ model HrSystemAccessAssignment {
 
   @@index([employeeId, systemKey, status])
   @@index([organizationId, status, expectedEndAt], map: "HrSystemAccessAssignment_organizationId_status_expectedEndAt_id")
+
+  @@ignore
 }
 
 model HrDepartment {
@@ -1478,12 +1482,12 @@ model HrDepartment {
   archivedAt              DateTime?
   organization            HrOrganization                 @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   headEmployee            HrEmployee?                    @relation("DepartmentHead", fields: [headEmployeeId], references: [id], onDelete: SetNull)
-  teams                   HrTeam[]
+  teams                   HrTeam[] @ignore
   positions               HrPosition[]
-  employeeAssignments     HrEmployeeAssignment[]
-  supervisorAssignments   HrSupervisorAssignment[]
+  employeeAssignments     HrEmployeeAssignment[] @ignore
+  supervisorAssignments   HrSupervisorAssignment[] @ignore
   hiringTeams             HrHiringTeam[]
-  hiringTeamDefault       HrDepartmentHiringTeamDefault?
+  hiringTeamDefault       HrDepartmentHiringTeamDefault? @ignore
   recruitmentRoutingRules HrRecruitmentRoutingRule[]
   vacancies               HrVacancy[]
 
@@ -1512,6 +1516,8 @@ model HrTeam {
   @@unique([organizationId, code])
   @@unique([departmentId, name])
   @@index([organizationId, status, name])
+
+  @@ignore
 }
 
 model HrPosition {
@@ -1550,8 +1556,8 @@ model HrPosition {
   approvedAt          DateTime?
   organization        HrOrganization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   department          HrDepartment              @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  team                HrTeam?                   @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  employeeAssignments HrEmployeeAssignment[]
+  team                HrTeam?                   @relation(fields: [teamId], references: [id], onDelete: SetNull) @ignore
+  employeeAssignments HrEmployeeAssignment[] @ignore
   approvals           HrPositionApproval[] @ignore
 
   @@unique([organizationId, code])
@@ -1596,6 +1602,8 @@ model HrEmployeeAssignment {
 
   @@index([organizationId, employeeId, status, effectiveFrom, effectiveTo], map: "HrEmployeeAssignment_organizationId_employeeId_status_effective")
   @@index([departmentId, positionId, status])
+
+  @@ignore
 }
 
 model HrPerson {
@@ -1610,6 +1618,8 @@ model HrPerson {
 
   @@unique([organizationId, identityKeyHash])
   @@index([organizationId, createdAt])
+
+  @@ignore
 }
 
 model HrWorkRelationship {
@@ -1638,6 +1648,8 @@ model HrWorkRelationship {
   @@unique([organizationId, relationshipRef])
   @@index([organizationId, personId, status])
   @@index([employeeId, status, startedAt, endedAt])
+
+  @@ignore
 }
 
 model HrWorkforceEvent {
@@ -1680,6 +1692,8 @@ model HrWorkforceEvent {
   @@unique([organizationId, correlationId])
   @@index([organizationId, status, requestedEffectiveAt])
   @@index([employeeId, status, requestedEffectiveAt])
+
+  @@ignore
 }
 
 model HrWorkforceEventVersion {
@@ -1696,6 +1710,8 @@ model HrWorkforceEventVersion {
 
   @@unique([eventId, version])
   @@index([eventId, createdAt])
+
+  @@ignore
 }
 
 model HrWorkforceEventExecutionAttempt {
@@ -1712,6 +1728,8 @@ model HrWorkforceEventExecutionAttempt {
 
   @@unique([eventId, eventVersion, attemptNumber], map: "HrWorkforceEventExecutionAttempt_event_version_attempt_key")
   @@index([status, startedAt])
+
+  @@ignore
 }
 
 model HrProfileChangeRequest {
@@ -1742,6 +1760,8 @@ model HrProfileChangeRequest {
   @@unique([organizationId, correlationId])
   @@index([organizationId, status, createdAt])
   @@index([employeeId, fieldKey, status])
+
+  @@ignore
 }
 
 model HrProbationCase {
@@ -1769,6 +1789,8 @@ model HrProbationCase {
 
   @@index([organizationId, status, scheduledEndAt])
   @@index([employeeId, status, startedAt])
+
+  @@ignore
 }
 
 model HrProbationReview {
@@ -1787,6 +1809,8 @@ model HrProbationReview {
 
   @@unique([probationCaseId, type, checkpointAt], map: "HrProbationReview_case_type_checkpoint_key")
   @@index([checkpointAt, submittedAt])
+
+  @@ignore
 }
 
 model HrEmploymentContract {
@@ -1809,6 +1833,8 @@ model HrEmploymentContract {
 
   @@unique([organizationId, contractRef])
   @@index([employeeId, status, effectiveFrom, effectiveTo], map: "HrEmploymentContract_employeeId_status_effective_idx")
+
+  @@ignore
 }
 
 model HrEmploymentContractVersion {
@@ -1829,6 +1855,8 @@ model HrEmploymentContractVersion {
 
   @@unique([contractId, version])
   @@index([contractId, effectiveFrom, effectiveTo], map: "HrEmploymentContractVersion_contractId_effective_idx")
+
+  @@ignore
 }
 
 model HrSeparationCase {
@@ -1860,6 +1888,8 @@ model HrSeparationCase {
   @@unique([organizationId, correlationId])
   @@index([organizationId, status, finalWorkingDate])
   @@index([employeeId, status, finalWorkingDate])
+
+  @@ignore
 }
 
 model HrEmployeeAddress {
@@ -1926,6 +1956,8 @@ model HrEmployeeBankAccount {
   employee               HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
   @@index([employeeId, isPrimary])
+
+  @@ignore
 }
 
 model HrEmployeeTaxProfile {
@@ -1939,6 +1971,8 @@ model HrEmployeeTaxProfile {
   createdAt                  DateTime   @default(now())
   updatedAt                  DateTime   @updatedAt
   employee                   HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@ignore
 }
 
 model HrSupervisorAssignment {
@@ -1971,6 +2005,8 @@ model HrSupervisorAssignment {
   @@index([organizationId, supervisorEmployeeId, status, effectiveFrom, effectiveTo])
   @@index([organizationId, assignedEmployeeId, status])
   @@index([organizationId, departmentScopeId, teamScopeId, status], map: "HrSupervisorAssignment_organizationId_departmentScopeId_teamSco")
+
+  @@ignore
 }
 
 model HrAuditEvent {
@@ -2107,7 +2143,7 @@ model HrLeaveType {
   policies           HrLeavePolicy[]
   balances           HrLeaveBalance[]
   requests           HrLeaveRequest[]
-  HrLeaveAccount     HrLeaveAccount[]
+  HrLeaveAccount     HrLeaveAccount[] @ignore
 
   @@unique([organizationId, code])
   @@unique([organizationId, name])
@@ -2138,7 +2174,7 @@ model HrLeavePolicy {
   updatedAt             DateTime                     @updatedAt
   organization          HrOrganization               @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   leaveType             HrLeaveType                  @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
-  employeeAssignments   HrEmployeeLeavePolicy[]
+  employeeAssignments   HrEmployeeLeavePolicy[] @ignore
   balances              HrLeaveBalance[]
   requests              HrLeaveRequest[]
   entitlementModel      HrLeaveEntitlementModel      @default(ENTITLEMENT)
@@ -2147,8 +2183,8 @@ model HrLeavePolicy {
   evidenceClass         String?
   evidenceRetentionDays Int?
   workflowDefinitionKey String?
-  applicability         HrLeavePolicyApplicability[]
-  accountPeriods        HrLeaveAccountPeriod[]
+  applicability         HrLeavePolicyApplicability[] @ignore
+  accountPeriods        HrLeaveAccountPeriod[] @ignore
   requestVersions       HrLeaveRequestVersion[]
 
   @@unique([organizationId, leaveTypeId, version])
@@ -2175,6 +2211,8 @@ model HrLeavePolicyApplicability {
 
   @@index([organizationId, leavePolicyId, priority])
   @@index([legalEntityId, locationId, employmentType, gradeId])
+
+  @@ignore
 }
 
 model HrWorkSchedule {
@@ -2187,7 +2225,7 @@ model HrWorkSchedule {
   updatedAt      DateTime                   @updatedAt
   organization   HrOrganization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   versions       HrWorkScheduleVersion[]
-  assignments    HrWorkScheduleAssignment[]
+  assignments    HrWorkScheduleAssignment[] @ignore
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
@@ -2205,7 +2243,7 @@ model HrWorkScheduleVersion {
   createdById     String
   createdAt       DateTime                   @default(now())
   workSchedule    HrWorkSchedule             @relation(fields: [workScheduleId], references: [id], onDelete: Restrict)
-  assignments     HrWorkScheduleAssignment[]
+  assignments     HrWorkScheduleAssignment[] @ignore
   requestVersions HrLeaveRequestVersion[]
 
   @@unique([workScheduleId, version])
@@ -2229,6 +2267,8 @@ model HrWorkScheduleAssignment {
   workScheduleVersion   HrWorkScheduleVersion @relation(fields: [workScheduleVersionId], references: [id], onDelete: Restrict)
 
   @@index([organizationId, employeeId, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
 model HrHolidayCalendar {
@@ -2241,7 +2281,7 @@ model HrHolidayCalendar {
   updatedAt      DateTime                      @updatedAt
   organization   HrOrganization                @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   versions       HrHolidayCalendarVersion[]
-  assignments    HrHolidayCalendarAssignment[]
+  assignments    HrHolidayCalendarAssignment[] @ignore
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
@@ -2258,8 +2298,8 @@ model HrHolidayCalendarVersion {
   createdById       String
   createdAt         DateTime                      @default(now())
   holidayCalendar   HrHolidayCalendar             @relation(fields: [holidayCalendarId], references: [id], onDelete: Restrict)
-  occurrences       HrHolidayOccurrence[]
-  assignments       HrHolidayCalendarAssignment[]
+  occurrences       HrHolidayOccurrence[] @ignore
+  assignments       HrHolidayCalendarAssignment[] @ignore
   requestVersions   HrLeaveRequestVersion[]
 
   @@unique([holidayCalendarId, version])
@@ -2278,6 +2318,8 @@ model HrHolidayOccurrence {
 
   @@unique([holidayCalendarVersionId, code, localDate])
   @@index([holidayCalendarVersionId, localDate])
+
+  @@ignore
 }
 
 model HrHolidayCalendarAssignment {
@@ -2297,6 +2339,8 @@ model HrHolidayCalendarAssignment {
   holidayCalendarVersion   HrHolidayCalendarVersion @relation(fields: [holidayCalendarVersionId], references: [id], onDelete: Restrict)
 
   @@index([organizationId, employeeId, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
 model HrLeaveAccount {
@@ -2316,6 +2360,8 @@ model HrLeaveAccount {
 
   @@unique([organizationId, employeeId, leaveTypeId, unit])
   @@index([organizationId, status, employeeId])
+
+  @@ignore
 }
 
 model HrLeaveAccountPeriod {
@@ -2342,6 +2388,8 @@ model HrLeaveAccountPeriod {
 
   @@unique([accountId, periodStart, periodEnd])
   @@index([accountId, periodStart, periodEnd])
+
+  @@ignore
 }
 
 model HrLeaveLedgerEntry {
@@ -2371,6 +2419,8 @@ model HrLeaveLedgerEntry {
   @@index([accountPeriodId, effectiveAt])
   @@index([organizationId, correlationId])
   @@index([sourceType, sourceId])
+
+  @@ignore
 }
 
 model HrLeaveRequestVersion {
@@ -2398,10 +2448,10 @@ model HrLeaveRequestVersion {
   leavePolicy              HrLeavePolicy                 @relation(fields: [leavePolicyId], references: [id], onDelete: Restrict)
   workScheduleVersion      HrWorkScheduleVersion         @relation(fields: [workScheduleVersionId], references: [id], onDelete: Restrict)
   holidayCalendarVersion   HrHolidayCalendarVersion      @relation(fields: [holidayCalendarVersionId], references: [id], onDelete: Restrict)
-  segments                 HrLeaveRequestSegment[]
+  segments                 HrLeaveRequestSegment[] @ignore
   transitions              HrLeaveTransition[]
-  evidence                 HrLeaveEvidence[]
-  longAbsence              HrLeaveLongAbsence?
+  evidence                 HrLeaveEvidence[] @ignore
+  longAbsence              HrLeaveLongAbsence? @ignore
 
   @@unique([requestId, version])
   @@unique([organizationId, correlationId])
@@ -2426,6 +2476,8 @@ model HrLeaveRequestSegment {
 
   @@unique([requestVersionId, sequence])
   @@index([requestVersionId, localDate])
+
+  @@ignore
 }
 
 model HrLeaveTransition {
@@ -2461,6 +2513,8 @@ model HrLeaveDelegation {
   delegate        HrUser         @relation("LeaveDelegate", fields: [delegateUserId], references: [id], onDelete: Restrict)
 
   @@index([organizationId, delegateUserId, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
 model HrLeaveEvidence {
@@ -2476,6 +2530,8 @@ model HrLeaveEvidence {
 
   @@unique([requestVersionId, documentVersionId])
   @@index([classification, status])
+
+  @@ignore
 }
 
 model HrLeaveLongAbsence {
@@ -2499,6 +2555,8 @@ model HrLeaveLongAbsence {
 
   @@unique([organizationId, correlationId])
   @@index([organizationId, status, expectedReturnAt])
+
+  @@ignore
 }
 
 model HrLeaveJobRun {
@@ -2521,6 +2579,8 @@ model HrLeaveJobRun {
   @@unique([organizationId, jobType, windowKey])
   @@index([status, createdAt])
   @@index([organizationId, correlationId])
+
+  @@ignore
 }
 
 model HrEmployeeLeavePolicy {
@@ -2542,6 +2602,8 @@ model HrEmployeeLeavePolicy {
 
   @@index([employeeId, status, effectiveFrom, effectiveTo], map: "HrEmployeeLeavePolicy_employeeId_status_effectiveFrom_effective")
   @@index([leavePolicyId, status])
+
+  @@ignore
 }
 
 model HrLeaveBalance {
@@ -2564,7 +2626,7 @@ model HrLeaveBalance {
   employee       HrEmployee       @relation(fields: [employeeId], references: [id], onDelete: Restrict)
   leaveType      HrLeaveType      @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
   leavePolicy    HrLeavePolicy    @relation(fields: [leavePolicyId], references: [id], onDelete: Restrict)
-  ledgerEntries  HrLeaveLedger[]
+  ledgerEntries  HrLeaveLedger[] @ignore
   requests       HrLeaveRequest[]
 
   @@unique([employeeId, leaveTypeId, periodYear])
@@ -2588,6 +2650,8 @@ model HrLeaveLedger {
 
   @@index([balanceId, effectiveAt])
   @@index([requestId])
+
+  @@ignore
 }
 
 model HrLeaveRequest {
@@ -2616,9 +2680,9 @@ model HrLeaveRequest {
   balance               HrLeaveBalance          @relation(fields: [balanceId], references: [id], onDelete: Restrict)
   requestedBy           HrUser                  @relation("LeaveRequester", fields: [requestedById], references: [id], onDelete: Restrict)
   currentReviewer       HrUser?                 @relation("LeaveCurrentReviewer", fields: [currentReviewerId], references: [id], onDelete: Restrict)
-  approvals             HrLeaveApproval[]
-  attachments           HrLeaveAttachment[]
-  ledgerEntries         HrLeaveLedger[]
+  approvals             HrLeaveApproval[] @ignore
+  attachments           HrLeaveAttachment[] @ignore
+  ledgerEntries         HrLeaveLedger[] @ignore
   HrLeaveRequestVersion HrLeaveRequestVersion[]
 
   @@index([organizationId, status, startDate])
@@ -2639,6 +2703,8 @@ model HrLeaveApproval {
 
   @@index([requestId, createdAt])
   @@index([reviewerId, createdAt])
+
+  @@ignore
 }
 
 model HrLeaveAttachment {
@@ -2655,6 +2721,8 @@ model HrLeaveAttachment {
   uploadedBy   HrUser         @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
 
   @@index([requestId, createdAt])
+
+  @@ignore
 }
 
 model HrPublicHoliday {
@@ -2670,6 +2738,8 @@ model HrPublicHoliday {
 
   @@unique([organizationId, date, name])
   @@index([organizationId, date])
+
+  @@ignore
 }
 
 model HrSalaryRecord {
@@ -2694,6 +2764,8 @@ model HrSalaryRecord {
 
   @@unique([employeeId, effectiveFrom])
   @@index([organizationId, employeeId, effectiveFrom, effectiveTo], map: "HrSalaryRecord_organizationId_employeeId_effectiveFrom_effectiv")
+
+  @@ignore
 }
 
 model HrPayrollComponent {
@@ -2715,6 +2787,8 @@ model HrPayrollComponent {
 
   @@unique([organizationId, code])
   @@index([organizationId, status, type])
+
+  @@ignore
 }
 
 model HrEmployeePayrollComponent {
@@ -2735,6 +2809,8 @@ model HrEmployeePayrollComponent {
   @@unique([employeeId, componentId, effectiveFrom], map: "HrEmployeePayrollComponent_employeeId_componentId_effectiveFrom")
   @@index([employeeId, status, effectiveFrom, effectiveTo], map: "HrEmployeePayrollComponent_employeeId_status_effectiveFrom_effe")
   @@index([componentId, status])
+
+  @@ignore
 }
 
 model HrPayrollPeriod {
@@ -2752,6 +2828,8 @@ model HrPayrollPeriod {
 
   @@unique([organizationId, startsAt, endsAt])
   @@index([organizationId, payDate])
+
+  @@ignore
 }
 
 model HrPayrollRun {
@@ -2779,6 +2857,8 @@ model HrPayrollRun {
 
   @@unique([periodId, version])
   @@index([organizationId, status, createdAt])
+
+  @@ignore
 }
 
 model HrPayrollItem {
@@ -2812,6 +2892,8 @@ model HrPayrollItem {
   @@unique([runId, employeeId])
   @@index([organizationId, employeeId, createdAt])
   @@index([runId, paymentStatus])
+
+  @@ignore
 }
 
 model HrPayrollItemComponent {
@@ -2829,6 +2911,8 @@ model HrPayrollItemComponent {
 
   @@unique([payrollItemId, code])
   @@index([payrollItemId, type])
+
+  @@ignore
 }
 
 model HrPayrollApproval {
@@ -2846,6 +2930,8 @@ model HrPayrollApproval {
 
   @@index([runId, createdAt])
   @@index([actorUserId, createdAt])
+
+  @@ignore
 }
 
 model HrPayrollAdjustment {
@@ -2863,6 +2949,8 @@ model HrPayrollAdjustment {
   createdBy     HrUser                 @relation(fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([runId, employeeId])
+
+  @@ignore
 }
 
 model HrPayslip {
@@ -2876,6 +2964,8 @@ model HrPayslip {
   checksum      String
   generatedAt   DateTime      @default(now())
   payrollItem   HrPayrollItem @relation(fields: [payrollItemId], references: [id], onDelete: Restrict)
+
+  @@ignore
 }
 
 model HrPayrollExport {
@@ -2894,6 +2984,8 @@ model HrPayrollExport {
   createdBy      HrUser         @relation(fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([organizationId, runId, createdAt])
+
+  @@ignore
 }
 
 model HrEmployeeDocument {
@@ -2954,7 +3046,7 @@ model HrEmployeeDocumentVersion {
   uploadedBy          HrUser                @relation("DocumentVersionUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
   scanRecordedBy      HrUser?               @relation("DocumentScanRecorder", fields: [scanRecordedById], references: [id], onDelete: Restrict)
   accessLogs          HrDocumentAccessLog[]
-  HrLeaveEvidence     HrLeaveEvidence[]
+  HrLeaveEvidence     HrLeaveEvidence[] @ignore
 
   @@unique([documentId, version])
   @@index([organizationId, scanStatus, uploadedAt], map: "HrEmployeeDocumentVersion_organizationId_scanStatus_uploadedAt_")
@@ -3007,6 +3099,8 @@ model HrAsset {
   @@unique([organizationId, assetTag])
   @@unique([organizationId, serialNumber])
   @@index([organizationId, status, type])
+
+  @@ignore
 }
 
 model HrAssetAssignment {
@@ -3036,6 +3130,8 @@ model HrAssetAssignment {
   @@index([organizationId, status, expectedReturnAt])
   @@index([employeeId, status, assignedAt])
   @@index([assetId, status, assignedAt])
+
+  @@ignore
 }
 
 model HrLifecycleTemplate {
@@ -3054,6 +3150,8 @@ model HrLifecycleTemplate {
 
   @@unique([organizationId, name, type, version])
   @@index([organizationId, type, active])
+
+  @@ignore
 }
 
 model HrLifecycleTemplateTask {
@@ -3073,6 +3171,8 @@ model HrLifecycleTemplateTask {
 
   @@unique([templateId, key])
   @@index([templateId, sortOrder])
+
+  @@ignore
 }
 
 model HrLifecycleInstance {
@@ -3107,6 +3207,8 @@ model HrLifecycleInstance {
 
   @@index([organizationId, type, status, effectiveDate], map: "HrLifecycleInstance_organizationId_type_status_effectiveDate_id")
   @@index([employeeId, type, status])
+
+  @@ignore
 }
 
 model HrLifecycleTask {
@@ -3140,6 +3242,8 @@ model HrLifecycleTask {
   @@unique([instanceId, templateTaskKey])
   @@index([organizationId, status, dueAt])
   @@index([assignedUserId, status, dueAt])
+
+  @@ignore
 }
 
 model HrWorkflowDefinition {
@@ -3161,6 +3265,8 @@ model HrWorkflowDefinition {
 
   @@unique([organizationId, key, version])
   @@index([organizationId, module, subjectType, active], map: "HrWorkflowDefinition_organizationId_module_subjectType_active_i")
+
+  @@ignore
 }
 
 model HrWorkflowDefinitionStage {
@@ -3182,6 +3288,8 @@ model HrWorkflowDefinitionStage {
 
   @@unique([definitionId, key])
   @@unique([definitionId, sortOrder])
+
+  @@ignore
 }
 
 model HrWorkflowInstance {
@@ -3208,6 +3316,8 @@ model HrWorkflowInstance {
   @@index([organizationId, status, startedAt])
   @@index([organizationId, subjectType, subjectId])
   @@index([subjectEmployeeId, status])
+
+  @@ignore
 }
 
 model HrWorkflowStageRun {
@@ -3235,6 +3345,8 @@ model HrWorkflowStageRun {
 
   @@unique([instanceId, sortOrder])
   @@index([organizationId, status, dueAt])
+
+  @@ignore
 }
 
 model HrWorkflowApproval {
@@ -3256,6 +3368,8 @@ model HrWorkflowApproval {
   @@unique([stageRunId, approverId])
   @@unique([correlationId])
   @@index([approverId, createdAt])
+
+  @@ignore
 }
 
 model HrOrganizationSetting {
@@ -3287,9 +3401,9 @@ model HrLegalEntity {
   createdAt              DateTime         @default(now())
   updatedAt              DateTime         @updatedAt
   organization           HrOrganization   @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "HrLegalEntity_organization_fkey")
-  businessUnits          HrBusinessUnit[]
+  businessUnits          HrBusinessUnit[] @ignore
   locations              HrLocation[]
-  costCenters            HrCostCenter[]
+  costCenters            HrCostCenter[] @ignore
 
   @@unique([organizationId, code])
   @@index([organizationId, status, effectiveFrom, effectiveTo], map: "HrLegalEntity_scope_idx")
@@ -3316,6 +3430,8 @@ model HrBusinessUnit {
 
   @@unique([organizationId, code])
   @@index([organizationId, legalEntityId, status, effectiveFrom, effectiveTo], map: "HrBusinessUnit_scope_idx")
+
+  @@ignore
 }
 
 model HrDivision {
@@ -3337,6 +3453,8 @@ model HrDivision {
 
   @@unique([organizationId, code])
   @@index([organizationId, businessUnitId, status, effectiveFrom, effectiveTo], map: "HrDivision_scope_idx")
+
+  @@ignore
 }
 
 model HrLocation {
@@ -3390,6 +3508,8 @@ model HrCostCenter {
 
   @@unique([organizationId, code])
   @@index([organizationId, legalEntityId, status, effectiveFrom, effectiveTo], map: "HrCostCenter_scope_idx")
+
+  @@ignore
 }
 
 model HrJobFamily {
@@ -3406,6 +3526,8 @@ model HrJobFamily {
 
   @@unique([organizationId, code])
   @@index([organizationId, status, name], map: "HrJobFamily_scope_idx")
+
+  @@ignore
 }
 
 model HrJobProfile {
@@ -3426,6 +3548,8 @@ model HrJobProfile {
 
   @@unique([organizationId, code])
   @@index([organizationId, jobFamilyId, status, title], map: "HrJobProfile_scope_idx")
+
+  @@ignore
 }
 
 model HrGrade {
@@ -3446,6 +3570,8 @@ model HrGrade {
   @@unique([organizationId, code])
   @@unique([organizationId, level])
   @@index([organizationId, status, level], map: "HrGrade_scope_idx")
+
+  @@ignore
 }
 
 /// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
@@ -3656,6 +3782,8 @@ model HrTimePolicy {
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
+
+  @@ignore
 }
 
 model HrTimePolicyVersion {
@@ -3681,6 +3809,8 @@ model HrTimePolicyVersion {
 
   @@unique([timePolicyId, version])
   @@index([timePolicyId, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
 model HrTimePolicyApplicability {
@@ -3703,6 +3833,8 @@ model HrTimePolicyApplicability {
 
   @@index([organizationId, effectiveFrom, effectiveTo, priority])
   @@index([timePolicyId, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
 model HrTimePolicyAssignment {
@@ -3723,6 +3855,8 @@ model HrTimePolicyAssignment {
 
   @@index([organizationId, employeeId, effectiveFrom, effectiveTo])
   @@index([workRelationshipId, assignmentId, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
 model HrScheduleInterval {
@@ -3744,6 +3878,8 @@ model HrScheduleInterval {
 
   @@unique([workScheduleVersionId, sequence])
   @@index([organizationId, workScheduleVersionId, weekday])
+
+  @@ignore
 }
 
 model HrShiftTemplate {
@@ -3760,6 +3896,8 @@ model HrShiftTemplate {
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
+
+  @@ignore
 }
 
 model HrShiftTemplateVersion {
@@ -3779,6 +3917,8 @@ model HrShiftTemplateVersion {
 
   @@unique([shiftTemplateId, version])
   @@index([shiftTemplateId, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
 model HrShiftAssignment {
@@ -3804,6 +3944,8 @@ model HrShiftAssignment {
   @@unique([organizationId, employeeId, startsAt, endsAt])
   @@index([organizationId, employeeId, businessDate, status])
   @@index([assignmentId, startsAt, endsAt])
+
+  @@ignore
 }
 
 model HrTimeEvent {
@@ -3836,6 +3978,8 @@ model HrTimeEvent {
   @@index([organizationId, employeeId, occurredAt])
   @@index([assignmentId, localDate, occurredAt])
   @@index([correlationId])
+
+  @@ignore
 }
 
 model HrClockSession {
@@ -3861,6 +4005,8 @@ model HrClockSession {
 
   @@index([organizationId, employeeId, status, startedAt])
   @@index([assignmentId, businessDate])
+
+  @@ignore
 }
 
 model HrTimesheet {
@@ -3885,6 +4031,8 @@ model HrTimesheet {
 
   @@unique([organizationId, employeeId, workRelationshipId, periodStart, periodEnd])
   @@index([organizationId, status, periodEnd])
+
+  @@ignore
 }
 
 model HrTimesheetVersion {
@@ -3900,6 +4048,8 @@ model HrTimesheetVersion {
   timesheet    HrTimesheet @relation(fields: [timesheetId], references: [id], onDelete: Restrict)
 
   @@unique([timesheetId, version])
+
+  @@ignore
 }
 
 model HrAttendanceDay {
@@ -3919,6 +4069,8 @@ model HrAttendanceDay {
 
   @@unique([organizationId, assignmentId, businessDate])
   @@index([organizationId, employeeId, businessDate])
+
+  @@ignore
 }
 
 model HrAttendanceInterpretation {
@@ -3941,6 +4093,8 @@ model HrAttendanceInterpretation {
 
   @@unique([attendanceDayId, version])
   @@index([outcome, createdAt])
+
+  @@ignore
 }
 
 model HrTimeCorrection {
@@ -3966,6 +4120,8 @@ model HrTimeCorrection {
 
   @@index([organizationId, employeeId, status, createdAt])
   @@index([correlationId])
+
+  @@ignore
 }
 
 model HrAttendancePeriod {
@@ -3991,6 +4147,8 @@ model HrAttendancePeriod {
 
   @@unique([organizationId, periodType, timezone, startsOn, endsOn])
   @@index([organizationId, status, endsOn])
+
+  @@ignore
 }
 
 model HrAuthoritativeTimeEntry {
@@ -4016,6 +4174,8 @@ model HrAuthoritativeTimeEntry {
   @@unique([attendancePeriodId, employeeId, assignmentId, businessDate, category, sourceId])
   @@index([organizationId, attendancePeriodId, employeeId])
   @@index([exportClaimKey])
+
+  @@ignore
 }
 
 model HrTimeWorkerRun {
@@ -4038,6 +4198,8 @@ model HrTimeWorkerRun {
 
   @@unique([organizationId, jobType, windowKey])
   @@index([status, leaseExpiresAt, createdAt])
+
+  @@ignore
 }
 
 model HrNotification {
@@ -4093,8 +4255,8 @@ model HrHiringTeam {
   defaultResponsibleHrTeam   HrHiringTeam?                   @relation("HiringTeamResponsibleHr", fields: [defaultResponsibleHrTeamId], references: [id], onDelete: Restrict)
   supportedHiringTeams       HrHiringTeam[]                  @relation("HiringTeamResponsibleHr")
   members                    HrHiringTeamMember[]
-  departmentDefaults         HrDepartmentHiringTeamDefault[] @relation("DepartmentDefaultHiringTeam")
-  responsibleDefaults        HrDepartmentHiringTeamDefault[] @relation("DepartmentDefaultResponsibleHrTeam")
+  departmentDefaults         HrDepartmentHiringTeamDefault[] @relation("DepartmentDefaultHiringTeam") @ignore
+  responsibleDefaults        HrDepartmentHiringTeamDefault[] @relation("DepartmentDefaultResponsibleHrTeam") @ignore
   routingRules               HrRecruitmentRoutingRule[]      @relation("RoutingOwnerTeam")
   fallbackQueues             HrRecruitmentFallbackQueue[]
   vacancies                  HrVacancy[]                     @relation("VacancyHiringTeam")
@@ -4157,6 +4319,8 @@ model HrDepartmentHiringTeamDefault {
   configuredBy        HrUser         @relation("HiringTeamDefaultConfigurator", fields: [configuredById], references: [id], onDelete: Restrict)
 
   @@index([organizationId, departmentId])
+
+  @@ignore
 }
 
 model HrRecruitmentRoutingRule {
@@ -4211,6 +4375,7 @@ model HrVacancy {
   publicSlug              String              @unique
   title                   String
   departmentId            String?
+  historicalDepartmentLabel String?
   hiringTeamId            String?
   vacancyOwnerId          String
   hiringManagerId         String?
@@ -4892,6 +5057,8 @@ model HrFinalHiringDelegate {
   revokedById    String?
 
   @@index([organizationId, applicationId, userId, revokedAt], map: "HrFinalHiringDelegate_scope_idx")
+
+  @@ignore
 }
 
 model HrFinalHiringDecision {
@@ -4928,6 +5095,8 @@ model HrRecruitmentVerificationPolicy {
   rules          Json
 
   @@unique([organizationId, legalEntityId, countryCode, revision], map: "HrRecruitmentVerificationPolicy_scope_revision_key")
+
+  @@ignore
 }
 
 model HrRecruitmentDocumentInspection {
@@ -5044,6 +5213,8 @@ model HrEmployeeMailboxPolicy {
   effectiveTo       DateTime?
 
   @@index([organizationId, domain, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
 model HrEmployeeMailboxProof {
@@ -5062,6 +5233,8 @@ model HrEmployeeMailboxProof {
   expiresAt      DateTime
 
   @@index([organizationId, employeeId, policyId, expiresAt], map: "HrEmployeeMailboxProof_employee_policy_idx")
+
+  @@ignore
 }
 
 model HrRecruitmentActivationAttempt {
@@ -5873,6 +6046,8 @@ model HrPromotionDecision {
 
   @@unique([promotionCaseId])
   @@unique([organizationId, correlationId])
+
+  @@ignore
 }
 
 /// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
@@ -6003,6 +6178,8 @@ model HrCompMarket {
 
   @@unique([organizationId, code])
   @@index([organizationId, name])
+
+  @@ignore
 }
 
 model HrCompMarketVersion {
@@ -6029,6 +6206,8 @@ model HrCompMarketVersion {
   @@unique([marketId, version])
   @@unique([organizationId, contentHash])
   @@index([organizationId, status, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
 model HrCompBand {
@@ -6050,6 +6229,8 @@ model HrCompBand {
   @@unique([organizationId, code])
   @@index([organizationId, marketId, currency, payBasis])
   @@index([jobProfileId, companyLevelId, marketId])
+
+  @@ignore
 }
 
 model HrCompBandVersion {
@@ -6073,6 +6254,8 @@ model HrCompBandVersion {
   @@unique([bandId, version])
   @@unique([organizationId, contentHash])
   @@index([organizationId, status, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
 model HrCompPolicy {
@@ -6085,6 +6268,8 @@ model HrCompPolicy {
   updatedAt      DateTime @updatedAt
 
   @@unique([organizationId, code])
+
+  @@ignore
 }
 
 model HrCompPolicyVersion {
@@ -6105,6 +6290,8 @@ model HrCompPolicyVersion {
   @@unique([policyId, version])
   @@unique([organizationId, contentHash])
   @@index([organizationId, status, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
 model HrCompBenchmarkSnapshot {
@@ -6128,6 +6315,8 @@ model HrCompBenchmarkSnapshot {
 
   @@unique([organizationId, contentHash])
   @@index([organizationId, marketId, surveyDate])
+
+  @@ignore
 }
 
 model HrEmployeeCompensation {
@@ -6142,6 +6331,8 @@ model HrEmployeeCompensation {
 
   @@unique([organizationId, workRelationshipId])
   @@index([organizationId, employeeId, state])
+
+  @@ignore
 }
 
 model HrCompensationRecord {
@@ -6176,6 +6367,8 @@ model HrCompensationRecord {
   @@unique([organizationId, correlationId])
   @@index([organizationId, employeeId, effectiveFrom, effectiveTo])
   @@index([workRelationshipId, status, effectiveFrom])
+
+  @@ignore
 }
 
 model HrCompCycle {
@@ -6203,6 +6396,8 @@ model HrCompCycle {
   @@unique([organizationId, code])
   @@unique([organizationId, correlationId])
   @@index([organizationId, status, effectiveAt])
+
+  @@ignore
 }
 
 model HrCompCyclePopulation {
@@ -6225,6 +6420,8 @@ model HrCompCyclePopulation {
 
   @@unique([cycleId, employeeId])
   @@index([organizationId, managerUserId, eligible])
+
+  @@ignore
 }
 
 model HrCompBudget {
@@ -6242,6 +6439,8 @@ model HrCompBudget {
 
   @@unique([cycleId, scopeType, scopeId, currency])
   @@index([organizationId, cycleId, currency])
+
+  @@ignore
 }
 
 model HrCompBudgetEntry {
@@ -6263,6 +6462,8 @@ model HrCompBudgetEntry {
   @@unique([budgetId, idempotencyKey])
   @@unique([organizationId, correlationId])
   @@index([budgetId, createdAt])
+
+  @@ignore
 }
 
 model HrCompRecommendation {
@@ -6296,6 +6497,8 @@ model HrCompRecommendation {
   @@unique([organizationId, correlationId])
   @@index([organizationId, managerUserId, status])
   @@index([cyclePopulationId, version])
+
+  @@ignore
 }
 
 model HrCompCalibrationDecision {
@@ -6315,6 +6518,8 @@ model HrCompCalibrationDecision {
 
   @@unique([recommendationId, version])
   @@unique([organizationId, correlationId])
+
+  @@ignore
 }
 
 model HrCompException {
@@ -6338,6 +6543,8 @@ model HrCompException {
 
   @@unique([organizationId, correlationId])
   @@index([organizationId, status, createdAt])
+
+  @@ignore
 }
 
 model HrCompDecision {
@@ -6367,6 +6574,8 @@ model HrCompDecision {
   @@unique([organizationId, idempotencyKey])
   @@unique([organizationId, correlationId])
   @@index([organizationId, status, effectiveAt])
+
+  @@ignore
 }
 
 model HrBonusProgram {
@@ -6379,6 +6588,8 @@ model HrBonusProgram {
   createdAt      DateTime        @default(now())
 
   @@unique([organizationId, code])
+
+  @@ignore
 }
 
 model HrBonusProgramVersion {
@@ -6400,6 +6611,8 @@ model HrBonusProgramVersion {
 
   @@unique([programId, version])
   @@unique([organizationId, contentHash])
+
+  @@ignore
 }
 
 model HrBonusAward {
@@ -6424,6 +6637,8 @@ model HrBonusAward {
   @@unique([organizationId, idempotencyKey])
   @@unique([organizationId, correlationId])
   @@index([organizationId, employeeId, status, effectiveAt])
+
+  @@ignore
 }
 
 model HrCompStatement {
@@ -6443,6 +6658,8 @@ model HrCompStatement {
   @@unique([organizationId, correlationId])
   @@unique([decisionId, version])
   @@index([organizationId, employeeId, releasedAt])
+
+  @@ignore
 }
 
 model HrCompRetroactiveSignal {
@@ -6458,6 +6675,8 @@ model HrCompRetroactiveSignal {
   createdAt                    DateTime  @default(now())
 
   @@unique([organizationId, correlationId])
+
+  @@ignore
 }
 
 model HrPayrollCompHandoff {
@@ -6490,6 +6709,8 @@ model HrPayrollCompHandoff {
   @@unique([organizationId, idempotencyKey])
   @@unique([organizationId, correlationId])
   @@index([organizationId, status, effectiveAt])
+
+  @@ignore
 }
 
 model HrCompJobRun {
@@ -6509,6 +6730,8 @@ model HrCompJobRun {
   @@unique([organizationId, jobType, windowKey])
   @@unique([organizationId, correlationId])
   @@index([organizationId, status, startedAt])
+
+  @@ignore
 }
 
 enum HrPayrollJurisdictionStatus {
@@ -6578,6 +6801,8 @@ model HrPayrollJurisdiction {
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
+
+  @@ignore
 }
 
 model HrPayrollJurisdictionVersion {
@@ -6601,6 +6826,8 @@ model HrPayrollJurisdictionVersion {
   @@unique([organizationId, correlationId])
   @@unique([organizationId, ruleHash])
   @@index([organizationId, jurisdictionId, status, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
 model HrPayrollRegulatorySource {
@@ -6620,6 +6847,8 @@ model HrPayrollRegulatorySource {
 
   @@unique([organizationId, url])
   @@index([organizationId, jurisdictionCode, status])
+
+  @@ignore
 }
 
 model HrPayrollRegulatoryEvidence {
@@ -6638,6 +6867,8 @@ model HrPayrollRegulatoryEvidence {
 
   @@unique([jurisdictionVersionId, regulatorySourceId, contentHash])
   @@index([organizationId, jurisdictionVersionId])
+
+  @@ignore
 }
 
 model HrPayrollRegulatoryChange {
@@ -6660,6 +6891,8 @@ model HrPayrollRegulatoryChange {
   @@unique([organizationId, regulatorySourceId, detectedContentHash])
   @@unique([organizationId, correlationId])
   @@index([organizationId, status, detectedAt])
+
+  @@ignore
 }
 
 model HrPayrollPayGroup {
@@ -6678,6 +6911,8 @@ model HrPayrollPayGroup {
 
   @@unique([organizationId, code])
   @@index([organizationId, jurisdictionId, status])
+
+  @@ignore
 }
 
 model HrPayrollTaxableBaseDefinition {
@@ -6694,6 +6929,8 @@ model HrPayrollTaxableBaseDefinition {
 
   @@unique([organizationId, jurisdictionVersionId, code, version], map: "HrPayrollTaxableBaseDefinition_scope_key")
   @@unique([organizationId, correlationId], map: "HrPayrollTaxableBaseDefinition_correlation_key")
+
+  @@ignore
 }
 
 model HrPayrollEarningDefinition {
@@ -6711,6 +6948,8 @@ model HrPayrollEarningDefinition {
 
   @@unique([organizationId, jurisdictionVersionId, code, version], map: "HrPayrollEarningDefinition_scope_key")
   @@unique([organizationId, correlationId], map: "HrPayrollEarningDefinition_correlation_key")
+
+  @@ignore
 }
 
 model HrPayrollDeductionDefinition {
@@ -6729,6 +6968,8 @@ model HrPayrollDeductionDefinition {
 
   @@unique([organizationId, jurisdictionVersionId, code, version], map: "HrPayrollDeductionDefinition_scope_key")
   @@unique([organizationId, correlationId], map: "HrPayrollDeductionDefinition_correlation_key")
+
+  @@ignore
 }
 
 model HrPayrollEmployeeDeductionElection {
@@ -6747,6 +6988,8 @@ model HrPayrollEmployeeDeductionElection {
 
   @@unique([organizationId, employeeId, deductionDefinitionId, version], map: "HrPayrollEmployeeDeductionElection_scope_key")
   @@unique([organizationId, correlationId], map: "HrPayrollEmployeeDeductionElection_correlation_key")
+
+  @@ignore
 }
 
 model HrPayrollEmployerContributionDefinition {
@@ -6764,6 +7007,8 @@ model HrPayrollEmployerContributionDefinition {
 
   @@unique([organizationId, jurisdictionVersionId, code, version], map: "HrPayrollEmployerContributionDefinition_scope_key")
   @@unique([organizationId, correlationId], map: "HrPayrollEmployerContributionDefinition_correlation_key")
+
+  @@ignore
 }
 
 model HrPayrollManualAdjustment {
@@ -6784,6 +7029,8 @@ model HrPayrollManualAdjustment {
 
   @@unique([organizationId, correlationId], map: "HrPayrollManualAdjustment_correlation_key")
   @@index([organizationId, payrollRunId, employeeId, status], map: "HrPayrollManualAdjustment_scope_idx")
+
+  @@ignore
 }
 
 model HrPayrollCalendarPeriod {
@@ -6810,6 +7057,8 @@ model HrPayrollCalendarPeriod {
   @@unique([payGroupId, periodKey])
   @@unique([organizationId, payGroupId, startsAt, endsAt])
   @@index([organizationId, intendedPaymentAt])
+
+  @@ignore
 }
 
 model HrPayrollAuthoritativeRun {
@@ -6838,6 +7087,8 @@ model HrPayrollAuthoritativeRun {
   @@unique([organizationId, correlationId])
   @@unique([payGroupId, calendarPeriodId, kind, sequence])
   @@index([organizationId, status, createdAt])
+
+  @@ignore
 }
 
 model HrPayrollInputSnapshot {
@@ -6867,6 +7118,8 @@ model HrPayrollInputSnapshot {
   @@index([organizationId, payrollRunId, certificationStatus])
   @@index([organizationId, minimumWageDecisionHash], map: "HrPayrollInputSnapshot_organizationId_minimumWageDecisionHash_i")
   @@index([organizationId, employmentIncomeBindingHash], map: "HrPayrollInputSnapshot_organizationId_employmentIncomeBindingHa")
+
+  @@ignore
 }
 
 model HrPayrollCalculationAttempt {
@@ -6889,6 +7142,8 @@ model HrPayrollCalculationAttempt {
   @@unique([payrollRunId, attemptNumber])
   @@unique([organizationId, correlationId])
   @@index([organizationId, payrollRunId, status])
+
+  @@ignore
 }
 
 model HrPayrollAuthoritativeResult {
@@ -6922,6 +7177,8 @@ model HrPayrollAuthoritativeResult {
   @@index([organizationId, employeeId, createdAt])
   @@index([organizationId, minimumWageDecisionHash], map: "HrPayrollAuthoritativeResult_organizationId_minimumWageDecision")
   @@index([organizationId, employmentIncomeBindingHash], map: "HrPayrollAuthoritativeResult_organizationId_employmentIncomeBin")
+
+  @@ignore
 }
 
 model HrPayrollResultLine {
@@ -6940,6 +7197,8 @@ model HrPayrollResultLine {
 
   @@unique([payrollResultId, code, sequence])
   @@index([organizationId, payrollResultId, category])
+
+  @@ignore
 }
 
 model HrPayrollRunApproval {
@@ -6957,6 +7216,8 @@ model HrPayrollRunApproval {
   @@unique([payrollRunId, actorUserId, decision])
   @@unique([organizationId, correlationId])
   @@index([organizationId, payrollRunId, createdAt])
+
+  @@ignore
 }
 
 model HrPayrollPaymentInstruction {
@@ -6977,6 +7238,8 @@ model HrPayrollPaymentInstruction {
   @@unique([organizationId, logicalKey])
   @@unique([organizationId, correlationId])
   @@index([organizationId, status, createdAt])
+
+  @@ignore
 }
 
 model HrPayrollPaymentDestinationVersion {
@@ -7002,6 +7265,8 @@ model HrPayrollPaymentDestinationVersion {
   @@unique([organizationId, employeeId, version], map: "HrPayrollPaymentDestinationVersion_organizationId_employeeId_ve")
   @@unique([organizationId, correlationId], map: "HrPayrollPaymentDestinationVersion_organizationId_correlationId")
   @@index([organizationId, employeeId, effectiveFrom, effectiveTo], map: "HrPayrollPaymentDestinationVersion_organizationId_employeeId_ef")
+
+  @@ignore
 }
 
 model HrPayrollCertificationIssue {
@@ -7023,6 +7288,8 @@ model HrPayrollCertificationIssue {
   @@unique([payrollRunId, employeeId, code, sourceId])
   @@unique([organizationId, correlationId])
   @@index([organizationId, payrollRunId, severity, resolvedAt])
+
+  @@ignore
 }
 
 model HrPayrollComplianceException {
@@ -7058,6 +7325,8 @@ model HrPayrollComplianceException {
   @@unique([organizationId, correlationId])
   @@index([organizationId, payrollRunId, status], map: "HrPayrollComplianceException_organizationId_payrollRunId_status")
   @@index([organizationId, employeeId, openedAt], map: "HrPayrollComplianceException_organizationId_employeeId_openedAt")
+
+  @@ignore
 }
 
 model HrPayrollComplianceExceptionEvent {
@@ -7074,6 +7343,8 @@ model HrPayrollComplianceExceptionEvent {
 
   @@unique([organizationId, correlationId], map: "HrPayrollComplianceExceptionEvent_organizationId_correlationId_")
   @@index([organizationId, complianceExceptionId, createdAt], map: "HrPayrollComplianceExceptionEvent_organizationId_complianceExce")
+
+  @@ignore
 }
 
 model HrPayrollPopulationPartition {
@@ -7101,6 +7372,8 @@ model HrPayrollPopulationPartition {
   @@unique([organizationId, payrollRunId, calculationAttemptId], map: "HrPayrollPopulationPartition_organizationId_payrollRunId_calcul")
   @@unique([organizationId, partitionHash])
   @@unique([organizationId, correlationId])
+
+  @@ignore
 }
 
 model HrPayrollCapabilityAssignment {
@@ -7122,6 +7395,8 @@ model HrPayrollCapabilityAssignment {
   @@unique([organizationId, subjectUserId, capability, effectiveFrom], map: "HrPayrollCapabilityAssignment_organizationId_subjectUserId_capa")
   @@unique([organizationId, correlationId])
   @@index([organizationId, subjectUserId, expiresAt], map: "HrPayrollCapabilityAssignment_organizationId_subjectUserId_expi")
+
+  @@ignore
 }
 
 model HrPayrollReconciliation {
@@ -7145,6 +7420,8 @@ model HrPayrollReconciliation {
 
   @@unique([payrollRunId, payrollResultId, scope])
   @@unique([organizationId, correlationId])
+
+  @@ignore
 }
 
 model HrPayrollRiskFinding {
@@ -7167,6 +7444,8 @@ model HrPayrollRiskFinding {
   @@unique([payrollRunId, payrollResultId, ruleCode, ruleVersion])
   @@unique([organizationId, correlationId])
   @@index([organizationId, payrollRunId, severity, status])
+
+  @@ignore
 }
 
 model HrPayrollRetroTrigger {
@@ -7185,6 +7464,8 @@ model HrPayrollRetroTrigger {
 
   @@unique([organizationId, sourceType, sourceId, sourceVersion])
   @@unique([organizationId, correlationId])
+
+  @@ignore
 }
 
 model HrPayrollRetroImpact {
@@ -7201,6 +7482,8 @@ model HrPayrollRetroImpact {
 
   @@unique([retroTriggerId, originalResultId])
   @@unique([organizationId, correlationId])
+
+  @@ignore
 }
 
 model HrPayrollYtdLedgerEntry {
@@ -7220,6 +7503,8 @@ model HrPayrollYtdLedgerEntry {
   @@unique([organizationId, employeeId, accumulatorCode, payrollResultId, entryType])
   @@unique([organizationId, correlationId])
   @@index([organizationId, employeeId, taxYear, accumulatorCode, effectiveAt])
+
+  @@ignore
 }
 
 model HrPayrollPayslipVersion {
@@ -7239,6 +7524,8 @@ model HrPayrollPayslipVersion {
   @@unique([payrollResultId, version])
   @@unique([organizationId, correlationId])
   @@index([organizationId, employeeId, publishedAt])
+
+  @@ignore
 }
 
 model HrPayrollPaymentBatch {
@@ -7264,6 +7551,8 @@ model HrPayrollPaymentBatch {
 
   @@unique([payrollRunId, version])
   @@unique([organizationId, correlationId])
+
+  @@ignore
 }
 
 model HrPayrollJournalBatch {
@@ -7280,6 +7569,8 @@ model HrPayrollJournalBatch {
 
   @@unique([payrollRunId, version])
   @@unique([organizationId, correlationId])
+
+  @@ignore
 }
 
 model HrPayrollJournalLine {
@@ -7295,6 +7586,8 @@ model HrPayrollJournalLine {
   createdAt       DateTime @default(now())
 
   @@unique([journalBatchId, sequence])
+
+  @@ignore
 }
 
 model HrPayrollStatutoryLiability {
@@ -7313,6 +7606,8 @@ model HrPayrollStatutoryLiability {
 
   @@unique([organizationId, payrollRunId, payrollResultId, category])
   @@unique([organizationId, correlationId])
+
+  @@ignore
 }
 
 model HrPayrollRemittanceBatch {
@@ -7331,6 +7626,8 @@ model HrPayrollRemittanceBatch {
 
   @@unique([organizationId, periodKey, category, version])
   @@unique([organizationId, correlationId])
+
+  @@ignore
 }
 
 model HrPayrollRemittanceLine {
@@ -7342,6 +7639,8 @@ model HrPayrollRemittanceLine {
   createdAt         DateTime @default(now())
 
   @@unique([remittanceBatchId, liabilityId])
+
+  @@ignore
 }
 
 model HrPayrollStatutoryAmendment {
@@ -7362,6 +7661,8 @@ model HrPayrollStatutoryAmendment {
   @@unique([originalRemittanceBatchId, version], map: "HrPayrollStatutoryAmendment_batch_version_key")
   @@unique([organizationId, correlationId], map: "HrPayrollStatutoryAmendment_org_correlation_key")
   @@index([organizationId, originalRemittanceBatchId, createdAt], map: "HrPayrollStatutoryAmendment_lineage_idx")
+
+  @@ignore
 }
 
 model HrPayrollBikEvidenceVersion {
@@ -7386,6 +7687,8 @@ model HrPayrollBikEvidenceVersion {
   @@unique([organizationId, employeeId, code, version], map: "HrPayrollBikEvidenceVersion_org_employee_code_version_key")
   @@unique([organizationId, correlationId], map: "HrPayrollBikEvidenceVersion_org_correlation_key")
   @@index([organizationId, employeeId, effectiveFrom, effectiveTo], map: "HrPayrollBikEvidenceVersion_effective_idx")
+
+  @@ignore
 }
 
 model HrPayrollTaxReliefClaimVersion {
@@ -7412,6 +7715,8 @@ model HrPayrollTaxReliefClaimVersion {
   @@unique([organizationId, employeeId, taxYear, claimType, version], map: "HrPayrollTaxReliefClaimVersion_logical_key")
   @@unique([organizationId, correlationId], map: "HrPayrollTaxReliefClaimVersion_correlation_key")
   @@index([organizationId, employeeId, taxYear, status], map: "HrPayrollTaxReliefClaimVersion_status_idx")
+
+  @@ignore
 }
 
 model HrPayrollPriorEmployerYtdVersion {
@@ -7435,6 +7740,8 @@ model HrPayrollPriorEmployerYtdVersion {
 
   @@unique([organizationId, employeeId, taxYear, version], map: "HrPayrollPriorEmployerYtdVersion_logical_key")
   @@unique([organizationId, correlationId], map: "HrPayrollPriorEmployerYtdVersion_correlation_key")
+
+  @@ignore
 }
 
 model HrPayrollAnnualizationRuleVersion {
@@ -7459,6 +7766,8 @@ model HrPayrollAnnualizationRuleVersion {
   @@unique([organizationId, jurisdictionVersion, taxYear, frequency, version], map: "HrPayrollAnnualizationRuleVersion_org_jurisdiction_year_frequen")
   @@unique([organizationId, correlationId], map: "HrPayrollAnnualizationRuleVersion_org_correlation_key")
   @@index([organizationId, jurisdictionVersion, taxYear, frequency, certificationStatus, effectiveFrom, effectiveTo], map: "HrPayrollAnnualizationRuleVersion_lookup_idx")
+
+  @@ignore
 }
 
 model HrPayrollEmployeeRtaProfileVersion {
@@ -7481,6 +7790,8 @@ model HrPayrollEmployeeRtaProfileVersion {
   @@unique([organizationId, employeeId, taxYear, version], map: "HrPayrollEmployeeRtaProfileVersion_logical_key")
   @@unique([organizationId, correlationId], map: "HrPayrollEmployeeRtaProfileVersion_correlation_key")
   @@index([organizationId, employeeId, effectiveFrom, effectiveTo], map: "HrPayrollEmployeeRtaProfileVersion_effective_idx")
+
+  @@ignore
 }
 
 model HrPayrollPensionProfileVersion {
@@ -7506,6 +7817,8 @@ model HrPayrollPensionProfileVersion {
   @@unique([organizationId, employeeId, version], map: "HrPayrollPensionProfileVersion_logical_key")
   @@unique([organizationId, correlationId], map: "HrPayrollPensionProfileVersion_correlation_key")
   @@index([organizationId, employeeId, effectiveFrom, effectiveTo], map: "HrPayrollPensionProfileVersion_effective_idx")
+
+  @@ignore
 }
 
 model HrPayrollStatutoryApplicabilityVersion {
@@ -7528,6 +7841,8 @@ model HrPayrollStatutoryApplicabilityVersion {
   @@unique([organizationId, legalEntityId, schemeCode, version], map: "HrPayrollStatutoryApplicabilityVersion_logical_key")
   @@unique([organizationId, correlationId], map: "HrPayrollStatutoryApplicabilityVersion_correlation_key")
   @@index([organizationId, legalEntityId, effectiveFrom, effectiveTo], map: "HrPayrollStatutoryApplicabilityVersion_effective_idx")
+
+  @@ignore
 }
 
 model HrPayrollRetentionPolicyVersion {
@@ -7547,4 +7862,6 @@ model HrPayrollRetentionPolicyVersion {
 
   @@unique([organizationId, jurisdictionVersionId, recordCategory, version], map: "HrPayrollRetentionPolicyVersion_logical_key")
   @@unique([organizationId, correlationId], map: "HrPayrollRetentionPolicyVersion_correlation_key")
+
+  @@ignore
 }

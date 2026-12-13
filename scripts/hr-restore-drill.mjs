@@ -12,7 +12,7 @@ try {
   await prisma.$queryRaw`SELECT 1`;
   const [organizations, users, employees, audits, outbox, workflows] = await Promise.all([
     prisma.hrOrganization.count(), prisma.hrUser.count(), prisma.hrEmployee.count(),
-    prisma.hrAuditEvent.count(), prisma.hrEmailOutbox.count(), prisma.hrWorkflowInstance.count(),
+    prisma.hrAuditEvent.count(), prisma.hrEmailOutbox.count(), prisma.jobApplication.count(),
   ]);
   if (!organizations || !users || !audits) throw new Error("Restored database is missing required foundation records.");
   console.info(`PASS isolated restore is queryable: organizations=${organizations}, users=${users}, employees=${employees}, audits=${audits}, outbox=${outbox}, workflows=${workflows}. No data was changed.`);

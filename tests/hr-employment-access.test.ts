@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { employmentAccessMode, requiredPreparationTaskWhere } from "../src/lib/hr/auth/employment-access";
+import { employmentAccessMode } from "../src/lib/hr/auth/employment-access";
 
 describe("employee work entitlement", () => {
   it("restricts a pre-hire account to preparation even if it holds a staff grant", () => {
@@ -25,15 +25,5 @@ describe("employee work entitlement", () => {
       employee: { recruitmentApplicationId: null, employmentStatus: "ON_LEAVE" },
       activationRecorded: false,
     })).toBe("operational");
-  });
-
-  it("limits preparation to required own onboarding tasks in the same organization", () => {
-    expect(requiredPreparationTaskWhere({ organizationId: "org", employeeId: "employee", userId: "user" })).toMatchObject({
-      organizationId: "org",
-      assignedUserId: "user",
-      ownerType: "EMPLOYEE",
-      required: true,
-      instance: { employeeId: "employee", organizationId: "org", status: "ACTIVE", type: "ONBOARDING", employee: { organizationId: "org", userId: "user" } },
-    });
   });
 });

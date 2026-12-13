@@ -40,7 +40,6 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
   }
 
   const organizationId = auth.user.organizationId;
-  const now = new Date();
   const [application, users, organization] = await Promise.all([
     prisma.jobApplication.findFirst({
       where: { id, organizationId },
@@ -93,7 +92,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
       (offer?.status === "APPROVED" && !offer.activeVersion?.employerName)))) &&
     !["ISSUED", "ACCEPTED"].includes(offer?.status ?? "");
   const issuanceIssue = offer?.activeVersion && ["DRAFT", "PENDING_APPROVAL", "APPROVED"].includes(offer.status)
-    ? await readOfferStartIssuanceIssue(prisma, organizationId, offer.activeVersion, now) : null;
+    ? readOfferStartIssuanceIssue(offer.activeVersion) : null;
   const draftFields: OrganizationField[] = [
     { name: "applicationId", label: "", type: "hidden", defaultValue: application.id },
     { name: "expectedApplicationVersion", label: "", type: "hidden", defaultValue: String(application.version) },

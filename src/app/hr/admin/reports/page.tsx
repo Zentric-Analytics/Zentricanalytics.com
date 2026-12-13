@@ -10,19 +10,14 @@ export default async function ReportsPage() {
   const now = new Date();
   const period = reportPeriod(now.getUTCFullYear());
   const canHr = auth.permissions.has("employee.read_all");
-  const canWorkflow = auth.permissions.has("workflow.review");
-  const [recruitmentGroups, workflowGroups, lifecycleDue] = await Promise.all([
-    canHr ? prisma.jobApplication.groupBy({ by: ["status"], where: { organizationId, deletedAt: null, createdAt: { gte: period.startsAt, lt: period.endsAt } }, _count: { _all: true } }) : Promise.resolve([]),
-    canWorkflow ? prisma.hrWorkflowInstance.groupBy({ by: ["status"], where: { organizationId, startedAt: { gte: period.startsAt, lt: period.endsAt } }, _count: { _all: true } }) : Promise.resolve([]),
-    canWorkflow ? prisma.hrLifecycleTask.count({ where: { organizationId, status: { in: ["PENDING", "IN_PROGRESS"] }, dueAt: { lt: now } } }) : Promise.resolve(0),
-  ]);
+  const recruitmentGroups =
+    canHr ? await prisma.jobApplication.groupBy({ by: ["status"], where: { organizationId, deletedAt: null, createdAt: { gte: period.startsAt, lt: period.endsAt } }, _count: { _all: true } }) : [];
   return <main><div className="hr-page-heading"><div><h1 className="hr-page-title">Reports & Analytics</h1><p className="hr-page-subtitle">Tenant-scoped live metrics for {now.getUTCFullYear()}. Protected modules appear only when your permissions allow them.</p></div>{auth.permissions.has("report.export") && <details className="hr-export-menu"><summary className="btn btn-primary"><Download size={16}/> Export reports</summary><div>
-    {canHr && <><Link className="btn btn-secondary" href="/api/hr/reports/recruitment">Hiring pipeline CSV</Link><Link className="btn btn-secondary" href="/api/hr/reports/employees">Employees CSV</Link><Link className="btn btn-secondary" href="/api/hr/reports/supervisors">Supervisor assignments CSV</Link><Link className="btn btn-secondary" href="/api/hr/reports/offboarding">Offboarding CSV</Link></>}
+    {canHr && <><Link className="btn btn-secondary" href="/api/hr/reports/recruitment">Hiring pipeline CSV</Link><Link className="btn btn-secondary" href="/api/hr/reports/employees">Employees CSV</Link></>}
     {auth.permissions.has("audit.read") && <Link className="btn btn-secondary" href="/api/hr/reports/audit">Audit CSV</Link>}
   </div></details>}</div>
     <div className="hr-report-grid">
       {canHr && <section className="rounded-2xl bg-white p-5"><h2 className="font-bold">Hiring pipeline</h2><table className="mt-4 w-full text-left text-sm"><thead><tr><th>Status</th><th>Applications</th></tr></thead><tbody>{recruitmentGroups.map((group) => <tr className="border-t" key={group.status}><td className="py-2">{group.status}</td><td>{group._count._all}</td></tr>)}</tbody></table></section>}
-      {canWorkflow && <section className="rounded-2xl bg-white p-5"><h2 className="font-bold">Workflow operations</h2><p className="mt-3 text-sm"><span className="text-3xl font-bold">{lifecycleDue}</span> overdue lifecycle tasks</p><table className="mt-4 w-full text-left text-sm"><tbody>{workflowGroups.map((group) => <tr className="border-t" key={group.status}><td className="py-2">{group.status}</td><td>{group._count._all}</td></tr>)}</tbody></table></section>}
     </div>
   </main>;
 }

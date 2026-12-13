@@ -13,7 +13,6 @@ export const HIRING_TEAM_MEMBER_PERMISSIONS = HR_PERMISSIONS.filter((permission)
 export const hiringTeamInput = z.object({
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(1000).optional().transform((value) => value || undefined),
-  departmentId: z.string().cuid().optional().or(z.literal("")).transform((value) => value || undefined),
   defaultResponsibleHrTeamId: z.string().cuid().optional().or(z.literal("")).transform((value) => value || undefined),
 });
 

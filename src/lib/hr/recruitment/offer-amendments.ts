@@ -3,7 +3,7 @@ import { z } from "zod";
 import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
 import { assertVacancyCreatorOrDelegate } from "./delegation";
-import { employmentStartInput, hasGovernedEmploymentStart, isContractualOffer, requireCurrentOfferStartPolicy, resolveContractualEmploymentStart, resolveEmploymentStart } from "./employment-start";
+import { employmentStartInput, hasGovernedEmploymentStart, isContractualOffer, resolveContractualEmploymentStart } from "./employment-start";
 import { lockApplicationForOfferDecision, requireCurrentOfferPermission } from "./offers";
 import { assertRecruitmentStageAccess } from "./stage-access";
 
@@ -90,12 +90,13 @@ async function amendmentCase(tx: Tx, scope: Scope) {
   return { application, vacancyId: application.vacancyId, offer, base, acceptance };
 }
 
-async function draftChanges(tx: Tx, scope: Scope, base: Awaited<ReturnType<typeof amendmentCase>>["base"], raw: z.infer<typeof changeInput>, now: Date) {
+function draftChanges(base: Awaited<ReturnType<typeof amendmentCase>>["base"], raw: z.infer<typeof changeInput>) {
   switch (raw.category) {
     case "START": {
-      const change = isContractualOffer(base)
-        ? resolveContractualEmploymentStart(raw.start, base.startTimezone!)
-        : await resolveEmploymentStart(tx, { organizationId: scope.organizationId, worksiteId: base.startWorksiteId!, legalEntityId: base.legalEntityId! }, raw.start, now);
+      if (!isContractualOffer(base)) {
+        throw new OfferAmendmentError("Reconcile the historical employer and workplace before drafting new start terms.");
+      }
+      const change = resolveContractualEmploymentStart(raw.start, base.startTimezone!);
       if (base.startKind === change.startKind && base.startLocalDate === change.startLocalDate &&
           base.startLocalTime === change.startLocalTime && base.startDate?.getTime() === change.startDate?.getTime()) break;
       return change;
@@ -145,7 +146,7 @@ export async function draftOfferAmendment(tx: Tx, input: Staff & {
   if (await tx.hrRecruitmentOfferAmendment.count({ where: { offerId: scope.offer.id, status: { in: pending } } })) {
     throw new OfferAmendmentError("Resolve the current amendment before proposing another.");
   }
-  const updates = await draftChanges(tx, input, scope.base, change, now);
+  const updates = draftChanges(scope.base, change);
   const latest = await tx.hrRecruitmentOfferVersion.aggregate({ where: { offerId: scope.offer.id }, _max: { version: true } });
   const { id: _id, version: _version, createdAt: _createdAt, createdById: _creator, allowances, benefits, terms, ...fields } = scope.base;
   const proposal = await tx.hrRecruitmentOfferVersion.create({ data: {
@@ -197,7 +198,7 @@ export async function changeOfferAmendment(tx: Tx, input: Staff & {
   }
   if (operation === "ISSUE") {
     if (amendment.approvedById !== reviewer || !amendment.approvedAt) throw new OfferAmendmentError("Current independent approval is required before issue.");
-    if (!isContractualOffer(proposed)) await requireCurrentOfferStartPolicy(tx, input.organizationId, proposed, now);
+    if (!isContractualOffer(proposed) && !hasGovernedEmploymentStart(proposed)) throw new OfferAmendmentError("The approved historical start terms are incomplete.");
   }
   const updated = await tx.hrRecruitmentOfferAmendment.updateMany({
     where: { id: amendment.id, version: input.expectedVersion, status: before, organizationId: input.organizationId },
@@ -256,8 +257,10 @@ export async function decideOfferAmendment(tx: Tx, input: Scope & {
         } })) throw new OfferAmendmentError("The amendment no longer has an authorized independent approval.");
     await requireCurrentOfferPermission(tx, { organizationId: input.organizationId, actorUserId: approver }, "offer.approve");
     await assertVacancyCreatorOrDelegate(tx, { ...input, actorUserId: approver, vacancyId: scope.vacancyId });
-    const startDate = isContractualOffer(proposal) ? proposal.startDate
-      : await requireCurrentOfferStartPolicy(tx, input.organizationId, proposal, now);
+    if (!isContractualOffer(proposal) && !hasGovernedEmploymentStart(proposal)) {
+      throw new OfferAmendmentError("The approved historical start terms are incomplete.");
+    }
+    const startDate = proposal.startDate;
     const response = await tx.hrRecruitmentOfferAcceptance.create({ data: {
       offerId: scope.offer.id, offerVersionId: proposal.id, applicantId: input.applicantId, method: "SECURE_CANDIDATE_AMENDMENT",
       acceptedAt: now, evidence: { amendmentId: amendment.id, replacedAcceptanceId: scope.acceptance.id, candidateDecisionNote },

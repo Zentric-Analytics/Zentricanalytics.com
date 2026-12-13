@@ -4,7 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { getAuthenticatedHrUser } from "@/lib/hr/auth/session";
 import { employmentAccessMode } from "@/lib/hr/auth/employment-access";
 import { isRetainedHrPermission, isRetainedHrRole, type HrPermissionKey } from "./catalog";
-import { supervisedEmployeeIds } from "@/lib/hr/supervisors/scope";
 import { hrMfaEnrollmentRequired } from "./mfa-policy";
 
 export { privilegedMfaRequired } from "./mfa-policy";
@@ -63,10 +62,7 @@ export async function canAccessEmployee(userId: string, employeeId: string, now 
     : null;
   if (employmentAccessMode({ employee, roles: grants.map(({ role }) => role.key), activationRecorded: Boolean(activation) }) !== "operational") return false;
   const permissions = new Set(grants.flatMap(({ role }) => role.permissions.filter(({ permission }) => permission.organizationId === user.organizationId && isRetainedHrPermission(permission.key)).map(({ permission }) => permission.key)));
-  if (permissions.has("employee.read_all") || employee?.id === employeeId) return true;
-  if (!employee || !permissions.has("supervisor.read_team")) return false;
-  const employeeIds = await supervisedEmployeeIds(prisma, { organizationId: user.organizationId, supervisorEmployeeId: employee.id, now });
-  return employeeIds.includes(employeeId);
+  return permissions.has("employee.read_all") || employee?.id === employeeId;
 }
 
 export const canManageEmployee = canAccessEmployee;

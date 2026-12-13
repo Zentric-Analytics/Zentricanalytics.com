@@ -9,8 +9,6 @@ import type { HrPermissionKey } from "@/lib/hr/permissions/catalog";
 const rules: Record<string, HrPermissionKey> = {
   recruitment: "employee.read_all",
   employees: "employee.read_all",
-  supervisors: "employee.read_all",
-  offboarding: "employee.read_all",
   audit: "audit.read",
 };
 
@@ -36,12 +34,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ rep
   } else if (report === "employees") {
     const records = await prisma.hrEmployee.findMany({ where: { organizationId }, orderBy: [{ lastName: "asc" }, { legalFirstName: "asc" }], take: 10_000 });
     rows = [["Employee number", "First name", "Middle name", "Last name", "Preferred name", "Company email", "Phone", "Status", "Hire date", "Termination date"], ...records.map((item) => [item.employeeNumber, item.legalFirstName, item.middleName, item.lastName, item.preferredName, item.companyEmail, item.phone, item.employmentStatus, item.hireDate, item.terminationDate])];
-  } else if (report === "supervisors") {
-    const records = await prisma.hrSupervisorAssignment.findMany({ where: { organizationId }, include: { supervisorEmployee: true, assignedEmployee: true, departmentScope: true }, orderBy: { effectiveFrom: "desc" }, take: 10_000 });
-    rows = [["Supervisor number", "Supervisor", "Assigned employee number", "Assigned employee", "Department scope", "Type", "Status", "Effective from", "Effective to"], ...records.map((item) => [item.supervisorEmployee.employeeNumber, `${item.supervisorEmployee.legalFirstName} ${item.supervisorEmployee.lastName}`, item.assignedEmployee?.employeeNumber, item.assignedEmployee ? `${item.assignedEmployee.legalFirstName} ${item.assignedEmployee.lastName}` : null, item.departmentScope?.name, item.assignmentType, item.status, item.effectiveFrom, item.effectiveTo])];
-  } else if (report === "offboarding") {
-    const records = await prisma.hrLifecycleInstance.findMany({ where: { organizationId, type: "OFFBOARDING" }, include: { employee: true, tasks: true }, orderBy: { effectiveDate: "desc" }, take: 10_000 });
-    rows = [["Employee number", "Employee", "Status", "Effective date", "Started", "Completed", "Required tasks", "Completed required tasks", "Knowledge transfer employee ID"], ...records.map((item) => [item.employee.employeeNumber, `${item.employee.legalFirstName} ${item.employee.lastName}`, item.status, item.effectiveDate, item.startedAt, item.completedAt, item.tasks.filter(({ required }) => required).length, item.tasks.filter(({ required, status }) => required && status === "COMPLETED").length, item.knowledgeTransferToId])];
   } else if (report === "audit") {
     const records = await prisma.hrAuditEvent.findMany({ where: { organizationId, createdAt: { gte: current.startsAt, lt: current.endsAt } }, orderBy: { createdAt: "desc" }, take: 10_000 });
     rows = [["Timestamp", "Actor user ID", "Actor role", "Entity type", "Entity ID", "Action", "Reason", "Correlation ID"], ...records.map((item) => [item.createdAt, item.actorUserId, item.actorRole, item.entityType, item.entityId, item.action, item.reason, item.correlationId])];

@@ -7,7 +7,7 @@ it('runs aggregate inventory read-only without exposing personal payloads or cha
   expect([process.env.APP_ENV, url.hostname, url.port, url.pathname]).toEqual(['test', '127.0.0.1', '55439', '/za_mission_20261130']);
   const db = new PrismaClient();
   try {
-    const counts = () => Promise.all([db.contactEnquiry.count(), db.hrEmailOutbox.count(), db.hrLeaveTransition.count(), db.hrAuditEvent.count()]);
+    const counts = () => Promise.all([db.contactEnquiry.count(), db.hrEmailOutbox.count(), db.$queryRaw`SELECT count(*)::int AS rows FROM "HrLeaveTransition"`, db.hrAuditEvent.count()]);
     const before = await counts();
     const result = await finalizationInventory(db);
     expect(result.readOnly).toBe(true);

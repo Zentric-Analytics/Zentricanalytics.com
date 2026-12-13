@@ -203,7 +203,7 @@ export async function issueOffer(
   if (!offer.activeVersion || !offer.approvals.some((approval) => approval.offerVersionId === offer.activeVersionId && approval.decision === "APPROVED")) {
     throw new Error("The active offer version is not approved.");
   }
-  const startIssue = await readOfferStartIssuanceIssue(tx, input.organizationId, offer.activeVersion);
+  const startIssue = readOfferStartIssuanceIssue(offer.activeVersion);
   if (startIssue) throw new Error(startIssue);
   const activeVersionId = offer.activeVersion.id;
   if (offer.activeVersion.expiresAt <= new Date()) throw new Error("The offer has expired.");

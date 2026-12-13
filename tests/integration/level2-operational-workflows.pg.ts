@@ -9,10 +9,8 @@ import { prisma } from '../../src/lib/prisma';
 import { createHrSession } from '../../src/lib/hr/auth/session';
 import { sealHrCredential } from '../../src/lib/hr/auth/crypto';
 import { createHiringTeamAction, addHiringTeamMemberAction, endHiringTeamMemberAction, deactivateHiringTeamAction } from '../../src/app/hr/admin/hiring-teams/actions';
-import { publishWorkflowDefinitionAction, startWorkforceReviewAction, decideWorkflowStageAction } from '../../src/app/hr/admin/workflows/actions';
 import { updateOrganizationSettingsAction } from '../../src/app/hr/admin/settings/actions';
 import { suspendHrUserAction, reactivateHrUserAction } from '../../src/app/hr/admin/users/actions';
-import { createProbationAction } from '../../src/app/hr/admin/employment-lifecycle/actions';
 beforeEach(async () => {
   state.cookies.clear(); const u = new URL(process.env.DATABASE_URL!);
   expect([process.env.APP_ENV, u.hostname, u.port, u.pathname]).toEqual(['test', '127.0.0.1', '55439', '/za_mission_20261130']);
@@ -61,15 +59,6 @@ it('suspends and reactivates an eligible same-tenant user while denying self and
   await expect(reactivateHrUserAction(form({ userId: f.users[1].id }))).rejects.toThrow();
   expect(await prisma.hrAuditEvent.count({ where: { entityId: f.users[1].id } })).toBe(2);
 });
-it('creates a probation case, rejects invalid periods and foreign employees, and safely repeats without extra cases or audits', async () => {
-  const foreign = await fixture(), f = await fixture();
-  const probation = (employeeId: string, scheduledEndAt = '2027-03-01') => form({ employeeId, startedAt: '2026-12-01', scheduledEndAt, objectives: 'Synthetic probation objectives' });
-  await expect(createProbationAction(probation(foreign.employee.id))).rejects.toThrow();
-  await expect(createProbationAction(probation(f.employee.id, '2026-11-01'))).rejects.toThrow('end after');
-  await createProbationAction(probation(f.employee.id)); await createProbationAction(probation(f.employee.id));
-  expect(await prisma.hrProbationCase.count({ where: { organizationId: f.org.id } })).toBe(1);
-  expect(await prisma.hrAuditEvent.count({ where: { organizationId: f.org.id, action: 'hr.probation.created' } })).toBe(1);
-});
 it('configures and revokes hiring membership, rejecting foreign users and invalid permissions', async () => {
   const foreign = await fixture(), f = await fixture(); await createHiringTeamAction(form({ name: 'Synthetic hiring team' }));
   const team = await prisma.hrHiringTeam.findFirstOrThrow({ where: { organizationId: f.org.id } });
@@ -95,32 +84,4 @@ it('rolls back hiring-team deactivation when audit persistence fails', async () 
   await deactivateHiringTeamAction(form({ teamId: team.id, expectedVersion: String(team.version), reason: 'Synthetic accepted deactivation' }));
   await expect(deactivateHiringTeamAction(form({ teamId: team.id, expectedVersion: String(team.version), reason: 'Synthetic duplicate' }))).rejects.toThrow('Reload');
   expect(await prisma.hrAuditEvent.count({ where: { entityId: team.id, action: 'hr.recruitment.hiring_team.deactivated' } })).toBe(1);
-});
-it('publishes, starts and approves an ALL workflow with distinct eligible users, idempotent start and tenant denial', async () => {
-  const foreign = await fixture(), f = await fixture();
-  const stages = JSON.stringify([{ key: 'review', name: 'Review', assigneeType: 'USERS', assigneeUserIds: f.users.slice(1).map(u => u.id), approvalMode: 'ALL' }]);
-  const definitionForm = (s: string) => form({ key: 'synthetic-review', name: 'Synthetic review', module: 'HR', subjectType: 'SyntheticRequest', stages: s });
-  await expect(publishWorkflowDefinitionAction(definitionForm(JSON.stringify([{ key: 'review', name: 'Review', assigneeType: 'USERS', assigneeUserIds: [foreign.users[0].id] }])))).rejects.toThrow('active user in this organization');
-  await publishWorkflowDefinitionAction(definitionForm(stages));
-  const definition = await prisma.hrWorkflowDefinition.findFirstOrThrow({ where: { organizationId: f.org.id } });
-  expect(definition.subjectType).toBe('HrWorkforceEvent');
-  const createEvent = (data: Awaited<ReturnType<typeof fixture>>) => prisma.hrWorkforceEvent.create({ data: {
-    organizationId: data.org.id, employeeId: data.employee.id, reference: crypto.randomUUID(),
-    type: 'LEAVE_OF_ABSENCE', status: 'SUBMITTED', reason: 'Synthetic workforce review',
-    currentSnapshot: {}, proposedSnapshot: {}, requestedEffectiveAt: new Date(),
-    initiatedById: data.users[0].id, idempotencyKey: crypto.randomUUID(), correlationId: crypto.randomUUID(),
-  } });
-  const [event, foreignEvent] = await Promise.all([createEvent(f), createEvent(foreign)]);
-  const start = (subjectId: string) => form({ definitionId: definition.id, subjectId });
-  await expect(startWorkforceReviewAction(start(foreignEvent.id))).rejects.toThrow();
-  await startWorkforceReviewAction(start(event.id)); await startWorkforceReviewAction(start(event.id));
-  const instances = await prisma.hrWorkflowInstance.findMany({ where: { definitionId: definition.id }, include: { stageRuns: true } }); expect(instances).toHaveLength(1);
-  const run = instances[0].stageRuns[0], decision = form({ stageRunId: run.id, decision: 'APPROVED', reason: 'Synthetic approval' });
-  await expect(decideWorkflowStageAction(decision)).rejects.toThrow('not an approver');
-  await createHrSession(f.users[1].id); await decideWorkflowStageAction(decision); await expect(decideWorkflowStageAction(decision)).rejects.toThrow();
-  expect((await prisma.hrWorkflowInstance.findUniqueOrThrow({ where: { id: instances[0].id } })).status).toBe('ACTIVE');
-  await createHrSession(f.users[2].id); await decideWorkflowStageAction(decision);
-  expect((await prisma.hrWorkflowInstance.findUniqueOrThrow({ where: { id: instances[0].id } })).status).toBe('APPROVED');
-  expect(await prisma.hrWorkflowApproval.count({ where: { stageRunId: run.id } })).toBe(2);
-  expect(await prisma.hrAuditEvent.count({ where: { organizationId: f.org.id, action: 'hr.workflow.approved' } })).toBe(2);
 });

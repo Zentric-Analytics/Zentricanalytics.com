@@ -3,11 +3,7 @@ import type { HrRoleKey } from "@prisma/client";
 export const HR_PERMISSIONS = [
   "user.create", "user.read", "user.update", "user.suspend", "user.invite", "user.role.assign", "user.role.revoke",
   "employee.create", "employee.read_all", "employee.read_assigned", "employee.read_self", "employee.update", "employee.update_self",
-  "employee.profile_change.request", "employee.profile_change.review", "workforce_event.create", "workforce_event.review", "workforce_event.apply", "workforce_event.read_self", "workforce_event.read_team",
-  "assignment.create", "assignment.update", "assignment.end", "assignment.override",
-  "supervisor.assign", "supervisor.revoke", "supervisor.read_team", "supervisor.review_assigned",
   "document.upload", "document.read_self", "document.read_employee", "document.read_sensitive", "document.update", "document.archive",
-  "workflow.create", "workflow.assign", "workflow.review", "workflow.task.complete", "workflow.override",
   "hiring_team.manage", "hiring_team.create", "hiring_team.view", "hiring_team.update", "hiring_team.manage_members", "hiring_team.manage_permissions", "hiring_team.deactivate",
   "vacancy.create", "vacancy.view", "vacancy.edit", "vacancy.submit", "vacancy.approve", "vacancy.publish", "vacancy.pause", "vacancy.close", "vacancy.cancel", "vacancy.fill", "vacancy.reassign",
   "application.view", "application.review", "application.request_information", "application.shortlist", "application.reject", "application.hold",
@@ -16,7 +12,7 @@ export const HR_PERMISSIONS = [
   "offer.create", "offer.edit", "offer.submit", "offer.approve", "offer.issue", "offer.cancel",
   "handover.view", "handover.review", "handover.request_information", "handover.return", "handover.approve", "handover.cancel",
   "document.verify", "document.reject", "document.request_replacement",
-  "employee.prehire.create", "employee.activate", "onboarding.view", "onboarding.manage", "onboarding.complete_task", "onboarding.override", "recruitment.admin",
+  "employee.prehire.create", "employee.activate", "recruitment.admin",
   "report.read", "report.export", "audit.read", "settings.manage",
 ] as const;
 
@@ -39,8 +35,7 @@ export const HR_PRIVILEGED_MFA_ROLES: readonly HrRoleKey[] = HR_ASSIGNABLE_ROLES
 const rolePermissions: Record<(typeof HR_ASSIGNABLE_ROLES)[number], readonly HrPermissionKey[]> = {
   ADMIN: HR_PERMISSIONS,
   HR_ADMIN: HR_PERMISSIONS.filter((permission) => !["user.role.assign", "user.role.revoke", "settings.manage"].includes(permission)),
-  EMPLOYEE: ["employee.read_self", "employee.update_self", "employee.profile_change.request", "workforce_event.read_self",
-    "document.read_self", "workflow.task.complete"],
+  EMPLOYEE: ["employee.read_self", "employee.update_self", "document.read_self", ],
   AUDITOR: ["audit.read", "report.read"],
 };
 

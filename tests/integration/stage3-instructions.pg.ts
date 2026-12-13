@@ -19,11 +19,10 @@ it("serializes duplicate releases, preserves reviewed submissions and blocks una
   const organizationId = org.id;
   const owner = await prisma.hrUser.create({ data: { organizationId, email: `owner-${stamp}@example.test`, status: "ACTIVE" } });
   const outsider = await prisma.hrUser.create({ data: { organizationId, email: `outsider-${stamp}@example.test`, status: "ACTIVE" } });
-  const department = await prisma.hrDepartment.create({ data: { organizationId, name: "Synthetic", code: "STAGE3" } });
   const team = await prisma.hrHiringTeam.create({ data: { organizationId, name: "Synthetic team", createdById: owner.id } });
   await prisma.hrHiringTeamMember.create({ data: { hiringTeamId: team.id, userId: owner.id, addedById: owner.id, effectiveFrom: new Date("2020-01-01") } });
   const vacancy = await prisma.hrVacancy.create({ data: {
-    organizationId, vacancyNumber: stamp, publicSlug: stamp, title: "Synthetic vacancy", departmentId: department.id,
+    organizationId, vacancyNumber: stamp, publicSlug: stamp, title: "Synthetic vacancy",
     hiringTeamId: team.id, responsibleHrTeamId: team.id, vacancyOwnerId: owner.id, createdById: owner.id, updatedById: owner.id,
     employmentType: "FULL_TIME", workMode: "REMOTE", numberOfOpenings: 1, description: "Synthetic recruitment",
     responsibilities: [], minimumQualifications: [], preferredQualifications: [], requiredDocuments: [], screeningQuestions: [],

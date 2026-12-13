@@ -6,7 +6,6 @@ import { appendHrAudit } from "@/lib/hr/audit";
 import { sealHrCredential } from "@/lib/hr/auth/crypto";
 import { employeeCreateInput, employeeInput, lastFour } from "@/lib/hr/core/invariants";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
-import { createSeparationCase } from "@/lib/hr/workforce/lifecycle-commands";
 import { hasCurrentPrimaryAdminAuthority } from "@/lib/hr/permissions/primary-admin";
 
 export async function createEmployeeAction(formData: FormData) {
@@ -53,7 +52,9 @@ export async function updateEmployeeProfileAction(formData: FormData) {
       return;
     }
     const { employeeId: _employeeId, reason, ...input } = profileInput.parse(raw);
-    if (input.employmentStatus === "TERMINATED") throw new Error("Use the audited termination workflow.");
+    if (["TERMINATED", "ARCHIVED"].includes(employee.employmentStatus) || input.employmentStatus === "TERMINATED") {
+      throw new Error("Employment end and archived records require the dedicated access controls.");
+    }
     await tx.hrEmployee.update({ where: { id: employee.id }, data: input });
     if (employee.employmentStatus !== input.employmentStatus) await tx.hrEmployeeStatusHistory.create({ data: { organizationId: auth.user.organizationId, employeeId: employee.id, previousStatus: employee.employmentStatus, newStatus: input.employmentStatus, effectiveAt: new Date(), reason, changedById: auth.user.id } });
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrEmployee", entityId: employee.id, action: "hr.employee.profile.updated", previousValues: { legalFirstName: employee.legalFirstName, middleName: employee.middleName, lastName: employee.lastName, preferredName: employee.preferredName, companyEmail: employee.companyEmail, personalEmail: employee.personalEmail, phone: employee.phone, hireDate: employee.hireDate, employmentStatus: employee.employmentStatus }, newValues: input, reason });
@@ -101,67 +102,80 @@ export async function saveEmployeeIdentifierAction(formData: FormData) {
   revalidatePath(`/hr/admin/employees/${input.employeeId}`);
 }
 
-const separationInput = z.object({ employeeId: z.string().cuid(), reason: z.string().trim().min(3).max(500), effectiveDate: z.coerce.date(), type: z.enum(["RESIGNATION", "TERMINATION", "REDUNDANCY", "RETIREMENT", "CONTRACT_EXPIRY", "DEATH_IN_SERVICE", "OTHER"]) });
-export async function initiateSeparationAction(formData: FormData) {
-  const auth = await requirePermission("workforce_event.create");
-  const input = separationInput.parse(Object.fromEntries(formData));
-  await prisma.$transaction((tx) => createSeparationCase(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0] }, { employeeId: input.employeeId, type: input.type, reason: input.reason, finalWorkingDate: input.effectiveDate }), { isolationLevel: "Serializable" });
-  revalidatePath(`/hr/admin/employees/${input.employeeId}`);
+const employmentDecisionInput = z.object({
+  employeeId: z.string().cuid(),
+  reason: z.string().trim().min(3).max(500),
+});
+
+export async function endEmploymentAction(formData: FormData) {
+  const auth = await requirePermission("employee.update");
+  const { employeeId, reason } = employmentDecisionInput.parse(Object.fromEntries(formData));
+  const scope = { organizationId: auth.user.organizationId, actorUserId: auth.user.id };
+  await prisma.$transaction(async (tx) => {
+    if (!(await hasCurrentPrimaryAdminAuthority(tx, scope, "employee.update")) ||
+        !(await hasCurrentPrimaryAdminAuthority(tx, scope, "user.suspend"))) {
+      throw new Error("Current primary administrator authority to update employment and revoke access is required.");
+    }
+    const employee = await tx.hrEmployee.findFirstOrThrow({
+      where: { id: employeeId, organizationId: scope.organizationId },
+    });
+    if (employee.employmentStatus === "TERMINATED") return;
+    if (employee.employmentStatus === "ARCHIVED") throw new Error("This employee record is archived.");
+    const now = new Date();
+    if (employee.userId) {
+      await tx.$queryRaw`SELECT id FROM "HrUser" WHERE id = ${employee.userId} AND "organizationId" = ${scope.organizationId} FOR UPDATE`;
+      const account = await tx.hrUser.findFirstOrThrow({
+        where: { id: employee.userId, organizationId: scope.organizationId },
+        include: { roles: { where: { revokedAt: null, role: {
+          organizationId: scope.organizationId, key: { in: ["ADMIN", "HR_ADMIN", "AUDITOR"] },
+        } }, select: { id: true } } },
+      });
+      if (account.id === auth.user.id || account.isPrimaryAdmin || (account.status === "ACTIVE" && account.roles.length)) {
+        throw new Error("Resolve the linked administrator's access separately before ending employment.");
+      }
+      if (!account.deletedAt && account.status !== "DELETED") {
+        await tx.hrUser.update({ where: { id: account.id }, data: { status: "SUSPENDED" } });
+      }
+      await tx.hrSession.updateMany({ where: { userId: account.id, revokedAt: null }, data: { revokedAt: now } });
+      await tx.hrAccountInvitation.updateMany({ where: { organizationId: scope.organizationId, userId: account.id, status: "ACTIVE" }, data: { status: "REVOKED" } });
+      await tx.hrPasswordResetChallenge.updateMany({ where: { userId: account.id, status: "ACTIVE" }, data: { status: "REVOKED" } });
+      await tx.hrPasswordResetToken.updateMany({ where: { userId: account.id, status: "ACTIVE" }, data: { status: "REVOKED" } });
+    }
+    await tx.hrEmployee.update({ where: { id: employee.id }, data: { employmentStatus: "TERMINATED", terminationDate: now } });
+    await tx.hrEmployeeStatusHistory.create({ data: { organizationId: scope.organizationId, employeeId,
+      previousStatus: employee.employmentStatus, newStatus: "TERMINATED", effectiveAt: now, reason, changedById: auth.user.id } });
+    await appendHrAudit(tx, { ...scope, actorRole: auth.roles[0], entityType: "HrEmployee", entityId: employeeId,
+      action: "hr.employee.employment_ended", previousValues: { employmentStatus: employee.employmentStatus },
+      newValues: { employmentStatus: "TERMINATED", linkedHrAccountRevoked: Boolean(employee.userId) }, reason });
+  }, { isolationLevel: "Serializable" });
+  revalidatePath(`/hr/admin/employees/${employeeId}`);
   revalidatePath("/hr/admin/employees");
 }
 
 export async function archiveEmployeeAction(formData: FormData) {
   const auth = await requirePermission("employee.update");
-  const employeeId = z.string().cuid().parse(formData.get("employeeId"));
-  const reason = z.string().trim().min(3).max(500).parse(formData.get("reason"));
-  const employee = await prisma.hrEmployee.findFirstOrThrow({ where: { id: employeeId, organizationId: auth.user.organizationId, employmentStatus: "TERMINATED" } });
+  const { employeeId, reason } = employmentDecisionInput.parse(Object.fromEntries(formData));
+  const scope = { organizationId: auth.user.organizationId, actorUserId: auth.user.id };
   await prisma.$transaction(async (tx) => {
-    const [activeAssets, openAccess, activeLifecycle, completedOffboarding] = await Promise.all([
-      tx.hrAssetAssignment.count({ where: { organizationId: auth.user.organizationId, employeeId: employee.id, status: "ACTIVE" } }),
-      tx.hrSystemAccessAssignment.count({ where: { organizationId: auth.user.organizationId, employeeId: employee.id, status: { in: ["REQUESTED", "ACTIVE", "SUSPENDED"] } } }),
-      tx.hrLifecycleInstance.count({ where: { organizationId: auth.user.organizationId, employeeId: employee.id, status: { in: ["DRAFT", "ACTIVE"] } } }),
-      tx.hrLifecycleInstance.count({ where: { organizationId: auth.user.organizationId, employeeId: employee.id, type: "OFFBOARDING", status: "COMPLETED" } }),
-    ]);
-    if (activeAssets || openAccess || activeLifecycle || !completedOffboarding) throw new Error("Complete offboarding, asset return, and access revocation before archival.");
-    await tx.hrEmployee.update({ where: { id: employee.id }, data: { employmentStatus: "ARCHIVED", archivedAt: new Date() } });
-    await tx.hrEmployeeStatusHistory.create({ data: { organizationId: auth.user.organizationId, employeeId: employee.id, previousStatus: employee.employmentStatus, newStatus: "ARCHIVED", effectiveAt: new Date(), reason, changedById: auth.user.id } });
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrEmployee", entityId: employee.id, action: "hr.employee.archived", previousValues: { employmentStatus: employee.employmentStatus }, newValues: { employmentStatus: "ARCHIVED" }, reason });
-  });
-  revalidatePath(`/hr/admin/employees/${employee.id}`);
+    if (!(await hasCurrentPrimaryAdminAuthority(tx, scope, "employee.update"))) {
+      throw new Error("Current primary administrator authority is required.");
+    }
+    const employee = await tx.hrEmployee.findFirstOrThrow({ where: { id: employeeId, organizationId: scope.organizationId } });
+    if (employee.employmentStatus === "ARCHIVED") return;
+    if (employee.employmentStatus !== "TERMINATED") throw new Error("End employment before archiving this employee.");
+    if (employee.userId) {
+      await tx.$queryRaw`SELECT id FROM "HrUser" WHERE id = ${employee.userId} AND "organizationId" = ${scope.organizationId} FOR SHARE`;
+      const account = await tx.hrUser.findFirstOrThrow({ where: { id: employee.userId, organizationId: scope.organizationId } });
+      if (!["SUSPENDED", "DISABLED", "DELETED"].includes(account.status)) throw new Error("Revoke the linked HR account before archiving.");
+    }
+    const now = new Date();
+    await tx.hrEmployee.update({ where: { id: employee.id }, data: { employmentStatus: "ARCHIVED", archivedAt: now } });
+    await tx.hrEmployeeStatusHistory.create({ data: { organizationId: scope.organizationId, employeeId,
+      previousStatus: employee.employmentStatus, newStatus: "ARCHIVED", effectiveAt: now, reason, changedById: auth.user.id } });
+    await appendHrAudit(tx, { ...scope, actorRole: auth.roles[0], entityType: "HrEmployee", entityId: employeeId,
+      action: "hr.employee.archived", previousValues: { employmentStatus: employee.employmentStatus },
+      newValues: { employmentStatus: "ARCHIVED" }, reason });
+  }, { isolationLevel: "Serializable" });
+  revalidatePath(`/hr/admin/employees/${employeeId}`);
   revalidatePath("/hr/admin/employees");
-}
-
-const systemAccessInput = z.object({
-  employeeId: z.string().cuid(),
-  systemKey: z.string().trim().min(2).max(80).regex(/^[a-z0-9._-]+$/i).transform((value) => value.toLowerCase()),
-  displayName: z.string().trim().min(2).max(120),
-  accountRef: z.string().trim().max(180).optional().transform((value) => value || undefined),
-  status: z.enum(["REQUESTED", "ACTIVE"]),
-  expectedEndAt: z.coerce.date().optional().or(z.literal("")).transform((value) => value === "" ? undefined : value),
-  reason: z.string().trim().min(3).max(500),
-});
-
-export async function createSystemAccessAssignmentAction(formData: FormData) {
-  const auth = await requirePermission("assignment.create");
-  const input = systemAccessInput.parse(Object.fromEntries(formData));
-  await prisma.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: auth.user.organizationId, employmentStatus: { notIn: ["TERMINATED", "ARCHIVED"] } } });
-  const duplicate = await prisma.hrSystemAccessAssignment.findFirst({ where: { employeeId: input.employeeId, systemKey: input.systemKey, status: { in: ["REQUESTED", "ACTIVE", "SUSPENDED"] } } });
-  if (duplicate) throw new Error("This employee already has an open assignment for that system.");
-  await prisma.$transaction(async (tx) => {
-    const assignment = await tx.hrSystemAccessAssignment.create({ data: { ...input, organizationId: auth.user.organizationId, assignedAt: input.status === "ACTIVE" ? new Date() : null, createdById: auth.user.id } });
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrSystemAccessAssignment", entityId: assignment.id, action: "hr.system_access.assigned", newValues: input, reason: input.reason });
-  });
-  revalidatePath(`/hr/admin/employees/${input.employeeId}`);
-}
-
-export async function revokeSystemAccessAssignmentAction(formData: FormData) {
-  const auth = await requirePermission("assignment.end");
-  const id = z.string().cuid().parse(formData.get("id"));
-  const reason = z.string().trim().min(3).max(500).parse(formData.get("reason"));
-  const assignment = await prisma.hrSystemAccessAssignment.findFirstOrThrow({ where: { id, organizationId: auth.user.organizationId, status: { in: ["REQUESTED", "ACTIVE", "SUSPENDED"] } } });
-  await prisma.$transaction(async (tx) => {
-    await tx.hrSystemAccessAssignment.update({ where: { id }, data: { status: "REVOKED", endedAt: new Date(), endedById: auth.user.id, endReason: reason } });
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrSystemAccessAssignment", entityId: id, action: "hr.system_access.revoked", previousValues: { status: assignment.status }, newValues: { status: "REVOKED" }, reason });
-  });
-  revalidatePath(`/hr/admin/employees/${assignment.employeeId}`);
 }

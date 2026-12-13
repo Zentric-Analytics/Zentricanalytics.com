@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 const label = (value: string | null) => (value ?? "UNCLASSIFIED").replaceAll("_", " ");
 
 export default async function RecruitmentWorkspace() {
-  const auth = await requireAnyPermission(["application.view", "handover.view", "onboarding.view", "recruitment.admin"]);
+  const auth = await requireAnyPermission(["application.view", "handover.view", "recruitment.admin"]);
   const organizationId = auth.user.organizationId;
   const [applications, interviews, handovers, preHires] = await Promise.all([
     prisma.jobApplication.findMany({
@@ -30,14 +30,6 @@ export default async function RecruitmentWorkspace() {
     }),
     prisma.hrEmployee.findMany({
       where: { organizationId, employmentStatus: { in: ["PRE_HIRE", "READY_FOR_START", "ON_HOLD"] } },
-      include: {
-        lifecycleInstances: {
-          where: { type: "ONBOARDING" },
-          include: { tasks: true },
-          orderBy: { createdAt: "desc" },
-          take: 1,
-        },
-      },
       orderBy: { startDate: "asc" },
     }),
   ]);
@@ -80,9 +72,7 @@ export default async function RecruitmentWorkspace() {
       </div></div>
       <div><h2 className="text-xl font-bold">Pre-hire readiness</h2><div className="mt-3 space-y-3">
         {preHires.map((employee) => {
-          const tasks = employee.lifecycleInstances[0]?.tasks ?? [];
-          const complete = tasks.filter((task) => task.status === "COMPLETED").length;
-          return <article className="rounded-2xl border bg-white p-4" key={employee.id}><div className="flex justify-between gap-3"><strong>{employee.legalFirstName} {employee.lastName}</strong><span>{label(employee.employmentStatus)}</span></div><p className="mt-2 text-sm text-slate-600">{employee.employeeNumber} · starts {employee.startDate?.toLocaleDateString() ?? "not set"} · {complete}/{tasks.length} onboarding tasks complete</p><Link className="mt-3 inline-block font-bold text-teal-700" href={`/hr/admin/onboarding/${employee.id}`}>Manage onboarding and readiness</Link></article>;
+          return <article className="rounded-2xl border bg-white p-4" key={employee.id}><div className="flex justify-between gap-3"><strong>{employee.legalFirstName} {employee.lastName}</strong><span>{label(employee.employmentStatus)}</span></div><p className="mt-2 text-sm text-slate-600">{employee.employeeNumber} · starts {employee.startDate?.toLocaleDateString() ?? "not set"}</p>{employee.recruitmentApplicationId && <Link className="mt-3 inline-block font-bold text-teal-700" href={`/hr/recruitment/${employee.recruitmentApplicationId}/access`}>Manage employee access</Link>}</article>;
         })}
         {!preHires.length ? <p className="rounded-2xl border bg-white p-5 text-slate-600">No pre-hires are awaiting start readiness.</p> : null}
       </div></div>

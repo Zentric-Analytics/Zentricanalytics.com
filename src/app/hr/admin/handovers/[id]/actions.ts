@@ -39,13 +39,13 @@ export async function handoverAction(
       const input = z.object({
         requirementId: z.string().cuid(),
         expectedVersion: z.coerce.number().int().positive(),
-        to: z.enum(["PENDING_SUBMISSION", "SUBMITTED", "UNDER_REVIEW", "VERIFIED", "REJECTED", "WAIVED"]),
+        to: z.enum(["PENDING_SUBMISSION", "SUBMITTED", "UNDER_REVIEW", "VERIFIED", "REJECTED"]),
         reason: z.string().trim().min(3).max(1000),
         documentReviewId: z.string().cuid().optional().or(z.literal("")),
         qualifiedReviewer: z.literal("on").optional(),
         evidenceExpiryUtc: z.iso.datetime().optional().or(z.literal("")),
       }).parse(Object.fromEntries(formData));
-      const auth = await requirePermission(input.to === "WAIVED" ? "onboarding.override" : "handover.review");
+      const auth = await requirePermission("handover.review");
       await prisma.$transaction(async (tx) => {
         await tx.hrRecruitmentRequirement.findFirstOrThrow({ where: { id: input.requirementId, handoverId, handover: { organizationId: auth.user.organizationId } } });
         return updateRecruitmentRequirement(tx, {

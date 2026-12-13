@@ -1,41 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { assignmentInput, departmentInput, employeeInput, lastFour, positionInput, rangesOverlap, wouldCreateSupervisorCycle } from "../src/lib/hr/core/invariants";
+import { employeeInput, lastFour } from "../src/lib/hr/core/invariants";
 
 describe("HRMS Core HR", () => {
-  it("normalizes organization codes and employee emails", () => {
-    expect(departmentInput.parse({ code: " fin-ops ", name: "Finance Operations" }).code).toBe("FIN-OPS");
+  it("normalizes employee emails", () => {
     expect(employeeInput.parse({ employeeNumber: " za_001 ", legalFirstName: "Ada", lastName: "Lovelace", companyEmail: " ADA@EXAMPLE.COM ", hireDate: "2026-07-30", employmentStatus: "ACTIVE" }).companyEmail).toBe("ada@example.com");
-  });
-
-  it("rejects inverted salary bands", () => {
-    expect(() => positionInput.parse({ code: "ENG1", title: "Engineer", departmentId: "cm12345678901234567890123", currency: "NGN", salaryBandMinimum: "200", salaryBandMaximum: "100" })).toThrow("Salary band minimum");
-  });
-
-  it("requires assignment reasons and valid identifiers", () => {
-    expect(() => assignmentInput.parse({ employeeId: "bad", departmentId: "bad", positionId: "bad", employmentType: "FULL_TIME", effectiveFrom: "2026-07-30", reason: "" })).toThrow();
-  });
-
-  it("detects overlapping effective-dated assignments but permits adjacent history", () => {
-    const first = { effectiveFrom: new Date("2026-01-01"), effectiveTo: new Date("2026-06-01") };
-    expect(rangesOverlap(first, { effectiveFrom: new Date("2026-05-01"), effectiveTo: null })).toBe(true);
-    expect(rangesOverlap(first, { effectiveFrom: new Date("2026-06-01"), effectiveTo: null })).toBe(false);
   });
 
   it("derives display-safe last four values without changing the full value", () => {
     expect(lastFour(" 0123 4567 89 ")).toBe("6789");
     expect(lastFour("123")).toBe("123");
-  });
-
-  it("prevents direct and transitive supervisor cycles", () => {
-    const assignments = [
-      { supervisorEmployeeId: "a", assignedEmployeeId: "b" },
-      { supervisorEmployeeId: "b", assignedEmployeeId: "c" },
-    ];
-    expect(wouldCreateSupervisorCycle(assignments, "c", "a")).toBe(true);
-    expect(wouldCreateSupervisorCycle(assignments, "a", "a")).toBe(true);
-    expect(wouldCreateSupervisorCycle(assignments, "a", "d")).toBe(false);
   });
 
   it("uses additive history tables and protected encrypted fields", () => {
@@ -66,10 +41,9 @@ describe("HRMS Core HR", () => {
     expect(actions).toContain("linkHrUserEmployeeAction");
   });
 
-  it("renders full authorized bank details instead of only the last four digits", () => {
+  it("keeps essential identity data access scoped to the sensitive-document permission", () => {
     const profile = fs.readFileSync(path.join(process.cwd(), "src/app/hr/admin/employees/[id]/page.tsx"), "utf8");
-    expect(profile).toContain("unsealHrCredential(account.accountNumberEncrypted)");
-    expect(profile).toContain('auth.permissions.has("payroll.read_bank_details")');
-    expect(profile).not.toContain("accountNumberLastFour}</dd>");
+    expect(profile).toContain('auth.permissions.has("document.read_sensitive")');
+    expect(profile).toContain("unsealHrCredential(identifier.valueEncrypted)");
   });
 });

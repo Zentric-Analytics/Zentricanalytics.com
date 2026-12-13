@@ -11,25 +11,22 @@ import { sealHrCredential } from '../../src/lib/hr/auth/crypto';
 import { HR_PERMISSIONS } from '../../src/lib/hr/permissions/catalog';
 import Dashboard from '../../src/app/hr/admin/dashboard/page';
 import Users from '../../src/app/hr/admin/users/page';
-import Assignments from '../../src/app/hr/admin/assignments/page';
 import Employees from '../../src/app/hr/admin/employees/page';
-import Lifecycle from '../../src/app/hr/admin/employment-lifecycle/page';
 import HiringTeams from '../../src/app/hr/admin/hiring-teams/page';
 import Vacancies from '../../src/app/hr/admin/vacancies/page';
 import Recruitment from '../../src/app/hr/admin/recruitment/page';
 import Stages from '../../src/app/hr/recruitment/page';
 import Documents from '../../src/app/hr/admin/documents/page';
-import Workflows from '../../src/app/hr/admin/workflows/page';
 import Reports from '../../src/app/hr/admin/reports/page';
 import Audits from '../../src/app/hr/admin/audit/page';
 import Settings from '../../src/app/hr/admin/settings/page';
 import Security from '../../src/app/hr/security/page';
 const modules = [
-  ['Dashboard', () => Dashboard(), true], ['Users', () => Users({ searchParams: Promise.resolve({}) }), true], ['Assignments', () => Assignments(), true],
-  ['Employees', () => Employees({ searchParams: Promise.resolve({}) }), true], ['Employment lifecycle', () => Lifecycle(), true],
+  ['Dashboard', () => Dashboard(), true], ['Users', () => Users({ searchParams: Promise.resolve({}) }), true],
+  ['Employees', () => Employees({ searchParams: Promise.resolve({}) }), true],
   ['Hiring teams', () => HiringTeams(), true], ['Vacancies', () => Vacancies(), true],
   ['Recruitment', () => Recruitment(), true], ['Recruitment stages', () => Stages(), false],
-  ['Documents', () => Documents(), true], ['Workflows', () => Workflows(), true],
+  ['Documents', () => Documents(), true],
   ['Reports', () => Reports(), true], ['Audits', () => Audits({ searchParams: Promise.resolve({}) }), true],
   ['Settings', () => Settings(), true], ['Security', () => Security({ searchParams: Promise.resolve({}) }), false],
 ] as const;
@@ -55,8 +52,6 @@ beforeAll(async () => {
     const role = await prisma.hrRole.create({ data: { organizationId: org.id, key: 'HR_ADMIN', name: marker } });
     await prisma.hrUserRole.create({ data: { userId: admin.id, roleId: role.id } });
     for (const key of HR_PERMISSIONS) { const permission = await prisma.hrPermission.create({ data: { organizationId: org.id, key } }); await prisma.hrRolePermission.create({ data: { roleId: role.id, permissionId: permission.id } }); }
-    const department = await prisma.hrDepartment.create({ data: { organizationId: org.id, code: 'MODULE', name: marker } });
-    await prisma.hrPosition.create({ data: { organizationId: org.id, departmentId: department.id, code: 'MODULE', title: marker } });
     await prisma.hrEmployee.create({ data: { organizationId: org.id, userId: admin.id, employeeNumber: 'MODULE', legalFirstName: marker, lastName: marker, employmentStatus: 'ACTIVE' } });
     await prisma.hrHiringTeam.create({ data: { organizationId: org.id, name: marker, createdById: admin.id } });
     await prisma.hrAuditEvent.create({ data: { organizationId: org.id, actorUserId: admin.id, entityType: marker, action: 'synthetic.module.fixture', correlationId: crypto.randomUUID() } });

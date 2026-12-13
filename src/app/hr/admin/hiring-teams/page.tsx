@@ -6,16 +6,14 @@ import { CalendarDays, ShieldCheck, UserRoundCheck, Users } from "lucide-react";
 
 export default async function HiringTeamsPage() {
   const auth = await requirePermission("hiring_team.view");
-  const [teams, departments, users] = await Promise.all([
+  const [teams, users] = await Promise.all([
     prisma.hrHiringTeam.findMany({
       where: { organizationId: auth.user.organizationId },
       include: {
-        department: true,
         members: { include: { user: true, permissions: { where: { revokedAt: null } } }, orderBy: { addedAt: "asc" } },
       },
       orderBy: [{ status: "asc" }, { name: "asc" }],
     }),
-    prisma.hrDepartment.findMany({ where: { organizationId: auth.user.organizationId, status: "ACTIVE" }, orderBy: { name: "asc" } }),
     prisma.hrUser.findMany({ where: { organizationId: auth.user.organizationId, status: "ACTIVE" }, orderBy: { email: "asc" } }),
   ]);
   const canCreate = auth.permissions.has("hiring_team.create");
@@ -34,7 +32,6 @@ export default async function HiringTeamsPage() {
     {canCreate ? <form action={createHiringTeamAction} className="mt-7 grid gap-3 rounded-2xl border bg-white p-5 md:grid-cols-2">
       <h2 className="text-xl font-bold md:col-span-2">Create Hiring Team</h2>
       <input className="input" name="name" placeholder="Team name" required />
-      <select className="input" name="departmentId"><option value="">Organization-wide</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select>
       <textarea className="input md:col-span-2" name="description" placeholder="Purpose and scope" />
       <button className="btn btn-primary md:col-span-2">Create Hiring Team</button>
     </form> : null}
@@ -42,7 +39,7 @@ export default async function HiringTeamsPage() {
     <section className="mt-7 space-y-5">
       {teams.length ? teams.map((team) => <article className="rounded-2xl border bg-white p-5" key={team.id}>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><h2 className="text-xl font-bold">{team.name}</h2><p className="text-sm text-slate-600">{team.department?.name ?? "Organization-wide"} · {team.status} · version {team.version}</p></div>
+          <div><h2 className="text-xl font-bold">{team.name}</h2><p className="text-sm text-slate-600">{team.status} · version {team.version}</p></div>
           {canDeactivate && team.status === "ACTIVE" ? <form action={deactivateHiringTeamAction} className="flex gap-2">
             <input type="hidden" name="teamId" value={team.id} /><input type="hidden" name="expectedVersion" value={team.version} />
             <input className="input" name="reason" placeholder="Deactivation reason" required minLength={3} />

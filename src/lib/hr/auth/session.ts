@@ -78,7 +78,6 @@ export async function getAuthenticatedHrUser(options: { allowEmployeePreparation
   if (!options.allowEmployeePreparation && (accessMode === "preparation" || (employee?.recruitmentApplicationId && !session.user.mfaEnabled))) return null;
   const activeGrants = accessMode === "preparation" ? grants.filter(({ role }) => role.key === "EMPLOYEE") : grants;
   const rolePermissions = activeGrants.flatMap(({ role }) => role.permissions.map(({ permission }) => permission.key));
-  const permissions = new Set(accessMode === "preparation"
-    ? rolePermissions.filter(key => key === "workflow.task.complete") : rolePermissions);
+  const permissions = new Set(accessMode === "preparation" ? [] : rolePermissions);
   return { sessionId: session.id, user: { ...session.user, roles: activeGrants }, roles: activeGrants.map(({ role }) => role.key), permissions, accessMode };
 }

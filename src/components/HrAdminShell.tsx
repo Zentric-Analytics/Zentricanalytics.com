@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   BriefcaseBusiness, ChevronDown, CircleUserRound,
-  ClipboardCheck, FileText, FolderLock, Gauge, GitBranch, Landmark, LayoutDashboard,
+  ClipboardCheck, FileText, FolderLock, Gauge, Landmark, LayoutDashboard,
   LogOut, Menu, ScrollText, Settings, UserRoundPlus, Users, X,
 } from "lucide-react";
 import { hrLogoutAction } from "@/app/hr/actions";
@@ -17,12 +17,9 @@ const groups: Array<{ label?: string; items: Item[] }> = [
   { items: [{ label: "Dashboard", href: "/hr/admin/dashboard", icon: LayoutDashboard }] },
   { label: "CORE MANAGEMENT", items: [
     { label: "Users", href: "/hr/admin/users", icon: CircleUserRound },
-    { label: "Assignments", href: "/hr/admin/assignments", icon: Users },
   ]},
   { label: "PEOPLE & WORKFORCE", items: [
     { label: "Employees", href: "/hr/admin/employees", icon: Users },
-    { label: "Workforce Events", href: "/hr/admin/workforce-events", icon: GitBranch },
-    { label: "Employment Lifecycle", href: "/hr/admin/employment-lifecycle", icon: ClipboardCheck },
     { label: "Hiring Teams", href: "/hr/admin/hiring-teams", icon: Users },
     { label: "Vacancies", href: "/hr/admin/vacancies", icon: BriefcaseBusiness },
     { label: "Recruitment", href: "/hr/admin/recruitment", icon: UserRoundPlus },
@@ -30,7 +27,6 @@ const groups: Array<{ label?: string; items: Item[] }> = [
   ]},
   { label: "OPERATIONS", items: [
     { label: "Documents", href: "/hr/admin/documents", icon: FileText },
-    { label: "Workflows", href: "/hr/admin/workflows", icon: ClipboardCheck },
   ]},
   { label: "INTELLIGENCE", items: [
     { label: "Reports", href: "/hr/admin/reports", icon: Gauge },
