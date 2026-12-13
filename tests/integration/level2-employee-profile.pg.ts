@@ -13,8 +13,6 @@ import EmployeeProfilePage from '../../src/app/hr/employee/profile/page';
 import { updateSelfProfileAction } from '../../src/app/hr/employee/profile/actions';
 import { GET as exportReport } from '../../src/app/api/hr/reports/[report]/route';
 import SupervisorLayout from '../../src/app/hr/supervisor/layout';
-import { captureClockEvent, createDraftTimesheet } from '../../src/lib/hr/time/commands';
-import { createTimesheetAction } from '../../src/app/hr/employee/time/actions';
 beforeEach(async()=>{state.cookies.clear();const u=new URL(process.env.DATABASE_URL!);expect([process.env.APP_ENV,u.hostname,u.port,u.pathname]).toEqual(['test','127.0.0.1','55439','/za_mission_20261130']);const[r]=await prisma.$queryRawUnsafe<Array<{directory:string}>>("SELECT current_setting('data_directory') AS directory");expect(path.resolve(r.directory)).toBe(path.resolve('../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/pg-data'));});
 afterAll(async()=>prisma.$disconnect());
 async function fixture(){
@@ -51,29 +49,6 @@ it('rejects retired organizational exports even for an authorized HR reporter',a
   expect(response.status).toBe(404);
  }
  expect(await prisma.hrAuditEvent.count({where:{organizationId:f.org.id,action:'hr.report.exported'}})).toBe(0);
-});
-it('captures and replays time against the effective preclosed placement while rejecting a foreign or expired assignment',async()=>{
- const foreign=await fixture(),f=await fixture(),person=await prisma.hrPerson.create({data:{organizationId:f.org.id,identityKeyHash:crypto.randomUUID()}});
- const relationship=await prisma.hrWorkRelationship.create({data:{organizationId:f.org.id,personId:person.id,employeeId:f.employee.id,relationshipRef:'SYNTHETIC',startedAt:f.current.effectiveFrom}});
- const policy=await prisma.hrTimePolicy.create({data:{organizationId:f.org.id,code:'SYNTHETIC',name:'Synthetic clock policy'}});
- const version=await prisma.hrTimePolicyVersion.create({data:{timePolicyId:policy.id,version:1,trackingMode:'CLOCK',timezone:'Africa/Lagos',effectiveFrom:f.current.effectiveFrom,publishedAt:new Date(),createdById:f.user.id}});
- const now=new Date(),context={organizationId:f.org.id,actorUserId:f.user.id,actorRole:'EMPLOYEE'},input={employeeId:f.employee.id,workRelationshipId:relationship.id,assignmentId:f.current.id,timePolicyVersionId:version.id,eventType:'CLOCK_IN' as const,source:'EMPLOYEE_WEB' as const,occurredAt:now,timezone:'Africa/Lagos',localDate:new Date(now.toISOString().slice(0,10)+'T00:00:00Z'),localTime:'12:00',utcOffsetMinutes:60,idempotencyKey:crypto.randomUUID(),maximumOfflineDelayMin:1440,maximumFutureSkewMin:5};
- const first=await captureClockEvent(context,input),replay=await captureClockEvent(context,input);expect(first.event.id).toBe(replay.event.id);expect(replay.replayed).toBe(true);
- await expect(captureClockEvent(context,{...input,assignmentId:foreign.current.id,idempotencyKey:crypto.randomUUID()})).rejects.toThrow('tenant-scoped employment assignment');
- await prisma.hrEmployeeAssignment.update({where:{id:f.current.id},data:{effectiveTo:new Date(now.getTime()-1000)}});
- await expect(captureClockEvent(context,{...input,idempotencyKey:crypto.randomUUID()})).rejects.toThrow('tenant-scoped employment assignment');
- expect(await prisma.hrTimeEvent.count({where:{organizationId:f.org.id}})).toBe(1);expect(await prisma.hrAuditEvent.count({where:{organizationId:f.org.id,action:'hr.time.event.captured'}})).toBe(1);
-});
-it('binds a timesheet to the placement effective during its period rather than the future successor',async()=>{
- const f=await fixture(),grant=await prisma.hrUserRole.findFirstOrThrow({where:{userId:f.user.id}}),permission=await prisma.hrPermission.create({data:{organizationId:f.org.id,key:'time.timesheet.submit'}});await prisma.hrRolePermission.create({data:{roleId:grant.roleId,permissionId:permission.id}});
- const person=await prisma.hrPerson.create({data:{organizationId:f.org.id,identityKeyHash:crypto.randomUUID()}}),relationship=await prisma.hrWorkRelationship.create({data:{organizationId:f.org.id,personId:person.id,employeeId:f.employee.id,relationshipRef:'SYNTHETIC-SHEET',startedAt:f.current.effectiveFrom}});
- const periodStart=new Date(Date.now()-86400000),periodEnd=new Date(),form=new FormData();for(const[k,v]of Object.entries({periodStart:periodStart.toISOString(),periodEnd:periodEnd.toISOString(),totalMinutes:'60',comment:'Synthetic period'}))form.set(k,v);
- await createTimesheetAction(form);const sheet=await prisma.hrTimesheet.findFirstOrThrow({where:{employeeId:f.employee.id}});expect(sheet.assignmentId).toBe(f.current.id);expect(await prisma.hrAuditEvent.count({where:{entityId:sheet.id,action:'hr.time.timesheet.created'}})).toBe(1);
- const context={organizationId:f.org.id,actorUserId:f.user.id},input={employeeId:f.employee.id,workRelationshipId:relationship.id,assignmentId:f.current.id,periodStart,periodEnd,entries:[],totalMinutes:60};
- await expect(createDraftTimesheet(context,{...input,periodEnd:new Date(f.current.effectiveTo!.getTime()+86400000)})).rejects.toThrow('within one employment assignment');
- await expect(createDraftTimesheet(context,{...input,totalMinutes:NaN})).rejects.toThrow('must be valid');
- const foreign=await fixture();await expect(createDraftTimesheet(context,{...input,employeeId:foreign.employee.id})).rejects.toThrow();
- expect(await prisma.hrTimesheet.count({where:{employeeId:f.employee.id}})).toBe(1);
 });
 it('admits an effective preclosed supervisor to the workspace and denies it at the end boundary',async()=>{
  const f=await fixture(),supervisor=await prisma.hrEmployee.findFirstOrThrow({where:{organizationId:f.org.id,employeeNumber:'SUP'}}),user=await prisma.hrUser.create({data:{organizationId:f.org.id,email:`supervisor-${crypto.randomUUID()}@example.test`,status:'ACTIVE'}});

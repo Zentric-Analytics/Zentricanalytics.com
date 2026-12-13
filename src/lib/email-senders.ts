@@ -43,16 +43,12 @@ const hrTemplates = [
   "stage-8-correction-requested", "stage-8-rejected", "hiring-workflow-completed",
   "hr-handover-created", "hr-document-requested", "hr-document-available", "hr-document-rejected",
   "hr-document-scan-attention", "hr-document-scan-result", "hr-document-expiring", "hr-lifecycle-started",
-  "hr-lifecycle-task-due", "hr-leave-submitted", "hr-leave-review-requested", "hr-leave-approved", "hr-leave-rejected",
-  "hr-leave-returned", "hr-leave-cancelled", "hr-leave-upcoming", "hr-leave-evidence-required", "hr-leave-expiring-entitlement", "hr-leave-return-to-work", "hr-workflow-approval", "hr-employment-exit",
+  "hr-lifecycle-task-due", "hr-workflow-approval", "hr-employment-exit",
   "hr-workforce-event-submitted", "hr-workforce-event-approved", "hr-workforce-event-applied",
   "hr-probation-review-due", "hr-probation-confirmed", "hr-probation-extended",
   "hr-contract-review", "hr-contract-active", "hr-contract-expiring",
   "hr-separation-submitted", "hr-separation-approved", "hr-separation-completed", "hr-rehire-started",
-  "hr-time-schedule-published", "hr-time-schedule-changed", "hr-time-missed-clock-out", "hr-time-correction-required",
-  "hr-time-timesheet-due", "hr-time-timesheet-submitted", "hr-time-approval-required", "hr-time-returned", "hr-time-rejected",
-  "hr-time-overtime-decided", "hr-time-period-closing", "hr-time-period-locked",
-] as const;
+  ] as const;
 
 const accountSecurityTemplates = ["hr-account-invitation", "hr-password-reset", "hr-password-reset-complete", "hr-mfa-enrollment", "hr-employee-activated"] as const;
 

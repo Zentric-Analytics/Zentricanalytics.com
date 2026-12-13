@@ -12,8 +12,6 @@ import { HR_PERMISSIONS } from '../../src/lib/hr/permissions/catalog';
 import Dashboard from '../../src/app/hr/admin/dashboard/page';
 import Users from '../../src/app/hr/admin/users/page';
 import Assignments from '../../src/app/hr/admin/assignments/page';
-import Leave from '../../src/app/hr/admin/leave/page';
-import Time from '../../src/app/hr/admin/time/page';
 import Employees from '../../src/app/hr/admin/employees/page';
 import Lifecycle from '../../src/app/hr/admin/employment-lifecycle/page';
 import HiringTeams from '../../src/app/hr/admin/hiring-teams/page';
@@ -28,7 +26,6 @@ import Settings from '../../src/app/hr/admin/settings/page';
 import Security from '../../src/app/hr/security/page';
 const modules = [
   ['Dashboard', () => Dashboard(), true], ['Users', () => Users({ searchParams: Promise.resolve({}) }), true], ['Assignments', () => Assignments(), true],
-  ['Leave', () => Leave(), true], ['Time and attendance', () => Time(), true],
   ['Employees', () => Employees({ searchParams: Promise.resolve({}) }), true], ['Employment lifecycle', () => Lifecycle(), true],
   ['Hiring teams', () => HiringTeams(), true], ['Vacancies', () => Vacancies(), true],
   ['Recruitment', () => Recruitment(), true], ['Recruitment stages', () => Stages(), false],

@@ -13,7 +13,6 @@ import { publishWorkflowDefinitionAction, startWorkforceReviewAction, decideWork
 import { updateOrganizationSettingsAction } from '../../src/app/hr/admin/settings/actions';
 import { suspendHrUserAction, reactivateHrUserAction } from '../../src/app/hr/admin/users/actions';
 import { createProbationAction } from '../../src/app/hr/admin/employment-lifecycle/actions';
-import { createLeaveTypeAction, createLeavePolicyAction } from '../../src/app/hr/admin/leave/actions';
 beforeEach(async () => {
   state.cookies.clear(); const u = new URL(process.env.DATABASE_URL!);
   expect([process.env.APP_ENV, u.hostname, u.port, u.pathname]).toEqual(['test', '127.0.0.1', '55439', '/za_mission_20261130']);
@@ -71,20 +70,6 @@ it('creates a probation case, rejects invalid periods and foreign employees, and
   expect(await prisma.hrProbationCase.count({ where: { organizationId: f.org.id } })).toBe(1);
   expect(await prisma.hrAuditEvent.count({ where: { organizationId: f.org.id, action: 'hr.probation.created' } })).toBe(1);
 });
-it('creates a leave type and versioned policy with tenant, validation and duplicate-date safeguards', async () => {
-  const foreign = await fixture(); await createLeaveTypeAction(form({ code: 'annual', name: 'Synthetic annual leave', unit: 'DAYS', paid: 'on' }));
-  const foreignType = await prisma.hrLeaveType.findFirstOrThrow({ where: { organizationId: foreign.org.id } });
-  const f = await fixture(); await expect(createLeaveTypeAction(form({ code: 'bad code', name: 'Invalid', unit: 'DAYS' }))).rejects.toThrow();
-  await createLeaveTypeAction(form({ code: 'annual', name: 'Synthetic annual leave', unit: 'DAYS', paid: 'on' }));
-  const type = await prisma.hrLeaveType.findFirstOrThrow({ where: { organizationId: f.org.id } });
-  const policy = (leaveTypeId: string) => form({ leaveTypeId, name: 'Synthetic annual policy', entitlement: '20', accrualFrequency: 'NONE', minimumNoticeDays: '0', probationMonths: '0', effectiveFrom: '2026-01-01', timezone: 'Africa/Lagos', requiresApproval: 'on' });
-  await expect(createLeavePolicyAction(policy(foreignType.id))).rejects.toThrow();
-  await createLeavePolicyAction(policy(type.id)); await expect(createLeavePolicyAction(policy(type.id))).rejects.toThrow('after the latest version');
-  expect(await prisma.hrLeavePolicy.count({ where: { organizationId: f.org.id } })).toBe(1);
-  expect(await prisma.hrAuditEvent.count({ where: { organizationId: f.org.id, action: 'hr.leave.policy.version.created' } })).toBe(1);
-});
-
-
 it('configures and revokes hiring membership, rejecting foreign users and invalid permissions', async () => {
   const foreign = await fixture(), f = await fixture(); await createHiringTeamAction(form({ name: 'Synthetic hiring team' }));
   const team = await prisma.hrHiringTeam.findFirstOrThrow({ where: { organizationId: f.org.id } });

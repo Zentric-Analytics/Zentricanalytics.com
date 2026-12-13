@@ -12,7 +12,7 @@ export const HR_PERMISSION_KEYS = [
   "handover.view", "handover.review", "handover.request_information", "handover.return", "handover.approve", "handover.cancel",
   "document.verify", "document.reject", "document.request_replacement",
   "employee.prehire.create", "employee.activate", "onboarding.view", "onboarding.manage", "onboarding.complete_task", "onboarding.override", "recruitment.admin",
-  "user.create","user.read","user.update","user.suspend","user.invite","user.role.assign","user.role.revoke","employee.create","employee.read_all","employee.read_assigned","employee.read_self","employee.update","employee.update_self","assignment.create","assignment.update","assignment.end","assignment.override","supervisor.assign","supervisor.revoke","supervisor.read_team","supervisor.review_assigned","leave.request","leave.read_self","leave.read_all","leave.review_assigned","leave.approve","leave.override","leave.policy.manage","time.capture_self","time.read_self","time.read_team","time.read_all","time.schedule.manage","time.policy.manage","time.correction.request","time.correction.review","time.timesheet.submit","time.timesheet.approve","time.period.lock","time.authoritative.read","time.authoritative.export","document.upload","document.read_self","document.read_employee","document.read_sensitive","document.update","document.archive","workflow.create","workflow.assign","workflow.review","workflow.task.complete","workflow.override","report.read","report.export","audit.read","settings.manage"
+  "user.create","user.read","user.update","user.suspend","user.invite","user.role.assign","user.role.revoke","employee.create","employee.read_all","employee.read_assigned","employee.read_self","employee.update","employee.update_self","assignment.create","assignment.update","assignment.end","assignment.override","supervisor.assign","supervisor.revoke","supervisor.read_team","supervisor.review_assigned","document.upload","document.read_self","document.read_employee","document.read_sensitive","document.update","document.archive","workflow.create","workflow.assign","workflow.review","workflow.task.complete","workflow.override","report.read","report.export","audit.read","settings.manage"
 ];
 export const HR_ROLE_KEYS = ["ADMIN", "HR_ADMIN", "EMPLOYEE", "AUDITOR"];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -39,8 +39,7 @@ export function validateBootstrapEnvironment(env) {
 export const permissionKeysByRole = {
   ADMIN: HR_PERMISSION_KEYS,
   HR_ADMIN: HR_PERMISSION_KEYS.filter((key) => !["user.role.assign", "user.role.revoke", "settings.manage"].includes(key)),
-  EMPLOYEE: ["employee.read_self", "employee.update_self", "leave.request", "leave.read_self", "time.capture_self",
-    "time.read_self", "time.correction.request", "time.timesheet.submit", "document.read_self", "workflow.task.complete"],
+  EMPLOYEE: ["employee.read_self", "employee.update_self", "document.read_self", "workflow.task.complete"],
   AUDITOR: ["audit.read", "report.read"],
 };
 

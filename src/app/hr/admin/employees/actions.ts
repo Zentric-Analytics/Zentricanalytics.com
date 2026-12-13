@@ -7,7 +7,7 @@ import { sealHrCredential } from "@/lib/hr/auth/crypto";
 import { employeeCreateInput, employeeInput, lastFour } from "@/lib/hr/core/invariants";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { createSeparationCase } from "@/lib/hr/workforce/lifecycle-commands";
-import { requireEmployeeAccountGrant } from "@/lib/hr/auth/employee-account-grants";
+import { hasCurrentPrimaryAdminAuthority } from "@/lib/hr/permissions/primary-admin";
 
 export async function createEmployeeAction(formData: FormData) {
   const auth = await requirePermission("employee.create");
@@ -34,15 +34,17 @@ export async function updateEmployeeProfileAction(formData: FormData) {
     const employee = await tx.hrEmployee.findFirstOrThrow({ where: { id: employeeId, organizationId: auth.user.organizationId } });
     if (employee.recruitmentApplicationId) {
       if (["hireDate", "startDate", "employmentStatus", "companyEmailStatus", "workMode"].some(field => formData.has(field))) {
-        throw new Error("Accepted employment terms, mailbox state and employment status require the governed workflows.");
+        throw new Error("Accepted terms, account state and employment status are managed through recruitment and access controls.");
       }
       const { employeeId: _employeeId, reason, ...input } = recruitmentProfileInput.parse(raw);
       if (input.employeeNumber !== employee.employeeNumber) throw new Error("The linked employee identity cannot be renumbered here.");
       if (input.companyEmail && input.companyEmail !== employee.companyEmail) {
         if (employee.userId) throw new Error("The linked company account requires a governed identity change.");
-        await requireEmployeeAccountGrant(tx, {
-          organizationId: auth.user.organizationId, actorUserId: auth.user.id, targetEmployeeId: employee.id,
-        }, "MAILBOX_VERIFY");
+        if (!(await hasCurrentPrimaryAdminAuthority(tx, {
+          organizationId: auth.user.organizationId, actorUserId: auth.user.id,
+        }, "user.invite"))) {
+          throw new Error("Only the primary administrator may assign the company email before an invitation is issued.");
+        }
       }
       await tx.hrEmployee.update({ where: { id: employee.id }, data: input });
       await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0],

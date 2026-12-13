@@ -46,6 +46,7 @@ import { hrLoginAction, hrMfaAction } from '@/app/hr/login/actions';
 import { enableMfaAction } from '@/app/hr/security/actions';
 import { activateLinkedEmployeeAction } from '@/app/hr/recruitment/[id]/access/actions';
 import EmployeeDashboard from '@/app/hr/employee/page';
+import { updateEmployeeProfileAction } from '@/app/hr/admin/employees/actions';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { unsealHrCredential } from '@/lib/hr/auth/crypto';
 
@@ -109,7 +110,7 @@ it('continues one public application through signed recruitment stages and enfor
       update: { revokedAt: null }, create: { userId: hr.id, roleId: role.id },
     });
     await prisma.hrUserRole.create({ data: { userId: approver.id, roleId: role.id } });
-    for (const key of ['vacancy.publish', 'application.review', 'offer.create', 'offer.submit', 'offer.approve', 'offer.issue', 'document.verify', 'recruitment.admin', 'user.invite', 'employee.activate']) {
+    for (const key of ['vacancy.publish', 'application.review', 'offer.create', 'offer.submit', 'offer.approve', 'offer.issue', 'document.verify', 'recruitment.admin', 'user.invite', 'employee.activate', 'employee.update']) {
       const permission = await prisma.hrPermission.upsert({ where: { organizationId_key: { organizationId: org.id, key } }, update: {}, create: { organizationId: org.id, key } });
       await prisma.hrRolePermission.createMany({ data: [{ roleId: role.id, permissionId: permission.id }], skipDuplicates: true });
     }
@@ -288,7 +289,8 @@ it('continues one public application through signed recruitment stages and enfor
     expect(conversion).toMatchObject({ companyApprovalId: null, finalHrApproval: { kind: 'PRIMARY', actorUserId: hr.id } });
     expect(await prisma.hrVacancy.findUniqueOrThrow({ where: { id: vacancy.id } })).toMatchObject({ filledOpenings: 1 });
     const companyEmail = `employee-${run}@example.test`;
-    await prisma.hrEmployee.update({ where: { id: employee.id }, data: { companyEmail } });
+    await updateEmployeeProfileAction(form({ employeeId: employee.id, employeeNumber: employee.employeeNumber,
+      legalFirstName: employee.legalFirstName, lastName: employee.lastName, companyEmail, reason: 'Synthetic account setup' }));
     await prisma.hrRole.upsert({ where: { organizationId_key: { organizationId: org.id, key: 'EMPLOYEE' } },
       update: {}, create: { organizationId: org.id, key: 'EMPLOYEE', name: 'Synthetic employee role' } });
     const sentInvitations: string[] = [];

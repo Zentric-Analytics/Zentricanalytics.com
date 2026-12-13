@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  BriefcaseBusiness, CalendarClock, CalendarDays, ChevronDown, CircleUserRound,
+  BriefcaseBusiness, ChevronDown, CircleUserRound,
   ClipboardCheck, FileText, FolderLock, Gauge, GitBranch, Landmark, LayoutDashboard,
   LogOut, Menu, ScrollText, Settings, UserRoundPlus, Users, X,
 } from "lucide-react";
@@ -18,8 +18,6 @@ const groups: Array<{ label?: string; items: Item[] }> = [
   { label: "CORE MANAGEMENT", items: [
     { label: "Users", href: "/hr/admin/users", icon: CircleUserRound },
     { label: "Assignments", href: "/hr/admin/assignments", icon: Users },
-    { label: "Leave", href: "/hr/admin/leave", icon: CalendarDays },
-    { label: "Time & Attendance", href: "/hr/admin/time", icon: CalendarClock },
   ]},
   { label: "PEOPLE & WORKFORCE", items: [
     { label: "Employees", href: "/hr/admin/employees", icon: Users },
