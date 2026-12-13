@@ -51,8 +51,7 @@ export async function createVacancyWithStateAction(
   const auth = await requirePermission("vacancy.create");
   const raw = Object.fromEntries(formData);
   const input = vacancyInput.safeParse({
-    ...raw, departmentId: undefined, hiringTeamId: undefined, responsibleHrTeamId: undefined, locationId: undefined,
-    vacancyOwnerId: auth.user.id,
+    ...raw,
     publicSalary: formData.get("publicSalary") === "true",
   });
   if (!input.success) {

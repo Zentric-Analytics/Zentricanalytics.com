@@ -24,7 +24,6 @@
     "hr:staging-concurrency": "node scripts/hr-staging-concurrency.mjs",
     "hr:unit5-staging-concurrency": "node scripts/hr-unit5-staging-concurrency.mjs",
     "hr:unit6-staging-concurrency": "node scripts/hr-unit6-staging-concurrency.mjs",
-    "hr:unit7-staging-concurrency": "node scripts/hr-unit7-staging-concurrency.mjs",
     "hr:unit8-staging-fixture": "node scripts/hr-unit8-staging-fixture.mjs",
     "hr:unit8-staging-concurrency": "node scripts/hr-unit8-staging-concurrency.mjs",
     "hr:unit8-staging-audit-reconcile": "node scripts/hr-unit8-staging-audit-reconcile.mjs",

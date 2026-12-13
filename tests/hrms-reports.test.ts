@@ -71,8 +71,8 @@ describe("HRMS reports and analytics", () => {
     });
     expect(mocks.audit).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ organizationId: "verified-tenant", actorUserId: "reporter", action: "hr.report.exported" }));
   });
-  it("provides every blueprint report family", () => {
+  it("provides the retained HR report families", () => {
     const route = read("src/app/api/hr/reports/[report]/route.ts");
-    for (const report of ["employees", "headcount", "turnover", "recruitment", "leave", "payroll", "assets", "audit"]) expect(route).toContain(`${report}:`);
+    for (const report of ["employees", "recruitment", "leave", "payroll", "audit"]) expect(route).toContain(`${report}:`);
   });
 });

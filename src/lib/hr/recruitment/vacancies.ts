@@ -18,11 +18,7 @@ const optionalDateInput = z.preprocess(
 
 export const vacancyInput = z.object({
   title: z.string().trim().min(2).max(160),
-  departmentId: z.string().cuid().optional(),
-  hiringTeamId: z.string().cuid().optional(),
-  responsibleHrTeamId: z.string().cuid().optional(),
   responsibleHrUserId: z.string().cuid(),
-  vacancyOwnerId: z.string().cuid(),
   hiringManagerId: z.string().cuid().optional().or(z.literal("")).transform((value) => value || undefined),
   employmentType: z.enum(["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN", "TEMPORARY"]),
   workMode: z.enum(["ONSITE", "HYBRID", "REMOTE"]),
@@ -35,7 +31,6 @@ export const vacancyInput = z.object({
   preferredQualifications: listInput,
   requiredDocuments: listInput,
   screeningQuestions: listInput,
-  locationId: z.string().cuid().optional().or(z.literal("")).transform((value) => value || undefined),
   locationLabel: z.string().trim().max(160).optional().transform((value) => value || undefined),
   opensAt: optionalDateInput,
   applicationDeadline: optionalDateInput,
@@ -62,46 +57,26 @@ export async function createVacancy(
   const owner = await tx.hrUser.findFirstOrThrow({ where: {
     id: input.actorUserId, organizationId: input.organizationId, status: "ACTIVE",
   } });
-  const legacyPlacement = [input.departmentId, input.hiringTeamId, input.responsibleHrTeamId];
-  if (legacyPlacement.some(Boolean)) {
-    if (!input.departmentId || !input.hiringTeamId || !input.responsibleHrTeamId) {
-      throw new Error("Historical vacancy placement must include a department and both team references.");
-    }
-    const [department, hiringTeam] = await Promise.all([
-      tx.hrDepartment.findFirstOrThrow({ where: { id: input.departmentId, organizationId: input.organizationId, status: "ACTIVE" } }),
-      tx.hrHiringTeam.findFirstOrThrow({ where: { id: input.hiringTeamId, organizationId: input.organizationId, status: "ACTIVE" } }),
-      tx.hrHiringTeam.findFirstOrThrow({ where: { id: input.responsibleHrTeamId, organizationId: input.organizationId, status: "ACTIVE" } }),
-    ]);
-    if (hiringTeam.departmentId && hiringTeam.departmentId !== department.id) throw new Error("Hiring Team does not support the selected department.");
-  }
   await tx.hrUser.findFirstOrThrow({ where: {
     id: input.responsibleHrUserId, organizationId: input.organizationId, status: "ACTIVE",
     roles: { some: { revokedAt: null, role: { organizationId: input.organizationId, key: { in: ["ADMIN", "HR_ADMIN"] },
-      ...(input.hiringTeamId ? {} : { permissions: { some: { permission: { organizationId: input.organizationId, key: "application.review" } } } }),
+      permissions: { some: { permission: { organizationId: input.organizationId, key: "application.review" } } },
     } } },
   } });
   if (input.hiringManagerId) {
     await tx.hrUser.findFirstOrThrow({ where: { id: input.hiringManagerId, organizationId: input.organizationId, status: "ACTIVE" } });
   }
-  const now = new Date();
-  const effective = { status: "ACTIVE" as const, effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] };
-  const worksite = input.locationId ? await tx.hrLocation.findFirstOrThrow({
-    where: { id: input.locationId, organizationId: input.organizationId, ...effective,
-      legalEntity: { organizationId: input.organizationId, ...effective } },
-    select: { id: true, legalEntityId: true },
-  }) : null;
   const vacancyNumber = await nextRecruitmentPublicNumber(tx, "VACANCY");
   const publicSlug = `${input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${vacancyNumber.toLowerCase()}`;
   const vacancy = await tx.hrVacancy.create({ data: {
     organizationId: input.organizationId, vacancyNumber, publicSlug, title: input.title,
-    departmentId: input.departmentId, hiringTeamId: input.hiringTeamId, responsibleHrTeamId: input.responsibleHrTeamId,
     responsibleHrUserId: input.responsibleHrUserId,
     vacancyOwnerId: owner.id, hiringManagerId: input.hiringManagerId, employmentType: input.employmentType,
     workMode: input.workMode, numberOfOpenings: input.numberOfOpenings, applicationLimit: input.applicationLimit,
     intakeHrFallbackEnabled: input.intakeHrFallbackEnabled, description: input.description,
     responsibilities: input.responsibilities, minimumQualifications: input.minimumQualifications,
     preferredQualifications: input.preferredQualifications, requiredDocuments: input.requiredDocuments,
-    screeningQuestions: input.screeningQuestions, locationId: worksite?.id, legalEntityId: worksite?.legalEntityId,
+    screeningQuestions: input.screeningQuestions,
     locationLabel: input.locationLabel, opensAt: input.opensAt,
     applicationDeadline: input.applicationDeadline, scheduledPublishAt: input.scheduledPublishAt,
     salaryMinimum: input.salaryMinimum, salaryMaximum: input.salaryMaximum, currency: input.currency,
@@ -112,8 +87,7 @@ export async function createVacancy(
   await appendHrAudit(tx, {
     organizationId: input.organizationId, actorUserId: input.actorUserId, actorRole: input.actorRole,
     entityType: "HrVacancy", entityId: vacancy.id, action: "hr.recruitment.vacancy.created",
-    newValues: { vacancyNumber, title: input.title, status: "DRAFT", worksiteId: worksite?.id ?? null,
-      legalEntityId: worksite?.legalEntityId ?? null }, reason: "Vacancy created", correlationId,
+    newValues: { vacancyNumber, title: input.title, status: "DRAFT" }, reason: "Vacancy created", correlationId,
   });
   return vacancy;
 }

@@ -11,6 +11,8 @@ const verificationRules = z.object({ IDENTITY: documentRule, RIGHT_TO_WORK: docu
 const isJurisdictionRequirement = (key: string): key is keyof z.infer<typeof verificationRules> =>
   key === "IDENTITY" || key === "RIGHT_TO_WORK";
 
+export class HandoverEvidenceBlocked extends Error {}
+
 type Scope = { organizationId: string; handoverId: string };
 
 async function currentPolicy(tx: Prisma.TransactionClient, scope: Scope, now: Date) {
@@ -20,7 +22,7 @@ async function currentPolicy(tx: Prisma.TransactionClient, scope: Scope, now: Da
   });
   const terms = handover.offerAcceptance.offer.acceptedVersion;
   if (!terms || terms.id !== handover.offerAcceptance.offerVersionId) {
-    throw new Error("Current accepted offer terms are required for eligibility review.");
+    throw new HandoverEvidenceBlocked("Current accepted offer terms are required for eligibility review.");
   }
   const worksite = terms.startWorksiteId && terms.legalEntityId ? await tx.hrLocation.findFirst({
     where: {
@@ -30,7 +32,7 @@ async function currentPolicy(tx: Prisma.TransactionClient, scope: Scope, now: Da
     select: { countryCode: true },
   }) : null;
   const countryCode = terms.employerName ? terms.workplaceCountry : worksite?.countryCode;
-  if (!countryCode) throw new Error("The accepted workplace jurisdiction is unresolved.");
+  if (!countryCode) throw new HandoverEvidenceBlocked("The accepted workplace jurisdiction is unresolved.");
   const policies = await tx.hrRecruitmentVerificationPolicy.findMany({
     where: {
       organizationId: scope.organizationId, countryCode, legalEntityId: terms.legalEntityId,
@@ -39,9 +41,9 @@ async function currentPolicy(tx: Prisma.TransactionClient, scope: Scope, now: Da
     },
     take: 2,
   });
-  if (policies.length !== 1) throw new Error("One approved effective jurisdiction policy is required.");
+  if (policies.length !== 1) throw new HandoverEvidenceBlocked("One approved effective jurisdiction policy is required.");
   const rules = verificationRules.safeParse(policies[0].rules);
-  if (!rules.success) throw new Error("The approved jurisdiction policy has unresolved evidence rules.");
+  if (!rules.success) throw new HandoverEvidenceBlocked("The approved jurisdiction policy has unresolved evidence rules.");
   return { policy: policies[0], rules: rules.data };
 }
 
@@ -60,7 +62,7 @@ async function currentPayrollEvidence(tx: Prisma.TransactionClient, scope: Scope
   const approval = stage?.approvals[0];
   if (!submission?.signature?.confirmed || !approval || approval.action !== "Approved" ||
       approval.reviewedSubmissionId !== submission.id) {
-    throw new Error("Current signed payroll evidence and exact Stage 6 approval are required.");
+    throw new HandoverEvidenceBlocked("Current signed payroll evidence and exact Stage 6 approval are required.");
   }
   return { submissionId: submission.id, stageApprovalId: approval.id };
 }
@@ -70,7 +72,7 @@ export async function prepareRequirementVerification(tx: Prisma.TransactionClien
 }) {
   if (input.key === "PAYROLL_DETAILS") return { ...await currentPayrollEvidence(tx, input), expiresAt: null };
   if (!isJurisdictionRequirement(input.key) || !input.documentReviewId) {
-    throw new Error("This requirement needs an approved, attributable evidence method.");
+    throw new HandoverEvidenceBlocked("This requirement needs an approved, attributable evidence method.");
   }
   const { policy, rules } = await currentPolicy(tx, input, input.now);
   const review = await tx.hrRecruitmentDocumentReview.findFirst({
@@ -79,18 +81,18 @@ export async function prepareRequirementVerification(tx: Prisma.TransactionClien
       replacedById: null, reviewedById: input.actorUserId, inspectionId: { not: null },
     },
   });
-  if (!review?.inspectionId) throw new Error("Verify the exact current document before using it as eligibility evidence.");
+  if (!review?.inspectionId) throw new HandoverEvidenceBlocked("Verify the exact current document before using it as eligibility evidence.");
   const { inspection, document } = await requireCurrentDocumentInspection(tx, {
     organizationId: input.organizationId, handoverId: input.handoverId,
     uploadedDocumentId: review.uploadedDocumentId, documentVersion: review.documentVersion,
     inspectionId: review.inspectionId, actorUserId: input.actorUserId,
   });
   const rule = rules[input.key];
-  if (!rule.documentKinds.includes(document.kind)) throw new Error("The approved policy does not allow this evidence for the requirement.");
+  if (!rule.documentKinds.includes(document.kind)) throw new HandoverEvidenceBlocked("The approved policy does not allow this evidence for the requirement.");
   const expiresAt = new Date(Math.min(
     input.now.getTime() + rule.validityDays * 86_400_000, policy.effectiveTo?.getTime() ?? Infinity,
   ));
-  if (!Number.isFinite(expiresAt.getTime())) throw new Error("The approved evidence expiry cannot be represented.");
+  if (!Number.isFinite(expiresAt.getTime())) throw new HandoverEvidenceBlocked("The approved evidence expiry cannot be represented.");
   return { policyId: policy.id, inspectionId: inspection.id, expiresAt };
 }
 
@@ -108,7 +110,7 @@ export async function requireCurrentHandoverVerification(tx: Prisma.TransactionC
   const currentReviews = new Map<string, Awaited<ReturnType<typeof requireCurrentDocumentInspection>>>();
   for (const review of reviewRows) {
     if (review.status !== "VERIFIED" || !review.inspectionId || !review.reviewedById) {
-      throw new Error("An exact HR document review remains unresolved.");
+      throw new HandoverEvidenceBlocked("An exact HR document review remains unresolved.");
     }
     const proof = await requireCurrentDocumentInspection(tx, {
       ...scope, uploadedDocumentId: review.uploadedDocumentId, documentVersion: review.documentVersion,
@@ -118,33 +120,33 @@ export async function requireCurrentHandoverVerification(tx: Prisma.TransactionC
   }
   const requiredDefinitions = definitions.filter((definition) => definition.blocking || isJurisdictionRequirement(definition.key));
   if (!["IDENTITY", "RIGHT_TO_WORK"].every((key) => requiredDefinitions.some((item) => item.key === key))) {
-    throw new Error("Mandatory identity and right-to-work definitions are required.");
+    throw new HandoverEvidenceBlocked("Mandatory identity and right-to-work definitions are required.");
   }
   const decisionIds: string[] = [];
   for (const definition of requiredDefinitions.sort((a, b) => a.key.localeCompare(b.key))) {
     const requirement = requirements.find((row) => row.definitionId === definition.id);
     if (!requirement || requirement.status !== "VERIFIED" || (requirement.expiresAt && requirement.expiresAt <= now)) {
-      throw new Error("A mandatory eligibility requirement is unresolved or expired.");
+      throw new HandoverEvidenceBlocked("A mandatory eligibility requirement is unresolved or expired.");
     }
     const decision = await tx.hrRecruitmentEvidenceDecision.findFirst({
       where: { organizationId: scope.organizationId, requirementId: requirement.id, requirementVersion: requirement.version },
     });
     if (!decision || (decision.expiresAt && decision.expiresAt <= now)) {
-      throw new Error("A mandatory verification has no current attributable evidence.");
+      throw new HandoverEvidenceBlocked("A mandatory verification has no current attributable evidence.");
     }
     if (isJurisdictionRequirement(definition.key)) {
       const proof = decision.inspectionId ? currentReviews.get(decision.inspectionId) : undefined;
       if (decision.policyId !== policy.id || !decision.expiresAt || !proof ||
           decision.actorUserId !== proof.inspection.actorUserId || !rules[definition.key].documentKinds.includes(proof.document.kind)) {
-        throw new Error("Jurisdiction evidence has expired, changed or requires a new review.");
+        throw new HandoverEvidenceBlocked("Jurisdiction evidence has expired, changed or requires a new review.");
       }
     } else if (definition.key === "PAYROLL_DETAILS") {
       const payroll = await currentPayrollEvidence(tx, scope);
       if (decision.submissionId !== payroll.submissionId || decision.stageApprovalId !== payroll.stageApprovalId) {
-        throw new Error("Payroll evidence was superseded.");
+        throw new HandoverEvidenceBlocked("Payroll evidence was superseded.");
       }
     } else {
-      throw new Error("A mandatory requirement has no approved evidence method.");
+      throw new HandoverEvidenceBlocked("A mandatory requirement has no approved evidence method.");
     }
     decisionIds.push(decision.id);
   }

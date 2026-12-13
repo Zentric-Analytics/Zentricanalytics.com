@@ -66,7 +66,7 @@ it('uses a bounded timeout signal and continues unrelated jobs after it aborts',
   await vi.advanceTimersByTimeAsync(1000);
   expect(fetch).toHaveBeenCalledOnce(); expect(timeout).toHaveBeenCalledWith(5000);
   deadline.abort(); await vi.advanceTimersByTimeAsync(0);
-  expect(fetch).toHaveBeenCalledTimes(8);
+  expect(fetch).toHaveBeenCalledTimes(7);
   expect(fetch.mock.calls.some(([url]) => String(url).includes("/performance"))).toBe(false);
   expect(error).toHaveBeenCalledWith(expect.stringContaining('independent jobs continued'));
 });

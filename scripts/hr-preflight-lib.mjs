@@ -83,15 +83,12 @@ export async function runHrPreflight(prisma, env, report = () => undefined, opti
     report("PASS database connectivity");
     organization = await prisma.hrOrganization.findUnique({ where: { slug: "zentric-analytics" } });
     report("PASS HR migration tables are queryable");
-    await prisma.hrDepartment.count({ where: organization ? { organizationId: organization.id } : undefined });
-    report("PASS Core HR migration tables are queryable");
     await prisma.hrLeaveType.count({ where: organization ? { organizationId: organization.id } : undefined });
     report("PASS Leave Management migration tables are queryable");
     await prisma.hrPayrollRun.count({ where: organization ? { organizationId: organization.id } : undefined });
     report("PASS Payroll migration tables are queryable");
     await prisma.hrEmployeeDocument.count({ where: organization ? { organizationId: organization.id } : undefined });
-    await prisma.hrAsset.count({ where: organization ? { organizationId: organization.id } : undefined });
-    report("PASS Documents and Assets migration tables are queryable");
+    report("PASS Document migration tables are queryable");
     await prisma.hrLifecycleTemplate.count({ where: organization ? { organizationId: organization.id } : undefined });
     report("PASS Onboarding and Offboarding migration tables are queryable");
     await prisma.hrWorkflowDefinition.count({ where: organization ? { organizationId: organization.id } : undefined });

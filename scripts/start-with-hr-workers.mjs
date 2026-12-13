@@ -41,7 +41,6 @@ async function tick() {
       ["/api/internal/hr/recruitment-activation", process.env.RECRUITMENT_ACTIVATION_WORKER_SECRET],
       ["/api/internal/hr/vacancy-publication", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/workforce-events", process.env.ORGANIZATION_WORKER_SECRET],
-      ["/api/internal/hr/organization-changes", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/leave", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/time", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/compensation", process.env.ORGANIZATION_WORKER_SECRET],

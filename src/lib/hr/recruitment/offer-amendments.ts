@@ -3,7 +3,7 @@ import { z } from "zod";
 import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
 import { assertVacancyCreatorOrDelegate } from "./delegation";
-import { employmentStartInput, hasGovernedEmploymentStart, requireCurrentOfferStartPolicy, resolveEmploymentStart } from "./employment-start";
+import { employmentStartInput, hasGovernedEmploymentStart, isContractualOffer, requireCurrentOfferStartPolicy, resolveContractualEmploymentStart, resolveEmploymentStart } from "./employment-start";
 import { lockApplicationForOfferDecision, requireCurrentOfferPermission } from "./offers";
 import { assertRecruitmentStageAccess } from "./stage-access";
 
@@ -84,18 +84,20 @@ async function amendmentCase(tx: Tx, scope: Scope) {
   }
   const acceptance = await tx.hrRecruitmentOfferAcceptance.findUnique({ where: { offerVersionId: base.id } });
   if (!acceptance || acceptance.offerId !== offer.id || acceptance.applicantId !== application.applicantId ||
-      !base.legalEntityId || !hasGovernedEmploymentStart(base) || !await tx.hrRecruitmentOfferApproval.findFirst({ where: {
+      (!isContractualOffer(base) && (!base.legalEntityId || !hasGovernedEmploymentStart(base))) || !await tx.hrRecruitmentOfferApproval.findFirst({ where: {
         offerId: offer.id, offerVersionId: base.id, decision: "APPROVED",
       } })) throw new OfferAmendmentError("Reconcile the current accepted offer evidence before proposing an amendment.");
-  return { application, vacancyId: application.vacancyId, offer, base: { ...base, legalEntityId: base.legalEntityId }, acceptance };
+  return { application, vacancyId: application.vacancyId, offer, base, acceptance };
 }
 
 async function draftChanges(tx: Tx, scope: Scope, base: Awaited<ReturnType<typeof amendmentCase>>["base"], raw: z.infer<typeof changeInput>, now: Date) {
   switch (raw.category) {
     case "START": {
-      const change = await resolveEmploymentStart(tx, { organizationId: scope.organizationId, worksiteId: base.startWorksiteId!, legalEntityId: base.legalEntityId }, raw.start, now);
+      const change = isContractualOffer(base)
+        ? resolveContractualEmploymentStart(raw.start, base.startTimezone!)
+        : await resolveEmploymentStart(tx, { organizationId: scope.organizationId, worksiteId: base.startWorksiteId!, legalEntityId: base.legalEntityId! }, raw.start, now);
       if (base.startKind === change.startKind && base.startLocalDate === change.startLocalDate &&
-          base.startLocalTime === change.startLocalTime && base.startDate.getTime() === change.startDate.getTime()) break;
+          base.startLocalTime === change.startLocalTime && base.startDate?.getTime() === change.startDate?.getTime()) break;
       return change;
     }
     case "COMPENSATION": {
@@ -195,7 +197,7 @@ export async function changeOfferAmendment(tx: Tx, input: Staff & {
   }
   if (operation === "ISSUE") {
     if (amendment.approvedById !== reviewer || !amendment.approvedAt) throw new OfferAmendmentError("Current independent approval is required before issue.");
-    await requireCurrentOfferStartPolicy(tx, input.organizationId, proposed, now);
+    if (!isContractualOffer(proposed)) await requireCurrentOfferStartPolicy(tx, input.organizationId, proposed, now);
   }
   const updated = await tx.hrRecruitmentOfferAmendment.updateMany({
     where: { id: amendment.id, version: input.expectedVersion, status: before, organizationId: input.organizationId },
@@ -254,7 +256,8 @@ export async function decideOfferAmendment(tx: Tx, input: Scope & {
         } })) throw new OfferAmendmentError("The amendment no longer has an authorized independent approval.");
     await requireCurrentOfferPermission(tx, { organizationId: input.organizationId, actorUserId: approver }, "offer.approve");
     await assertVacancyCreatorOrDelegate(tx, { ...input, actorUserId: approver, vacancyId: scope.vacancyId });
-    const startDate = await requireCurrentOfferStartPolicy(tx, input.organizationId, proposal, now);
+    const startDate = isContractualOffer(proposal) ? proposal.startDate
+      : await requireCurrentOfferStartPolicy(tx, input.organizationId, proposal, now);
     const response = await tx.hrRecruitmentOfferAcceptance.create({ data: {
       offerId: scope.offer.id, offerVersionId: proposal.id, applicantId: input.applicantId, method: "SECURE_CANDIDATE_AMENDMENT",
       acceptedAt: now, evidence: { amendmentId: amendment.id, replacedAcceptanceId: scope.acceptance.id, candidateDecisionNote },

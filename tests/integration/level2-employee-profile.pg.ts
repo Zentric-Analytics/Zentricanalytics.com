@@ -42,15 +42,15 @@ it('updates only authenticated self-service fields and tenant, ignoring supplied
  expect(own.preferredName).toBe('Updated synthetic name');expect(own.legalFirstName).toBe('Synthetic');expect(other.preferredName).toBeNull();
  const audit=await prisma.hrAuditEvent.findMany({where:{entityId:f.employee.id,action:'hr.employee.self_profile.updated'}});expect(audit).toHaveLength(1);expect(audit[0].actorUserId).toBe(f.user.id);expect(audit[0].organizationId).toBe(f.org.id);
 });
-it('exports current department placement and headcount, excluding scheduled successors and foreign rows',async()=>{
- const foreign=await fixture();await prisma.hrDepartment.updateMany({where:{organizationId:foreign.org.id},data:{name:'FOREIGN-SENTINEL'}});
+it('rejects retired organizational exports even for an authorized HR reporter',async()=>{
  const f=await fixture(),grant=await prisma.hrUserRole.findFirstOrThrow({where:{userId:f.user.id}});
  for(const key of ['report.export','employee.read_all']){const permission=await prisma.hrPermission.create({data:{organizationId:f.org.id,key}});await prisma.hrRolePermission.create({data:{roleId:grant.roleId,permissionId:permission.id}});}
  await prisma.hrUser.update({where:{id:f.user.id},data:{mfaEnabled:true,mfaSecretEncrypted:sealHrCredential('JBSWY3DPEHPK3PXP')}});
- const response=await exportReport(new Request('http://localhost/api/hr/reports/departments'),{params:Promise.resolve({report:'departments'})});expect(response.status).toBe(200);
- const body=await response.text();expect(body).toContain('Current placement');expect(body).not.toContain('Future placement');expect(body).not.toContain('FOREIGN-SENTINEL');
- const headcount=await exportReport(new Request('http://localhost/api/hr/reports/headcount'),{params:Promise.resolve({report:'headcount'})});expect(await headcount.text()).toContain('Synthetic department');
- expect(await prisma.hrAuditEvent.count({where:{organizationId:f.org.id,action:'hr.report.exported'}})).toBe(2);
+ for(const report of ['departments','headcount','turnover']){
+  const response=await exportReport(new Request('http://localhost/api/hr/reports/'+report),{params:Promise.resolve({report})});
+  expect(response.status).toBe(404);
+ }
+ expect(await prisma.hrAuditEvent.count({where:{organizationId:f.org.id,action:'hr.report.exported'}})).toBe(0);
 });
 it('captures and replays time against the effective preclosed placement while rejecting a foreign or expired assignment',async()=>{
  const foreign=await fixture(),f=await fixture(),person=await prisma.hrPerson.create({data:{organizationId:f.org.id,identityKeyHash:crypto.randomUUID()}});

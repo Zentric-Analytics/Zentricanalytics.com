@@ -119,8 +119,10 @@ describe("Unit 4 workforce foundation", () => {
     expect(register).toContain("Start governed review");
     expect(review).toContain('subjectType: "HrWorkforceEvent"');
     expect(review).toContain('name="subjectId" value={event.id}');
-    expect(review).toContain('name="subjectEmployeeId" value={event.employeeId}');
-    expect(review).toContain("startWorkflowAction");
+    expect(review).toContain("startWorkforceReviewAction");
+    expect(review).not.toContain('name="subjectEmployeeId"');
+    expect(workflowActions).toContain('id: input.subjectId, organizationId: auth.user.organizationId, status: "SUBMITTED"');
+    expect(workflowActions).toContain("subjectEmployeeId: event.employeeId");
     expect(workflowActions).toContain("if (existing) return existing;");
   });
 

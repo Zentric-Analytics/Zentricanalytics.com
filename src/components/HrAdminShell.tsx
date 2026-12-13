@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  Banknote, BriefcaseBusiness, Building2, CalendarClock, CalendarDays, ChevronDown, CircleUserRound,
+  Banknote, BriefcaseBusiness, CalendarClock, CalendarDays, ChevronDown, CircleUserRound,
   ClipboardCheck, FileText, FolderLock, Gauge, GitBranch, Landmark, LayoutDashboard,
-  LogOut, Menu, Network, Package, ScrollText, Settings, UserRoundPlus, Users, WalletCards, X,
+  LogOut, Menu, ScrollText, Settings, UserRoundPlus, Users, WalletCards, X,
 } from "lucide-react";
 import { hrLogoutAction } from "@/app/hr/actions";
 import { HrSessionRotation } from "./HrSessionRotation";
@@ -16,9 +16,6 @@ type Item = { label: string; href: string; icon: React.ComponentType<{ className
 const groups: Array<{ label?: string; items: Item[] }> = [
   { items: [{ label: "Dashboard", href: "/hr/admin/dashboard", icon: LayoutDashboard }] },
   { label: "CORE MANAGEMENT", items: [
-    { label: "Organization", href: "/hr/admin/organization", icon: Building2 },
-    { label: "Departments", href: "/hr/admin/departments", icon: Network },
-    { label: "Positions", href: "/hr/admin/positions", icon: BriefcaseBusiness },
     { label: "Users", href: "/hr/admin/users", icon: CircleUserRound },
     { label: "Assignments", href: "/hr/admin/assignments", icon: Users },
     { label: "Leave", href: "/hr/admin/leave", icon: CalendarDays },
@@ -39,7 +36,6 @@ const groups: Array<{ label?: string; items: Item[] }> = [
     { label: "Payroll handoffs", href: "/hr/admin/compensation/payroll-handoffs", icon: ScrollText },
     { label: "Payroll", href: "/hr/admin/payroll", icon: WalletCards },
     { label: "Documents", href: "/hr/admin/documents", icon: FileText },
-    { label: "Assets", href: "/hr/admin/assets", icon: Package },
     { label: "Workflows", href: "/hr/admin/workflows", icon: ClipboardCheck },
   ]},
   { label: "INTELLIGENCE", items: [

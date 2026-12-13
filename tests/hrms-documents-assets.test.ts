@@ -1,9 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { assertAssetStatusTransition, assetAssignmentInput, assetInput } from "../src/lib/hr/assets/validation";
 import { detectDocumentContentType, documentMustBeRestricted, safeDocumentFileName, validateHrDocumentFile } from "../src/lib/hr/documents/validation";
-import { permissionsForRole } from "../src/lib/hr/permissions/catalog";
 
 describe("HRMS documents and assets", () => {
   it.each([
@@ -50,28 +48,11 @@ describe("HRMS documents and assets", () => {
     expect(documentMustBeRestricted("OTHER")).toBe(false);
   });
 
-  it("validates asset values and assignment dates without floating-point calculations", () => {
-    expect(assetInput.parse({ assetTag: "lap-1", type: "Laptop", name: "Developer laptop", purchaseValue: "1234.56", currency: "ngn", condition: "GOOD" }).assetTag).toBe("LAP-1");
-    expect(() => assetInput.parse({ assetTag: "L1", type: "Laptop", name: "Laptop", purchaseValue: "-1", currency: "NGN", condition: "GOOD" })).toThrow();
-    expect(() => assetAssignmentInput.parse({ assetId: "cm12345678901234567890123", employeeId: "cm12345678901234567890124", assignedAt: "2026-08-10", expectedReturnAt: "2026-08-01", issueCondition: "GOOD" })).toThrow("Expected return");
-  });
 
-  it("enforces irreversible asset lifecycle transitions", () => {
-    expect(() => assertAssetStatusTransition("AVAILABLE", "UNDER_REPAIR")).not.toThrow();
-    expect(() => assertAssetStatusTransition("UNDER_REPAIR", "AVAILABLE")).not.toThrow();
-    expect(() => assertAssetStatusTransition("RETIRED", "DISPOSED")).not.toThrow();
-    expect(() => assertAssetStatusTransition("DISPOSED", "AVAILABLE")).toThrow();
-    expect(() => assertAssetStatusTransition("RETIRED", "AVAILABLE")).toThrow();
-    expect(() => assertAssetStatusTransition("ASSIGNED", "AVAILABLE")).toThrow();
-  });
 
-  it("keeps supervisors and payroll administrators from mutating assets implicitly", () => {
-    expect(permissionsForRole("EMPLOYEE")).toContain("asset.read_self");
-    expect(permissionsForRole("EMPLOYEE")).not.toContain("asset.assign");
-    expect(permissionsForRole("PAYROLL_ADMIN")).not.toContain("asset.manage");
-    expect(permissionsForRole("HR_ADMIN")).toContain("asset.assign");
-    expect(permissionsForRole("HR_ADMIN")).toContain("asset.return");
-  });
+
+
+
 
   it("defines additive document and asset models with immutable history", () => {
     const schema = fs.readFileSync(path.join(process.cwd(), "prisma/schema.prisma"), "utf8");
@@ -110,13 +91,5 @@ describe("HRMS documents and assets", () => {
     expect(actions).toContain("documentMustBeRestricted");
   });
 
-  it("uses serializable custody transitions and reference-only notifications", () => {
-    const actions = fs.readFileSync(path.join(process.cwd(), "src/app/hr/admin/assets/actions.ts"), "utf8");
-    expect(actions).toContain('isolationLevel: "Serializable"');
-    expect(actions).toContain('status: "ASSIGNED"');
-    expect(actions).toContain('status: "RETURNED"');
-    expect(actions).toContain('status: "LOST"');
-    expect(actions).toContain("payload: { assetAssignmentId: assignment.id }");
-    expect(actions).not.toMatch(/payload:\s*\{[^}]*serial/i);
-  });
+
 });

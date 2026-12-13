@@ -5,13 +5,12 @@ import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
 import { initializeHandoverRequirements } from "./handover";
 import { assertVacancyCreatorOrDelegate } from "./delegation";
-import { hasGovernedEmploymentStart, isContractualOffer, readOfferStartIssuanceIssue, resolveContractualEmploymentStart, resolveDraftEmploymentStart } from "./employment-start";
+import { hasGovernedEmploymentStart, isContractualOffer, readOfferStartIssuanceIssue, resolveContractualEmploymentStart } from "./employment-start";
 import { lockHrAccountEligibility, lockHrAuthority } from "./hr-authority-lock";
 
 import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
-import { offerPositionIssues, offerWorksiteIssue } from "./offer-placement";
 import { assertOfferStage } from "./offer-authority";
-import { OfferInputError, offerVersionInput, resolveOfferExpiry, type HistoricalOfferPlacementInput } from "./offer-input";
+import { OfferInputError, offerVersionInput, resolveOfferExpiry } from "./offer-input";
 
 export { offerVersionInput } from "./offer-input";
 
@@ -40,39 +39,6 @@ export async function requireCurrentOfferPermission(
     role: { organizationId: input.organizationId, permissions: { some: { permission: { organizationId: input.organizationId, key } } } },
   }, select: { id: true } });
   if (!access) throw new Error("This operation requires current offer authority.");
-}
-
-async function assertDraftPlacement(
-  tx: Client, organizationId: string,
-  vacancy: { departmentId: string | null; legalEntityId: string | null; gradeId: string | null; locationId: string | null },
-  worksite: { legalEntityId: string }, terms: HistoricalOfferPlacementInput, now: Date,
-) {
-  const active = { organizationId, status: "ACTIVE" as const };
-  const position = await tx.hrPosition.findFirst({
-    where: { organizationId, id: terms.positionId },
-    include: { department: { select: { organizationId: true, status: true } } },
-  });
-  if (!position) throw new OfferInputError("positionId", "Select a position in this organization.");
-  const [legalEntity, manager, grade] = await Promise.all([
-    position.legalEntityId ? tx.hrLegalEntity.findFirst({
-      where: { organizationId, id: position.legalEntityId },
-      select: { status: true, effectiveFrom: true, effectiveTo: true },
-    }) : null,
-    terms.managerId ? tx.hrUser.findFirst({ where: { ...active, id: terms.managerId }, select: { id: true } }) : null,
-    terms.gradeId ? tx.hrGrade.findFirst({ where: { ...active, id: terms.gradeId }, select: { id: true } }) : null,
-  ]);
-  const [issue] = offerPositionIssues({ organizationId, vacancy, worksite, position, legalEntity, now });
-  if (issue) throw new OfferInputError(issue.field, issue.message);
-  if (terms.departmentId !== position.departmentId) {
-    throw new OfferInputError("departmentId", "Select the department shared by the position and vacancy.");
-  }
-  if (terms.legalEntityId !== position.legalEntityId) {
-    throw new OfferInputError("legalEntityId", "Select the active legal entity shared by the position, vacancy and approved worksite.");
-  }
-  if (terms.managerId && !manager) throw new OfferInputError("managerId", "Select an active manager in this organization.");
-  if (terms.gradeId && (!grade || (position.gradeId && position.gradeId !== grade.id) || (vacancy.gradeId && vacancy.gradeId !== grade.id))) {
-    throw new OfferInputError("gradeId", "Select an active grade compatible with the position and vacancy.");
-  }
 }
 
 async function requireOfferDecisionAuthority(tx: Client, input: { organizationId: string; actorUserId: string }, vacancyId: string) {
@@ -108,37 +74,23 @@ export async function createOffer(
   }
   if (!["FINAL_REVIEW", "OFFER_DRAFT"].includes(application.recruitmentStatus ?? "") &&
       !(application.recruitmentStatus === "OFFER_PENDING_APPROVAL" && (existing?.status === "REJECTED" ||
-        (existing?.status === "APPROVED" && existing.activeVersion?.startKind && !existing.activeVersion.startPolicyId)))) {
+        (existing?.status === "APPROVED" && !existing.activeVersion?.employerName)))) {
     throw new OfferInputError("applicationId", "An offer may only be drafted during final review or after an internal decline.");
   }
   if (!application.vacancyId) throw new OfferInputError("applicationId", "Link the application to an advertised vacancy before drafting the offer.");
   await requireCurrentOfferPermission(tx, input, "offer.create");
-  const vacancy = await tx.hrVacancy.findFirstOrThrow({
-    where: { id: application.vacancyId, organizationId: input.organizationId },
-    select: { locationId: true, departmentId: true, legalEntityId: true, gradeId: true },
+  await tx.hrVacancy.findFirstOrThrow({
+    where: { id: application.vacancyId, organizationId: input.organizationId }, select: { id: true },
   });
+  const { start, expiresAt, timezone, ...terms } = draft;
   const now = new Date();
-  let versionTerms: Omit<Prisma.HrRecruitmentOfferVersionUncheckedCreateInput, "offerId" | "version" | "createdById">;
-  if ("employerName" in draft) {
-    const { start, expiresAt, timezone, ...terms } = draft;
-    versionTerms = { ...terms, ...resolveContractualEmploymentStart(start, timezone), expiresAt: resolveOfferExpiry(expiresAt, timezone, now),
-      allowances: terms.allowances as Prisma.InputJsonValue, benefits: terms.benefits as Prisma.InputJsonValue, terms: terms.terms as Prisma.InputJsonValue };
-  } else {
-    const { start, expiresAt, ...terms } = draft;
-    const worksite = vacancy.locationId ? await tx.hrLocation.findFirst({
-      where: { organizationId: input.organizationId, id: vacancy.locationId },
-      select: { id: true, legalEntityId: true, status: true, effectiveFrom: true, effectiveTo: true, timezone: true },
-    }) : null;
-    const worksiteIssue = offerWorksiteIssue(vacancy, worksite, now);
-    if (worksiteIssue) throw new OfferInputError(worksiteIssue.field, worksiteIssue.message);
-    if (!worksite) throw new OfferInputError("legalEntityId", "Select a vacancy with an approved worksite.");
-    await assertDraftPlacement(tx, input.organizationId, vacancy, worksite, draft, now);
-    const startTerms = await resolveDraftEmploymentStart(tx, {
-      organizationId: input.organizationId, worksiteId: worksite.id, legalEntityId: terms.legalEntityId,
-    }, start, worksite.timezone, now);
-    versionTerms = { ...terms, ...startTerms, expiresAt: resolveOfferExpiry(expiresAt, startTerms.startTimezone, now),
-      allowances: terms.allowances as Prisma.InputJsonValue, benefits: terms.benefits as Prisma.InputJsonValue, terms: terms.terms as Prisma.InputJsonValue };
-  }
+  const versionTerms = {
+    ...terms, ...resolveContractualEmploymentStart(start, timezone),
+    expiresAt: resolveOfferExpiry(expiresAt, timezone, now),
+    allowances: terms.allowances as Prisma.InputJsonValue,
+    benefits: terms.benefits as Prisma.InputJsonValue,
+    terms: terms.terms as Prisma.InputJsonValue,
+  };
   const nextVersion = existing ? (await tx.hrRecruitmentOfferVersion.count({ where: { offerId: existing.id } })) + 1 : 1;
   const offer = existing ?? await tx.hrRecruitmentOffer.create({
     data: { organizationId: input.organizationId, applicationId: application.id, createdById: input.actorUserId, updatedById: input.actorUserId },

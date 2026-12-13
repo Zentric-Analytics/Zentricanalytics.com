@@ -52,10 +52,9 @@ describe("interviews and immutable offer versions", () => {
 
   it("rejects expired and non-positive offers", () => {
     const base = {
-      positionId: cuid("01"),
       positionTitle: "Data Engineer",
-      departmentId: cuid("02"),
-      legalEntityId: cuid("03"),
+      employerName: "Synthetic employer",
+      workplaceCountry: "NG", timezone: "Africa/Lagos", location: "Lagos",
       employmentType: "FULL_TIME",
       salary: 1000,
       currency: "ngn",

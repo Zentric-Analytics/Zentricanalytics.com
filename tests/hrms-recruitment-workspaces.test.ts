@@ -83,7 +83,7 @@ describe("Unit 3 connected recruitment workspaces", () => {
     const actions = read("src/app/hr/admin/applications/[id]/actions.ts");
     expect(actions).toContain("contractualOfferDraftInput.parse");
     const offerInput = read("src/lib/hr/recruitment/offer-input.ts");
-    expect(offerInput).toContain('positionId: selectId("open position")');
+    expect(offerInput).not.toContain('positionId: selectId("open position")');
     const offers = read("src/lib/hr/recruitment/offers.ts");
     expect(offers).toContain("offerVersionInput.parse");
   });

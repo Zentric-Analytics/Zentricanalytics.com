@@ -1,16 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { dueDate, STANDARD_LIFECYCLE_TASKS, taskIsUnblocked } from "../src/lib/hr/lifecycle/definitions";
+import { dueDate, standardOffboardingTasks, taskIsUnblocked } from "../src/lib/hr/lifecycle/definitions";
 import { permissionsForRole } from "../src/lib/hr/permissions/catalog";
 
 const root = process.cwd();
 const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
 
 describe("HRMS onboarding and offboarding", () => {
-  it("ships complete standard lifecycle checklists", () => {
-    expect(STANDARD_LIFECYCLE_TASKS.ONBOARDING.map(({ key }) => key)).toEqual(expect.arrayContaining(["account", "equipment", "payroll", "policies", "orientation"]));
-    expect(STANDARD_LIFECYCLE_TASKS.OFFBOARDING.map(({ key }) => key)).toEqual(expect.arrayContaining(["asset-return", "account-close", "knowledge-transfer", "final-payroll", "exit-interview", "exit-documents"]));
+  it("ships the standard offboarding checklist", () => {
+    expect(standardOffboardingTasks.map(({ key }) => key)).toEqual(expect.arrayContaining(["asset-return", "account-close", "knowledge-transfer", "final-payroll", "exit-interview", "exit-documents"]));
   });
   it("calculates deadlines without mutating the effective date", () => {
     const effective = new Date("2026-08-10T00:00:00.000Z");
@@ -59,7 +58,7 @@ describe("HRMS onboarding and offboarding", () => {
     expect(actions).toContain("createSeparationCase(tx");
     expect(actions).toContain("existingSeparation.finalWorkingDate.getTime() !== input.effectiveDate.getTime()");
     expect(actions).toContain("if (!existingSeparation)");
-    expect(actions).toContain('template.type === "OFFBOARDING"');
+    expect(actions).toContain('active: true, type: "OFFBOARDING"');
     expect(actions).toContain("finalWorkingDate: input.effectiveDate");
   });
 });

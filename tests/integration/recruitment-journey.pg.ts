@@ -4,128 +4,211 @@ import type { Prisma } from '@prisma/client';
 
 // Only the Next request/cache/navigation adapters are replaced. Sessions,
 // authorization, workflow services, audits and persistence remain real.
-const request = vi.hoisted(() => ({ cookies: new Map<string, string>() }));
+const request = vi.hoisted(() => ({ cookies: new Map<string, string>(), ip: '127.0.0.1' }));
 vi.mock('next/headers', () => ({
   cookies: async () => ({ get: (key: string) => request.cookies.has(key) ? { value: request.cookies.get(key)! } : undefined, set: (key: string, value: string) => { request.cookies.set(key, value); } }),
-  headers: async () => new Headers({ 'x-forwarded-for': '127.0.0.1' }),
+  headers: async () => new Headers({ 'x-forwarded-for': request.ip }),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
 vi.mock('next/navigation', () => ({ redirect: (url: string) => { throw Object.assign(new Error('NEXT_REDIRECT'), { url }); }, forbidden: () => { throw new Error('FORBIDDEN'); } }));
 
 import { prisma } from '../../src/lib/prisma';
-import { submitApplication } from '../../src/lib/hr/recruitment/applications';
-import { approveStage1, approveStage2, approveStage3 } from '../../src/lib/workflow';
-import { assertRecruitmentStageAccess } from '../../src/lib/hr/recruitment/stage-access';
-import { createOffer, approveOffer, issueOffer, acceptOffer } from '../../src/lib/hr/recruitment/offers';
-import { withOfferAcceptanceRetry } from '../../src/lib/hr/recruitment/acceptance-retry';
-import { updateRecruitmentRequirement } from '../../src/lib/hr/recruitment/handover';
-import { adminStage5Action, adminStage6Action, adminStage7Action, adminStage8Action } from '../../src/app/admin/applications/actions';
-import { stage8ChecklistKeys } from '../../src/lib/hiring';
-import { createHrSession, getAuthenticatedHrUser } from '../../src/lib/hr/auth/session';
-import { canAccessEmployee } from '../../src/lib/hr/permissions/authorize';
-import { createLinkedEmployeeInvitation } from '../../src/lib/hr/recruitment/employee-access';
-import { consumeHrInvitation } from '../../src/lib/hr/auth/invitations';
-import { sealHrCredential, unsealHrCredential } from '../../src/lib/hr/auth/crypto';
-import { generateTotpSecret, totpCode } from '../../src/lib/hr/auth/totp';
-import { enableMfaAction } from '../../src/app/hr/security/actions';
-import { activateReadyEmployee } from '../../src/lib/hr/recruitment/prehire';
+import { PDFDocument } from 'pdf-lib';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { submitStage1Application } from '@/app/apply/actions';
+import { initialStage1FormState } from '@/app/apply/form-state';
+import { requestAccessCode, verifyAccessCode, submitStage2, submitStage3, submitStage5, submitStage6, submitStage7 } from '@/app/track/actions';
+import { adminStage1Action, adminStage2Action, adminStage3Action, adminStage3InstructionAction, adminStage5AgreementAction, adminStage5Action, adminStage6Action, adminStage7Action, adminStage8Action } from '@/app/admin/applications/actions';
+import { stage2IdTypeOptions, stage8ChecklistKeys } from '@/lib/hiring';
+import { createVacancy, transitionVacancy, vacancyInput } from '@/lib/hr/recruitment/vacancies';
+import { createOffer, approveOffer, issueOffer, acceptOffer, submitOfferForApproval } from '@/lib/hr/recruitment/offers';
+import { requireIndependentCompanyApproval } from '@/lib/hr/recruitment/final-hiring';
+import { withOfferAcceptanceRetry } from '@/lib/hr/recruitment/acceptance-retry';
+import { createHrSession, getAuthenticatedHrUser } from '@/lib/hr/auth/session';
+import { canAccessEmployee } from '@/lib/hr/permissions/authorize';
+import { sealHrCredential } from '@/lib/hr/auth/crypto';
+import { generateTotpSecret } from '@/lib/hr/auth/totp';
 import { createSupervisorAssignmentAction } from '../../src/app/hr/admin/assignments/actions';
 import { activeSupervisorForEmployee } from '../../src/lib/hr/supervisors/scope';
 import { nextRecruitmentPublicNumber } from '../../src/lib/hr/recruitment/public-number';
 
-afterAll(async () => { vi.unstubAllGlobals(); await prisma.$disconnect(); });
+// Capture outbound mail for the synthetic recipient. Candidate authentication
+// still uses the real access-code hash, consumption and session logic.
+const mail = vi.hoisted(() => ({ messages: [] as { to: string; template: string; body: string }[] }));
+vi.mock('@/lib/email', async original => ({
+  ...await original<typeof import('@/lib/email')>(),
+  sendAndRecordEmail: async (message: { to: string; template: string; body: string }) => {
+    mail.messages.push(message);
+    return { status: 'simulated' };
+  },
+}));
+afterAll(async () => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); await prisma.$disconnect(); });
 
-it('connects a synthetic eight-stage application to one activated employee while enforcing real scope, evidence and security gates', async () => {
+const transact = <T>(work: (tx: Prisma.TransactionClient) => Promise<T>) =>
+  prisma.$transaction(work, { isolationLevel: 'Serializable' });
+
+function form(values: Record<string, string | File>) {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(values)) data.set(key, value);
+  return data;
+}
+function checked(...keys: string[]) {
+  return Object.fromEntries(keys.map(key => [key, 'on']));
+}
+async function expectRedirect(result: Promise<unknown>, url: string) {
+  await expect(result).rejects.toMatchObject({ message: 'NEXT_REDIRECT', url: expect.stringContaining(url) });
+}
+
+it('continues one public application through signed recruitment stages and enforces the final hiring gate', async () => {
   const target = new URL(process.env.DATABASE_URL ?? 'postgresql://missing/missing');
   expect([process.env.APP_ENV, target.hostname, target.port, target.pathname]).toEqual(['test', '127.0.0.1', '55439', '/za_mission_20261130']);
-  const network = vi.fn(() => { throw new Error('External network is forbidden in this fixture'); });
-  vi.stubGlobal('fetch', network);
-  const run = crypto.randomUUID();
-  const org = await prisma.hrOrganization.create({ data: { slug: `journey-${run}`, name: 'Synthetic recruitment journey' } });
-  const hr = await prisma.hrUser.create({ data: { organizationId: org.id, email: `hr-${run}@example.test`, status: 'ACTIVE', mfaEnabled: true, mfaSecretEncrypted: sealHrCredential(generateTotpSecret()) } });
-  const role = await prisma.hrRole.create({ data: { organizationId: org.id, key: 'HR_ADMIN', name: 'Synthetic HR Admin' } });
-  const roleGrant = await prisma.hrUserRole.create({ data: { userId: hr.id, roleId: role.id } });
-  await prisma.hrRole.create({ data: { organizationId: org.id, key: 'EMPLOYEE', name: 'Synthetic Employee' } });
-  const department = await prisma.hrDepartment.create({ data: { organizationId: org.id, code: 'SYN', name: 'Synthetic department' } });
-  const position = await prisma.hrPosition.create({ data: { organizationId: org.id, departmentId: department.id, code: 'SYN', title: 'Synthetic test role', lifecycleStatus: 'OPEN' } });
-  const entity = await prisma.hrLegalEntity.create({ data: { organizationId: org.id, code: 'SYN', name: 'Synthetic entity', countryCode: 'NG', defaultCurrency: 'NGN', timezone: 'UTC', effectiveFrom: new Date('2026-01-01Z') } });
-  const team = await prisma.hrHiringTeam.create({ data: { organizationId: org.id, name: 'Synthetic hiring team', createdById: hr.id } });
-  await prisma.hrHiringTeamMember.create({ data: { hiringTeamId: team.id, userId: hr.id, addedById: hr.id, effectiveFrom: new Date('2026-01-01Z') } });
-  const vacancy = await prisma.hrVacancy.create({ data: { organizationId: org.id, vacancyNumber: `SYN-${run}`, publicSlug: `synthetic-${run}`, title: position.title, departmentId: department.id, hiringTeamId: team.id, vacancyOwnerId: hr.id, responsibleHrTeamId: team.id, responsibleHrUserId: hr.id, employmentType: 'FULL_TIME', workMode: 'REMOTE', numberOfOpenings: 2, description: 'Synthetic isolated recruitment test', responsibilities: [], minimumQualifications: [], preferredQualifications: [], requiredDocuments: [], screeningQuestions: [], status: 'OPEN', createdById: hr.id, updatedById: hr.id } });
-  const input = { organizationId: org.id, vacancyId: vacancy.id, idempotencyKey: `intake-${run}`, firstName: 'Synthetic', lastName: 'Candidate', email: `candidate-${run}@example.test`, privacyConsent: true as const };
-  const application = await prisma.$transaction(tx => submitApplication(tx, input), { isolationLevel: 'Serializable' });
-  expect((await prisma.$transaction(tx => submitApplication(tx, input), { isolationLevel: 'Serializable' })).id).toBe(application.id);
-  expect(await prisma.hiringStage.count({ where: { applicationId: application.id } })).toBe(8);
-  const stages = await prisma.hiringStage.findMany({ where: { applicationId: application.id } });
-  const byOrder = new Map(stages.map(stage => [stage.stageOrder, stage]));
-  async function signedSubmission(order: number, payload: Prisma.InputJsonValue) {
-    return prisma.stageSubmission.create({ data: { stageId: byOrder.get(order)!.id, version: 1, payload, status: 'Submitted', submittedAt: new Date(), signature: { create: { typedName: 'Synthetic Candidate', confirmed: true } } } });
+  vi.stubGlobal('fetch', vi.fn(() => { throw new Error('Unexpected external network access'); }));
+  const uploadRoot = await mkdtemp(join(tmpdir(), 'zentric-journey-documents-'));
+  vi.stubEnv('PRIVATE_UPLOAD_ROOT', uploadRoot);
+  try {
+    const run = crypto.randomUUID();
+    request.cookies.clear();
+    request.ip = `127.${crypto.randomInt(1, 255)}.${crypto.randomInt(1, 255)}.${crypto.randomInt(1, 255)}`;
+    const org = await prisma.hrOrganization.upsert({ where: { slug: 'zentric-analytics' }, update: {}, create: { slug: 'zentric-analytics', name: 'Synthetic employer' } });
+    const role = await prisma.hrRole.upsert({ where: { organizationId_key: { organizationId: org.id, key: 'ADMIN' } }, update: {}, create: { organizationId: org.id, key: 'ADMIN', name: 'Synthetic administrator' } });
+    const addReviewer = (label: string) => prisma.hrUser.create({ data: {
+      organizationId: org.id, email: label + '-' + run + '@example.test', status: 'ACTIVE',
+      mfaEnabled: true, mfaSecretEncrypted: sealHrCredential(generateTotpSecret()),
+    } });
+    const hr = await addReviewer('reviewer');
+    const approver = await addReviewer('approver');
+    const reviewerRole = await prisma.hrUserRole.create({ data: { userId: hr.id, roleId: role.id } });
+    await prisma.hrUserRole.create({ data: { userId: approver.id, roleId: role.id } });
+    for (const key of ['vacancy.publish', 'application.review', 'offer.create', 'offer.submit', 'offer.approve', 'offer.issue']) {
+      const permission = await prisma.hrPermission.upsert({ where: { organizationId_key: { organizationId: org.id, key } }, update: {}, create: { organizationId: org.id, key } });
+      await prisma.hrRolePermission.createMany({ data: [{ roleId: role.id, permissionId: permission.id }], skipDuplicates: true });
+    }
+    const actor = { organizationId: org.id, actorUserId: hr.id };
+    const reason = 'Synthetic recruitment review';
+    const vacancy = await transact(tx => createVacancy(tx, { ...actor, actorUserId: approver.id, ...vacancyInput.parse({
+      title: 'Synthetic software developer', responsibleHrUserId: hr.id, employmentType: 'FULL_TIME', workMode: 'REMOTE', numberOfOpenings: 2,
+      description: 'Synthetic test of public intake and candidate authentication on PostgreSQL.', responsibilities: '', minimumQualifications: '',
+      preferredQualifications: '', requiredDocuments: '', screeningQuestions: '',
+    }) }));
+    for (const [expectedVersion, to] of [[1, 'PENDING_APPROVAL'], [2, 'APPROVED'], [3, 'OPEN']] as const) {
+      await transact(tx => transitionVacancy(tx, { ...actor, actorUserId: approver.id, vacancyId: vacancy.id, to, expectedVersion, reason }));
+    }
+    const email = 'candidate-' + run + '@example.test';
+    const signatureName = 'Synthetic Candidate';
+    const pdf = await PDFDocument.create();
+    pdf.addPage().drawText('Synthetic test document. No identity or eligibility is certified.');
+    const file = new File([Buffer.from(await pdf.save())], 'synthetic.pdf', { type: 'application/pdf' });
+    const submissionKey = 'intake-' + run;
+    const intake = form({
+      vacancySlug: vacancy.publicSlug, submissionKey, firstName: 'Synthetic', lastName: 'Candidate', email, role: 'Software Developer',
+      phoneCountryIso: 'NG', phoneNational: '8030000000', residentialAddress: 'Synthetic Lagos address', employmentType: 'Full-time',
+      workMode: 'Remote', skills: 'TypeScript', message: 'Synthetic intake through the public recruitment action.', signatureName,
+      cv: file, ...checked('privacyConsent', 'declarationAccuracy', 'signatureConsent'),
+    });
+    await expectRedirect(submitStage1Application(initialStage1FormState, intake), '/apply?submitted=');
+    const application = await prisma.jobApplication.findFirstOrThrow({ where: { vacancyId: vacancy.id, submissionKey } });
+    const reference = application.applicationReference!;
+    await expectRedirect(submitStage1Application(initialStage1FormState, intake), '/apply?submitted=' + reference);
+    expect(await prisma.jobApplication.count({ where: { vacancyId: vacancy.id, submissionKey } })).toBe(1);
+    expect(await prisma.hiringStage.count({ where: { applicationId: application.id } })).toBe(8);
+
+    const tracking = { applicationId: reference, email };
+    await expectRedirect(requestAccessCode(form(tracking)), '/track');
+    const sent = mail.messages.find(message => message.to === email && message.template === 'access-code');
+    const code = sent?.body.match(/\b\d{6}\b/)?.[0];
+    expect(code).toMatch(/^\d{6}$/);
+    await expectRedirect(verifyAccessCode(form({ ...tracking, code: code! })), '/track/portal');
+    await createHrSession(hr.id);
+    async function approveStage(stageOrder: number, action: (data: FormData) => Promise<void>) {
+      const current = await prisma.stageSubmission.findFirstOrThrow({ where: { stage: { applicationId: application.id, stageOrder } }, orderBy: { version: 'desc' } });
+      await expectRedirect(action(form({ applicationDbId: application.id, action: 'approve', expectedSubmissionId: current.id })), stageOrder === 1 ? 'success=approved' : 'stage' + stageOrder + '_approved');
+      return current;
+    }
+    await approveStage(1, adminStage1Action);
+    await expectRedirect(submitStage2(form({
+      fullLegalName: signatureName, email, dateOfBirth: '1995-01-02', gender: 'Prefer not to say', nationality: 'Nigerian',
+      stateOfOrigin: 'Lagos', stateOfResidence: 'Lagos', lga: 'Ikeja', residentialAddress: 'Synthetic Lagos address', currentCity: 'Lagos',
+      applicantPhoneCountryIso: 'NG', applicantPhoneNational: '8030000000', primaryIdType: stage2IdTypeOptions[0], primaryIdNumber: 'SYNTHETIC-ONLY',
+      primaryIdIssuingAuthority: 'Synthetic issuer', primaryIdDocument: file, emergencyContactName: 'Synthetic Contact',
+      emergencyContactRelationship: 'Sibling', emergencyContactPhoneCountryIso: 'NG', emergencyContactPhoneNational: '8030000001',
+      signatureName, ...checked('declarationAccuracy', 'identityProcessingConsent', 'signatureConsent'),
+    })), 'stage2_submitted');
+    const identitySubmission = await approveStage(2, adminStage2Action);
+    expect(await prisma.applicantDocument.count({ where: { submissionId: identitySubmission.id } })).toBe(1);
+    await expect(adminStage3InstructionAction({ status: 'idle', message: '' }, form({
+      applicationDbId: application.id, screeningType: 'Assessment', title: 'Synthetic assessment',
+      instructions: 'Confirm receipt of these synthetic instructions.', requiresCandidateResponse: 'on',
+    }))).resolves.toMatchObject({ status: 'success' });
+    await expectRedirect(submitStage3(form({ availability: 'Available for the synthetic assessment.', declarationAccuracy: 'on' })), 'stage3_submitted');
+    await approveStage(3, adminStage3Action);
+
+    const beforeOffer = await prisma.jobApplication.findUniqueOrThrow({ where: { id: application.id } });
+    const { offer, version } = await transact(tx => createOffer(tx, {
+      ...actor, applicationId: application.id, expectedApplicationVersion: beforeOffer.version, positionTitle: vacancy.title,
+      employerName: org.name, workplaceCountry: 'NG', timezone: 'Africa/Lagos', location: 'Remote in Nigeria', employmentType: 'FULL_TIME',
+      salary: '100000', currency: 'NGN', payFrequency: 'MONTHLY', workMode: 'REMOTE', start: { kind: 'DATE_ONLY', date: '2035-02-20' },
+      contractType: 'PERMANENT', expiresAt: new Date(Date.now() + 7 * 86_400_000),
+    }));
+    expect(version).toMatchObject({ positionId: null, legalEntityId: null, startPolicyId: null });
+    const offerActor = { ...actor, offerId: offer.id };
+    await transact(tx => submitOfferForApproval(tx, { ...offerActor, reason, expectedVersion: offer.version }));
+    await expect(transact(tx => approveOffer(tx, offerActor))).rejects.toThrow('Only the vacancy creator');
+    const approved = await transact(tx => approveOffer(tx, { ...offerActor, actorUserId: approver.id }));
+    await transact(tx => issueOffer(tx, { ...offerActor, recipient: email, expectedVersion: approved.version }));
+    const accept = () => withOfferAcceptanceRetry(() => transact(tx => acceptOffer(tx, {
+      organizationId: org.id, offerId: offer.id, applicantId: application.applicantId, offerVersionId: version.id, method: 'PORTAL',
+    })));
+    const [first, second] = await Promise.all([accept(), accept()]);
+    expect(first.id).toBe(second.id);
+    const startDate = '2035-02-20';
+    await expectRedirect(adminStage5AgreementAction(form({
+      applicationDbId: application.id, action: 'release', title: 'Synthetic agreement', version: '1',
+      roleOffered: vacancy.title, startDate, workMode: 'REMOTE', compensationSalary: '100000 NGN',
+      agreementText: 'Synthetic agreement text for the integration test only.', workingHours: 'Synthetic schedule',
+      dutiesAndResponsibilities: 'Synthetic responsibilities', confidentialityAndDataProtection: 'Synthetic confidentiality',
+      equipmentAndSystemAccess: 'Synthetic equipment',
+    })), 'stage5_released');
+    const agreement = await prisma.employmentAgreement.findUniqueOrThrow({ where: { applicationId: application.id } });
+    await expectRedirect(submitStage5(form({
+      expectedAgreementRevisionId: agreement.activeRevisionId!, signatureName,
+      ...checked('agreementRead', 'understanding', 'onboardingStillRequired', 'accuracy', 'electronicSignatureConsent'),
+    })), 'stage5_submitted');
+    const signedAgreement = await approveStage(5, adminStage5Action);
+    expect(signedAgreement.agreementRevisionId).toBe(agreement.activeRevisionId);
+
+    const phone = '08030000000';
+    await expectRedirect(submitStage6(form({
+      fullLegalName: signatureName, dateOfBirth: '1995-01-02', residentialAddress: 'Synthetic Lagos address',
+      currentCity: 'Lagos', stateOfResidence: 'Lagos', nationality: 'Nigerian', phoneNumber: phone, email,
+      confirmedStartDate: startDate, workModeReadiness: 'Ready', equipmentNeeds: 'None', internetPowerReadiness: 'Ready',
+      availabilityForOrientation: 'Ready', nextOfKinName: 'Synthetic Contact', nextOfKinRelationship: 'Sibling',
+      nextOfKinPhone: phone, emergencyContactName: 'Synthetic Contact', emergencyContactRelationship: 'Sibling',
+      emergencyContactPhone: phone, bankName: 'Synthetic bank', accountName: signatureName, accountNumber: '0000000000',
+      signatureName, ...checked('declarationAccuracy', 'payrollProcessingConsent', 'employmentAdministrationConsent',
+        'finalApprovalAcknowledgement', 'changeNotificationAgreement', 'electronicSignatureConsent'),
+    })), 'stage6_submitted');
+    await approveStage(6, adminStage6Action);
+    await expectRedirect(submitStage7(form({
+      signatureName, ...checked('privacyAcknowledgement', 'policyAcknowledgement', 'confidentialityAcknowledgement',
+        'systemAccessAcknowledgement', 'communicationAcknowledgement', 'finalDeclaration',
+        'finalHrApprovalUnderstanding', 'electronicSignatureConsent'),
+    })), 'stage7_submitted');
+    await approveStage(7, adminStage7Action);
+
+    const final = form({ applicationDbId: application.id, action: 'finalize', expectedSubmissionId: '', ...checked(...stage8ChecklistKeys) });
+    await prisma.hrUserRole.update({ where: { id: reviewerRole.id }, data: { revokedAt: new Date() } });
+    await expectRedirect(adminStage8Action(final), '/hr/login');
+    await prisma.hrUserRole.update({ where: { id: reviewerRole.id }, data: { revokedAt: null } });
+    await expect(transact(tx => requireIndependentCompanyApproval(tx, { ...actor, applicationId: application.id }))).rejects.toThrow('One approved effective jurisdiction policy is required.');
+    await expectRedirect(adminStage8Action(final), 'stage8_evidence_or_company_approval');
+    expect(await prisma.hrEmployee.count({ where: { recruitmentApplicationId: application.id } })).toBe(0);
+    expect(await prisma.jobApplication.findUnique({ where: { id: application.id }, select: { currentStageOrder: true, status: true } })).toEqual({ currentStageOrder: 8, status: 'Final Review' });
+  } finally {
+    await rm(uploadRoot, { recursive: true, force: true });
   }
-  const idSubmission = await signedSubmission(2, { primaryIdType: 'SYNTHETIC', primaryIdNumber: 'TEST-ONLY' });
-  const idDocument = await prisma.uploadedDocument.create({ data: { applicationId: application.id, kind: 'primary-id', fileName: 'synthetic-id.txt', mimeType: 'text/plain', sizeBytes: 20, storageKey: `synthetic/${run}/id` } });
-  await prisma.applicantDocument.create({ data: { submissionId: idSubmission.id, uploadedDocumentId: idDocument.id } });
-  await signedSubmission(3, { syntheticAssessment: 'Reviewed fixture' });
-  for (const [order, approve] of [[1, approveStage1], [2, approveStage2], [3, approveStage3]] as const) {
-    await approve(application.id, hr.email, 'Synthetic review', tx => assertRecruitmentStageAccess(tx, { organizationId: org.id, applicationId: application.id, actorUserId: hr.id, stage: order }));
-  }
-  const startDate = new Date(Date.now() - 86_400_000);
-  const { offer } = await prisma.$transaction(tx => createOffer(tx, { organizationId: org.id, applicationId: application.id, actorUserId: hr.id, positionId: position.id, positionTitle: position.title, departmentId: department.id, legalEntityId: entity.id, employmentType: 'FULL_TIME', salary: 100000, currency: 'NGN', payFrequency: 'MONTHLY', workMode: 'REMOTE', start: { kind: 'DATE_ONLY', date: startDate.toISOString().slice(0, 10) }, contractType: 'PERMANENT', expiresAt: new Date(Date.now() + 7 * 86_400_000) }), { isolationLevel: 'Serializable' });
-  const approved = await prisma.$transaction(tx => approveOffer(tx, { organizationId: org.id, offerId: offer.id, actorUserId: hr.id }), { isolationLevel: 'Serializable' });
-  await prisma.$transaction(tx => issueOffer(tx, { organizationId: org.id, offerId: offer.id, actorUserId: hr.id, recipient: input.email, expectedVersion: approved.version }), { isolationLevel: 'Serializable' });
-  const issued = await prisma.hrRecruitmentOffer.findUniqueOrThrow({ where: { id: offer.id } });
-  const accept = () => withOfferAcceptanceRetry(() => prisma.$transaction(tx => acceptOffer(tx, { organizationId: org.id, offerId: offer.id, applicantId: application.applicantId, offerVersionId: issued.activeVersionId!, method: 'SYNTHETIC_ACCEPTANCE' }), { isolationLevel: 'Serializable' }));
-  const accepted = await Promise.all([accept(), accept()]);
-  expect(accepted[0].id).toBe(accepted[1].id);
-  const agreement = await prisma.employmentAgreement.create({ data: { applicationId: application.id, agreementText: 'Synthetic agreement only; no legal effect', roleSchedule: {}, status: 'Candidate Submitted', candidateSubmittedAt: new Date() } });
-  const agreementSubmission = await signedSubmission(5, { agreementId: agreement.id });
-  const onboardingSubmission = await signedSubmission(6, { preferredName: 'Synthetic', residentialAddress: 'Test fixture address', currentCity: 'Test fixture city', emergencyContactName: 'Synthetic Contact', emergencyContactRelationship: 'Fixture', emergencyContactPhone: '0000000000' });
-  const acknowledgement = await signedSubmission(7, { syntheticAcknowledgements: true });
-  await createHrSession(hr.id);
-  const form = (values: Record<string, string>) => { const data = new FormData(); for (const [key, value] of Object.entries(values)) data.set(key, value); return data; };
-  async function decision(action: (data: FormData) => Promise<void>, submissionId: string, success: string) {
-    await expect(action(form({ applicationDbId: application.id, action: 'approve', expectedSubmissionId: submissionId }))).rejects.toMatchObject({ message: 'NEXT_REDIRECT', url: expect.stringContaining(success) });
-  }
-  await decision(adminStage5Action, agreementSubmission.id, 'stage5_approved');
-  await decision(adminStage6Action, onboardingSubmission.id, 'stage6_approved');
-  await decision(adminStage7Action, acknowledgement.id, 'stage7_approved');
-  const handover = await prisma.hrRecruitmentHandover.findFirstOrThrow({ where: { applicationId: application.id } });
-  const requirements = await prisma.hrRecruitmentRequirement.findMany({ where: { handoverId: handover.id } });
-  for (const requirement of requirements) await prisma.$transaction(tx => updateRecruitmentRequirement(tx, { organizationId: org.id, requirementId: requirement.id, actorUserId: hr.id, expectedVersion: requirement.version, to: 'VERIFIED', reason: 'Synthetic fixture verification only; no real eligibility decision' }), { isolationLevel: 'Serializable' });
-  const finalForm = (expectedSubmissionId = '') => form({ applicationDbId: application.id, action: 'finalize', expectedSubmissionId, ...Object.fromEntries(stage8ChecklistKeys.map(key => [key, 'on'])) });
-  await prisma.hrUserRole.update({ where: { id: roleGrant.id }, data: { revokedAt: new Date() } });
-  const foreignOrg = await prisma.hrOrganization.create({ data: { slug: `foreign-role-${run}`, name: 'Synthetic foreign role owner' } });
-  const foreignRole = await prisma.hrRole.create({ data: { organizationId: foreignOrg.id, key: 'HR_ADMIN', name: 'Foreign synthetic HR role' } });
-  await prisma.hrUserRole.create({ data: { userId: hr.id, roleId: foreignRole.id } });
-  await expect(adminStage8Action(finalForm())).rejects.toMatchObject({ url: expect.stringContaining('stage_authority_changed') });
-  expect(await prisma.hrEmployee.count({ where: { recruitmentApplicationId: application.id } })).toBe(0);
-  await prisma.hrUserRole.update({ where: { id: roleGrant.id }, data: { revokedAt: null } });
-  await expect(adminStage8Action(finalForm())).rejects.toMatchObject({ message: 'NEXT_REDIRECT', url: expect.stringContaining('stage8_finalized') });
-  const employee = await prisma.hrEmployee.findUniqueOrThrow({ where: { recruitmentApplicationId: application.id } });
-  expect(employee.employmentStatus).toBe('PRE_HIRE');
-  expect((await prisma.hrCandidateEmployeeLink.findUniqueOrThrow({ where: { applicantId: application.applicantId } })).employeeId).toBe(employee.id);
-  expect(await prisma.hrEmployeeAssignment.count({ where: { employeeId: employee.id } })).toBe(1);
-  expect(await prisma.applicantDocument.count({ where: { submissionId: idSubmission.id, uploadedDocumentId: idDocument.id } })).toBe(1);
-  const finalSubmission = await prisma.stageSubmission.findFirstOrThrow({ where: { stageId: byOrder.get(8)!.id }, orderBy: { version: 'desc' } });
-  await expect(adminStage8Action(finalForm(finalSubmission.id))).rejects.toMatchObject({ url: expect.stringContaining('already_approved') });
-  expect(await prisma.hrPreHireConversion.count({ where: { applicationId: application.id } })).toBe(1);
-  await prisma.hrEmployee.update({ where: { id: employee.id }, data: { companyEmail: `synthetic-${run}@zentricanalytics.com` } });
-  const linked = await createLinkedEmployeeInvitation({ organizationId: org.id, employeeId: employee.id, actorUserId: hr.id });
-  const mail = await prisma.hrEmailOutbox.findFirstOrThrow({ where: { invitationId: linked.invitationId } });
-  const payload = mail.payload as { credentialEnvelope: string };
-  const token = unsealHrCredential(payload.credentialEnvelope);
-  const user = await consumeHrInvitation(token, 'SyntheticOnly!Password123');
-  await expect(consumeHrInvitation(token, 'SyntheticOnly!Password123')).rejects.toThrow();
-  await expect(prisma.$transaction(tx => activateReadyEmployee(tx, { organizationId: org.id, employeeId: employee.id, actorUserId: hr.id, source: 'USER' }), { isolationLevel: 'Serializable' })).rejects.toThrow('security');
-  await createHrSession(user.id);
-  await expect(enableMfaAction(form({ code: totpCode(unsealHrCredential(user.mfaSecretEncrypted!)) }))).rejects.toMatchObject({ message: 'NEXT_REDIRECT', url: '/hr' });
-  const activation = await prisma.$transaction(tx => activateReadyEmployee(tx, { organizationId: org.id, employeeId: employee.id, actorUserId: hr.id, source: 'USER' }), { isolationLevel: 'Serializable' });
-  const repeated = await prisma.$transaction(tx => activateReadyEmployee(tx, { organizationId: org.id, employeeId: employee.id, actorUserId: hr.id, source: 'USER' }), { isolationLevel: 'Serializable' });
-  expect(repeated.id).toBe(activation.id);
-  expect((await prisma.hrEmployee.findUniqueOrThrow({ where: { id: employee.id } })).employmentStatus).toBe('ACTIVE');
-  expect(await prisma.hrEmployeeStatusHistory.count({ where: { employeeId: employee.id, newStatus: 'ACTIVE' } })).toBe(1);
-  expect(network).not.toHaveBeenCalled();
-  console.log('PASS synthetic PostgreSQL recruitment journey: real session/role revocation, intake retry, eight stage approvals, concurrent offer acceptance, preserved document links, one employee/conversion, invitation single use, MFA gate and idempotent activation. Signed candidate submissions and file metadata are explicit synthetic fixtures; browser upload/scanner/provider operations are not covered.');
-});
+}, 30_000);
 
 it('rejects foreign role, permission and employee links while preserving valid same-tenant access', async () => {
   const target = new URL(process.env.DATABASE_URL ?? 'postgresql://missing/missing');
@@ -142,6 +225,9 @@ it('rejects foreign role, permission and employee links while preserving valid s
   const ownEmployee = await prisma.hrEmployee.create({ data: { organizationId: a.id, employeeNumber: 'OWN', legalFirstName: 'Synthetic', lastName: 'Own employee' } });
   const foreignEmployee = await prisma.hrEmployee.create({ data: { organizationId: b.id, employeeNumber: 'FOREIGN', legalFirstName: 'Synthetic', lastName: 'Foreign employee', userId: user.id } });
   await createHrSession(user.id);
+  expect(await getAuthenticatedHrUser()).toBeNull();
+  expect(await canAccessEmployee(user.id, foreignEmployee.id)).toBe(false);
+  await prisma.hrEmployee.update({ where: { id: foreignEmployee.id }, data: { userId: null } });
   const auth = await getAuthenticatedHrUser();
   expect(auth?.roles).toEqual(['HR_ADMIN']);
   expect(auth?.permissions.has('employee.read_all')).toBe(false);

@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
-import { assertSafeWorkflowContext, conditionMatches, dueAt, requiredApprovals, workflowCondition, workflowDefinitionInput } from "@/lib/hr/workflow/engine";
+import { conditionMatches, dueAt, requiredApprovals, workflowCondition, workflowDefinitionInput } from "@/lib/hr/workflow/engine";
 import { activeSupervisorForEmployee, isCurrentSupervisorReviewer } from "@/lib/hr/supervisors/scope";
 
 const refresh = () => { revalidatePath("/hr/admin/workflows"); revalidatePath("/hr/supervisor/reviews"); };
@@ -16,7 +16,7 @@ function parseJson(value: FormDataEntryValue | null, label: string) {
 
 export async function publishWorkflowDefinitionAction(formData: FormData) {
   const auth = await requirePermission("workflow.create");
-  const parsed = workflowDefinitionInput.parse({ ...Object.fromEntries(formData), stages: parseJson(formData.get("stages"), "Stages") });
+  const parsed = workflowDefinitionInput.parse({ ...Object.fromEntries(formData), module: "Workforce", subjectType: "HrWorkforceEvent", stages: parseJson(formData.get("stages"), "Stages") });
   await prisma.$transaction(async (tx) => {
     const latest = await tx.hrWorkflowDefinition.aggregate({ where: { organizationId: auth.user.organizationId, key: parsed.key }, _max: { version: true } });
     const version = (latest._max.version ?? 0) + 1;
@@ -36,8 +36,7 @@ export async function publishWorkflowDefinitionAction(formData: FormData) {
 }
 
 const startInput = z.object({
-  definitionId: z.string().cuid(), subjectId: z.string().trim().min(1).max(200),
-  subjectEmployeeId: z.string().cuid().optional().or(z.literal("")).transform((value) => value || undefined),
+  definitionId: z.string().cuid(), subjectId: z.string().cuid(),
 });
 
 async function resolveApprovers(tx: Prisma.TransactionClient, organizationId: string, stage: { assigneeType: string; assigneeUserIds: string[]; assigneePermissionKey: string | null }, subjectEmployeeId?: string) {
@@ -52,28 +51,30 @@ async function resolveApprovers(tx: Prisma.TransactionClient, organizationId: st
   return users.map(({ id }) => id);
 }
 
-export async function startWorkflowAction(formData: FormData) {
+export async function startWorkforceReviewAction(formData: FormData) {
   const auth = await requirePermission("workflow.assign");
   const input = startInput.parse(Object.fromEntries(formData));
-  const context = parseJson(formData.get("context"), "Context") as Record<string, unknown>;
-  assertSafeWorkflowContext(context);
   await prisma.$transaction(async (tx) => {
-    const definition = await tx.hrWorkflowDefinition.findFirstOrThrow({ where: { id: input.definitionId, organizationId: auth.user.organizationId, active: true }, include: { stages: { orderBy: { sortOrder: "asc" } } } });
-    const existing = await tx.hrWorkflowInstance.findFirst({ where: { organizationId: auth.user.organizationId, definitionId: definition.id, subjectType: definition.subjectType, subjectId: input.subjectId } });
+    const event = await tx.hrWorkforceEvent.findFirstOrThrow({
+      where: { id: input.subjectId, organizationId: auth.user.organizationId, status: "SUBMITTED", workflowInstanceId: null },
+      select: { id: true, employeeId: true, type: true },
+    });
+    const context = { requiresHr: true, eventType: event.type };
+    const definition = await tx.hrWorkflowDefinition.findFirstOrThrow({ where: { id: input.definitionId, organizationId: auth.user.organizationId, active: true, subjectType: "HrWorkforceEvent" }, include: { stages: { orderBy: { sortOrder: "asc" } } } });
+    const existing = await tx.hrWorkflowInstance.findFirst({ where: { organizationId: auth.user.organizationId, definitionId: definition.id, subjectType: definition.subjectType, subjectId: event.id } });
     if (existing) return existing;
-    if (input.subjectEmployeeId) await tx.hrEmployee.findFirstOrThrow({ where: { id: input.subjectEmployeeId, organizationId: auth.user.organizationId } });
     const eligible = definition.stages.filter((stage) => conditionMatches(stage.routingCondition ? workflowCondition.parse(stage.routingCondition) : null, context));
     if (!eligible.length) throw new Error("No workflow stage matched this context.");
     const startedAt = new Date();
     const runs = [];
     for (const stage of eligible) {
-      const approverUserIds = [...new Set(await resolveApprovers(tx, auth.user.organizationId, stage, input.subjectEmployeeId))];
+      const approverUserIds = [...new Set(await resolveApprovers(tx, auth.user.organizationId, stage, event.employeeId))];
       runs.push({ stage, approverUserIds, required: requiredApprovals(stage.approvalMode, approverUserIds.length, stage.quorum) });
     }
     const first = runs[0];
     const instance = await tx.hrWorkflowInstance.create({ data: {
       organizationId: auth.user.organizationId, definitionId: definition.id, subjectType: definition.subjectType,
-      subjectId: input.subjectId, subjectEmployeeId: input.subjectEmployeeId, context: context as Prisma.InputJsonValue,
+      subjectId: event.id, subjectEmployeeId: event.employeeId, context: context as Prisma.InputJsonValue,
       currentStageOrder: first.stage.sortOrder, startedById: auth.user.id, startedAt,
       stageRuns: { create: runs.map(({ stage, approverUserIds, required }, index) => ({
         organizationId: auth.user.organizationId, definitionStageId: stage.id, stageKey: stage.key, stageName: stage.name,
@@ -83,7 +84,7 @@ export async function startWorkflowAction(formData: FormData) {
     } });
     const recipients = await tx.hrUser.findMany({ where: { id: { in: first.approverUserIds }, organizationId: auth.user.organizationId }, select: { id: true, email: true } });
     for (const recipient of recipients) await enqueueHrEmail(tx, { organizationId: auth.user.organizationId, recipient: recipient.email, template: "hr-workflow-approval", subject: "Workflow approval requested", payload: { workflowInstanceId: instance.id, workflowStageKey: first.stage.key }, idempotencyKey: `hr-workflow-stage:${instance.id}:${first.stage.key}:${recipient.id}` });
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrWorkflowInstance", entityId: instance.id, action: "hr.workflow.started", newValues: { definitionId: definition.id, definitionVersion: definition.version, subjectType: definition.subjectType, subjectId: input.subjectId } });
+    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrWorkflowInstance", entityId: instance.id, action: "hr.workflow.started", newValues: { definitionId: definition.id, definitionVersion: definition.version, subjectType: definition.subjectType, subjectId: event.id } });
     return instance;
   }, { isolationLevel: "Serializable" });
   refresh();

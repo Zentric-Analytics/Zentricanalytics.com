@@ -8,9 +8,6 @@ import { prisma } from '../../src/lib/prisma';
 import { createHrSession } from '../../src/lib/hr/auth/session';
 import { sealHrCredential } from '../../src/lib/hr/auth/crypto';
 import { createEmployeeAssignmentAction, endEmployeeAssignmentAction } from '../../src/app/hr/admin/assignments/actions';
-import { archiveDepartmentAction, archiveTeamAction } from '../../src/app/hr/admin/departments/actions';
-import { archivePositionAction } from '../../src/app/hr/admin/positions/actions';
-import { changePositionState } from '../../src/lib/hr/organization/position-commands';
 import { rehireEmployee } from '../../src/lib/hr/workforce/lifecycle-commands';
 
 const day = 86400000;
@@ -62,17 +59,10 @@ it('can shorten a still-effective preclosed assignment without changing the sche
   const audit=await prisma.hrAuditEvent.findMany({where:{entityId:f.old.id,action:'hr.employee.assignment.ended'}});expect(audit).toHaveLength(1);
   expect(audit[0].previousValues).toMatchObject({effectiveTo:f.futureDate.toISOString()});
 });
-it('rejects closing or archiving an occupied placement after a future transfer is scheduled',async()=>{
-  const f=await fixture(),actor={organizationId:f.org.id,actorUserId:f.user.id,actorRole:'HR_ADMIN'};
-  await expect(prisma.$transaction(tx=>changePositionState(tx,actor,{positionId:f.positions[0].id,target:'CLOSED',reason:'synthetic:close'}))).rejects.toThrow('active');
-  await expect(archiveDepartmentAction(form({id:f.departments[0].id,reason:'synthetic:archive'}))).rejects.toThrow('active');
-  await expect(archivePositionAction(form({id:f.positions[0].id,reason:'synthetic:archive'}))).rejects.toThrow('active');
-  expect((await prisma.hrDepartment.findUniqueOrThrow({where:{id:f.departments[0].id}})).status).toBe('ACTIVE');
-});
+
 it('preserves current team references, makes repeated identical end idempotent and rejects extension or foreign edits',async()=>{
   const f=await fixture(),team=await prisma.hrTeam.create({data:{organizationId:f.org.id,departmentId:f.departments[0].id,code:'TEAM',name:'Synthetic team'}});
   await prisma.hrEmployeeAssignment.update({where:{id:f.old.id},data:{teamId:team.id}});
-  await expect(archiveTeamAction(form({id:team.id,reason:'synthetic:archive'}))).rejects.toThrow('active');
   const end=new Date(Date.now()+5*day),input=form({id:f.old.id,effectiveTo:end.toISOString(),reason:'synthetic:end'});
   await endEmployeeAssignmentAction(input);await endEmployeeAssignmentAction(input);
   expect(await prisma.hrAuditEvent.count({where:{entityId:f.old.id,action:'hr.employee.assignment.ended'}})).toBe(1);

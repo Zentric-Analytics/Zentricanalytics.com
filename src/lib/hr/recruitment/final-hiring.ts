@@ -6,7 +6,7 @@ import { appendHrAudit } from "../audit";
 import { requireApprovedAgreementRevision } from "./agreement-revisions";
 import { OfferAmendmentError, requireNoIssuedOfferAmendment } from "./offer-amendments";
 import { requireCurrentScreeningResolution } from "./screening-progress";
-import { requireCurrentHandoverVerification } from "./verification-evidence";
+import { HandoverEvidenceBlocked, requireCurrentHandoverVerification } from "./verification-evidence";
 
 type Case = { organizationId: string; applicationId: string };
 type Actor = Case & { actorUserId: string };
@@ -161,7 +161,10 @@ export async function finalHiringSnapshot(tx: Tx, scope: Case, alreadyConverted 
     where: { stageId: stage8.id, action: { in: ["Correction Requested", "Rejected"] } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true },
   });
-  const verification = await requireCurrentHandoverVerification(tx, { ...scope, handoverId: handover.id });
+  const verification = await requireCurrentHandoverVerification(tx, { ...scope, handoverId: handover.id }).catch(error => {
+    if (error instanceof HandoverEvidenceBlocked) throw new FinalHiringBlocked(error.message);
+    throw error;
+  });
   const screeningWaiverDecisionIds = await requireCurrentScreeningResolution(tx, scope);
   const evidence = {
     applicantId: application.applicantId, applicationId: application.id, handoverId: handover.id,

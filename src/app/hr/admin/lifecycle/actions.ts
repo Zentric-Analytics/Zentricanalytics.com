@@ -7,25 +7,25 @@ import { appendHrAudit } from "@/lib/hr/audit";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
 import { requirePermission } from "@/lib/hr/permissions/authorize";
 import { requiredPreparationTaskWhere } from "@/lib/hr/auth/employment-access";
-import { completeLifecycleTaskInput, dueDate, lifecycleType, STANDARD_LIFECYCLE_TASKS, startLifecycleInput, taskIsUnblocked } from "@/lib/hr/lifecycle/definitions";
+import { completeLifecycleTaskInput, dueDate, standardOffboardingTasks, startLifecycleInput, taskIsUnblocked } from "@/lib/hr/lifecycle/definitions";
 import { activeSupervisorForEmployee, isCurrentSupervisorReviewer } from "@/lib/hr/supervisors/scope";
 import { createSeparationCase } from "@/lib/hr/workforce/lifecycle-commands";
 
 const paths = ["/hr/admin/lifecycle", "/hr/employee/tasks", "/hr/supervisor/onboarding", "/hr/supervisor/tasks"];
 function refresh() { paths.forEach((path) => revalidatePath(path)); }
 
-export async function createStandardLifecycleTemplateAction(formData: FormData) {
+export async function createStandardOffboardingTemplateAction() {
   const auth = await requirePermission("workflow.create");
-  const type = lifecycleType.parse(formData.get("type"));
-  const name = `${type === "ONBOARDING" ? "Standard onboarding" : "Standard offboarding"}`;
+  const type = "OFFBOARDING";
+  const name = "Standard offboarding";
   await prisma.$transaction(async (tx) => {
     const latest = await tx.hrLifecycleTemplate.aggregate({ where: { organizationId: auth.user.organizationId, name, type }, _max: { version: true } });
     const version = (latest._max.version ?? 0) + 1;
     const template = await tx.hrLifecycleTemplate.create({ data: {
       organizationId: auth.user.organizationId, name, type, version,
-      tasks: { create: STANDARD_LIFECYCLE_TASKS[type].map((task, sortOrder) => ({ ...task, sortOrder, predecessorKeys: task.predecessorKeys ?? [] })) },
+      tasks: { create: standardOffboardingTasks.map((task, sortOrder) => ({ ...task, sortOrder, predecessorKeys: task.predecessorKeys ?? [] })) },
     } });
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrLifecycleTemplate", entityId: template.id, action: "hr.lifecycle.template.created", newValues: { type, version, taskCount: STANDARD_LIFECYCLE_TASKS[type].length } });
+    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrLifecycleTemplate", entityId: template.id, action: "hr.lifecycle.template.created", newValues: { type, version, taskCount: standardOffboardingTasks.length } });
   });
   refresh();
 }
@@ -35,37 +35,32 @@ export async function startLifecycleAction(formData: FormData) {
   const input = startLifecycleInput.parse(Object.fromEntries(formData));
   await prisma.$transaction(async (tx) => {
     const [template, employee] = await Promise.all([
-      tx.hrLifecycleTemplate.findFirstOrThrow({ where: { id: input.templateId, organizationId: auth.user.organizationId, active: true }, include: { tasks: { orderBy: { sortOrder: "asc" } } } }),
+      tx.hrLifecycleTemplate.findFirstOrThrow({ where: { id: input.templateId, organizationId: auth.user.organizationId, active: true, type: "OFFBOARDING" }, include: { tasks: { orderBy: { sortOrder: "asc" } } } }),
       tx.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: auth.user.organizationId }, include: { user: true } }),
     ]);
     const supervisor = await activeSupervisorForEmployee(tx, { organizationId: auth.user.organizationId, employeeId: input.employeeId, now: input.effectiveDate });
-    if (template.type === "ONBOARDING" && !["DRAFT", "ACTIVE"].includes(employee.employmentStatus)) throw new Error("Onboarding requires a draft or active employee.");
-    if (template.type === "OFFBOARDING" && !["ACTIVE", "ON_LEAVE"].includes(employee.employmentStatus)) throw new Error("Offboarding requires an active employee.");
-    if (template.type === "OFFBOARDING" && !input.knowledgeTransferToId) throw new Error("A knowledge-transfer owner is required for offboarding.");
-    if (template.type === "OFFBOARDING" && (!input.reason || !input.payrollStopDate || input.finalPayrollRequired === undefined || !input.leaveReconciliation)) {
+    if (!["ACTIVE", "ON_LEAVE"].includes(employee.employmentStatus)) throw new Error("Offboarding requires an active employee.");
+    if (!input.knowledgeTransferToId) throw new Error("A knowledge-transfer owner is required for offboarding.");
+    if (!input.reason || !input.payrollStopDate || input.finalPayrollRequired === undefined || !input.leaveReconciliation) {
       throw new Error("Offboarding requires a reason, payroll stop date, final payroll decision, and leave reconciliation plan.");
     }
-    if (input.knowledgeTransferToId) {
-      if (input.knowledgeTransferToId === employee.id) throw new Error("Knowledge transfer must be assigned to another active employee.");
-      await tx.hrEmployee.findFirstOrThrow({ where: { id: input.knowledgeTransferToId, organizationId: auth.user.organizationId, employmentStatus: { in: ["ACTIVE", "ON_LEAVE"] }, archivedAt: null } });
+    if (input.knowledgeTransferToId === employee.id) throw new Error("Knowledge transfer must be assigned to another active employee.");
+    await tx.hrEmployee.findFirstOrThrow({ where: { id: input.knowledgeTransferToId, organizationId: auth.user.organizationId, employmentStatus: { in: ["ACTIVE", "ON_LEAVE"] }, archivedAt: null } });
+    const existingSeparation = await tx.hrSeparationCase.findFirst({
+      where: {
+        organizationId: auth.user.organizationId,
+        employeeId: employee.id,
+        status: { in: ["DRAFT", "SUBMITTED", "APPROVED", "SCHEDULED"] },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    if (existingSeparation && existingSeparation.finalWorkingDate.getTime() !== input.effectiveDate.getTime()) {
+      throw new Error("The offboarding effective date must match the existing separation case.");
     }
-    if (template.type === "OFFBOARDING") {
-      const existingSeparation = await tx.hrSeparationCase.findFirst({
-        where: {
-          organizationId: auth.user.organizationId,
-          employeeId: employee.id,
-          status: { in: ["DRAFT", "SUBMITTED", "APPROVED", "SCHEDULED"] },
-        },
-        orderBy: { createdAt: "desc" },
+    if (!existingSeparation) {
+      await createSeparationCase(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0] }, {
+        employeeId: employee.id, type: input.separationType, reason: input.reason, finalWorkingDate: input.effectiveDate,
       });
-      if (existingSeparation && existingSeparation.finalWorkingDate.getTime() !== input.effectiveDate.getTime()) {
-        throw new Error("The offboarding effective date must match the existing separation case.");
-      }
-      if (!existingSeparation) {
-        await createSeparationCase(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0] }, {
-          employeeId: employee.id, type: input.separationType, reason: input.reason!, finalWorkingDate: input.effectiveDate,
-        });
-      }
     }
     const instance = await tx.hrLifecycleInstance.create({ data: {
       organizationId: auth.user.organizationId, templateId: template.id, employeeId: employee.id, type: template.type,
@@ -81,7 +76,7 @@ export async function startLifecycleAction(formData: FormData) {
         assignedUserId: task.ownerType === "EMPLOYEE" ? employee.userId : task.ownerType === "SUPERVISOR" ? supervisor?.supervisorEmployee.userId : null,
       })) },
     } });
-    if (employee.user) await enqueueHrEmail(tx, { organizationId: auth.user.organizationId, recipient: employee.user.email, template: "hr-lifecycle-started", subject: `${template.type === "ONBOARDING" ? "Onboarding" : "Offboarding"} checklist started`, payload: { lifecycleInstanceId: instance.id }, idempotencyKey: `hr-lifecycle-started:${instance.id}` });
+    if (employee.user) await enqueueHrEmail(tx, { organizationId: auth.user.organizationId, recipient: employee.user.email, template: "hr-lifecycle-started", subject: "Offboarding checklist started", payload: { lifecycleInstanceId: instance.id }, idempotencyKey: `hr-lifecycle-started:${instance.id}` });
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrLifecycleInstance", entityId: instance.id, action: "hr.lifecycle.started", newValues: { employeeId: employee.id, type: template.type, effectiveDate: input.effectiveDate, templateVersion: template.version } });
   }, { isolationLevel: "Serializable" });
   refresh();

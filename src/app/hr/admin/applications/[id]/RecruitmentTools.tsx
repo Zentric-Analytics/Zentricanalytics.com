@@ -90,7 +90,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
     !["REJECTED", "WITHDRAWN", "HIRED", "ON_HOLD"].includes(application.recruitmentStatus);
   const mayDraftOffer = openApplication && application.currentStageOrder === 4 && canPrepareOffer && auth.permissions.has("offer.create") &&
     (["FINAL_REVIEW", "OFFER_DRAFT"].includes(current) || (current === "OFFER_PENDING_APPROVAL" && (offer?.status === "REJECTED" ||
-      (offer?.status === "APPROVED" && offer.activeVersion?.startKind && !offer.activeVersion.startPolicyId)))) &&
+      (offer?.status === "APPROVED" && !offer.activeVersion?.employerName)))) &&
     !["ISSUED", "ACCEPTED"].includes(offer?.status ?? "");
   const issuanceIssue = offer?.activeVersion && ["DRAFT", "PENDING_APPROVAL", "APPROVED"].includes(offer.status)
     ? await readOfferStartIssuanceIssue(prisma, organizationId, offer.activeVersion, now) : null;

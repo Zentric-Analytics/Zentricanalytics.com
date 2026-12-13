@@ -1022,10 +1022,10 @@ model HrOrganization {
   jobFamilies                 HrJobFamily[]
   jobProfiles                 HrJobProfile[]
   grades                      HrGrade[]
-  positionApprovals           HrPositionApproval[]
-  organizationChanges         HrOrganizationChange[]
-  organizationImportBatches   HrOrganizationImportBatch[]
-  organizationRevisions       HrOrganizationStructureRevision[]
+  positionApprovals           HrPositionApproval[] @ignore
+  organizationChanges         HrOrganizationChange[] @ignore
+  organizationImportBatches   HrOrganizationImportBatch[] @ignore
+  organizationRevisions       HrOrganizationStructureRevision[] @ignore
   hiringTeams                 HrHiringTeam[]
   hiringTeamDefaults          HrDepartmentHiringTeamDefault[]
   recruitmentRoutingRules     HrRecruitmentRoutingRule[]
@@ -1551,7 +1551,7 @@ model HrPosition {
   department          HrDepartment              @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   team                HrTeam?                   @relation(fields: [teamId], references: [id], onDelete: SetNull)
   employeeAssignments HrEmployeeAssignment[]
-  approvals           HrPositionApproval[]
+  approvals           HrPositionApproval[] @ignore
 
   @@unique([organizationId, code])
   @@index([organizationId, status, title])
@@ -3447,6 +3447,7 @@ model HrGrade {
   @@index([organizationId, status, level], map: "HrGrade_scope_idx")
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrPositionApproval {
   id             String              @id @default(cuid())
   organizationId String
@@ -3462,8 +3463,11 @@ model HrPositionApproval {
   position       HrPosition          @relation(fields: [positionId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "HrPositionApproval_position_fkey")
 
   @@index([organizationId, positionId, createdAt], map: "HrPositionApproval_scope_idx")
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrOrganizationChange {
   id             String                     @id @default(cuid())
   organizationId String
@@ -3484,8 +3488,11 @@ model HrOrganizationChange {
   organization   HrOrganization             @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "HrOrganizationChange_organization_fkey")
 
   @@index([organizationId, status, effectiveAt], map: "HrOrganizationChange_due_idx")
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrOrganizationImportBatch {
   id             String                    @id @default(cuid())
   organizationId String
@@ -3504,8 +3511,11 @@ model HrOrganizationImportBatch {
   rows           HrOrganizationImportRow[]
 
   @@index([organizationId, status, createdAt], map: "HrOrganizationImportBatch_scope_idx")
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrOrganizationImportRow {
   id          String                    @id @default(cuid())
   batchId     String
@@ -3519,8 +3529,11 @@ model HrOrganizationImportRow {
 
   @@unique([batchId, rowNumber])
   @@index([batchId, valid], map: "HrOrganizationImportRow_valid_idx")
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrOrganizationStructureRevision {
   id             String         @id @default(cuid())
   organizationId String
@@ -3536,6 +3549,8 @@ model HrOrganizationStructureRevision {
 
   @@unique([organizationId, entityType, entityId, version], map: "HrOrganizationStructureRevision_version_key")
   @@index([organizationId, entityType, effectiveFrom, effectiveTo], map: "HrOrganizationStructureRevision_effective_idx")
+
+  @@ignore
 }
 
 enum HrTimeTrackingMode {
@@ -5141,6 +5156,7 @@ enum HrPromotionCaseStatus {
   FAILED
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrJobFunction {
   id             String                     @id @default(cuid())
   organizationId String
@@ -5157,8 +5173,11 @@ model HrJobFunction {
 
   @@unique([organizationId, code])
   @@index([organizationId, status, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrCareerTrack {
   id             String                     @id @default(cuid())
   organizationId String
@@ -5173,8 +5192,11 @@ model HrCareerTrack {
 
   @@unique([organizationId, code])
   @@index([organizationId, status, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrCompanyLevel {
   id             String   @id @default(cuid())
   organizationId String
@@ -5185,8 +5207,11 @@ model HrCompanyLevel {
 
   @@unique([organizationId, code])
   @@unique([organizationId, displayOrder])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrCompanyLevelVersion {
   id             String                     @id @default(cuid())
   organizationId String
@@ -5205,8 +5230,11 @@ model HrCompanyLevelVersion {
   @@unique([companyLevelId, version])
   @@unique([organizationId, contentHash])
   @@index([organizationId, status, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrJobProfileVersion {
   id                    String                     @id @default(cuid())
   organizationId        String
@@ -5231,8 +5259,11 @@ model HrJobProfileVersion {
   @@unique([organizationId, contentHash])
   @@index([organizationId, status, effectiveFrom, effectiveTo])
   @@index([careerTrackId, companyLevelVersionId])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrCompetency {
   id             String   @id @default(cuid())
   organizationId String
@@ -5242,8 +5273,11 @@ model HrCompetency {
   createdAt      DateTime @default(now())
 
   @@unique([organizationId, code])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrCompetencyVersion {
   id             String                     @id @default(cuid())
   organizationId String
@@ -5262,8 +5296,11 @@ model HrCompetencyVersion {
   @@unique([competencyId, version])
   @@unique([organizationId, contentHash])
   @@index([organizationId, status, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrCompetencyExpectation {
   id                    String   @id @default(cuid())
   organizationId        String
@@ -5276,8 +5313,11 @@ model HrCompetencyExpectation {
 
   @@unique([jobProfileVersionId, competencyVersionId])
   @@index([organizationId, companyLevelVersionId])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrRatingScale {
   id             String   @id @default(cuid())
   organizationId String
@@ -5286,8 +5326,11 @@ model HrRatingScale {
   createdAt      DateTime @default(now())
 
   @@unique([organizationId, code])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrRatingScaleVersion {
   id            String                     @id @default(cuid())
   ratingScaleId String
@@ -5299,8 +5342,11 @@ model HrRatingScaleVersion {
   createdAt     DateTime                   @default(now())
 
   @@unique([ratingScaleId, version])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrRatingScaleItem {
   id                   String   @id @default(cuid())
   ratingScaleVersionId String
@@ -5312,8 +5358,11 @@ model HrRatingScaleItem {
 
   @@unique([ratingScaleVersionId, code])
   @@unique([ratingScaleVersionId, displayOrder])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrReviewTemplate {
   id             String   @id @default(cuid())
   organizationId String
@@ -5322,8 +5371,11 @@ model HrReviewTemplate {
   createdAt      DateTime @default(now())
 
   @@unique([organizationId, code])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrReviewTemplateVersion {
   id                   String                     @id @default(cuid())
   organizationId       String
@@ -5339,8 +5391,11 @@ model HrReviewTemplateVersion {
 
   @@unique([reviewTemplateId, version])
   @@index([organizationId, status])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrPerformanceCycle {
   id                      String    @id @default(cuid())
   organizationId          String
@@ -5365,8 +5420,11 @@ model HrPerformanceCycle {
   @@unique([organizationId, code])
   @@unique([organizationId, correlationId])
   @@index([organizationId, status, startsAt, endsAt])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrPerformanceGoal {
   id             String                  @id @default(cuid())
   organizationId String
@@ -5387,8 +5445,11 @@ model HrPerformanceGoal {
   @@unique([organizationId, correlationId])
   @@index([organizationId, ownerUserId, status])
   @@index([employeeId, cycleId, status])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrPerformanceGoalVersion {
   id                 String    @id @default(cuid())
   organizationId     String
@@ -5414,8 +5475,11 @@ model HrPerformanceGoalVersion {
   @@unique([goalId, version])
   @@index([organizationId, dueAt])
   @@index([alignmentGoalId, alignmentVersion])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrGoalMilestone {
   id             String    @id @default(cuid())
   organizationId String
@@ -5428,8 +5492,11 @@ model HrGoalMilestone {
   createdAt      DateTime  @default(now())
 
   @@unique([goalVersionId, sequence])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrGoalProgress {
   id             String   @id @default(cuid())
   organizationId String
@@ -5443,8 +5510,11 @@ model HrGoalProgress {
 
   @@unique([organizationId, correlationId])
   @@index([goalId, recordedAt])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrPerformanceEvidence {
   id                String                  @id @default(cuid())
   organizationId    String
@@ -5467,8 +5537,11 @@ model HrPerformanceEvidence {
   @@unique([organizationId, correlationId])
   @@index([employeeId, visibility, occurredFrom])
   @@index([sourceType, sourceId, sourceVersion])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrPerformanceFeedback {
   id             String                  @id @default(cuid())
   organizationId String
@@ -5487,8 +5560,11 @@ model HrPerformanceFeedback {
   @@unique([organizationId, correlationId])
   @@index([employeeId, visibility, submittedAt])
   @@index([authorUserId, status])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrPerformanceCheckIn {
   id                String                  @id @default(cuid())
   organizationId    String
@@ -5510,8 +5586,11 @@ model HrPerformanceCheckIn {
   @@unique([organizationId, correlationId])
   @@index([employeeId, occurredAt])
   @@index([managerEmployeeId, occurredAt])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrPerformanceReview {
   id                      String                    @id @default(cuid())
   organizationId          String
@@ -5538,8 +5617,11 @@ model HrPerformanceReview {
   @@unique([organizationId, correlationId])
   @@unique([organizationId, idempotencyKey])
   @@index([organizationId, reviewerUserId, status])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrPerformanceReviewSubmission {
   id             String   @id @default(cuid())
   organizationId String
@@ -5556,8 +5638,11 @@ model HrPerformanceReviewSubmission {
 
   @@unique([reviewId, submissionType, version])
   @@index([organizationId, submittedById, submittedAt])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrCalibrationSession {
   id             String              @id @default(cuid())
   organizationId String
@@ -5573,8 +5658,11 @@ model HrCalibrationSession {
 
   @@unique([organizationId, correlationId])
   @@index([organizationId, cycleId, status])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrCalibrationGrant {
   id             String    @id @default(cuid())
   organizationId String
@@ -5588,8 +5676,11 @@ model HrCalibrationGrant {
 
   @@unique([sessionId, userId])
   @@index([organizationId, userId, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrCalibrationDecision {
   id                     String    @id @default(cuid())
   organizationId         String
@@ -5608,8 +5699,11 @@ model HrCalibrationDecision {
   @@unique([sessionId, reviewId, version])
   @@unique([organizationId, correlationId])
   @@index([organizationId, finalizedAt])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrCareerInterest {
   id                   String    @id @default(cuid())
   organizationId       String
@@ -5628,8 +5722,11 @@ model HrCareerInterest {
   createdAt            DateTime  @default(now())
 
   @@index([organizationId, employeeId, effectiveFrom, effectiveTo])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrDevelopmentPlan {
   id                String                  @id @default(cuid())
   organizationId    String
@@ -5644,8 +5741,11 @@ model HrDevelopmentPlan {
 
   @@unique([organizationId, correlationId])
   @@index([employeeId, status])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrDevelopmentPlanVersion {
   id                    String    @id @default(cuid())
   organizationId        String
@@ -5661,8 +5761,11 @@ model HrDevelopmentPlanVersion {
   createdAt             DateTime  @default(now())
 
   @@unique([planId, version])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrDevelopmentAction {
   id               String    @id @default(cuid())
   organizationId   String
@@ -5682,8 +5785,11 @@ model HrDevelopmentAction {
 
   @@unique([planVersionId, sequence])
   @@index([organizationId, ownerUserId, status, targetDate])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrPromotionReadinessAssessment {
   id                         String                    @id @default(cuid())
   organizationId             String
@@ -5709,8 +5815,11 @@ model HrPromotionReadinessAssessment {
 
   @@unique([organizationId, correlationId])
   @@index([employeeId, targetJobProfileVersionId, targetLevelVersionId, createdAt])
+
+  @@ignore
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrPromotionCase {
   id                         String                @id @default(cuid())
   organizationId             String
@@ -5742,6 +5851,8 @@ model HrPromotionCase {
   @@unique([organizationId, correlationId])
   @@index([employeeId, targetJobProfileVersionId, status, proposedEffectiveAt])
   @@index([organizationId, status, proposedEffectiveAt])
+
+  @@ignore
 }
 
 model HrPromotionDecision {
@@ -5763,6 +5874,7 @@ model HrPromotionDecision {
   @@unique([organizationId, correlationId])
 }
 
+/// Historical evidence preserved in PostgreSQL; no runtime Prisma delegate.
 model HrPerformanceJobRun {
   id             String    @id @default(cuid())
   organizationId String
@@ -5780,6 +5892,8 @@ model HrPerformanceJobRun {
   @@unique([organizationId, jobType, windowKey])
   @@unique([organizationId, correlationId])
   @@index([organizationId, status, startedAt])
+
+  @@ignore
 }
 
 enum HrCompPublishStatus {

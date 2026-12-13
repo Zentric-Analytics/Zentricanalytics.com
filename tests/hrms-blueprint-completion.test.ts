@@ -52,8 +52,8 @@ describe("HRMS blueprint completion audit", () => {
     expect(assignmentAction).toContain('z.enum(["DEPARTMENT", "TEAM"])');
   });
 
-  it("provides every named blueprint export foundation", () => {
-    for (const report of ["employees", "departments", "supervisors", "leave-balances", "leave", "payroll", "payroll-bank-schedule", "payslips", "assets", "offboarding", "audit"]) {
+  it("provides retained operational exports", () => {
+    for (const report of ["employees", "supervisors", "leave-balances", "leave", "payroll", "payroll-bank-schedule", "payslips", "offboarding", "audit"]) {
       expect(reports).toContain(`report === "${report}"`);
     }
     expect(reports).toContain("unsealHrCredential");

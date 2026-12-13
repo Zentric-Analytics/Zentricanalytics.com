@@ -40,7 +40,7 @@ it("runs named-reviewer vacancy publishing, offer issuance and exact candidate a
   const reason = "Synthetic permission and evidence test";
   const draft = await run(tx => createVacancy(tx, {
     ...vacancyInput.parse({
-      title: "Synthetic software engineer", responsibleHrUserId: reviewer.id, vacancyOwnerId: reviewer.id,
+      title: "Synthetic software engineer", responsibleHrUserId: reviewer.id,
       employmentType: "FULL_TIME", workMode: "REMOTE", numberOfOpenings: 1,
       description: "Synthetic opening to verify the actual PostgreSQL transactional recruitment operations.",
       responsibilities: "", minimumQualifications: "", preferredQualifications: "", requiredDocuments: "", screeningQuestions: "",
