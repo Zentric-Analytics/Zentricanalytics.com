@@ -1102,8 +1102,6 @@ export async function submitStage6(formData: FormData) {
   if (candidateUploadsTooLarge(formData)) redirect(portalUrl({ stage: "6", error: "uploads_too_large" }));
   const parsed = stage6CandidateSchema.safeParse(Object.fromEntries(formData.entries()));
   const fileInputs = [
-    ["bankProof", "Stage 6 Bank Proof"],
-    ["statutoryDocument", "Stage 6 Tax/Statutory Document"],
     ["additionalDocument", "Stage 6 Additional Onboarding Document"],
   ] as const;
   const uploads = fileInputs.map(([field, kind]) => ({ field, kind, file: formData.get(field) instanceof File ? (formData.get(field) as File) : null })).filter((item) => item.file && item.file.size > 0);

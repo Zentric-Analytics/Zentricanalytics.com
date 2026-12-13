@@ -259,7 +259,6 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
               : offer.status === "PENDING_APPROVAL" ? "The exact submitted version needs an authorized decision."
               : offer.status === "DRAFT" ? "Submit the draft for a decision on its exact version." : "See the Offer status below."}</li>}
             {issuanceIssue && <li>Issuance · {issuanceIssue}</li>}
-            <li>Final hiring · Review current candidate evidence and independent company and HR approvals in <Link className="underline" href={`/hr/recruitment/${id}/final-hiring`}>Final hiring</Link>.</li>
             <li>Employee activation · Accepted contractual terms and employee account readiness apply after conversion.</li>
           </ul>
         </aside>}

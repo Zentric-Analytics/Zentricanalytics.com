@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { maskSensitive, stage6AdminDecisionSchema, stage6CandidateSchema, toStage6SubmissionPayload } from "../src/lib/hiring";
+import { stage6AdminDecisionSchema, stage6CandidateSchema, toStage6SubmissionPayload } from "../src/lib/hiring";
 import { validateOnboardingDocumentFile } from "../src/lib/storage";
 
 const validStage6 = {
@@ -14,16 +14,16 @@ describe("Stage 6 onboarding validation", () => {
   it("accepts a complete onboarding submission and preserves full values for the protected HR profile", () => {
     const parsed = stage6CandidateSchema.parse(validStage6);
     const payload = toStage6SubmissionPayload(parsed);
-    expect(payload.accountNumberMasked).toBe(maskSensitive(validStage6.accountNumber));
-    expect(payload.accountNumber).toBe(validStage6.accountNumber);
-    expect(payload.taxIdentificationNumber).toBe(validStage6.taxIdentificationNumber);
-    expect(payload.pensionAccountNumber).toBe(validStage6.pensionAccountNumber);
-    expect(payload.nationalIdentificationNumber).toBe(validStage6.nationalIdentificationNumber);
+    expect(payload).toMatchObject({ fullLegalName: validStage6.fullLegalName,
+      emergencyContactName: validStage6.emergencyContactName });
+    for (const key of ["bankName", "accountNumber", "taxIdentificationNumber", "pensionAccountNumber", "nationalIdentificationNumber"]) {
+      expect(payload).not.toHaveProperty(key);
+    }
     expect(payload.declarations).toMatchObject({ declarationAccuracy: true, electronicSignatureConsent: true });
   });
 
-  it("rejects missing declarations, invalid email, and invalid account number", () => {
-    const parsed = stage6CandidateSchema.safeParse({ ...validStage6, email: "bad", accountNumber: "abc", declarationAccuracy: undefined });
+  it("rejects missing declarations and invalid email", () => {
+    const parsed = stage6CandidateSchema.safeParse({ ...validStage6, email: "bad", declarationAccuracy: undefined });
     expect(parsed.success).toBe(false);
   });
 

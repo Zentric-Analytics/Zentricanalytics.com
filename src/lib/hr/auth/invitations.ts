@@ -3,12 +3,12 @@ import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { enqueueHrEmail } from "@/lib/hr/notifications/outbox";
 import { processHrOutboxItem } from "@/lib/hr/notifications/worker";
-import { createOpaqueToken, hashHrPassword, hashOpaqueToken, passwordMeetsPolicy, sealHrCredential } from "./crypto";
+import { createOpaqueToken, hashHrPassword, hashOpaqueToken, normalizeHrEmail, passwordMeetsPolicy, sealHrCredential } from "./crypto";
 import { generateTotpSecret } from "./totp";
 import { tokenCanBeConsumed } from "./tokens";
 import { HrInvitationChangedError } from "./invitation-errors";
 import { requireEmployeeAccountGrant } from "./employee-account-grants";
-import { verifiedEmployeeMailbox } from "../recruitment/mailbox-proof";
+import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 import { requireFinalizedRecruitmentConversionAuthority } from "../recruitment/final-hiring";
 
 export class HrInvitationAcceptanceError extends Error {
@@ -26,17 +26,24 @@ export async function createHrInvitation(input: { organizationId: string; userId
     // Parameterized row locking avoids changing user data just to acquire a lock.
     await tx.$queryRaw`SELECT "id" FROM "HrUser" WHERE "id" = ${input.userId} AND "organizationId" = ${input.organizationId} FOR UPDATE`;
     const target = await tx.hrUser.findFirstOrThrow({ where: { id: input.userId, organizationId: input.organizationId }, include: { employee: true } });
-    await requireEmployeeAccountGrant(tx, {
-      organizationId: input.organizationId, actorUserId: input.createdById,
-      targetUserId: target.id, targetEmployeeId: target.employee?.id, targetInvitationId: input.replaceInvitationId,
-    }, "INVITATION_ISSUE");
     if (target.employee?.recruitmentApplicationId) {
-      if (!(await verifiedEmployeeMailbox(tx, target.employee))) throw new Error("The company mailbox verification is no longer current.");
+      if (!(await hasCurrentPrimaryAdminAuthority(tx, { ...input, actorUserId: input.createdById }, "user.invite"))) {
+        throw new Error("An active primary administrator with invitation authority is required.");
+      }
+      if (target.employee.organizationId !== input.organizationId || !target.employee.companyEmail ||
+          normalizeHrEmail(target.employee.companyEmail) !== normalizeHrEmail(input.recipient)) {
+        throw new Error("Invitation recipient does not match the approved company email.");
+      }
       await requireFinalizedRecruitmentConversionAuthority(tx, {
         organizationId: input.organizationId, applicationId: target.employee.recruitmentApplicationId, employeeId: target.employee.id,
       });
+    } else {
+      await requireEmployeeAccountGrant(tx, {
+        organizationId: input.organizationId, actorUserId: input.createdById,
+        targetUserId: target.id, targetEmployeeId: target.employee?.id, targetInvitationId: input.replaceInvitationId,
+      }, "INVITATION_ISSUE");
     }
-    if (target.status !== "INVITED" || target.passwordHash) throw new Error("This account is not eligible for an invitation.");
+    if (target.deletedAt || target.status !== "INVITED" || target.passwordHash) throw new Error("This account is not eligible for an invitation.");
     if (target.email.toLowerCase() !== input.recipient.trim().toLowerCase()) throw new Error("Invitation recipient does not match the account.");
     const latest = await tx.hrAccountInvitation.findFirst({ where: { organizationId: input.organizationId, userId: input.userId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
     if (input.replaceInvitationId) {
@@ -44,13 +51,16 @@ export async function createHrInvitation(input: { organizationId: string; userId
       if (!latest || latest.id !== input.replaceInvitationId || latest.usedAt ||
           (latest.status !== "ACTIVE" && latest.status !== "REVOKED")) throw new HrInvitationChangedError();
     } else if (latest) {
+      if (target.employee?.recruitmentApplicationId && latest.recipientEmail !== normalizeHrEmail(input.recipient)) {
+        throw new Error("The previous invitation requires an explicit resend to bind the approved address.");
+      }
       if (latest.status !== "ACTIVE" || latest.usedAt || latest.expiresAt <= new Date()) throw new Error("The previous invitation is no longer usable. Request an explicit resend.");
       return { created: latest, outboxId: undefined, reused: true };
     }
     const rawToken = createOpaqueToken();
     const recipientName = target.employee ? `${target.employee.preferredName ?? target.employee.legalFirstName} ${target.employee.lastName}` : undefined;
     await tx.hrAccountInvitation.updateMany({ where: { organizationId: input.organizationId, userId: input.userId, status: "ACTIVE" }, data: { status: "REVOKED" } });
-    const created = await tx.hrAccountInvitation.create({ data: { organizationId: input.organizationId, userId: input.userId, createdById: input.createdById, tokenHash: hashOpaqueToken(rawToken), expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000) } });
+    const created = await tx.hrAccountInvitation.create({ data: { organizationId: input.organizationId, userId: input.userId, createdById: input.createdById, recipientEmail: normalizeHrEmail(input.recipient), tokenHash: hashOpaqueToken(rawToken), expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000) } });
     const outbox = await enqueueHrEmail(tx, { organizationId: input.organizationId, recipient: input.recipient, template: "hr-account-invitation", recruitmentContext: Boolean(target.employee?.recruitmentApplicationId), subject: "Set up your Zentric HR account", payload: { invitationId: created.id, credentialEnvelope: sealHrCredential(rawToken), recipientName }, invitationId: created.id, messageExpiresAt: created.expiresAt, idempotencyKey: `hr-invitation:${created.id}` });
     await appendHrAudit(tx, { organizationId: input.organizationId, actorUserId: input.createdById, entityType: "HrUser", entityId: input.userId, action: "hr.user.invited" });
     return { created, outboxId: outbox?.id, reused: false };
@@ -69,11 +79,27 @@ export async function consumeHrInvitation(rawToken: string, password: string) {
   if (!passwordMeetsPolicy(password)) throw new HrInvitationAcceptanceError("PASSWORD_POLICY");
   const tokenHash = hashOpaqueToken(rawToken);
   return prisma.$transaction(async (tx) => {
+    const identified = await tx.hrAccountInvitation.findUnique({ where: { tokenHash }, select: { userId: true, organizationId: true } });
+    if (!identified) throw new HrInvitationAcceptanceError("INVALID_TOKEN");
+    await tx.$queryRaw`SELECT id FROM "HrUser" WHERE id = ${identified.userId} AND "organizationId" = ${identified.organizationId} FOR UPDATE`;
     const invitation = await tx.hrAccountInvitation.findUnique({ where: { tokenHash }, include: { user: { include: { employee: true } } } });
-    if (!invitation || invitation.archivedAt || !tokenCanBeConsumed(invitation)) throw new HrInvitationAcceptanceError("INVALID_TOKEN");
     const now = new Date();
-    if (invitation.user.employee?.recruitmentApplicationId && !(await verifiedEmployeeMailbox(tx, invitation.user.employee, now))) {
+    if (!invitation || invitation.archivedAt || !tokenCanBeConsumed(invitation) ||
+        invitation.user.organizationId !== invitation.organizationId || invitation.user.deletedAt ||
+        invitation.user.status !== "INVITED" || invitation.user.passwordHash ||
+        (invitation.recipientEmail && invitation.recipientEmail !== normalizeHrEmail(invitation.user.email))) {
       throw new HrInvitationAcceptanceError("INVALID_TOKEN");
+    }
+    const linked = invitation.user.employee;
+    if (linked?.recruitmentApplicationId) {
+      if (linked.organizationId !== invitation.organizationId || !invitation.recipientEmail || !linked.companyEmail ||
+          invitation.recipientEmail !== normalizeHrEmail(linked.companyEmail) ||
+          !["DRAFT", "PRE_HIRE", "ONBOARDING", "ACTIVE"].includes(linked.employmentStatus)) {
+        throw new HrInvitationAcceptanceError("INVALID_TOKEN");
+      }
+      await requireFinalizedRecruitmentConversionAuthority(tx, {
+        organizationId: invitation.organizationId, applicationId: linked.recruitmentApplicationId, employeeId: linked.id,
+      });
     }
     const claimed = await tx.hrAccountInvitation.updateMany({
       where: { id: invitation.id, organizationId: invitation.organizationId, status: "ACTIVE", usedAt: null, archivedAt: null, expiresAt: { gt: now } },
@@ -85,7 +111,7 @@ export async function consumeHrInvitation(rawToken: string, password: string) {
       data: {
         passwordHash: await hashHrPassword(password),
         status: "ACTIVE",
-        emailVerifiedAt: new Date(),
+        emailVerifiedAt: now,
         mfaEnabled: false,
         mfaSecretEncrypted: sealHrCredential(generateTotpSecret()),
         mfaLastUsedStep: null,

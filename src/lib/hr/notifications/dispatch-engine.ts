@@ -5,7 +5,6 @@ import { evaluateQueueTransition, type QueueCommand, type QueueSnapshot } from '
 import type { RuntimeEmailPolicy } from '../../email-runtime-policy.mjs';
 import { normalizedEmail } from "../../environment-policy-rules.mjs";
 import { isScopedRecruitmentEmail } from "./recruitment-email-scope.mjs";
-import { verifiedEmployeeMailbox } from '../recruitment/mailbox-proof';
 
 const POLICY_REVISION='hrms-email-policy-v1';
 const MAX_ATTEMPTS=5;
@@ -46,10 +45,13 @@ export function createQueueDispatcher(deps:Dependencies){
    :row.resetChallengeId?await tx.hrPasswordResetChallenge.findFirst({where:{id:row.resetChallengeId},include:{user:true}}):null;
   if(!c||c.user.organizationId!==row.organizationId||c.user.email.trim().toLowerCase()!==row.recipient.trim().toLowerCase()||!['ACTIVE','INVITED'].includes(c.user.status))return {credentialState:'REVOKED',credentialExpiresAt:expiration};
   if(row.template==='hr-account-invitation'){
-   if('archivedAt' in c && c.archivedAt)return {credentialState:'REVOKED',credentialExpiresAt:expiration};
+   if(!('recipientEmail' in c) || c.archivedAt || c.user.deletedAt || c.user.status !== 'INVITED' || c.user.passwordHash)return {credentialState:'REVOKED',credentialExpiresAt:expiration};
    const employee=await tx.hrEmployee.findFirst({where:{userId:c.userId,organizationId:row.organizationId}});
    if(isScopedRecruitmentEmail(row)&&!employee?.recruitmentApplicationId)return {credentialState:'REVOKED',credentialExpiresAt:expiration};
-   if(employee?.recruitmentApplicationId && !(await verifiedEmployeeMailbox(tx,employee,at)))return {credentialState:'REVOKED',credentialExpiresAt:expiration};
+   if (employee?.recruitmentApplicationId && (!c.recipientEmail || !employee.companyEmail ||
+       c.recipientEmail !== row.recipient.trim().toLowerCase() ||
+       c.recipientEmail !== employee.companyEmail.trim().toLowerCase() ||
+       !['DRAFT', 'PRE_HIRE', 'ONBOARDING', 'ACTIVE'].includes(employee.employmentStatus)))return {credentialState:'REVOKED',credentialExpiresAt:expiration};
   }
   if(c.usedAt||c.status==='USED')return {credentialState:'USED',credentialExpiresAt:expiration};
   if(c.status!=='ACTIVE')return {credentialState:'REVOKED',credentialExpiresAt:expiration};

@@ -6,7 +6,7 @@ import type { Prisma } from '@prisma/client';
 // authorization, workflow services, audits and persistence remain real.
 const request = vi.hoisted(() => ({ cookies: new Map<string, string>(), ip: '127.0.0.1' }));
 vi.mock('next/headers', () => ({
-  cookies: async () => ({ get: (key: string) => request.cookies.has(key) ? { value: request.cookies.get(key)! } : undefined, set: (key: string, value: string) => { request.cookies.set(key, value); } }),
+  cookies: async () => ({ get: (key: string) => request.cookies.has(key) ? { value: request.cookies.get(key)! } : undefined, set: (key: string, value: string) => { request.cookies.set(key, value); }, delete: (key: string) => { request.cookies.delete(key); } }),
   headers: async () => new Headers({ 'x-forwarded-for': request.ip }),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
@@ -24,15 +24,32 @@ import { adminStage1Action, adminStage2Action, adminStage3Action, adminStage3Ins
 import { stage2IdTypeOptions, stage8ChecklistKeys } from '@/lib/hiring';
 import { createVacancy, transitionVacancy, vacancyInput } from '@/lib/hr/recruitment/vacancies';
 import { createOffer, approveOffer, issueOffer, acceptOffer, submitOfferForApproval } from '@/lib/hr/recruitment/offers';
-import { requireIndependentCompanyApproval } from '@/lib/hr/recruitment/final-hiring';
+import { finalHiringSnapshot } from '@/lib/hr/recruitment/final-hiring';
 import { withOfferAcceptanceRetry } from '@/lib/hr/recruitment/acceptance-retry';
-import { createHrSession, getAuthenticatedHrUser } from '@/lib/hr/auth/session';
+import { createHrSession, getAuthenticatedHrUser, HR_SESSION_COOKIE } from '@/lib/hr/auth/session';
 import { canAccessEmployee } from '@/lib/hr/permissions/authorize';
 import { sealHrCredential } from '@/lib/hr/auth/crypto';
-import { generateTotpSecret } from '@/lib/hr/auth/totp';
+import { generateTotpSecret, totpCode } from '@/lib/hr/auth/totp';
 import { createSupervisorAssignmentAction } from '../../src/app/hr/admin/assignments/actions';
 import { activeSupervisorForEmployee } from '../../src/lib/hr/supervisors/scope';
 import { nextRecruitmentPublicNumber } from '../../src/lib/hr/recruitment/public-number';
+
+import { POST as scanDocument } from '@/app/api/internal/hr/document-scan/route';
+import { GET as readDocument } from '@/app/api/admin/applications/[applicationId]/uploads/[documentId]/route';
+import { NextRequest } from 'next/server';
+import { confirmApplicantDocumentInspection } from '@/lib/hr/recruitment/document-inspection';
+import { reviewRecruitmentDocument, updateRecruitmentRequirement } from '@/lib/hr/recruitment/handover';
+import { createLinkedEmployeeInvitation } from '@/lib/hr/recruitment/employee-access';
+import { acceptInvitationAction } from '@/app/hr/invitation/actions';
+import { hrLoginAction, hrMfaAction } from '@/app/hr/login/actions';
+import { enableMfaAction } from '@/app/hr/security/actions';
+import { activateLinkedEmployeeAction } from '@/app/hr/recruitment/[id]/access/actions';
+import EmployeeDashboard from '@/app/hr/employee/page';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { unsealHrCredential } from '@/lib/hr/auth/crypto';
+
+const managedStorage = vi.hoisted(() => ({ headVersion: vi.fn(), getAuthorized: vi.fn() }));
+vi.mock('@/lib/hr/storage', async original => ({ ...await original<object>(), hrObjectStorage: () => managedStorage }));
 
 // Capture outbound mail for the synthetic recipient. Candidate authentication
 // still uses the real access-code hash, consumption and session logic.
@@ -77,11 +94,21 @@ it('continues one public application through signed recruitment stages and enfor
       organizationId: org.id, email: label + '-' + run + '@example.test', status: 'ACTIVE',
       mfaEnabled: true, mfaSecretEncrypted: sealHrCredential(generateTotpSecret()),
     } });
-    const hr = await addReviewer('reviewer');
+    const primaryAddress = 'primary-journey@example.test';
+    const secret = sealHrCredential(generateTotpSecret());
+    const hr = await prisma.hrUser.upsert({
+      where: { organizationId_email: { organizationId: org.id, email: primaryAddress } },
+      update: { mfaEnabled: true, mfaSecretEncrypted: secret },
+      create: { organizationId: org.id, email: primaryAddress, status: 'ACTIVE', isPrimaryAdmin: true,
+        mfaEnabled: true, mfaSecretEncrypted: secret },
+    });
     const approver = await addReviewer('approver');
-    const reviewerRole = await prisma.hrUserRole.create({ data: { userId: hr.id, roleId: role.id } });
+    const reviewerRole = await prisma.hrUserRole.upsert({
+      where: { userId_roleId: { userId: hr.id, roleId: role.id } },
+      update: { revokedAt: null }, create: { userId: hr.id, roleId: role.id },
+    });
     await prisma.hrUserRole.create({ data: { userId: approver.id, roleId: role.id } });
-    for (const key of ['vacancy.publish', 'application.review', 'offer.create', 'offer.submit', 'offer.approve', 'offer.issue']) {
+    for (const key of ['vacancy.publish', 'application.review', 'offer.create', 'offer.submit', 'offer.approve', 'offer.issue', 'document.verify', 'recruitment.admin', 'user.invite', 'employee.activate']) {
       const permission = await prisma.hrPermission.upsert({ where: { organizationId_key: { organizationId: org.id, key } }, update: {}, create: { organizationId: org.id, key } });
       await prisma.hrRolePermission.createMany({ data: [{ roleId: role.id, permissionId: permission.id }], skipDuplicates: true });
     }
@@ -144,17 +171,18 @@ it('continues one public application through signed recruitment stages and enfor
     await expectRedirect(submitStage3(form({ availability: 'Available for the synthetic assessment.', declarationAccuracy: 'on' })), 'stage3_submitted');
     await approveStage(3, adminStage3Action);
 
+    const startDate = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
     const beforeOffer = await prisma.jobApplication.findUniqueOrThrow({ where: { id: application.id } });
     const { offer, version } = await transact(tx => createOffer(tx, {
       ...actor, applicationId: application.id, expectedApplicationVersion: beforeOffer.version, positionTitle: vacancy.title,
       employerName: org.name, workplaceCountry: 'NG', timezone: 'Africa/Lagos', location: 'Remote in Nigeria', employmentType: 'FULL_TIME',
-      salary: '100000', currency: 'NGN', payFrequency: 'MONTHLY', workMode: 'REMOTE', start: { kind: 'DATE_ONLY', date: '2035-02-20' },
+      salary: '100000', currency: 'NGN', payFrequency: 'MONTHLY', workMode: 'REMOTE', start: { kind: 'DATE_ONLY', date: startDate },
       contractType: 'PERMANENT', expiresAt: new Date(Date.now() + 7 * 86_400_000),
     }));
     expect(version).toMatchObject({ positionId: null, legalEntityId: null, startPolicyId: null });
     const offerActor = { ...actor, offerId: offer.id };
     await transact(tx => submitOfferForApproval(tx, { ...offerActor, reason, expectedVersion: offer.version }));
-    await expect(transact(tx => approveOffer(tx, offerActor))).rejects.toThrow('Only the vacancy creator');
+    await expect(transact(tx => approveOffer(tx, offerActor))).rejects.toThrow('Enter a reason for the primary administrator decision.');
     const approved = await transact(tx => approveOffer(tx, { ...offerActor, actorUserId: approver.id }));
     await transact(tx => issueOffer(tx, { ...offerActor, recipient: email, expectedVersion: approved.version }));
     const accept = () => withOfferAcceptanceRetry(() => transact(tx => acceptOffer(tx, {
@@ -162,7 +190,6 @@ it('continues one public application through signed recruitment stages and enfor
     })));
     const [first, second] = await Promise.all([accept(), accept()]);
     expect(first.id).toBe(second.id);
-    const startDate = '2035-02-20';
     await expectRedirect(adminStage5AgreementAction(form({
       applicationDbId: application.id, action: 'release', title: 'Synthetic agreement', version: '1',
       roleOffered: vacancy.title, startDate, workMode: 'REMOTE', compensationSalary: '100000 NGN',
@@ -185,8 +212,8 @@ it('continues one public application through signed recruitment stages and enfor
       confirmedStartDate: startDate, workModeReadiness: 'Ready', equipmentNeeds: 'None', internetPowerReadiness: 'Ready',
       availabilityForOrientation: 'Ready', nextOfKinName: 'Synthetic Contact', nextOfKinRelationship: 'Sibling',
       nextOfKinPhone: phone, emergencyContactName: 'Synthetic Contact', emergencyContactRelationship: 'Sibling',
-      emergencyContactPhone: phone, bankName: 'Synthetic bank', accountName: signatureName, accountNumber: '0000000000',
-      signatureName, ...checked('declarationAccuracy', 'payrollProcessingConsent', 'employmentAdministrationConsent',
+      emergencyContactPhone: phone,
+      signatureName, ...checked('declarationAccuracy', 'employmentAdministrationConsent',
         'finalApprovalAcknowledgement', 'changeNotificationAgreement', 'electronicSignatureConsent'),
     })), 'stage6_submitted');
     await approveStage(6, adminStage6Action);
@@ -198,13 +225,101 @@ it('continues one public application through signed recruitment stages and enfor
     await approveStage(7, adminStage7Action);
 
     const final = form({ applicationDbId: application.id, action: 'finalize', expectedSubmissionId: '', ...checked(...stage8ChecklistKeys) });
+    const scopedCase = { organizationId: org.id, applicationId: application.id };
     await prisma.hrUserRole.update({ where: { id: reviewerRole.id }, data: { revokedAt: new Date() } });
     await expectRedirect(adminStage8Action(final), '/hr/login');
     await prisma.hrUserRole.update({ where: { id: reviewerRole.id }, data: { revokedAt: null } });
-    await expect(transact(tx => requireIndependentCompanyApproval(tx, { ...actor, applicationId: application.id }))).rejects.toThrow('One approved effective jurisdiction policy is required.');
-    await expectRedirect(adminStage8Action(final), 'stage8_evidence_or_company_approval');
+    await expect(transact(tx => finalHiringSnapshot(tx, scopedCase))).rejects.toThrow('eligibility requirement is unresolved');
+    await expectRedirect(adminStage8Action(final), 'stage8_final_review_blocked');
     expect(await prisma.hrEmployee.count({ where: { recruitmentApplicationId: application.id } })).toBe(0);
-    expect(await prisma.jobApplication.findUnique({ where: { id: application.id }, select: { currentStageOrder: true, status: true } })).toEqual({ currentStageOrder: 8, status: 'Final Review' });
+    const handover = await prisma.hrRecruitmentHandover.findFirstOrThrow({ where: scopedCase });
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const checksum = crypto.createHash('sha256').update(bytes).digest('hex');
+    const stored = await prisma.uploadedDocument.create({ data: {
+      applicationId: application.id, kind: 'Stage 6 Additional Onboarding Document',
+      fileName: file.name, mimeType: file.type, sizeBytes: bytes.length, restricted: true,
+      provider: 'aws-s3', storageKey: `quarantine/applicants/${run}.pdf`, storageBucket: 'synthetic-bucket',
+      storageVersionId: `version-${run}`, storageEtag: 'synthetic-etag', checksum,
+    } });
+    const scannerSecret = 'synthetic-journey-scanner-'.repeat(4);
+    for (const [key, value] of Object.entries({ OBJECT_STORAGE_PROVIDER: 'aws-s3', OBJECT_STORAGE_REGION: 'us-east-2',
+      AWS_ACCOUNT_ID: '123456789012', MALWARE_SCANNER_PROVIDER: 'aws-guardduty-s3', DOCUMENT_SCANNER_SECRET: scannerSecret })) {
+      vi.stubEnv(key, value);
+    }
+    managedStorage.headVersion.mockResolvedValue({ sizeBytes: bytes.length, versionId: stored.storageVersionId,
+      eTag: stored.storageEtag, checksum, scanStatus: 'NO_THREATS_FOUND' });
+    managedStorage.getAuthorized.mockResolvedValue(bytes);
+    const event = { id: `event-${run}`, account: '123456789012', region: 'us-east-2', source: 'aws.guardduty',
+      'detail-type': 'GuardDuty Malware Protection Object Scan Result', detail: { schemaVersion: '1.0', scanStatus: 'COMPLETED',
+        resourceType: 'S3_OBJECT', s3ObjectDetails: { bucketName: stored.storageBucket, objectKey: stored.storageKey,
+          versionId: stored.storageVersionId, eTag: stored.storageEtag },
+        scanResultDetails: { scanResultStatus: 'NO_THREATS_FOUND' } } };
+    expect((await scanDocument(new Request('http://localhost/api/internal/hr/document-scan', { method: 'POST',
+      headers: { authorization: `Bearer ${scannerSecret}`, 'content-type': 'application/json' },
+      body: JSON.stringify(event) }))).status).toBe(200);
+    expect((await readDocument(new NextRequest(`http://localhost/document?inspectionHandoverId=${handover.id}&documentVersion=1`), {
+      params: Promise.resolve({ applicationId: application.id, documentId: stored.id }),
+    })).status).toBe(200);
+    const inspection = { ...actor, handoverId: handover.id, uploadedDocumentId: stored.id, documentVersion: 1 };
+    await transact(tx => confirmApplicantDocumentInspection(tx, inspection));
+    const review = await transact(tx => reviewRecruitmentDocument(tx, { ...inspection, reviewScope: 'HR', decision: 'VERIFIED' }));
+    const requirements = await prisma.hrRecruitmentRequirement.findMany({ where: { handoverId: handover.id } });
+    const definitions = await prisma.hrRecruitmentRequirementDefinition.findMany({
+      where: { id: { in: requirements.map(({ definitionId }) => definitionId) } }, select: { key: true },
+    });
+    expect(definitions.map(({ key }) => key).sort()).toEqual(['IDENTITY', 'RIGHT_TO_WORK']);
+    for (const requirement of requirements) {
+      const input = { ...actor, requirementId: requirement.id, expectedVersion: requirement.version,
+        to: 'VERIFIED' as const, documentReviewId: review.id, reason: 'Synthetic evidence for the isolated case only' };
+      await expect(transact(tx => updateRecruitmentRequirement(tx, input))).rejects.toThrow('confirm your qualification');
+      await transact(tx => updateRecruitmentRequirement(tx, { ...input, qualifiedReviewer: true }));
+    }
+    const snapshot = await transact(tx => finalHiringSnapshot(tx, scopedCase));
+    final.set('expectedHiringEvidenceDigest', snapshot.evidenceDigest);
+    await createHrSession(approver.id);
+    await expectRedirect(adminStage8Action(final), 'error=');
+    await createHrSession(hr.id);
+    await expectRedirect(adminStage8Action(final), 'stage8_finalized');
+    await expectRedirect(adminStage8Action(final), 'already_approved');
+    const employee = await prisma.hrEmployee.findUniqueOrThrow({ where: { recruitmentApplicationId: application.id } });
+    expect(employee.employmentStatus).toBe('PRE_HIRE');
+    const conversion = await prisma.hrPreHireConversion.findUniqueOrThrow({ where: { employeeId: employee.id }, include: { finalHrApproval: true } });
+    expect(conversion).toMatchObject({ companyApprovalId: null, finalHrApproval: { kind: 'PRIMARY', actorUserId: hr.id } });
+    expect(await prisma.hrVacancy.findUniqueOrThrow({ where: { id: vacancy.id } })).toMatchObject({ filledOpenings: 1 });
+    const companyEmail = `employee-${run}@example.test`;
+    await prisma.hrEmployee.update({ where: { id: employee.id }, data: { companyEmail } });
+    await prisma.hrRole.upsert({ where: { organizationId_key: { organizationId: org.id, key: 'EMPLOYEE' } },
+      update: {}, create: { organizationId: org.id, key: 'EMPLOYEE', name: 'Synthetic employee role' } });
+    const issued = await createLinkedEmployeeInvitation({ ...actor, employeeId: employee.id });
+    const outbound = await prisma.hrEmailOutbox.findFirstOrThrow({ where: { invitationId: issued.invitationId } });
+    expect(outbound.recipient).toBe(companyEmail);
+    const rawToken = unsealHrCredential((outbound.payload as { credentialEnvelope: string }).credentialEnvelope);
+    const password = 'Synthetic employee password only';
+    const invite = form({ password, confirmPassword: password });
+    const primarySession = request.cookies.get(HR_SESSION_COOKIE)!;
+    request.cookies.set('za_hr_invitation', rawToken);
+    await prisma.hrUser.update({ where: { id: issued.userId }, data: { email: `different-${run}@example.test` } });
+    await expectRedirect(acceptInvitationAction(invite), '/hr/invitation?error=invalid');
+    await prisma.hrUser.update({ where: { id: issued.userId }, data: { email: companyEmail } });
+    await expectRedirect(acceptInvitationAction(invite), '/hr/security?onboarding=invitation');
+    const account = await prisma.hrUser.findUniqueOrThrow({ where: { id: issued.userId } });
+    expect(account).toMatchObject({ email: companyEmail, status: 'ACTIVE', mfaEnabled: false });
+    expect(account.emailVerifiedAt).toBeInstanceOf(Date);
+    request.cookies.set('za_hr_invitation', rawToken);
+    await expectRedirect(acceptInvitationAction(invite), '/hr/invitation?error=invalid');
+    request.cookies.delete('za_hr_invitation');
+    const employeeTotp = unsealHrCredential(account.mfaSecretEncrypted!);
+    await expectRedirect(enableMfaAction(form({ code: totpCode(employeeTotp, Date.now() - 30_000) })), '/hr');
+    expect(await getAuthenticatedHrUser()).toBeNull();
+    expect(await getAuthenticatedHrUser({ allowEmployeePreparation: true })).toMatchObject({ accessMode: 'preparation' });
+    request.cookies.set(HR_SESSION_COOKIE, primarySession);
+    await expectRedirect(activateLinkedEmployeeAction(form({ applicationId: application.id })), 'activation=ACTIVATED');
+    await expectRedirect(activateLinkedEmployeeAction(form({ applicationId: application.id })), 'activation=ALREADY_ACTIVE');
+    request.cookies.delete(HR_SESSION_COOKIE);
+    await expectRedirect(hrLoginAction(form({ email: companyEmail, password })), '/hr/login/authenticator');
+    await expectRedirect(hrMfaAction(form({ code: totpCode(employeeTotp) })), '/hr');
+    expect(await getAuthenticatedHrUser()).toMatchObject({ roles: ['EMPLOYEE'], user: { id: issued.userId } });
+    expect(renderToStaticMarkup(await EmployeeDashboard())).toContain('My HR dashboard');
   } finally {
     await rm(uploadRoot, { recursive: true, force: true });
   }

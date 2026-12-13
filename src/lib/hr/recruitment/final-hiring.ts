@@ -1,8 +1,9 @@
 import { isContractualOffer } from "./employment-start";
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type { Prisma } from "@prisma/client";
 import { stage8ChecklistKeys } from "@/lib/hiring";
-import { appendHrAudit } from "../audit";
+import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 import { requireApprovedAgreementRevision } from "./agreement-revisions";
 import { OfferAmendmentError, requireNoIssuedOfferAmendment } from "./offer-amendments";
 import { requireCurrentScreeningResolution } from "./screening-progress";
@@ -14,91 +15,22 @@ type Tx = Prisma.TransactionClient;
 
 export class FinalHiringBlocked extends Error {}
 
-async function lockedOwner(tx: Tx, organizationId: string, write = false) {
-  if (write) {
-    await tx.$queryRaw`SELECT "organizationId" FROM "HrFinalHiringOwner" WHERE "organizationId" = ${organizationId} FOR UPDATE`;
-  } else {
-    await tx.$queryRaw`SELECT "organizationId" FROM "HrFinalHiringOwner" WHERE "organizationId" = ${organizationId} FOR SHARE`;
-  }
-  const owner = await tx.hrFinalHiringOwner.findUnique({ where: { organizationId } });
-  if (!owner) throw new FinalHiringBlocked("Company owner authority is unconfigured.");
-  return owner;
-}
-
 export async function lockFinalHiringCase(tx: Tx, scope: Case) {
   const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "JobApplication"
     WHERE id = ${scope.applicationId} AND "organizationId" = ${scope.organizationId} AND "deletedAt" IS NULL FOR UPDATE`;
   if (rows.length !== 1) throw new FinalHiringBlocked("Scoped hiring application is unavailable.");
 }
 
-export async function companyHiringAuthority(tx: Tx, actor: Actor, { locked = false, ownerOnly = false } = {}) {
-  const owner = locked
-    ? await lockedOwner(tx, actor.organizationId, ownerOnly)
-    : await tx.hrFinalHiringOwner.findUnique({ where: { organizationId: actor.organizationId } });
-  if (!owner) throw new FinalHiringBlocked("Company owner authority is unconfigured.");
-  if (locked) {
-    await tx.$queryRaw`SELECT id FROM "HrUser" WHERE id = ${actor.actorUserId}
-      AND "organizationId" = ${actor.organizationId} FOR SHARE`;
+export async function requirePrimaryFinalHiringAuthority(tx: Tx, actor: Actor) {
+  if (!(await hasCurrentPrimaryAdminAuthority(tx, actor, "recruitment.admin"))) {
+    throw new FinalHiringBlocked("Final hiring requires the current primary administrator.");
   }
-  const user = await tx.hrUser.findFirst({
-    where: { id: actor.actorUserId, organizationId: actor.organizationId, status: "ACTIVE", deletedAt: null, mfaEnabled: true,
-      mfaSecretEncrypted: { not: null } },
+  const enrolled = await tx.hrUser.findFirst({
+    where: { id: actor.actorUserId, organizationId: actor.organizationId, deletedAt: null,
+      mfaEnabled: true, mfaSecretEncrypted: { not: null } },
     select: { id: true },
   });
-  if (!user) throw new FinalHiringBlocked("Company hiring authority requires an active company account with MFA.");
-  if (owner.userId === actor.actorUserId) return { owner, delegationId: null };
-  if (ownerOnly) throw new FinalHiringBlocked("Only the company owner may manage final hiring delegates.");
-  const grant = await tx.hrFinalHiringDelegate.findFirst({
-    where: {
-      organizationId: actor.organizationId, applicationId: actor.applicationId, userId: actor.actorUserId,
-      appointedById: owner.userId, ownerRevision: owner.revision, revokedAt: null, expiresAt: { gt: new Date() },
-    },
-    orderBy: { appointedAt: "desc" },
-  });
-  if (!grant) throw new FinalHiringBlocked("Current company authority for this application is required.");
-  return { owner, delegationId: grant.id };
-}
-
-export async function manageFinalHiringDelegate(tx: Tx, actor: Actor,
-  operation: { delegateUserId: string; expiresAt: Date } | { revokeId: string }) {
-  await lockFinalHiringCase(tx, actor);
-  const { owner } = await companyHiringAuthority(tx, actor, { locked: true, ownerOnly: true });
-  let grantId: string;
-  if ("revokeId" in operation) {
-    const updated = await tx.hrFinalHiringDelegate.updateMany({
-      where: { id: operation.revokeId, organizationId: actor.organizationId, applicationId: actor.applicationId, revokedAt: null },
-      data: { revokedAt: new Date(), revokedById: actor.actorUserId },
-    });
-    if (!updated.count) throw new FinalHiringBlocked("The delegation is unavailable or already revoked.");
-    grantId = operation.revokeId;
-  } else {
-    const now = new Date();
-    if (!(operation.expiresAt > now) || operation.delegateUserId === actor.actorUserId) {
-      throw new FinalHiringBlocked("Select a different actor and a future grant expiry.");
-    }
-    const delegatedUser = await tx.hrUser.findFirst({
-      where: { id: operation.delegateUserId, organizationId: actor.organizationId, status: "ACTIVE", deletedAt: null },
-      select: { id: true },
-    });
-    if (!delegatedUser) throw new FinalHiringBlocked("The delegate is unavailable.");
-    const existing = await tx.hrFinalHiringDelegate.findFirst({
-      where: { organizationId: actor.organizationId, applicationId: actor.applicationId, userId: delegatedUser.id,
-        ownerRevision: owner.revision, revokedAt: null, expiresAt: { gt: now } },
-    });
-    if (existing) throw new FinalHiringBlocked("Revoke the current grant before appointing another.");
-    const grant = await tx.hrFinalHiringDelegate.create({ data: {
-      organizationId: actor.organizationId, applicationId: actor.applicationId, userId: delegatedUser.id,
-      appointedById: actor.actorUserId, ownerRevision: owner.revision, appointedAt: now, expiresAt: operation.expiresAt,
-    } });
-    grantId = grant.id;
-  }
-  await appendHrAudit(tx, {
-    organizationId: actor.organizationId, actorUserId: actor.actorUserId,
-    entityType: "HrFinalHiringDelegate", entityId: grantId,
-    action: "revokeId" in operation ? "hr.recruitment.final_hiring.delegate_revoked" : "hr.recruitment.final_hiring.delegate_appointed",
-    newValues: { applicationId: actor.applicationId, ownerRevision: owner.revision },
-    reason: "Owner-managed application-specific final hiring delegation",
-  });
+  if (!enrolled) throw new FinalHiringBlocked("Final hiring requires the primary administrator's MFA enrollment.");
 }
 
 export async function finalHiringSnapshot(tx: Tx, scope: Case, alreadyConverted = false) {
@@ -179,54 +111,11 @@ export async function finalHiringSnapshot(tx: Tx, scope: Case, alreadyConverted 
   };
 }
 
-export async function recordCompanyHiringApproval(tx: Tx, actor: Actor, expectedDigest: string) {
-  await lockFinalHiringCase(tx, actor);
-  const authority = await companyHiringAuthority(tx, actor, { locked: true });
-  const snapshot = await finalHiringSnapshot(tx, actor);
-  if (expectedDigest !== snapshot.evidenceDigest) throw new FinalHiringBlocked("Hiring evidence changed. Review the current revision.");
-  const existing = await tx.hrFinalHiringDecision.findFirst({ where: {
-    organizationId: actor.organizationId, applicationId: actor.applicationId, kind: "COMPANY", actorUserId: actor.actorUserId,
-    ownerRevision: authority.owner.revision, delegationId: authority.delegationId, evidenceDigest: expectedDigest,
-  } });
-  if (existing) return existing;
-  const decision = await tx.hrFinalHiringDecision.create({ data: {
-    ...actor, kind: "COMPANY", ownerRevision: authority.owner.revision, delegationId: authority.delegationId,
-    handoverId: snapshot.evidence.handoverId, offerVersionId: snapshot.evidence.offerVersionId,
-    offerAcceptanceId: snapshot.evidence.offerAcceptanceId, evidence: snapshot.evidence, evidenceDigest: snapshot.evidenceDigest,
-  } });
-  await appendHrAudit(tx, {
-    organizationId: actor.organizationId, actorUserId: actor.actorUserId,
-    entityType: "HrFinalHiringDecision", entityId: decision.id, action: "hr.recruitment.final_hiring.company_approved",
-    newValues: { applicationId: actor.applicationId, offerVersionId: decision.offerVersionId, evidenceDigest: decision.evidenceDigest },
-    reason: "Company approval of the current accepted offer and eligibility evidence",
-  });
-  return decision;
-}
-
-export async function requireIndependentCompanyApproval(tx: Tx, reviewer: Actor) {
-  const snapshot = await finalHiringSnapshot(tx, reviewer);
-  const decisions = await tx.hrFinalHiringDecision.findMany({
-    where: {
-      organizationId: reviewer.organizationId, applicationId: reviewer.applicationId, kind: "COMPANY",
-      evidenceDigest: snapshot.evidenceDigest, actorUserId: { not: reviewer.actorUserId },
-    },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-  });
-  for (const company of decisions) {
-    try {
-      const authority = await companyHiringAuthority(tx, { ...reviewer, actorUserId: company.actorUserId }, { locked: true });
-      if (company.ownerRevision === authority.owner.revision && company.delegationId === authority.delegationId) return { company, snapshot };
-    } catch (error) {
-      if (!(error instanceof FinalHiringBlocked)) throw error;
-    }
-  }
-  throw new FinalHiringBlocked("Independent current company approval is required.");
-}
-
-export async function recordFinalHrDecision(tx: Tx, reviewer: Actor, checklistSubmissionId: string,
-  { company, snapshot }: Awaited<ReturnType<typeof requireIndependentCompanyApproval>>) {
+export async function recordPrimaryHiringDecision(tx: Tx, actor: Actor, checklistSubmissionId: string,
+  snapshot: Awaited<ReturnType<typeof finalHiringSnapshot>>) {
+  await requirePrimaryFinalHiringAuthority(tx, actor);
   return tx.hrFinalHiringDecision.create({ data: {
-    ...reviewer, kind: "FINAL_HR", ownerRevision: company.ownerRevision, checklistSubmissionId,
+    ...actor, kind: "PRIMARY", ownerRevision: 0, checklistSubmissionId,
     handoverId: snapshot.evidence.handoverId, offerVersionId: snapshot.evidence.offerVersionId,
     offerAcceptanceId: snapshot.evidence.offerAcceptanceId, evidence: snapshot.evidence, evidenceDigest: snapshot.evidenceDigest,
   } });
@@ -237,7 +126,8 @@ export async function assertFinalChecklist(tx: Tx, input: { stageId: string; sub
     where: { id: input.submissionId, stageId: input.stageId, status: "Approved" },
   });
   const payload = submission?.payload as { checklistVersion?: unknown; confirmed?: Record<string, unknown> } | undefined;
-  if (payload?.checklistVersion !== 1 || !stage8ChecklistKeys.every((key) => payload.confirmed?.[key] === true)) {
+  const historical = payload?.checklistVersion === 1 && payload.confirmed?.payrollStatutoryHandlingReviewed === true;
+  if ((!historical && payload?.checklistVersion !== 2) || !stage8ChecklistKeys.every((key) => payload.confirmed?.[key] === true)) {
     throw new FinalHiringBlocked("A complete current final HR checklist is required.");
   }
 }
@@ -249,18 +139,30 @@ export async function requireFinalizedRecruitmentConversionAuthority(tx: Tx, inp
   });
   const company = conversion?.companyApproval;
   const hr = conversion?.finalHrApproval;
-  if (!conversion || !company || company.kind !== "COMPANY" || !hr || hr.kind !== "FINAL_HR" ||
-      !hr.checklistSubmissionId || company.actorUserId === hr.actorUserId || hr.actorUserId !== conversion.convertedById ||
-      company.organizationId !== organizationId || hr.organizationId !== organizationId ||
-      company.applicationId !== applicationId || hr.applicationId !== applicationId ||
-      company.handoverId !== conversion.handoverId || hr.handoverId !== conversion.handoverId ||
-      company.evidenceDigest !== hr.evidenceDigest || company.offerVersionId !== hr.offerVersionId ||
-      company.offerAcceptanceId !== hr.offerAcceptanceId) {
-    throw new FinalHiringBlocked("Conversion lacks attributable independent final hiring decisions.");
+  if (!conversion || !hr?.checklistSubmissionId || hr.actorUserId !== conversion.convertedById ||
+      hr.organizationId !== organizationId || hr.applicationId !== applicationId || hr.handoverId !== conversion.handoverId) {
+    throw new FinalHiringBlocked("Conversion lacks an attributable final hiring decision.");
   }
   const snapshot = await finalHiringSnapshot(tx, { organizationId, applicationId }, true);
-  if (snapshot.evidenceDigest !== hr.evidenceDigest) {
-    throw new FinalHiringBlocked("The current eligibility evidence requires review before activation.");
+  const { evidence } = snapshot;
+  const history = hr.evidence as unknown as typeof evidence;
+  const primaryMatches = hr.kind === "PRIMARY" && !company && snapshot.evidenceDigest === hr.evidenceDigest;
+  const historicalMatches = hr.kind === "FINAL_HR" && company?.kind === "COMPANY" &&
+      company.actorUserId !== hr.actorUserId && company.organizationId === organizationId &&
+      company.applicationId === applicationId && company.handoverId === conversion.handoverId &&
+      company.evidenceDigest === hr.evidenceDigest && company.offerVersionId === hr.offerVersionId &&
+      company.offerAcceptanceId === hr.offerAcceptanceId &&
+      history?.offerVersionId === evidence.offerVersionId && history.offerAcceptanceId === evidence.offerAcceptanceId &&
+      history.offerApprovalId === evidence.offerApprovalId && history.handoverId === evidence.handoverId &&
+      history.applicationId === evidence.applicationId && history.applicantId === evidence.applicantId &&
+      history.latestReworkId === evidence.latestReworkId && isDeepStrictEqual(history.agreement, evidence.agreement) &&
+      isDeepStrictEqual(history.priorEvidence, evidence.priorEvidence) &&
+      JSON.stringify(history.screeningWaiverDecisionIds ?? []) === JSON.stringify(evidence.screeningWaiverDecisionIds ?? []) &&
+      JSON.stringify(history.inspectionIds) === JSON.stringify(evidence.inspectionIds) &&
+      evidence.decisionIds.every(id => history.decisionIds?.includes(id));
+  if ((!primaryMatches && !historicalMatches) || hr.offerVersionId !== evidence.offerVersionId ||
+      hr.offerAcceptanceId !== evidence.offerAcceptanceId) {
+    throw new FinalHiringBlocked("The current hiring evidence requires reconciliation before employee access.");
   }
   await assertFinalChecklist(tx, { stageId: snapshot.stage8.id, submissionId: hr.checklistSubmissionId });
   return conversion;

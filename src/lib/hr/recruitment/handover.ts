@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { requireCurrentDocumentInspection } from "./document-inspection";
-import { invalidateDocumentVerification, prepareRequirementVerification, requireCurrentHandoverVerification } from "./verification-evidence";
+import { eligibilityRequirementKeys, invalidateDocumentVerification, prepareRequirementVerification, requireCurrentHandoverVerification } from "./verification-evidence";
+import { hasGovernedEmploymentStart, isContractualOffer } from "./employment-start";
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
@@ -17,24 +18,17 @@ export async function assertNamedHrHandoverAccess(tx: Client, input: { organizat
 }
 
 export async function initializeHandoverRequirements(tx: Client, organizationId: string, handoverId: string) {
-  let definitions = await tx.hrRecruitmentRequirementDefinition.findMany({
-    where: { organizationId, active: true },
+  await tx.hrRecruitmentRequirementDefinition.createMany({
+    data: [
+      { organizationId, key: "IDENTITY", name: "Identity verification", blocking: true, evidenceType: "DOCUMENT" },
+      { organizationId, key: "RIGHT_TO_WORK", name: "Employment eligibility verification", blocking: true, evidenceType: "DOCUMENT" },
+    ],
+    skipDuplicates: true,
+  });
+  const definitions = await tx.hrRecruitmentRequirementDefinition.findMany({
+    where: { organizationId, key: { in: [...eligibilityRequirementKeys] } },
     orderBy: { key: "asc" },
   });
-  if (!definitions.length) {
-    await tx.hrRecruitmentRequirementDefinition.createMany({
-      data: [
-        { organizationId, key: "IDENTITY", name: "Identity verification", blocking: true, evidenceType: "DOCUMENT" },
-        { organizationId, key: "RIGHT_TO_WORK", name: "Right-to-work verification", blocking: true, evidenceType: "DOCUMENT" },
-        { organizationId, key: "PAYROLL_DETAILS", name: "Payroll details", blocking: true, evidenceType: "FORM" },
-      ],
-      skipDuplicates: true,
-    });
-    definitions = await tx.hrRecruitmentRequirementDefinition.findMany({
-      where: { organizationId, active: true },
-      orderBy: { key: "asc" },
-    });
-  }
   await tx.hrRecruitmentRequirement.createMany({
     data: definitions.map((definition) => ({
       handoverId,
@@ -158,22 +152,18 @@ export async function evaluateHandoverEligibility(tx: Client, organizationId: st
     handoverStatus: handover.status as HandoverStatus,
     acceptedOfferValid: Boolean(acceptedVersion),
     employmentDetailsComplete: Boolean(
-      acceptedVersion?.departmentId && acceptedVersion.legalEntityId && acceptedVersion.startDate,
+      acceptedVersion && (isContractualOffer(acceptedVersion) || hasGovernedEmploymentStart(acceptedVersion)),
     ),
     employeeAlreadyLinked: Boolean(handover.conversion),
     requiredApprovalsComplete: handover.status === "APPROVED",
-    requirements: handover.requirements.map((requirement) => ({
-      key: requirement.definitionId,
-      blocking: requirement.blocking,
-      status: requirement.status as "NOT_STARTED" | "PENDING_SUBMISSION" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED" | "REJECTED" | "WAIVED" | "EXPIRED",
-    })),
+    requirements: [],
   });
   const blockers = [...base.blockers, ...documentBlockers.map((review) => `document:${review.uploadedDocumentId}:${review.status.toLowerCase()}`)];
   if (!handover.conversion) {
     try {
       await requireCurrentHandoverVerification(tx, { organizationId, handoverId });
     } catch {
-      blockers.push("Current jurisdiction, substantive verification or inspection evidence is unresolved.");
+      blockers.push("Current case-specific identity and employment eligibility evidence is unresolved.");
     }
   }
   return { eligible: base.eligible && blockers.length === 0, blockers };
@@ -229,6 +219,8 @@ export async function updateRecruitmentRequirement(
     to: "PENDING_SUBMISSION" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED" | "REJECTED" | "WAIVED";
     reason: string;
     documentReviewId?: string;
+    qualifiedReviewer?: boolean;
+    evidenceExpiresAt?: Date;
   },
 ) {
   const requirement = await tx.hrRecruitmentRequirement.findFirstOrThrow({
@@ -236,7 +228,7 @@ export async function updateRecruitmentRequirement(
   });
   await assertNamedHrHandoverAccess(tx, { ...input, handoverId: requirement.handoverId });
   const definition = await tx.hrRecruitmentRequirementDefinition.findFirstOrThrow({
-    where: { id: requirement.definitionId, organizationId: input.organizationId, active: true },
+    where: { id: requirement.definitionId, organizationId: input.organizationId, key: { in: [...eligibilityRequirementKeys] } },
   });
   if (input.to === "WAIVED") throw new Error("This workflow has no approved verification waiver policy.");
   const now = new Date();

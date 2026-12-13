@@ -1242,6 +1242,7 @@ model HrAccountInvitation {
   id             String        @id @default(cuid())
   organizationId String
   userId         String
+  recipientEmail String?
   tokenHash      String        @unique
   status         HrTokenStatus @default(ACTIVE)
   expiresAt      DateTime

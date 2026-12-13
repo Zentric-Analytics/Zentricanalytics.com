@@ -38,7 +38,6 @@ async function tick() {
   try {
     const results = await runWorkerSweep([
       ["/api/internal/hr/outbox", process.env.EMAIL_WORKER_SECRET],
-      ["/api/internal/hr/recruitment-activation", process.env.RECRUITMENT_ACTIVATION_WORKER_SECRET],
       ["/api/internal/hr/vacancy-publication", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/workforce-events", process.env.ORGANIZATION_WORKER_SECRET],
       ["/api/internal/hr/leave", process.env.ORGANIZATION_WORKER_SECRET],

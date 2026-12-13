@@ -87,7 +87,7 @@ export const stages = [
     key: "onboarding",
     title: "Onboarding Form",
     applicantAction:
-      "Submit payroll, next-of-kin, access, and start-date details.",
+      "Submit next-of-kin, access, and start-date details.",
   },
   {
     order: 7,
@@ -708,13 +708,12 @@ export function toStage5SubmissionPayload(data: Stage5CandidateSubmissionInput, 
 
 const limited = (label: string, max = 300) => z.string().trim().min(1, `${label} is required.`).max(max, `${label} is too long.`);
 const optionalLimited = (max = 1000) => z.string().trim().max(max).optional().or(z.literal(""));
-export const onboardingDocumentKinds = ["bankProof", "statutoryDocument", "additionalDocument"] as const;
+export const onboardingDocumentKinds = ["additionalDocument"] as const;
 export const stage6CandidateSchema = z.object({
   fullLegalName: limited("Full legal name", 160), preferredName: optionalLimited(120), dateOfBirth: limited("Date of birth", 40), residentialAddress: limited("Residential address", 500), currentCity: limited("Current city", 120), stateOfResidence: limited("State of residence", 120), nationality: limited("Nationality", 120), phoneNumber: limited("Phone number", 80), email: z.string().trim().email("Enter a valid email address.").max(180),
   confirmedStartDate: limited("Confirmed start date", 40), preferredStartDateNotes: optionalLimited(500), workModeReadiness: limited("Work mode readiness", 500), equipmentNeeds: limited("Equipment needs", 500), internetPowerReadiness: limited("Internet/power readiness", 500), availabilityForOrientation: limited("Orientation availability", 500), emergencyStartConstraints: optionalLimited(500),
   nextOfKinName: limited("Next of kin name", 160), nextOfKinRelationship: limited("Next of kin relationship", 120), nextOfKinPhone: limited("Next of kin phone", 80), nextOfKinEmail: z.string().trim().email("Enter a valid next-of-kin email, or leave it blank.").max(180).optional().or(z.literal("")), nextOfKinAddress: optionalLimited(500), emergencyContactName: limited("Emergency contact name", 160), emergencyContactRelationship: limited("Emergency contact relationship", 120), emergencyContactPhone: limited("Emergency contact phone", 80), emergencyContactAddress: optionalLimited(500),
-  bankName: limited("Bank name", 160), accountName: limited("Account name", 160), accountNumber: z.string().trim().regex(/^\d{6,20}$/, "Enter a valid account number using 6 to 20 digits."), taxIdentificationNumber: optionalLimited(80), pensionProvider: optionalLimited(160), pensionAccountNumber: optionalLimited(80), nationalIdentificationNumber: optionalLimited(80), statutoryContributionNotes: optionalLimited(1000),
-  declarationAccuracy: z.literal("on", { error: () => ({ message: "Confirm the accuracy declaration." }) }), payrollProcessingConsent: z.literal("on", { error: () => ({ message: "Confirm payroll/statutory processing consent." }) }), employmentAdministrationConsent: z.literal("on", { error: () => ({ message: "Confirm employment administration processing consent." }) }), finalApprovalAcknowledgement: z.literal("on", { error: () => ({ message: "Confirm final approval acknowledgement." }) }), changeNotificationAgreement: z.literal("on", { error: () => ({ message: "Confirm change notification agreement." }) }), electronicSignatureConsent: z.literal("on", { error: () => ({ message: "Confirm electronic signature consent." }) }), signatureName: z.string().trim().min(2, "Type your full legal name as your electronic signature.").max(160),
+  declarationAccuracy: z.literal("on", { error: () => ({ message: "Confirm the accuracy declaration." }) }), employmentAdministrationConsent: z.literal("on", { error: () => ({ message: "Confirm employment administration processing consent." }) }), finalApprovalAcknowledgement: z.literal("on", { error: () => ({ message: "Confirm final approval acknowledgement." }) }), changeNotificationAgreement: z.literal("on", { error: () => ({ message: "Confirm change notification agreement." }) }), electronicSignatureConsent: z.literal("on", { error: () => ({ message: "Confirm electronic signature consent." }) }), signatureName: z.string().trim().min(2, "Type your full legal name as your electronic signature.").max(160),
 });
 export type Stage6CandidateInput = z.infer<typeof stage6CandidateSchema>;
 export const stage6AdminDecisionSchema = z.object({ applicationDbId: z.string().min(1), action: z.enum(["approve", "correction", "reject"]), notes: z.string().trim().max(1000).optional().or(z.literal("")) });
@@ -761,7 +760,6 @@ export const stage8ChecklistKeys = [
   "stage5AgreementApproved",
   "stage6OnboardingApproved",
   "onboardingDocumentsReviewed",
-  "payrollStatutoryHandlingReviewed",
   "emergencyDetailsReviewed",
   "stage7AcknowledgementsApproved",
   "confidentialityAcknowledgementCompleted",
@@ -792,10 +790,17 @@ export const stage8AdminFinalDecisionSchema = z.object({
 });
 export type Stage8AdminFinalDecisionInput = z.infer<typeof stage8AdminFinalDecisionSchema>;
 export function toStage8ChecklistPayload(data: Stage8AdminFinalDecisionInput) {
-  return { checklistVersion: 1, confirmed: Object.fromEntries(stage8ChecklistKeys.map((key) => [key, data[key] === "on"])), finalHrNotesPresent: Boolean(data.finalHrNotes), candidateFacingNote: data.candidateFacingNote || "" };
+  return { checklistVersion: 2, confirmed: Object.fromEntries(stage8ChecklistKeys.map((key) => [key, data[key] === "on"])), finalHrNotesPresent: Boolean(data.finalHrNotes), candidateFacingNote: data.candidateFacingNote || "" };
 }
 
 export function toStage6SubmissionPayload(data: Stage6CandidateInput) {
-  const { signatureName: _signatureName, accountNumber, taxIdentificationNumber, pensionAccountNumber, nationalIdentificationNumber, declarationAccuracy, payrollProcessingConsent, employmentAdministrationConsent, finalApprovalAcknowledgement, changeNotificationAgreement, electronicSignatureConsent, ...rest } = data;
-  return { ...rest, accountNumber, taxIdentificationNumber, pensionAccountNumber, nationalIdentificationNumber, accountNumberMasked: maskSensitive(accountNumber), taxIdentificationNumberMasked: taxIdentificationNumber ? maskSensitive(taxIdentificationNumber) : "", pensionAccountNumberMasked: pensionAccountNumber ? maskSensitive(pensionAccountNumber) : "", nationalIdentificationNumberMasked: nationalIdentificationNumber ? maskSensitive(nationalIdentificationNumber) : "", hasTaxIdentificationNumber: Boolean(taxIdentificationNumber), hasPensionAccountNumber: Boolean(pensionAccountNumber), hasNationalIdentificationNumber: Boolean(nationalIdentificationNumber), declarations: { declarationAccuracy: declarationAccuracy === "on", payrollProcessingConsent: payrollProcessingConsent === "on", employmentAdministrationConsent: employmentAdministrationConsent === "on", finalApprovalAcknowledgement: finalApprovalAcknowledgement === "on", changeNotificationAgreement: changeNotificationAgreement === "on", electronicSignatureConsent: electronicSignatureConsent === "on" } };
+  const { signatureName: _signatureName, declarationAccuracy, employmentAdministrationConsent,
+    finalApprovalAcknowledgement, changeNotificationAgreement, electronicSignatureConsent, ...details } = data;
+  return { ...details, declarations: {
+    declarationAccuracy: declarationAccuracy === "on",
+    employmentAdministrationConsent: employmentAdministrationConsent === "on",
+    finalApprovalAcknowledgement: finalApprovalAcknowledgement === "on",
+    changeNotificationAgreement: changeNotificationAgreement === "on",
+    electronicSignatureConsent: electronicSignatureConsent === "on",
+  } };
 }

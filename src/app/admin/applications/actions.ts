@@ -9,10 +9,9 @@ import { StageAuthorityError } from '@/lib/hr/recruitment/stage-authority-error'
 import { StageSubmissionChangedError } from '@/lib/hr/recruitment/stage-submission-guard';
 import { setApplicationDeleted } from '@/lib/hr/recruitment/record-retention';
 import { createApprovedAgreementHandover } from '@/lib/hr/recruitment/offers';
-import { reconcileRecruitmentEmployment } from '@/lib/hr/recruitment/employment-handover';
 import { completeReviewedRecruitment } from '@/lib/hr/recruitment/reviewed-completion';
 import { finalizationFailure } from '@/lib/hr/recruitment/finalization-diagnostics';
-import { FinalHiringBlocked, lockFinalHiringCase, recordFinalHrDecision, requireIndependentCompanyApproval } from '@/lib/hr/recruitment/final-hiring';
+import { FinalHiringBlocked, lockFinalHiringCase, finalHiringSnapshot, recordPrimaryHiringDecision, requirePrimaryFinalHiringAuthority } from '@/lib/hr/recruitment/final-hiring';
 import { agreementContentDigest, requireAgreementOffer, requireSignedAgreementRevision } from '@/lib/hr/recruitment/agreement-revisions';
 import { stageOneCorrectionSchema } from '@/lib/hr/recruitment/candidate-corrections';
 import { enqueueHrEmail } from '@/lib/hr/notifications/outbox';
@@ -686,6 +685,7 @@ export async function adminStage8Action(formData: FormData) {
     await prisma.$transaction(async (tx) => {
       await lockFinalHiringCase(tx, reviewer);
       await recheckStageActor(tx, applicationId, adminSession);
+      await requirePrimaryFinalHiringAuthority(tx, reviewer);
       const app = await tx.jobApplication.findFirstOrThrow({
         where: { id: applicationId, organizationId: reviewer.organizationId, deletedAt: null },
         include: { applicant: true, stages: { where: { stageOrder: 8 }, include: {
@@ -695,7 +695,7 @@ export async function adminStage8Action(formData: FormData) {
       const stage8 = app.stages[0];
       if (!stage8 || !app.vacancyId) throw new FinalHiringBlocked('A scoped vacancy and final stage are required.');
       const committed = await tx.hrPreHireConversion.findFirst({ where: {
-        organizationId: reviewer.organizationId, applicationId, companyApprovalId: { not: null }, finalHrApprovalId: { not: null },
+        organizationId: reviewer.organizationId, applicationId, finalHrApprovalId: { not: null },
       } });
       if (action === 'finalize' && committed) redirect(redirectPath(applicationId, '?success=already_approved'));
       if (app.status !== 'Final Review' || app.currentStageOrder !== 8 || !['Available', 'Correction Requested'].includes(stage8.status)) {
@@ -707,14 +707,14 @@ export async function adminStage8Action(formData: FormData) {
       if (await repeatedStageDecision(tx, applicationId, 8, action === 'finalize', action === 'finalize' ? undefined : action)) redirect(redirectPath(applicationId, '?success=already_approved'));
       let decisionId: string;
       if (action === 'finalize') {
-        const independentApproval = await requireIndependentCompanyApproval(tx, reviewer);
-        if (formData.get('expectedHiringEvidenceDigest') !== independentApproval.snapshot.evidenceDigest) {
+        const snapshot = await finalHiringSnapshot(tx, reviewer);
+        if (formData.get('expectedHiringEvidenceDigest') !== snapshot.evidenceDigest) {
           redirect(redirectPath(applicationId, '?error=stage_submission_changed'));
         }
         failurePhase = 'save_final_checklist';
         const version = await nextSubmissionVersion(tx, stage8.id);
         const finalSubmission = await tx.stageSubmission.create({ data: { stageId: stage8.id, version, payload: toStage8ChecklistPayload(parsed.data), status: 'Approved', submittedAt: new Date() } });
-        const finalDecision = await recordFinalHrDecision(tx, reviewer, finalSubmission.id, independentApproval);
+        const finalDecision = await recordPrimaryHiringDecision(tx, reviewer, finalSubmission.id, snapshot);
         await tx.hiringStage.update({ where: { id: stage8.id }, data: { status: 'Approved', approvedAt: new Date(), submittedAt: stage8.submittedAt ?? new Date() } });
         const decision = await tx.stageApproval.create({ data: { stageId: stage8.id, action: 'Approved', adminEmail: adminSession.email,
           reviewedSubmissionId: finalSubmission.id, notes: finalHrNotes || null, candidateFacingNote: candidateFacingNote || null } });
@@ -747,16 +747,14 @@ export async function adminStage8Action(formData: FormData) {
             },
           });
           if (!existingEmployee) await tx.hrAuditEvent.create({ data: { organizationId: hrOrganization.id, actorRole: 'LEGACY_RECRUITMENT_ADMIN', entityType: 'HrEmployee', entityId: employee.id, action: 'hr.employee.created_from_recruitment', newValues: { recruitmentApplicationId: app.id, employeeNumber: generatedEmployeeNumber, status: 'DRAFT' }, reason: 'Final recruitment approval', correlationId: `recruitment:${app.id}` } });
-          failurePhase = 'employment_handover';
-          await reconcileRecruitmentEmployment(tx, reviewer);
           failurePhase = 'reviewed_completion';
           await completeReviewedRecruitment(tx, reviewer, step => { failurePhase = step; }, {
-            companyApprovalId: independentApproval.company.id, finalHrApprovalId: finalDecision.id,
+            finalHrApprovalId: finalDecision.id,
           });
         }
         failurePhase = 'final_audit';
-        await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminSession.email, action: 'Admin finalized Stage 8', metadata: { checklistConfirmed: true, checklistItemCount: stage8ChecklistKeys.length, companyApprovalId: independentApproval.company.id, finalHrApprovalId: finalDecision.id, finalHrNotesPresent: Boolean(finalHrNotes), candidateFacingNotePresent: Boolean(candidateFacingNote) } } });
-        await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminSession.email, action: 'Final HR checklist confirmed', metadata: { checklistVersion: 1, confirmedItemCount: stage8ChecklistKeys.length } } });
+        await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminSession.email, action: 'Admin finalized Stage 8', metadata: { checklistConfirmed: true, checklistItemCount: stage8ChecklistKeys.length, finalHrApprovalId: finalDecision.id, finalHrNotesPresent: Boolean(finalHrNotes), candidateFacingNotePresent: Boolean(candidateFacingNote) } } });
+        await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminSession.email, action: 'Final HR checklist confirmed', metadata: { checklistVersion: 2, confirmedItemCount: stage8ChecklistKeys.length } } });
         await tx.auditLog.create({ data: { applicationId, actorType: 'system', action: 'Hiring workflow completed', metadata: { finalStageOrder: 8, applicationStatus: 'Hired' } } });
       } else if (action === 'correction') {
         await tx.hiringStage.update({ where: { id: stage8.id }, data: { status: 'Correction Requested' } });
@@ -796,7 +794,7 @@ export async function adminStage8Action(formData: FormData) {
       }).catch(() => null);
       destination = redirectPath(applicationId, previous ? '?success=already_approved' : '?error=stage_submission_changed');
     } else {
-      destination = redirectPath(applicationId, error instanceof FinalHiringBlocked ? '?error=stage8_evidence_or_company_approval' : '?error=action_failed');
+      destination = redirectPath(applicationId, error instanceof FinalHiringBlocked ? '?error=stage8_final_review_blocked' : '?error=action_failed');
     }
   }
   refreshStageReview(applicationId);

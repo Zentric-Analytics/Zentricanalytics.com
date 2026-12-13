@@ -16,7 +16,7 @@ import { stageOneCorrectionFields, stageOneCorrectionLabels } from "@/lib/hr/rec
 import { assessmentResponse } from "@/lib/hr/recruitment/candidate-assessments";
 import { formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
 import { requireRecruitmentRead, canReadRecruitmentSensitive, canManageRecruitmentStage } from "@/lib/hr/recruitment/stage-access";
-import { requireIndependentCompanyApproval } from "@/lib/hr/recruitment/final-hiring";
+import { finalHiringSnapshot, requirePrimaryFinalHiringAuthority } from "@/lib/hr/recruitment/final-hiring";
 import {
   privateUploadConfigurationStatus,
   privateUploadDiagnostic,
@@ -306,35 +306,39 @@ async function Stage8FinalApprovalForm({ applicationId, expectedSubmissionId }: 
   if (!(await canManageRecruitmentStage(applicationId, 8))) return <p className="mt-3 text-sm">Read-only final approval history.</p>;
   const user = await requireRecruitmentRead(applicationId);
   const scope = { applicationId, organizationId: user.organizationId };
-  const [handover, finalStage, independentApproval] = await Promise.all([
+  const [handover, finalStage, finalReview] = await Promise.all([
     prisma.hrRecruitmentHandover.findFirst({ where: scope, select: { id: true } }),
     prisma.hiringStage.findFirst({ where: { applicationId, stageOrder: 8 }, select: { status: true } }),
-    prisma.$transaction((tx) => requireIndependentCompanyApproval(tx, { ...scope, actorUserId: user.id })).catch(() => null),
+    prisma.$transaction(async (tx) => {
+      await requirePrimaryFinalHiringAuthority(tx, { ...scope, actorUserId: user.id });
+      return true;
+    }).catch(() => false),
   ]);
   if (!finalStage || !["Available", "Correction Requested"].includes(finalStage.status)) {
     return <p className="mt-3 text-sm">No final review decision is currently available.</p>;
   }
+  if (!finalReview) return <p className="mt-3 text-sm">Only the primary administrator with MFA can make the final hiring decision.</p>;
+  const snapshot = await finalHiringSnapshot(prisma, scope).catch(() => null);
   const checklist: Array<[string, string[]]> = [
     ["Application review complete", ["Stage 1 application reviewed", "Candidate identity and contact information reviewed", "Role applied/offered is consistent"]],
     ["Screening and offer complete", ["Stage 3 screening/assessment completed or approved", "Stage 4 offer accepted", "Stage 5 employment agreement approved"]],
-    ["Onboarding complete", ["Stage 6 onboarding form approved", "Required onboarding documents reviewed", "Payroll/statutory handling reviewed according to current app limitations", "Emergency/next-of-kin details reviewed"]],
+    ["Onboarding complete", ["Stage 6 onboarding form approved", "Required onboarding documents reviewed", "Emergency/next-of-kin details reviewed"]],
     ["Policy and access acknowledgements complete", ["Stage 7 policy/privacy/access acknowledgements approved", "Confidentiality acknowledgement completed", "System access/property acknowledgement completed"]],
     ["Employee file readiness", ["Employee file is ready for HR records", "Start date is confirmed or ready for HR scheduling", "Reporting manager/work mode reviewed", "Any role schedule notes reviewed", "Any outstanding HR conditions have been resolved or documented"]],
     ["Final HR declaration", ["Admin confirms final HR review is complete", "Admin confirms the workflow can be marked completed/hired"]],
   ];
-  const names = ["stage1ApplicationReviewed", "candidateIdentityReviewed", "roleConsistencyReviewed", "stage3ScreeningApproved", "stage4OfferAccepted", "stage5AgreementApproved", "stage6OnboardingApproved", "onboardingDocumentsReviewed", "payrollStatutoryHandlingReviewed", "emergencyDetailsReviewed", "stage7AcknowledgementsApproved", "confidentialityAcknowledgementCompleted", "systemAccessAcknowledgementCompleted", "employeeFileReady", "startDateReady", "reportingManagerWorkModeReviewed", "roleScheduleNotesReviewed", "outstandingConditionsResolved", "finalHrReviewComplete", "workflowCanBeMarkedHired"];
+  const names = ["stage1ApplicationReviewed", "candidateIdentityReviewed", "roleConsistencyReviewed", "stage3ScreeningApproved", "stage4OfferAccepted", "stage5AgreementApproved", "stage6OnboardingApproved", "onboardingDocumentsReviewed", "emergencyDetailsReviewed", "stage7AcknowledgementsApproved", "confidentialityAcknowledgementCompleted", "systemAccessAcknowledgementCompleted", "employeeFileReady", "startDateReady", "reportingManagerWorkModeReviewed", "roleScheduleNotesReviewed", "outstandingConditionsResolved", "finalHrReviewComplete", "workflowCanBeMarkedHired"];
   let index = 0;
   return <form action={adminStage8Action} className="mt-4 space-y-5 rounded-2xl border border-blue-200 bg-blue-50 p-4">
     <input type="hidden" name="expectedSubmissionId" value={expectedSubmissionId} />
     <input type="hidden" name="applicationDbId" value={applicationId} />
-    <input type="hidden" name="expectedHiringEvidenceDigest" value={independentApproval?.snapshot.evidenceDigest ?? ""} />
+    <input type="hidden" name="expectedHiringEvidenceDigest" value={snapshot?.evidenceDigest ?? ""} />
     {handover && <p className="text-sm"><a className="underline" href={`/hr/admin/handovers/${handover.id}`}>Review linked eligibility requirements and inspections</a></p>}
-    <p className="text-sm font-semibold text-blue-950">{independentApproval ? "Independent company approval is current. Complete the HR checklist to finalize." : "Final approval is blocked pending independent company approval and current eligibility evidence."}</p>
-    {!independentApproval && <Link className="inline-block text-sm font-semibold text-teal-800 underline" href={`/hr/recruitment/${applicationId}/final-hiring`}>Check company hiring approval</Link>}
+    <p className="text-sm font-semibold text-blue-950">{snapshot ? "Complete the final checklist to record the hiring decision." : "Resolve missing eligibility evidence before finalizing."}</p>
     <div className="grid gap-4 lg:grid-cols-2">{checklist.map(([group, items]) => <section className="rounded-2xl border border-blue-100 bg-white p-4" key={group}><h4 className="font-bold text-slate-950">{group}</h4><div className="mt-3 space-y-2">{items.map((label) => { const name = names[index++]; return <label className="flex gap-2 text-sm font-semibold text-slate-700" key={name}><input name={name} type="checkbox" /> {label}</label>; })}</div></section>)}</div>
     <label className="block text-sm font-semibold">Optional final HR notes (admin-only)<textarea className="input mt-1 min-h-24" name="finalHrNotes" maxLength={1500} /></label>
     <label className="block text-sm font-semibold">Optional candidate-facing note<textarea className="input mt-1 min-h-20" name="candidateFacingNote" maxLength={1000} /></label>
-    <div className="flex flex-wrap gap-2"><button className="btn btn-primary disabled:opacity-50" name="action" value="finalize" disabled={!independentApproval}>Finalize Stage 8 and mark hired</button><button className="btn btn-secondary" name="action" value="correction">Request Stage 8 correction</button><button className="btn btn-secondary" name="action" value="reject">Reject at final review</button></div>
+    <div className="flex flex-wrap gap-2"><button className="btn btn-primary disabled:opacity-50" name="action" value="finalize" disabled={!snapshot}>Finalize Stage 8 and mark hired</button><button className="btn btn-secondary" name="action" value="correction">Request Stage 8 correction</button><button className="btn btn-secondary" name="action" value="reject">Reject at final review</button></div>
   </form>;
 }
 
@@ -394,7 +398,7 @@ function actionBanner(params: Record<string, string | undefined>) {
   if (params.error === "stage6_missing_submission" || params.error === "stage7_missing_submission") messages.push("A signed candidate submission is required for approval.");
   if (params.error === "stage6_validation" || params.error === "stage7_validation") messages.push("Review the selected decision and the private notes before submitting.");
   if (params.error === "stage8_validation") messages.push("Complete all required final HR checklist items before finalizing Stage 8.");
-  if (params.error === "stage8_evidence_or_company_approval") messages.push("Final review is blocked. Confirm the current accepted evidence, required inspections and independent company approval.");
+  if (params.error === "stage8_final_review_blocked") messages.push("Final review is blocked. Confirm the accepted offer, eligibility evidence and primary administrator authority.");
   if (params.error === "stage8_prior_stages_incomplete") messages.push("Stage 8 cannot be finalized until Stages 1–7 are approved/completed and the offer is accepted.");
   if (params.error === "stage8_reopen_not_supported") messages.push("Rejected Stage 8 records cannot be finalized without a supported reopening workflow.");
   if (params.warning === "email_failed")
