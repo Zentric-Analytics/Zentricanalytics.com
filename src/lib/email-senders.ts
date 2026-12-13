@@ -36,19 +36,12 @@ const offerTemplates = [
 ] as const;
 
 const hrTemplates = [
-  "hr-mailbox-welcome",
-  "hr-recruitment-onboarding-prepared", "hr-legacy-onboarding-ready",
+  "hr-legacy-onboarding-ready",
   "stage-6-unlocked", "stage-6-correction-requested", "stage-6-rejected", "stage-7-unlocked",
   "stage-7-correction-requested", "stage-7-rejected", "stage-8-unlocked",
   "stage-8-correction-requested", "stage-8-rejected", "hiring-workflow-completed",
   "hr-handover-created", "hr-document-requested", "hr-document-available", "hr-document-rejected",
-  "hr-document-scan-attention", "hr-document-scan-result", "hr-document-expiring", "hr-lifecycle-started",
-  "hr-lifecycle-task-due", "hr-workflow-approval", "hr-employment-exit",
-  "hr-workforce-event-submitted", "hr-workforce-event-approved", "hr-workforce-event-applied",
-  "hr-probation-review-due", "hr-probation-confirmed", "hr-probation-extended",
-  "hr-contract-review", "hr-contract-active", "hr-contract-expiring",
-  "hr-separation-submitted", "hr-separation-approved", "hr-separation-completed", "hr-rehire-started",
-  ] as const;
+  "hr-document-scan-attention", "hr-document-scan-result", "hr-document-expiring", ] as const;
 
 const accountSecurityTemplates = ["hr-account-invitation", "hr-password-reset", "hr-password-reset-complete", "hr-mfa-enrollment", "hr-employee-activated"] as const;
 

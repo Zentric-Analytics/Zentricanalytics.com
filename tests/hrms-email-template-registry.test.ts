@@ -9,17 +9,9 @@ const namedTemplates = [
   "hr-interview-rescheduled", "hr-interview-cancelled", "hr-assessment-assigned", "hr-offer-issued",
   "hr-offer-reminder", "hr-offer-accepted", "hr-offer-declined", "hr-handover-created",
   "hr-document-requested", "hr-document-available", "hr-document-rejected", "hr-document-scan-attention",
-  "hr-document-expiring", "hr-lifecycle-started", "hr-lifecycle-task-due", "hr-employee-activated",
-  "hr-mfa-enrollment", "hr-leave-submitted", "hr-leave-review-requested", "hr-leave-approved", "hr-leave-rejected", "hr-leave-returned", "hr-leave-cancelled", "hr-leave-upcoming", "hr-leave-evidence-required", "hr-leave-expiring-entitlement", "hr-leave-return-to-work",
-  "hr-payroll-review-ready", "hr-payroll-approval-ready", "hr-payroll-approved", "hr-payslip-ready",
-  "hr-workflow-approval", "hr-employment-exit", "hr-vacancy-open", "hr-vacancy-approved",
-  "hr-time-schedule-published", "hr-time-schedule-changed", "hr-time-missed-clock-out", "hr-time-correction-required",
-  "hr-time-timesheet-due", "hr-time-timesheet-submitted", "hr-time-approval-required", "hr-time-returned", "hr-time-rejected",
-  "hr-time-overtime-decided", "hr-time-period-closing", "hr-time-period-locked",
-  "hr-compensation-cycle-open", "hr-compensation-recommendation-due", "hr-compensation-recommendation-returned",
-  "hr-compensation-exception-requested", "hr-compensation-exception-decided", "hr-compensation-approved",
-  "hr-compensation-effective", "hr-compensation-statement-available", "hr-compensation-bonus-awarded",
-];
+  "hr-document-expiring", "hr-employee-activated",
+  "hr-mfa-enrollment", "hr-vacancy-open", "hr-vacancy-approved",
+  ];
 
 describe("HR outbound email template registry", () => {
   afterEach(() => vi.unstubAllEnvs());

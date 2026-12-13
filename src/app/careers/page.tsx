@@ -44,7 +44,7 @@ export default async function Careers() {
     where: { ...publicVacancyFilter, organization: { slug: 'zentric-analytics' } },
     select: {
       id: true, organizationId: true, vacancyNumber: true, title: true, description: true,
-      historicalDepartmentLabel, employmentType: true, workMode: true, locationLabel: true,
+      historicalDepartmentLabel: true, employmentType: true, workMode: true, locationLabel: true,
       publicSalary: true, salaryMinimum: true, salaryMaximum: true, currency: true, publicSlug: true,
       status: true, publishedAt: true, careersVisible: true, opensAt: true, applicationDeadline: true,
       numberOfOpenings: true, filledOpenings: true, applicationLimit: true,

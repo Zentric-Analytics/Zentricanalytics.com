@@ -15,7 +15,7 @@ export const queuedRecruitmentTemplates = Object.freeze([
   "hr-offer-issued", "hr-offer-reminder", "hr-offer-accepted", "hr-offer-declined", "hr-offer-approval-rejected",
   "hr-offer-amendment-issued", "hr-offer-amendment-accepted", "hr-offer-amendment-declined",
   "hr-recruitment-finalized", "hr-recruitment-final-correction", "hr-recruitment-final-rejected",
-  "hr-recruitment-onboarding-prepared", "hr-handover-created", "hr-legacy-onboarding-ready", "hr-employee-activated",
+  "hr-handover-created", "hr-legacy-onboarding-ready", "hr-employee-activated",
   "hr-vacancy-draft", "hr-vacancy-pending_approval", "hr-vacancy-returned_for_correction",
   "hr-vacancy-approved", "hr-vacancy-scheduled", "hr-vacancy-open", "hr-vacancy-paused",
   "hr-vacancy-closed", "hr-vacancy-filled", "hr-vacancy-cancelled",
