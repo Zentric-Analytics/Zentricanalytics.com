@@ -19,11 +19,13 @@ it("serializes duplicate releases, preserves reviewed submissions and blocks una
   const organizationId = org.id;
   const owner = await prisma.hrUser.create({ data: { organizationId, email: `owner-${stamp}@example.test`, status: "ACTIVE" } });
   const outsider = await prisma.hrUser.create({ data: { organizationId, email: `outsider-${stamp}@example.test`, status: "ACTIVE" } });
-  const team = await prisma.hrHiringTeam.create({ data: { organizationId, name: "Synthetic team", createdById: owner.id } });
-  await prisma.hrHiringTeamMember.create({ data: { hiringTeamId: team.id, userId: owner.id, addedById: owner.id, effectiveFrom: new Date("2020-01-01") } });
+  const role = await prisma.hrRole.create({ data: { organizationId, key: "HR_ADMIN", name: "Synthetic reviewer role" } });
+  const permission = await prisma.hrPermission.create({ data: { organizationId, key: "application.review" } });
+  await prisma.hrRolePermission.create({ data: { roleId: role.id, permissionId: permission.id } });
+  await prisma.hrUserRole.create({ data: { userId: owner.id, roleId: role.id } });
   const vacancy = await prisma.hrVacancy.create({ data: {
     organizationId, vacancyNumber: stamp, publicSlug: stamp, title: "Synthetic vacancy",
-    hiringTeamId: team.id, responsibleHrTeamId: team.id, vacancyOwnerId: owner.id, createdById: owner.id, updatedById: owner.id,
+    responsibleHrUserId: owner.id, vacancyOwnerId: owner.id, createdById: owner.id, updatedById: owner.id,
     employmentType: "FULL_TIME", workMode: "REMOTE", numberOfOpenings: 1, description: "Synthetic recruitment",
     responsibilities: [], minimumQualifications: [], preferredQualifications: [], requiredDocuments: [], screeningQuestions: [],
   } });
@@ -42,7 +44,7 @@ it("serializes duplicate releases, preserves reviewed submissions and blocks una
   const release = (data = terms, revision = "", actor = scope) =>
     prisma.$transaction(tx => releaseStage3Instructions(tx, actor, data, revision));
 
-  await expect(release(terms, "", { ...scope, actorUserId: outsider.id })).rejects.toThrow("hiring-team member");
+  await expect(release(terms, "", { ...scope, actorUserId: outsider.id })).rejects.toThrow("assigned, eligible HR reviewer");
   const outcomes = await Promise.all([release(), release()]);
   expect(outcomes.map(result => result.operation).sort()).toEqual(["released", "unchanged"]);
   const revision = outcomes[0].metadata.updatedAt!;

@@ -28,7 +28,7 @@ import { finalHiringSnapshot } from '@/lib/hr/recruitment/final-hiring';
 import { withOfferAcceptanceRetry } from '@/lib/hr/recruitment/acceptance-retry';
 import { createHrSession, getAuthenticatedHrUser, HR_SESSION_COOKIE } from '@/lib/hr/auth/session';
 import { canAccessEmployee } from '@/lib/hr/permissions/authorize';
-import { sealHrCredential } from '@/lib/hr/auth/crypto';
+import { hashHrPassword, sealHrCredential } from '@/lib/hr/auth/crypto';
 import { generateTotpSecret, totpCode } from '@/lib/hr/auth/totp';
 import { nextRecruitmentPublicNumber } from '../../src/lib/hr/recruitment/public-number';
 
@@ -96,11 +96,14 @@ it('continues one public application through signed recruitment stages and enfor
       mfaEnabled: true, mfaSecretEncrypted: sealHrCredential(generateTotpSecret()),
     } });
     const primaryAddress = 'primary-journey@example.test';
-    const secret = sealHrCredential(generateTotpSecret());
+    const primaryTotp = generateTotpSecret();
+    const secret = sealHrCredential(primaryTotp);
+    const primaryPassword = 'Synthetic primary administrator password';
+    const passwordHash = await hashHrPassword(primaryPassword);
     const hr = await prisma.hrUser.upsert({
       where: { organizationId_email: { organizationId: org.id, email: primaryAddress } },
-      update: { mfaEnabled: true, mfaSecretEncrypted: secret },
-      create: { organizationId: org.id, email: primaryAddress, status: 'ACTIVE', isPrimaryAdmin: true,
+      update: { passwordHash, mfaEnabled: true, mfaSecretEncrypted: secret, mfaLastUsedStep: null },
+      create: { organizationId: org.id, email: primaryAddress, status: 'ACTIVE', isPrimaryAdmin: true, passwordHash,
         mfaEnabled: true, mfaSecretEncrypted: secret },
     });
     const approver = await addReviewer('approver');
@@ -148,7 +151,9 @@ it('continues one public application through signed recruitment stages and enfor
     const code = sent?.body.match(/\b\d{6}\b/)?.[0];
     expect(code).toMatch(/^\d{6}$/);
     await expectRedirect(verifyAccessCode(form({ ...tracking, code: code! })), '/track/portal');
-    await createHrSession(hr.id);
+    await expectRedirect(hrLoginAction(form({ email: primaryAddress, password: primaryPassword })), '/hr/login/authenticator');
+    await expectRedirect(hrMfaAction(form({ code: totpCode(primaryTotp) })), '/hr');
+    const primaryLoginSession = request.cookies.get(HR_SESSION_COOKIE)!;
     async function approveStage(stageOrder: number, action: (data: FormData) => Promise<void>) {
       const current = await prisma.stageSubmission.findFirstOrThrow({ where: { stage: { applicationId: application.id, stageOrder } }, orderBy: { version: 'desc' } });
       await expectRedirect(action(form({ applicationDbId: application.id, action: 'approve', expectedSubmissionId: current.id })), stageOrder === 1 ? 'success=approved' : 'stage' + stageOrder + '_approved');
@@ -277,9 +282,10 @@ it('continues one public application through signed recruitment stages and enfor
     }
     const snapshot = await transact(tx => finalHiringSnapshot(tx, scopedCase));
     final.set('expectedHiringEvidenceDigest', snapshot.evidenceDigest);
+    await prisma.hrVacancy.update({ where: { id: vacancy.id }, data: { responsibleHrUserId: approver.id } });
     await createHrSession(approver.id);
     await expectRedirect(adminStage8Action(final), 'error=');
-    await createHrSession(hr.id);
+    request.cookies.set(HR_SESSION_COOKIE, primaryLoginSession);
     await expectRedirect(adminStage8Action(final), 'stage8_finalized');
     await expectRedirect(adminStage8Action(final), 'already_approved');
     const employee = await prisma.hrEmployee.findUniqueOrThrow({ where: { recruitmentApplicationId: application.id } });

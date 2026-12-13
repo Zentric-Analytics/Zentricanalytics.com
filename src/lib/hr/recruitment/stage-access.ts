@@ -1,3 +1,4 @@
+import { canAuthorizeFinalHiring } from "../permissions/primary-admin";
 import type { Prisma } from '@prisma/client';
 import { assertVacancyCreatorOrDelegate } from './delegation';
 import { prisma } from '@/lib/prisma';
@@ -65,6 +66,13 @@ export async function assertRecruitmentStageAccess(tx: Prisma.TransactionClient,
     throw new StageAuthorityError('This application has been withdrawn.');
   }
   if (!application.vacancyId) throw new Error('Application requires a reviewed vacancy link before migration.');
+  if (input.stage === 8) {
+    if (!(await canAuthorizeFinalHiring(tx, input))) {
+      throw new StageAuthorityError('Final hiring requires the current primary administrator with MFA.');
+    }
+    if (input.expectedSubmissionId !== undefined) await assertStageSubmissionSnapshot(tx, { ...input, expectedSubmissionId: input.expectedSubmissionId });
+    return application;
+  }
   if (input.stage <= 3 || input.stage === 5) await lockHiringTeamAuthority(tx, input.organizationId, application.vacancyId, input.actorUserId);
   if (input.stage >= 6) await lockNamedHrEligibility(tx, input.organizationId, application.vacancyId, input.actorUserId);
   await tx.hrUser.findFirstOrThrow({ where: { id: input.actorUserId, organizationId: input.organizationId, status: 'ACTIVE' } });

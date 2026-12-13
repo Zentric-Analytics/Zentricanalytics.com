@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { Prisma } from "@prisma/client";
 import { stage8ChecklistKeys } from "@/lib/hiring";
-import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
+import { canAuthorizeFinalHiring } from "../permissions/primary-admin";
 import { requireApprovedAgreementRevision } from "./agreement-revisions";
 import { OfferAmendmentError, requireNoIssuedOfferAmendment } from "./offer-amendments";
 import { requireCurrentScreeningResolution } from "./screening-progress";
@@ -22,15 +22,9 @@ export async function lockFinalHiringCase(tx: Tx, scope: Case) {
 }
 
 export async function requirePrimaryFinalHiringAuthority(tx: Tx, actor: Actor) {
-  if (!(await hasCurrentPrimaryAdminAuthority(tx, actor, "recruitment.admin"))) {
-    throw new FinalHiringBlocked("Final hiring requires the current primary administrator.");
+  if (!(await canAuthorizeFinalHiring(tx, actor))) {
+    throw new FinalHiringBlocked("Final hiring requires the current primary administrator with MFA.");
   }
-  const enrolled = await tx.hrUser.findFirst({
-    where: { id: actor.actorUserId, organizationId: actor.organizationId, deletedAt: null,
-      mfaEnabled: true, mfaSecretEncrypted: { not: null } },
-    select: { id: true },
-  });
-  if (!enrolled) throw new FinalHiringBlocked("Final hiring requires the primary administrator's MFA enrollment.");
 }
 
 export async function finalHiringSnapshot(tx: Tx, scope: Case, alreadyConverted = false) {
