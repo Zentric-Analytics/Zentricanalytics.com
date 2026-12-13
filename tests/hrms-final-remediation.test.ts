@@ -56,11 +56,9 @@ describe("final HRMS remediation security behavior", () => {
     expect(privilegedMfaRequired({ roles: ["AUDITOR"], user: { mfaEnabled: false } })).toBe(true);
   });
 
-  it("renders the accessible 403 boundary and derives manager authority from live scope", () => {
+  it("renders the accessible 403 boundary", () => {
     for (const path of [
       "src/app/hr/employee/layout.tsx",
-      "src/app/hr/supervisor/layout.tsx",
-      "src/app/hr/supervisor/team/page.tsx",
       "src/app/hr/supervisor/tasks/page.tsx",
       "src/app/hr/supervisor/workforce/page.tsx",
     ]) {

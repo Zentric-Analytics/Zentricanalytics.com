@@ -38,7 +38,7 @@ function fixture() {
 }
 
 describe('HR reassignment transaction ordering (controlled lock model, not PostgreSQL)', () => {
-  it.each([6, 7, 8])('Stage %i decision holds authority until its transaction ends', async stage => {
+  it.each([6, 7])('Stage %i decision holds authority until its transaction ends', async stage => {
     const f = fixture(), checked = signal(), finish = signal();
     let approved = false;
     const decision = f.transaction(async tx => { await f.check(tx, stage); checked.resolve(); await finish.promise; expect(f.owner()).toBe('old'); approved = true; });
@@ -51,7 +51,7 @@ describe('HR reassignment transaction ordering (controlled lock model, not Postg
     expect(f.attempted.mock.calls[1][0]).toContain('FOR UPDATE');
     expect(f.scopes).toEqual([['vacancy', 'org'], ['vacancy', 'org']]);
   });
-  it.each([6, 7, 8])('Stage %i waits for reassignment then denies the former reviewer', async stage => {
+  it.each([6, 7])('Stage %i waits for reassignment then denies the former reviewer', async stage => {
     const f = fixture(), changed = signal(), finish = signal();
     const change = f.transaction(async tx => { await f.reassign(tx); changed.resolve(); await finish.promise; });
     await changed.promise;

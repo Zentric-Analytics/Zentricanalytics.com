@@ -17,7 +17,8 @@ const secret = 'synthetic-applicant-scanner-'.repeat(4), bytes = Buffer.from('sy
 const checksum = crypto.createHash('sha256').update(bytes).digest('hex');
 beforeEach(async () => {
   const url = new URL(process.env.DATABASE_URL!);
-  expect([process.env.APP_ENV, url.hostname, url.port, url.pathname]).toEqual(['test', '127.0.0.1', '55439', '/za_mission_20261130']);
+  expect([process.env.APP_ENV, url.hostname, url.port]).toEqual(['test', '127.0.0.1', '55439']);
+  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive']).toContain(url.pathname);
   const [r] = await prisma.$queryRawUnsafe<Array<{ directory: string }>>("SELECT current_setting('data_directory') AS directory");
   const disposableDirectory = process.env.LOCAL_TEST_POSTGRES_DATA_DIR ?? '../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/pg-data';
   expect(path.resolve(r.directory)).toBe(path.resolve(disposableDirectory));

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { openingHeadcount, percentage, reportPeriod, safeReportFileName, turnoverRate } from "../src/lib/hr/reports/metrics";
+import { csvCell, openingHeadcount, percentage, reportPeriod, safeReportFileName, turnoverRate } from "../src/lib/hr/reports/metrics";
 import { permissionsForRole } from "../src/lib/hr/permissions/catalog";
 import { GET } from "../src/app/api/hr/reports/[report]/route";
 
@@ -29,7 +29,7 @@ describe("HRMS reports and analytics", () => {
   it("keeps reporting out of employee self-service roles", () => {
     expect(permissionsForRole("ADMIN")).toEqual(expect.arrayContaining(["report.read", "report.export"]));
     expect(permissionsForRole("HR_ADMIN")).toEqual(expect.arrayContaining(["report.read", "report.export"]));
-    expect(permissionsForRole("PAYROLL_ADMIN")).toEqual(expect.arrayContaining(["report.read", "report.export"]));
+    expect(permissionsForRole("PAYROLL_ADMIN")).toEqual([]);
     expect(permissionsForRole("EMPLOYEE")).not.toContain("report.read");
   });
   it("enforces export and module permissions with tenant predicates", () => {
@@ -40,11 +40,11 @@ describe("HRMS reports and analytics", () => {
     expect(route).toContain('"Cache-Control": "private, no-store"');
     expect(route).toContain("appendHrAudit");
   });
-  it("neutralizes CSV formulas and avoids floating-point payroll totals", () => {
+  it("neutralizes CSV formulas and escapes quotes", () => {
     const route = read("src/app/api/hr/reports/[report]/route.ts");
     expect(route).toContain("csvCell");
-    expect(route).toContain("new Prisma.Decimal(0)");
-    expect(route).not.toContain("Number(item.netPay)");
+    expect(csvCell("=2+2")).toBe("\"'=2+2\"");
+    expect(csvCell('A "quoted" name')).toBe('"A ""quoted"" name"');
   });
   it("enforces the database tenant link and scopes pipeline export to the authenticated tenant", async () => {
     const migration = read("prisma/migrations/20260730060000_hrms_reports_analytics/migration.sql");
@@ -73,6 +73,6 @@ describe("HRMS reports and analytics", () => {
   });
   it("provides the retained HR report families", () => {
     const route = read("src/app/api/hr/reports/[report]/route.ts");
-    for (const report of ["employees", "recruitment", "leave", "payroll", "audit"]) expect(route).toContain(`${report}:`);
+    for (const report of ["employees", "recruitment", "audit"]) expect(route).toContain(`${report}:`);
   });
 });

@@ -49,9 +49,9 @@ describe("HRMS secure foundation", () => {
   });
   it("does not grant payroll or bank authority to HR_ADMIN", () => {
     expect(permissionsForRole("HR_ADMIN")).not.toContain("payroll.read_bank_details");
-    expect(permissionsForRole("PAYROLL_ADMIN")).toContain("payroll.read_bank_details");
+    expect(permissionsForRole("PAYROLL_ADMIN")).toEqual([]);
     expect(permissionsForRole("EMPLOYEE")).toContain("employee.read_self");
-    expect(permissionsForRole("AUDITOR")).toEqual(["audit.read", "report.read", "compensation.audit.read"]);
+    expect(permissionsForRole("AUDITOR")).toEqual(["audit.read", "report.read"]);
     expect(permissionsForRole("AUDITOR")).not.toContain("employee.update");
     expect(permissionsForRole("AUDITOR")).not.toContain("employee.read_all");
     expect(permissionsForRole("AUDITOR")).not.toContain("document.read_sensitive");

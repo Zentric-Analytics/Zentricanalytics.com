@@ -10,7 +10,7 @@ function fixture(member = false, hr = 'hr') {
   return {
     $queryRaw: vi.fn().mockResolvedValue([{ id: 'vacancy' }]),
     jobApplication: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'app', vacancyId: 'vacancy' }) },
-    hrUser: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'actor' }) },
+    hrUser: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'actor' }), findFirst: vi.fn().mockResolvedValue({ id: 'actor' }) },
     hrUserRole: { findFirst: vi.fn().mockResolvedValue({ role: { key: 'HR_ADMIN' } }) },
     hrVacancy: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'vacancy', hiringTeamId: 'team', responsibleHrUserId: hr }) },
     hrHiringTeamMember: { findFirst: vi.fn().mockResolvedValue(member ? { userId: 'actor' } : null) },
@@ -18,7 +18,7 @@ function fixture(member = false, hr = 'hr') {
 }
 const input = { applicationId: 'app', organizationId: 'org', actorUserId: 'actor', stage: 1 };
 describe('preserved recruitment stage authority', () => {
-  it.each([6, 7, 8])('locks HR account and role eligibility before reading stage %s authority', async stage => {
+  it.each([6, 7])('locks HR account and role eligibility before reading stage %s authority', async stage => {
     const tx = fixture(false, 'actor');
     await assertRecruitmentStageAccess(tx as never, { ...input, stage });
     const sql = tx.$queryRaw.mock.calls.map(([parts]) => Array.from(parts as TemplateStringsArray).join('?'));
@@ -52,9 +52,20 @@ describe('preserved recruitment stage authority', () => {
       stage === 1 ? 'eligible hiring-team reviewer' : 'hiring-team member',
     );
   });
-  it.each([6, 7, 8])('requires the named HR person at stage %s', async (stage) => {
+  it.each([6, 7])('requires the named HR person at stage %s', async (stage) => {
     await expect(assertRecruitmentStageAccess(fixture(true) as never, { ...input, stage })).rejects.toThrow('assigned HR');
     await expect(assertRecruitmentStageAccess(fixture(false, 'actor') as never, { ...input, stage })).resolves.toBeTruthy();
+  });
+  it('authorizes the MFA-enrolled primary administrator independently of the named reviewer at Stage 8', async () => {
+    const tx = fixture(false, 'separate-reviewer');
+    tx.$queryRaw.mockResolvedValue([{ authorized: true }]);
+    await expect(assertRecruitmentStageAccess(tx as never, { ...input, stage: 8 })).resolves.toBeTruthy();
+    expect(tx.hrVacancy.findFirstOrThrow).not.toHaveBeenCalled();
+    expect(tx.hrUser.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ id: 'actor', organizationId: 'org', mfaEnabled: true }),
+    }));
+    tx.$queryRaw.mockResolvedValue([]);
+    await expect(assertRecruitmentStageAccess(tx as never, { ...input, stage: 8 })).rejects.toThrow('primary administrator with MFA');
   });
   it('uses creator/delegate approval for offers', async () => {
     await assertRecruitmentStageAccess(fixture() as never, { ...input, stage: 4 });
@@ -67,11 +78,11 @@ describe('preserved recruitment stage authority', () => {
   it('rejects unknown stages', async () => {
     await expect(assertRecruitmentStageAccess(fixture(true) as never, { ...input, stage: 9 })).rejects.toThrow('Invalid');
   });
-  it.each([6, 7, 8])('denies revoked HR role even when still assigned at stage %s', async (stage) => {
+  it.each([6, 7])('denies revoked HR role even when still assigned at stage %s', async (stage) => {
     const tx = fixture(false, 'actor'); tx.hrUserRole.findFirst.mockResolvedValue(null);
     await expect(assertRecruitmentStageAccess(tx as never, { ...input, stage })).rejects.toThrow('retain an active');
   });
-  it.each([6, 7, 8])('requires an active scoped user before named HR approval at stage %s', async stage => {
+  it.each([6, 7])('requires an active scoped user before named HR approval at stage %s', async stage => {
     const tx = fixture(false, 'actor');
     const inactive = new Error('No active scoped user');
     tx.hrUser.findFirstOrThrow.mockRejectedValue(inactive);
@@ -79,7 +90,7 @@ describe('preserved recruitment stage authority', () => {
     expect(tx.hrUser.findFirstOrThrow).toHaveBeenCalledWith({ where: { id: 'actor', organizationId: 'org', status: 'ACTIVE' } });
     expect(tx.hrUserRole.findFirst).not.toHaveBeenCalled();
   });
-  it.each([6, 7, 8])('rechecks the current named HR after reassignment at stage %s', async stage => {
+  it.each([6, 7])('rechecks the current named HR after reassignment at stage %s', async stage => {
     const tx = fixture(true, 'actor');
     await expect(assertRecruitmentStageAccess(tx as never, { ...input, stage })).resolves.toBeTruthy();
     tx.hrVacancy.findFirstOrThrow.mockResolvedValue({ id: 'vacancy', hiringTeamId: 'team', responsibleHrUserId: 'replacement' });

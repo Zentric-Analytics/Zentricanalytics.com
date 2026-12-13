@@ -75,7 +75,7 @@ describe("public vacancy projection", () => {
     const source = fs.readFileSync(path.join(process.cwd(), "src/app/careers/page.tsx"), "utf8");
     const projection = source.match(/\n {4}select: \{([\s\S]*?)\n {4}\},/)?.[1];
     expect(projection).toContain("publicSalary: true");
-    expect(projection).toContain("department: { select: { name: true } }");
+    expect(projection).toContain("historicalDepartmentLabel: true");
     expect(projection).not.toMatch(/\b(approval|approvals|history|vacancyOwner|createdBy|updatedBy|hiringTeam|responsibleHrUser)\b/);
     expect(source).toContain("vacancy.publicSalary && vacancy.salaryMinimum && vacancy.salaryMaximum");
     expect(source).not.toContain("include: { hiringTeam");
