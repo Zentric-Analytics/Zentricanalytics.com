@@ -118,7 +118,7 @@ describe("Unit 3 connected recruitment workspaces", () => {
     expect(actions).toContain('isolationLevel: "Serializable"');
   });
 
-  it("connects HR handover controls to requirements, documents, and atomic conversion", () => {
+  it("connects HR handover controls to exact requirements and routes final conversion to Stage 8", () => {
     const actions = read("src/app/hr/admin/handovers/[id]/actions.ts");
     const page = read("src/app/hr/admin/handovers/[id]/page.tsx");
     for (const operation of [
@@ -126,13 +126,12 @@ describe("Unit 3 connected recruitment workspaces", () => {
       "reviewRecruitmentDocument",
       "updateRecruitmentRequirement",
       "reassignHandoverOwner",
-      "completeReviewedRecruitment",
     ]) expect(actions).toContain(operation);
     expect(page).toContain("Pre-hire eligibility:");
     expect(page).toContain("Pre-hire conversion: COMPLETED");
-    expect(page).toContain("This handover has been converted to its linked employee and onboarding records.");
-    expect(page).toContain("Company hiring approval");
-    expect(page).toContain("Final approval connects the completed onboarding record");
+    expect(page).toContain("This handover is linked to its employee record.");
+    expect(page).toContain("The primary administrator records the conversion at Stage 8.");
+    expect(read("src/app/admin/applications/actions.ts")).toContain("await completeReviewedRecruitment");
     expect(actions).not.toContain("convertApprovedHandoverToPreHire");
     expect(page).toContain("entityId: { in: governedEntityIds }");
     expect(page).not.toContain('entityType: { in: ["HrRecruitmentRequirement", "HrRecruitmentDocumentReview"] }');
@@ -145,21 +144,19 @@ describe("Unit 3 connected recruitment workspaces", () => {
     expect(portal).toContain("After acceptance, the remaining agreement and onboarding steps appear below.");
   });
 
-  it("enforces onboarding dependencies and readiness before activation", () => {
-    const onboarding = read("src/lib/hr/recruitment/onboarding.ts");
-    const page = read("src/app/hr/admin/onboarding/[id]/page.tsx");
-    const actions = read("src/app/hr/admin/onboarding/[id]/actions.ts");
-    expect(onboarding).toContain("Complete dependencies first:");
-    expect(page).toContain("Check readiness and activate");
-    expect(page).toContain("Latest readiness check:");
-    expect(actions).toContain("runEmployeeActivation");
-    expect(actions).toContain('isolationLevel: "Serializable"');
+  it("checks the accepted contractual date and account readiness before employee activation", () => {
+    const activation = read("src/lib/hr/recruitment/prehire.ts");
+    const page = read("src/app/hr/recruitment/[id]/access/page.tsx");
+    expect(activation).toContain("contractualStartReached(term, now)");
+    expect(activation).toContain("CURRENT_EMAIL_VERIFICATION_REQUIRED");
+    expect(activation).toContain("security_setup_incomplete");
+    expect(page).toContain("Activate employee access");
   });
 
   it("links every handover and pre-hire queue record to an actionable workspace", () => {
     const queue = read("src/app/hr/admin/recruitment/page.tsx");
     expect(queue).toContain("Review HR handover");
-    expect(queue).toContain("Manage onboarding and readiness");
+    expect(queue).toContain("Manage employee access");
   });
 
   it("preserves document versions and blocks stale verification after replacement", () => {

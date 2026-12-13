@@ -119,12 +119,12 @@ describe("database and worker safety", () => {
     expect(migration).not.toMatch(/DROP TABLE|DROP COLUMN/);
   });
 
-  it("authenticates scheduled activation and processes each employee transactionally", () => {
-    const route = fs.readFileSync(path.join(process.cwd(), "src/app/api/internal/hr/recruitment-activation/route.ts"), "utf8");
+  it("requires current primary authority and activates each employee in a transaction", () => {
+    const action = fs.readFileSync(path.join(process.cwd(), "src/app/hr/recruitment/[id]/access/actions.ts"), "utf8");
     const runner = fs.readFileSync(path.join(process.cwd(), "src/lib/hr/recruitment/activation-runner.ts"), "utf8");
-    expect(route).toContain("RECRUITMENT_ACTIVATION_WORKER_SECRET");
-    expect(route).toContain("authorizeInternalRequest");
-    expect(route).toContain("await runEmployeeActivation");
+    expect(action).toContain('requirePermission("employee.activate")');
+    expect(action).toContain("await runEmployeeActivation");
+    expect(runner).toContain("await requireEmployeeActivationOperator");
     expect(runner).toContain("prisma.$transaction");
     expect(runner).toContain('isolationLevel: "Serializable"');
   });

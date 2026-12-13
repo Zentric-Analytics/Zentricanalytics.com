@@ -8,9 +8,7 @@ import {
   reviewRecruitmentDocument,
   transitionHandover,
   updateRecruitmentRequirement,
-  assertNamedHrHandoverAccess,
 } from "@/lib/hr/recruitment/handover";
-import { completeReviewedRecruitment } from "@/lib/hr/recruitment/reviewed-completion";
 import { confirmApplicantDocumentInspection } from "@/lib/hr/recruitment/document-inspection";
 import { prisma } from "@/lib/prisma";
 
@@ -22,7 +20,7 @@ export async function handoverAction(
   formData: FormData,
 ): Promise<HandoverActionState> {
   try {
-    const operation = z.enum(["TRANSITION", "REQUIREMENT", "DOCUMENT", "INSPECT", "REASSIGN", "CONVERT"]).parse(formData.get("operation"));
+    const operation = z.enum(["TRANSITION", "REQUIREMENT", "DOCUMENT", "INSPECT", "REASSIGN"]).parse(formData.get("operation"));
     const handoverId = z.string().cuid().parse(formData.get("handoverId"));
     if (operation === "TRANSITION") {
       const input = z.object({
@@ -85,15 +83,6 @@ export async function handoverAction(
       await prisma.$transaction((tx) => reassignHandoverOwner(tx, {
         ...input, handoverId, organizationId: auth.user.organizationId, actorUserId: auth.user.id,
       }), { isolationLevel: "Serializable" });
-    } else {
-      const auth = await requirePermission("employee.prehire.create");
-      await prisma.$transaction(async (tx) => {
-        const handover = await assertNamedHrHandoverAccess(tx, { handoverId, organizationId: auth.user.organizationId, actorUserId: auth.user.id });
-        return completeReviewedRecruitment(tx, {
-        applicationId: handover.applicationId,
-        organizationId: auth.user.organizationId,
-        actorUserId: auth.user.id,
-      }); }, { isolationLevel: "Serializable" });
     }
     revalidatePath(`/hr/admin/handovers/${handoverId}`);
     revalidatePath("/hr/admin/recruitment");

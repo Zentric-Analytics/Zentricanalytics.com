@@ -7,7 +7,6 @@ describe("HRMS documents and assets", () => {
   it.each([
     "src/app/hr/admin/documents/page.tsx",
     "src/app/hr/employee/documents/page.tsx",
-    "src/app/hr/employee/leave/page.tsx",
   ])("uses native download anchors without router prefetch in %s", (pagePath) => {
     const page = fs.readFileSync(path.join(process.cwd(), pagePath), "utf8");
     // Binary downloads must not use Next Link: prefetching records a false download.

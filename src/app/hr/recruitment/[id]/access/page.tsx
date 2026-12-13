@@ -29,7 +29,7 @@ export default async function EmployeeAccessPage({ params, searchParams }: { par
     {app.hrEmployee && <section className="rounded-xl border p-4">
       <h2 className="text-xl font-bold">Employment handover</h2>
       <p>Employment status: {app.hrEmployee.employmentStatus}. Account setup does not activate employment.</p>
-      <p>For a previously completed application with missing employment details, reconcile the accepted offer into the same employee record. Conflicting assignments are blocked for HR review; activation and onboarding checks are not bypassed.</p>
+      <p>For a previously completed application with missing employment details, reconcile the accepted offer into the same employee record. Conflicting employment details require HR review.</p>
       <form action={reconcileEmploymentAction}><input type="hidden" name="applicationId" value={id} /><button className="btn btn-primary">Reconcile accepted employment details</button></form>
       <ReviewedFlowForm applicationId={id} />
       {isPrimaryAdministrator && auth.permissions.has("employee.activate") &&
