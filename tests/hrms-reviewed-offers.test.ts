@@ -10,8 +10,7 @@ function fixture(status = "ISSUED") {
   const startDate = new Date("2098-12-07T17:00:00Z");
   const activeVersion = { id: "v1", version: 1, createdById: "drafter", expiresAt: new Date("2099-01-01"), positionTitle: "Engineer",
     salary: 100, currency: "NGN", workMode: "REMOTE", startKind: "DATE_TIME", startLocalDate: "2098-12-07",
-    startLocalTime: "17:00", startTimezone: "UTC", startDate, startWorksiteId: "worksite", startPolicyId: "start-policy",
-    startLateMode: "RUN_WHEN_READY", startGraceMinutes: 30 };
+    startLocalTime: "17:00", startTimezone: "UTC", startDate, employerName: "Synthetic employer", workplaceCountry: "NG" };
   const offer = { id: "offer", applicationId: "application", activeVersionId: "v1", acceptedVersionId: "v1", version: 1, createdById: "creator", status, activeVersion };
   const application = { id: "application", currentStageOrder: 4, status: "Offer Pending", applicantId: "candidate", vacancyId: "vacancy", applicationId: "public", applicant: { email: "candidate@example.test", fullName: "Test" } };
   const acceptance = { id: "accepted", offerId: offer.id, applicantId: "candidate", offerVersionId: "v1" };

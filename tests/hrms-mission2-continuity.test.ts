@@ -81,16 +81,19 @@ describe('Mission 2 vacancy application eligibility', () => {
     const client = db as unknown as PrismaClient;
     db.hrHiringTeamMember.findFirst.mockResolvedValue(null);
     expect(await publicVacancyAvailability(client, vacancy, now)).toMatchObject({ available: false });
-    expect(db.hrUser.findFirst.mock.calls.map(call => call[0].where.id)).toEqual(['owner']);
+    expect(db.hrUser.findFirst).not.toHaveBeenCalled();
     expect(await publicVacancyAvailability(client, { ...vacancy, intakeHrFallbackEnabled: true }, now))
       .toMatchObject({ available: true, reviewer: { id: 'hr', route: 'HR' } });
   });
 
-  it('keeps advertised intake closed absent a configured owner-approved identity policy', async () => {
+  it('allows intake with an authorized named reviewer and no hiring team', async () => {
     const db = store();
-    db.hrCandidateIntakePolicy.findMany.mockResolvedValue([]);
     const client = db as unknown as PrismaClient;
-    expect(await publicVacancyAvailability(client, vacancy, now)).toMatchObject({ available: false });
+    await expect(publicVacancyAvailability(client, { ...vacancy, hiringTeamId: null }, now))
+      .resolves.toMatchObject({ available: true, reviewer: { id: 'hr', route: 'HR' } });
     expect(db.hrHiringTeamMember.findFirst).not.toHaveBeenCalled();
+    expect(db.hrUser.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ organizationId: 'org', id: 'hr' }),
+    }));
   });
 });

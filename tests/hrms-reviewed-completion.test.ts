@@ -55,7 +55,7 @@ describe("reviewed recruitment completion", () => {
   });
   it("is idempotent for an already connected record", async () => {
     const f = fixture(); f.tx.hrPreHireConversion.findUnique.mockResolvedValue({
-      id: "existing", organizationId: "org", applicationId: "app", companyApprovalId: "company", finalHrApprovalId: "final",
+      id: "existing", organizationId: "org", applicationId: "app", finalHrApprovalId: "final",
     } as never);
     expect(await f.run()).toMatchObject({ id: "existing" }); expect(m.evidence).not.toHaveBeenCalled(); expect(f.tx.hrPreHireConversion.create).not.toHaveBeenCalled();
     expect(m.profile).not.toHaveBeenCalled();

@@ -53,15 +53,14 @@ describe("HRMS documents and assets", () => {
 
 
 
-  it("defines additive document and asset models with immutable history", () => {
+  it("preserves immutable document history", () => {
     const schema = fs.readFileSync(path.join(process.cwd(), "prisma/schema.prisma"), "utf8");
     const migration = fs.readFileSync(path.join(process.cwd(), "prisma/migrations/20260730030000_hrms_documents_assets/migration.sql"), "utf8");
-    for (const model of ["HrEmployeeDocument", "HrEmployeeDocumentVersion", "HrDocumentAccessLog", "HrAsset", "HrAssetAssignment"]) expect(schema).toContain(`model ${model}`);
+    for (const model of ["HrEmployeeDocument", "HrEmployeeDocumentVersion", "HrDocumentAccessLog"]) expect(schema).toContain(`model ${model}`);
     expect(migration).not.toMatch(/DROP\s+(TABLE|COLUMN)/i);
     expect(migration).toContain('"HrEmployeeDocumentVersion_protected_update"');
     expect(migration).toContain('"HrDocumentAccessLog_immutable"');
-    expect(migration).toContain('"HrAssetAssignment_protected_update"');
-    expect(migration).toContain('"HrAssetAssignment_one_active_asset"');
+
   });
 
   it("blocks unscanned files and enforces self or permission-bound downloads", () => {

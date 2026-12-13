@@ -3,7 +3,6 @@ import {
   assertHiringTeamPermission,
   assertOptimisticVersion,
   effectiveHiringTeamPermissions,
-  selectRecruitmentRoute,
 } from "../src/lib/hr/recruitment/hiring-teams";
 
 describe("Hiring Team permission boundaries", () => {
@@ -33,25 +32,5 @@ describe("Hiring Team permission boundaries", () => {
   it("rejects stale concurrent membership edits", () => {
     expect(() => assertOptimisticVersion(3, 2)).toThrow("updated by another user");
     expect(() => assertOptimisticVersion(3, 3)).not.toThrow();
-  });
-});
-
-describe("deterministic HR routing", () => {
-  const rules = [
-    { id: "fallback-rule", priority: 1, departmentId: null, legalEntityId: null, locationId: null, employmentType: null, ownerTeamId: "general", ownerUserId: null },
-    { id: "department-rule", priority: 50, departmentId: "engineering", legalEntityId: null, locationId: null, employmentType: null, ownerTeamId: "engineering-hr", ownerUserId: null },
-    { id: "specific-rule", priority: 100, departmentId: "engineering", legalEntityId: "uk", locationId: null, employmentType: "FULL_TIME", ownerTeamId: "uk-engineering-hr", ownerUserId: null },
-  ];
-
-  it("prefers the most specific applicable rule before numeric priority", () => {
-    expect(selectRecruitmentRoute(rules, {
-      departmentId: "engineering",
-      legalEntityId: "uk",
-      employmentType: "FULL_TIME",
-    })?.id).toBe("specific-rule");
-  });
-
-  it("falls back deterministically when no scoped rule matches", () => {
-    expect(selectRecruitmentRoute(rules, { departmentId: "finance" })?.id).toBe("fallback-rule");
   });
 });

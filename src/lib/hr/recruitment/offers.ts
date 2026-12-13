@@ -5,7 +5,7 @@ import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
 import { initializeHandoverRequirements } from "./handover";
 import { assertVacancyCreatorOrDelegate } from "./delegation";
-import { hasGovernedEmploymentStart, isContractualOffer, readOfferStartIssuanceIssue, resolveContractualEmploymentStart } from "./employment-start";
+import { isContractualOffer, readOfferStartIssuanceIssue, resolveContractualEmploymentStart } from "./employment-start";
 import { lockHrAccountEligibility, lockHrAuthority } from "./hr-authority-lock";
 
 import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
@@ -266,8 +266,8 @@ export async function acceptOffer(
     include: { activeVersion: true },
   });
   if (!offer.activeVersion || offer.activeVersion.expiresAt <= now) throw new Error("This offer is expired or no longer active.");
-  if (offer.status !== "ACCEPTED" && !isContractualOffer(offer.activeVersion) && !hasGovernedEmploymentStart(offer.activeVersion)) {
-    throw new Error("This offer requires an approved worksite start. Contact HR for updated terms.");
+  if (offer.status !== "ACCEPTED" && !isContractualOffer(offer.activeVersion)) {
+    throw new Error("This offer needs updated contractual employment terms. Contact HR for a revised offer.");
   }
   const application = await tx.jobApplication.findFirstOrThrow({ where: { id: offer.applicationId, applicantId: input.applicantId, organizationId: input.organizationId }, include: { applicant: true } });
   const acceptance = await tx.hrRecruitmentOfferAcceptance.upsert({

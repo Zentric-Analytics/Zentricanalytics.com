@@ -13,7 +13,8 @@ afterAll(async () => { await prisma.$disconnect(); });
 afterEach(() => { requestState.cookies.clear(); vi.unstubAllEnvs(); });
 it('enforces authenticated scanner, pending/quarantine denial, clean release, access audit and employee permission denial', async () => {
   const url = new URL(process.env.DATABASE_URL!);
-  expect([process.env.APP_ENV, url.hostname, url.port, url.pathname]).toEqual(['test', '127.0.0.1', '55439', '/za_mission_20261130']);
+  expect([process.env.APP_ENV, url.hostname, url.port]).toEqual(['test', '127.0.0.1', '55439']);
+  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final']).toContain(url.pathname);
   const run = crypto.randomUUID(), secret = 'synthetic-scanner-'.repeat(5);
   vi.stubEnv('HR_LOCAL_STORAGE_ROOT', path.resolve('../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/document-fixture', run));
   vi.stubEnv('OBJECT_STORAGE_PROVIDER', 'local-private'); vi.stubEnv('DOCUMENT_SCANNER_SECRET', secret);
@@ -56,6 +57,8 @@ it('enforces authenticated scanner, pending/quarantine denial, clean release, ac
   expect((await get(quarantined.id)).status).toBe(404);
   const foreign = await prisma.hrOrganization.create({ data: { slug: `document-foreign-${run}`, name: 'Synthetic foreign tenant' } });
   const foreignUser = await prisma.hrUser.create({ data: { organizationId: foreign.id, email: `foreign-${run}@example.test`, status: 'ACTIVE' } });
+  const foreignRole = await prisma.hrRole.create({ data: { organizationId: foreignUser.organizationId, key: "AUDITOR", name: "Synthetic foreign auditor" } });
+  await prisma.hrUserRole.create({ data: { userId: foreignUser.id, roleId: foreignRole.id } });
   requestState.cookies.clear(); await createHrSession(foreignUser.id);
   expect((await get(pending.id)).status).toBe(404);
   requestState.cookies.clear(); await createHrSession(user.id);

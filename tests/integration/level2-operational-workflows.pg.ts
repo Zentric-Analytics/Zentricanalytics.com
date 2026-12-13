@@ -13,9 +13,10 @@ import { updateOrganizationSettingsAction } from '../../src/app/hr/admin/setting
 import { suspendHrUserAction, reactivateHrUserAction } from '../../src/app/hr/admin/users/actions';
 beforeEach(async () => {
   state.cookies.clear(); const u = new URL(process.env.DATABASE_URL!);
-  expect([process.env.APP_ENV, u.hostname, u.port, u.pathname]).toEqual(['test', '127.0.0.1', '55439', '/za_mission_20261130']);
+  expect([process.env.APP_ENV, u.hostname, u.port]).toEqual(['test', '127.0.0.1', '55439']);
+  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final']).toContain(u.pathname);
   const [r] = await prisma.$queryRawUnsafe<Array<{ directory: string }>>("SELECT current_setting('data_directory') AS directory");
-  expect(path.resolve(r.directory)).toBe(path.resolve('../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/pg-data'));
+  expect(path.resolve(r.directory)).toBe(path.resolve(process.env.LOCAL_TEST_POSTGRES_DATA_DIR ?? '../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/pg-data'));
 });
 afterAll(async () => prisma.$disconnect());
 const form = (v: Record<string, string>) => { const f = new FormData(); for (const [k, value] of Object.entries(v)) f.set(k, value); return f; };

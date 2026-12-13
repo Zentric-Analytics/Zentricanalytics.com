@@ -6,9 +6,9 @@ import { readOrganizationRecruitmentReadiness } from "@/lib/hr/recruitment/recru
 
 beforeAll(async () => {
   const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid/invalid");
-  if (url.hostname !== "127.0.0.1" || url.pathname !== "/owner_readiness") throw new Error("Requires the disposable owner readiness database.");
+  if (url.hostname !== "127.0.0.1" || (url.pathname !== "/owner_readiness" && !(url.port === "55439" && url.pathname === "/zentric_purge_acceptance_final"))) throw new Error("Requires the disposable owner readiness database.");
   const [db] = await prisma.$queryRaw<{ name: string }[]>`SELECT current_database() AS name`;
-  if (db.name !== "owner_readiness") throw new Error("Unexpected PostgreSQL database.");
+  if (db.name !== url.pathname.slice(1)) throw new Error("Unexpected PostgreSQL database.");
 });
 afterAll(() => prisma.$disconnect());
 

@@ -58,7 +58,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
   const [vacancy, history, interviews, assessments, answers, offer, audits] = await Promise.all([
     application.vacancyId ? prisma.hrVacancy.findFirst({
       where: { id: application.vacancyId, organizationId },
-      include: { department: true, hiringTeam: true, responsibleHrUser: { select: { email: true } } },
+      include: { hiringTeam: true, responsibleHrUser: { select: { email: true } } },
     }) : null,
     prisma.hrApplicationStageHistory.findMany({ where: { applicationId: application.id }, orderBy: { createdAt: "desc" } }),
     prisma.hrInterview.findMany({ where: { applicationId: application.id }, include: { participants: true, feedback: true }, orderBy: { startsAt: "desc" } }),

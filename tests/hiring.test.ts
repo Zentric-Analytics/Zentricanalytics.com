@@ -109,11 +109,11 @@ describe("hiring workflow helpers", () => {
     const recruitment = readFileSync(path.join(process.cwd(), "src/lib/hr/recruitment/applications.ts"), "utf8");
     for (const source of [action, recruitment]) {
       expect(source).not.toContain("tx.applicant.update");
-      expect(source).not.toContain("tx.applicant.create");
-      expect(source).toContain("lockVerifiedCandidateIntake");
       expect(source).toContain("applicantId: applicant.id");
-      expect(source).toContain("candidateIdentityId:");
     }
+    expect(recruitment).not.toContain("tx.applicant.create");
+    expect(recruitment).toContain("lockVerifiedCandidateIntake");
+    expect(recruitment).toContain("candidateIdentityId: verified.identity.id");
     expect(action).toContain("payload: data");
     expect(action).toContain("typedName: data.signatureName");
   });
@@ -797,8 +797,8 @@ describe("production hardening helpers", () => {
 
     expect(cleanup).toBeGreaterThan(-1);
     expect(successRedirect).toBeGreaterThan(cleanup);
-    expect(action.slice(cleanup, successRedirect)).toContain("if (cleanupVerified)");
-    expect(action.slice(cleanup, successRedirect)).toContain("upload.storageKey !== committedStorageKey");
+    expect(action.slice(cleanup, successRedirect)).toContain("if (!metadataCommitted)");
+    expect(action.slice(cleanup, successRedirect)).toContain("if (committed !== undefined)");
     expect(action.slice(cleanup, successRedirect)).toContain("deletePrivateUpload(upload.storageKey, upload.provider, upload)");
   });
 

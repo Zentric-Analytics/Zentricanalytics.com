@@ -49,21 +49,12 @@ async function fixture() {
       await prisma.hrRolePermission.create({ data: { roleId: role.id, permissionId: permission.id } });
     }
   }
-  const legalEntity = await prisma.hrLegalEntity.create({ data: {
-    organizationId, code: "M2-TEST", name: "Test-only entity", timezone: "UTC", countryCode: "US", defaultCurrency: "USD", effectiveFrom,
-  } });
-  const site = await prisma.hrLocation.create({ data: {
-    organizationId, legalEntityId: legalEntity.id, code: "M2", name: "Fictional worksite", timezone: "UTC",
-    countryCode: "US", locationType: "VIRTUAL", effectiveFrom,
-  } });
-  const department = await prisma.hrDepartment.create({ data: { organizationId, code: "M2", name: "Test-only department" } });
-  const position = await prisma.hrPosition.create({ data: { organizationId, departmentId: department.id, title: "Fictional position", code: "M2" } });
   const team = await prisma.hrHiringTeam.create({ data: { organizationId, name: "Test-only hiring team", createdById: owner.id } });
   await prisma.hrHiringTeamMember.create({ data: { hiringTeamId: team.id, userId: hr.id, addedById: owner.id, effectiveFrom } });
   const vacancy = await prisma.hrVacancy.create({ data: {
-    organizationId, departmentId: department.id, vacancyNumber: `M2-V-${synthetic}`, publicSlug: `m2-v-${synthetic}`, title: "Fictional opening",
+    organizationId, vacancyNumber: `M2-V-${synthetic}`, publicSlug: `m2-v-${synthetic}`, title: "Fictional opening",
     hiringTeamId: team.id, vacancyOwnerId: owner.id, responsibleHrTeamId: team.id, responsibleHrUserId: hr.id,
-    legalEntityId: legalEntity.id, locationId: site.id, employmentType: "FULL_TIME", workMode: "REMOTE", numberOfOpenings: 1,
+    employmentType: "FULL_TIME", workMode: "REMOTE", numberOfOpenings: 1,
     description: "Synthetic test", responsibilities: [], minimumQualifications: [], preferredQualifications: [], requiredDocuments: [], screeningQuestions: [],
     createdById: owner.id, updatedById: owner.id, status: "OPEN", publishedAt: at,
   } });
@@ -72,7 +63,7 @@ async function fixture() {
     organizationId, vacancyId: vacancy.id, applicationId: `M2-CASE-${synthetic}`, applicantId: applicant.id, roleAppliedFor: vacancy.title,
     status: "Screening", recruitmentStatus: "ASSESSMENT_REPLACEMENT_REQUIRED", currentStageOrder: 3,
   } });
-  return { organizationId, applicationId: app.id, owner, hr, applicant, department, legalEntity, site, vacancy, team, position, at, expiresAt, effectiveFrom };
+  return { organizationId, applicationId: app.id, owner, hr, applicant, vacancy, team, at, expiresAt, effectiveFrom };
 }
 
 it("holds a cancelled assessment until a current scoped waiver or an ordinary replacement resolves it", async () => {
@@ -146,18 +137,15 @@ it("keeps cancelled interview feedback and distinguishes a waiver from completio
 });
 
 it("leaves the accepted contract unchanged on decline and amends only once under competing acceptance for the same case", async () => {
-  const { organizationId, applicationId, applicant, owner, hr, site, position, department, legalEntity, team, effectiveFrom, expiresAt, at } = await fixture();
+  const { organizationId, applicationId, applicant, owner, hr, team, effectiveFrom, expiresAt, at } = await fixture();
   const scope = { organizationId, applicationId };
   await prisma.jobApplication.update({ where: { id: applicationId }, data: { status: "Final Review", recruitmentStatus: "OFFER_ACCEPTED", currentStageOrder: 8 } });
-  const timing = await prisma.hrEmploymentStartPolicy.create({ data: { organizationId, worksiteId: site.id, timezone: "UTC",
-    revision: 1, dateOnlyLocalTime: "08:00", scheduledGraceMinutes: 15, lateMode: "RUN_WHEN_READY",
-    effectiveFrom, approvedAt: effectiveFrom, approvedById: owner.id, approvalReference: "TEST_ONLY_TIME_POLICY" } });
   const offer = await prisma.hrRecruitmentOffer.create({ data: { ...scope, status: "ACCEPTED", createdById: hr.id, updatedById: owner.id } });
   const base = await prisma.hrRecruitmentOfferVersion.create({ data: {
-    offerId: offer.id, version: 1, positionId: position.id, positionTitle: position.title, legalEntityId: legalEntity.id, departmentId: department.id,
+    offerId: offer.id, version: 1, positionTitle: "Fictional position", employerName: "Fictional employer", location: "Fictional worksite", workplaceCountry: "US",
     employmentType: "FULL_TIME", salary: 1000, currency: "USD", payFrequency: "MONTHLY", allowances: {}, benefits: {},
-    workMode: "REMOTE", startDate: new Date("2026-12-08T08:00:00.000Z"), startKind: "DATE_ONLY", startLocalDate: "2026-12-08",
-    startTimezone: "UTC", startWorksiteId: site.id, startPolicyId: timing.id, startLateMode: "RUN_WHEN_READY", startGraceMinutes: 15,
+    workMode: "REMOTE", startDate: new Date("2026-12-08T08:00:00.000Z"), startKind: "DATE_TIME", startLocalTime: "08:00", startLocalDate: "2026-12-08",
+    startTimezone: "UTC",
     contractType: "PERMANENT", expiresAt, terms: { text: "Fictional accepted terms." }, createdById: hr.id,
   } });
   await prisma.hrRecruitmentOffer.update({ where: { id: offer.id }, data: { activeVersionId: base.id, acceptedVersionId: base.id } });

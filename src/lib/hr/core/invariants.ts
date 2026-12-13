@@ -16,9 +16,6 @@ export const employeeInput = z.object({
   hireDate: z.coerce.date(),
   startDate: z.coerce.date().optional().or(z.literal("")).transform((value) => value === "" ? undefined : value),
   workMode: z.enum(["ONSITE", "HYBRID", "REMOTE"]).optional().or(z.literal("")).transform((value) => value || undefined),
-  probationEndDate: z.coerce.date().optional().or(z.literal("")).transform((value) => value === "" ? undefined : value),
-  confirmationDate: z.coerce.date().optional().or(z.literal("")).transform((value) => value === "" ? undefined : value),
-  noticePeriodStartDate: z.coerce.date().optional().or(z.literal("")).transform((value) => value === "" ? undefined : value),
   notes: z.string().trim().max(2000).optional().transform((value) => value || undefined),
   employmentStatus: z.enum(["DRAFT", "ONBOARDING", "ACTIVE", "ON_LEAVE", "SUSPENDED", "NOTICE_PERIOD", "TERMINATED", "RESIGNED"]),
 });

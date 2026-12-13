@@ -3,7 +3,7 @@ import { appendHrAudit } from "../audit";
 import { normalizeHrEmail } from "../auth/crypto";
 import { enqueueHrEmail } from "../notifications/outbox";
 import { hasCompletedAccountSecurity } from "./states";
-import { contractualStartReached, hasGovernedEmploymentStart, isContractualOffer } from "./employment-start";
+import { contractualStartReached, isContractualOffer } from "./employment-start";
 import { requireFinalizedRecruitmentConversionAuthority } from "./final-hiring";
 import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 import { assertRecruitmentStageAccess } from "./stage-access";
@@ -77,11 +77,10 @@ export async function activateReadyEmployee(
     include: { acceptedVersion: true },
   });
   const term = offer.acceptedVersion;
-  if (!term || (!isContractualOffer(term) &&
-      (!hasGovernedEmploymentStart(term) || employee.startDate?.getTime() !== term.startDate.getTime()))) {
+  if (!term || !isContractualOffer(term)) {
     throw new EmployeeActivationBlock("GOVERNED_START_RECONCILIATION_REQUIRED", true);
   }
-  const startReached = isContractualOffer(term) ? contractualStartReached(term, now) : Boolean(term.startDate && term.startDate <= now);
+  const startReached = contractualStartReached(term, now);
   if (!startReached) throw new EmployeeActivationBlock("start_date_not_reached");
   if (!hasCompletedAccountSecurity(employee.user) || !employee.user?.mfaSecretEncrypted) {
     throw new EmployeeActivationBlock("security_setup_incomplete");

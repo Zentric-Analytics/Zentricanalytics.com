@@ -30,8 +30,8 @@ export async function reconcileRecruitmentEmployment(tx: Prisma.TransactionClien
   if (!["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN", "TEMPORARY"].includes(terms.employmentType) ||
       !["ONSITE", "HYBRID", "REMOTE"].includes(terms.workMode)) throw new Error("Unsupported accepted employment terms.");
   const startDate = terms.startDate;
-  if (!isContractualOffer(terms) && !startDate) {
-    throw new Error("Historical accepted terms have no recorded start date.");
+  if (!isContractualOffer(terms)) {
+    throw new Error("The accepted Offer lacks exact contractual start terms.");
   }
   if ((employee.startDate && employee.startDate.getTime() !== startDate?.getTime()) ||
       (employee.hireDate && employee.hireDate.getTime() !== startDate?.getTime()) ||

@@ -789,7 +789,7 @@ export async function adminStage8Action(formData: FormData) {
         await assertRecruitmentStageAccess(tx, { applicationId, stage: 8, organizationId: adminSession.organizationId, actorUserId: adminSession.id });
         return tx.hrPreHireConversion.findFirst({ where: {
           organizationId: adminSession.organizationId, applicationId,
-          companyApprovalId: { not: null }, finalHrApprovalId: { not: null },
+          finalHrApprovalId: { not: null },
         }, select: { id: true } });
       }).catch(() => null);
       destination = redirectPath(applicationId, previous ? '?success=already_approved' : '?error=stage_submission_changed');

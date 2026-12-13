@@ -29,7 +29,7 @@ describe("HRMS reports and analytics", () => {
   it("keeps reporting out of employee self-service roles", () => {
     expect(permissionsForRole("ADMIN")).toEqual(expect.arrayContaining(["report.read", "report.export"]));
     expect(permissionsForRole("HR_ADMIN")).toEqual(expect.arrayContaining(["report.read", "report.export"]));
-    expect(permissionsForRole("PAYROLL_ADMIN")).toEqual([]);
+    expect(permissionsForRole("EMPLOYEE")).not.toContain("report.read");
     expect(permissionsForRole("EMPLOYEE")).not.toContain("report.read");
   });
   it("enforces export and module permissions with tenant predicates", () => {

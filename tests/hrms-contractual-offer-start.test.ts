@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { contractualStartReached, formatEmploymentStart, hasGovernedEmploymentStart, readOfferStartIssuanceIssue,
+import { contractualStartReached, readOfferStartIssuanceIssue,
   resolveContractualEmploymentStart } from "../src/lib/hr/recruitment/employment-start";
 
 it("issues a date-only offer without inventing an activation time", () => {
@@ -16,13 +16,4 @@ it("preserves an exact local time and rejects ambiguous or nonexistent starts", 
   expect(term.startDate?.toISOString()).toBe("2035-02-02T08:17:00.000Z");
   expect(() => resolveContractualEmploymentStart({ kind: "DATE_TIME", date: "2026-03-08", time: "02:30" }, "America/New_York")).toThrow("invalid or ambiguous");
   expect(() => resolveContractualEmploymentStart({ kind: "DATE_TIME", date: "2026-11-01", time: "01:30" }, "America/New_York")).toThrow("invalid or ambiguous");
-});
-
-it("preserves a governed historical start and requests contextual terms before new issuance", () => {
-  const historical = { startKind: "DATE_ONLY", startLocalDate: "2035-02-02", startLocalTime: null,
-    startTimezone: "Africa/Lagos", startWorksiteId: "historic-worksite", startPolicyId: "historic-policy",
-    startDate: new Date("2035-02-02T07:00:00Z"), startLateMode: "MANUAL_REVIEW", startGraceMinutes: 17 };
-  expect(hasGovernedEmploymentStart(historical)).toBe(true);
-  expect(formatEmploymentStart(historical)).toBe("2035-02-02 (Africa/Lagos, date only)");
-  expect(readOfferStartIssuanceIssue(historical)).toContain("Create and approve a new Offer version");
 });

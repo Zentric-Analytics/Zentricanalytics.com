@@ -1,3 +1,4 @@
+import { HrRoleKey } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 import { canAssignRole, permissionsForRole } from "../src/lib/hr/permissions/catalog";
 import { createOpaqueToken, hashHrPassword, hashOpaqueToken, normalizeHrEmail, passwordMeetsPolicy, sealHrCredential, unsealHrCredential, verifyHrPassword } from "../src/lib/hr/auth/crypto";
@@ -42,14 +43,12 @@ describe("HRMS secure foundation", () => {
     expect(canAssignRole(["ADMIN"], "ADMIN")).toBe(true);
     expect(canAssignRole(["ADMIN"], "AUDITOR")).toBe(true);
     expect(canAssignRole(["HR_ADMIN"], "ADMIN")).toBe(false);
-    expect(canAssignRole(["HR_ADMIN"], "PAYROLL_ADMIN")).toBe(false);
     expect(canAssignRole(["HR_ADMIN"], "EMPLOYEE")).toBe(true);
-    expect(canAssignRole(["PAYROLL_ADMIN"], "EMPLOYEE")).toBe(false);
     expect(canAssignRole(["EMPLOYEE"], "EMPLOYEE")).toBe(false);
   });
   it("does not grant payroll or bank authority to HR_ADMIN", () => {
     expect(permissionsForRole("HR_ADMIN")).not.toContain("payroll.read_bank_details");
-    expect(permissionsForRole("PAYROLL_ADMIN")).toEqual([]);
+    expect(Object.values(HrRoleKey)).toEqual(["ADMIN", "HR_ADMIN", "EMPLOYEE", "AUDITOR"]);
     expect(permissionsForRole("EMPLOYEE")).toContain("employee.read_self");
     expect(permissionsForRole("AUDITOR")).toEqual(["audit.read", "report.read"]);
     expect(permissionsForRole("AUDITOR")).not.toContain("employee.update");

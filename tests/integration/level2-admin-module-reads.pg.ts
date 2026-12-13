@@ -40,9 +40,10 @@ function project(element: unknown) {
   });
 }
 async function guard() {
-  const u = new URL(process.env.DATABASE_URL!); expect([process.env.APP_ENV, u.hostname, u.port, u.pathname]).toEqual(['test', '127.0.0.1', '55439', '/za_mission_20261130']);
+  const u = new URL(process.env.DATABASE_URL!); expect([process.env.APP_ENV, u.hostname, u.port]).toEqual(['test', '127.0.0.1', '55439']);
+  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final']).toContain(u.pathname);
   const [r] = await prisma.$queryRawUnsafe<Array<{ directory: string }>>("SELECT current_setting('data_directory') AS directory");
-  expect(path.resolve(r.directory)).toBe(path.resolve('../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/pg-data'));
+  expect(path.resolve(r.directory)).toBe(path.resolve(process.env.LOCAL_TEST_POSTGRES_DATA_DIR ?? '../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/pg-data'));
 }
 beforeAll(async () => {
   await guard();
@@ -59,7 +60,9 @@ beforeAll(async () => {
       adminId = admin.id;
       const employee = await prisma.hrUser.create({ data: { organizationId: org.id, email: `module-employee-${crypto.randomUUID()}@example.test`, status: 'ACTIVE' } });
       const employeeRole = await prisma.hrRole.create({ data: { organizationId: org.id, key: 'EMPLOYEE', name: 'Synthetic unprivileged employee' } });
-      await prisma.hrUserRole.create({ data: { userId: employee.id, roleId: employeeRole.id } }); employeeId = employee.id;
+      await prisma.hrUserRole.create({ data: { userId: employee.id, roleId: employeeRole.id } });
+      await prisma.hrEmployee.create({ data: { organizationId: org.id, userId: employee.id, employeeNumber: 'MODULE-EMPLOYEE', legalFirstName: 'Employee', lastName: 'Fixture', employmentStatus: 'ACTIVE' } });
+      employeeId = employee.id;
     }
   }
 }, 60000);

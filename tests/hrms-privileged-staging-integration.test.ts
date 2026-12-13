@@ -80,7 +80,8 @@ it("blocks a privileged write before a transaction when MFA is unenrolled", asyn
 it("denies unauthorized employee provisioning at the server action boundary", async () => {
   actor("EMPLOYEE");
   await expect(createEmployeeAction(form(employee))).rejects.toThrow("FORBIDDEN");
-  actor("FINANCE_READER");
+  actor("AUDITOR");
+  await expect(createEmployeeAction(form(employee))).rejects.toThrow("FORBIDDEN");
   expect(fixture.find).not.toHaveBeenCalled();
   expect(fixture.transaction).not.toHaveBeenCalled();
 });

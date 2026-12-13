@@ -163,10 +163,12 @@ export async function submitStage1Application(_previousState: Stage1FormState, f
     if (!metadataCommitted) {
       // If an unexpected failure occurred after database commit, reconcile before removing evidence.
       const committed = await prisma.jobApplication.findFirst({ where: priorWhere,
-        select: { documents: { select: { storageKey: true } } } }).catch(() => null);
-      const retained = new Set(committed?.documents.map(d => d.storageKey) ?? []);
-      await Promise.allSettled(savedUploads.filter(upload => !retained.has(upload.storageKey))
-        .map(upload => deletePrivateUpload(upload.storageKey, upload.provider, upload)));
+        select: { documents: { select: { storageKey: true } } } }).catch(() => undefined);
+      if (committed !== undefined) {
+        const retained = new Set(committed?.documents.map(d => d.storageKey) ?? []);
+        await Promise.allSettled(savedUploads.filter(upload => !retained.has(upload.storageKey))
+          .map(upload => deletePrivateUpload(upload.storageKey, upload.provider, upload)));
+      }
     } else {
       await Promise.allSettled(savedUploads.filter(upload => upload.storageKey !== committedStorageKey)
         .map(upload => deletePrivateUpload(upload.storageKey, upload.provider, upload)));

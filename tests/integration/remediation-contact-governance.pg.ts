@@ -11,7 +11,8 @@ import { handleContactEnquiry, requestContactDecision, approveContactDecision, r
 
 beforeEach(() => {
   const url = new URL(process.env.DATABASE_URL!);
-  expect([process.env.APP_ENV, url.hostname, url.port, url.pathname]).toEqual(['test', '127.0.0.1', '55439', '/za_mission_20261130']);
+  expect([process.env.APP_ENV, url.hostname, url.port]).toEqual(['test', '127.0.0.1', '55439']);
+  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final']).toContain(url.pathname);
   state.cookies.clear(); vi.stubEnv('CONTACT_RETENTION_DELETE_ENABLED', 'false');
 });
 afterEach(() => { state.cookies.clear(); vi.unstubAllEnvs(); });
@@ -20,10 +21,12 @@ async function as(userId: string) { state.cookies.clear(); await createHrSession
 async function fixture() {
   const run = crypto.randomUUID();
   const org = await prisma.hrOrganization.create({ data: { slug: `contact-governance-${run}`, name: 'Synthetic governance tenant' } });
+  const accessRole = await prisma.hrRole.create({ data: { organizationId: org.id, key: "AUDITOR", name: "Synthetic contact session role" } });
   const people: Record<string, string> = {};
   for (const [name, capabilities] of Object.entries({ support: ['SUPPORT', 'LEGAL', 'APPROVER'], legal: ['LEGAL', 'APPROVER'], secondLegal: ['LEGAL'], approver: ['APPROVER'], reviewer: ['PRIVACY_REVIEW', 'APPROVER'], operator: ['ERASURE_OPERATOR'], noGrant: [] })) {
     const user = await prisma.hrUser.create({ data: { organizationId: org.id, email: `${name}-${run}@example.test`, status: 'ACTIVE', mfaEnabled: true, mfaSecretEncrypted: sealHrCredential('JBSWY3DPEHPK3PXP') } });
     people[name] = user.id;
+    await prisma.hrUserRole.create({ data: { userId: user.id, roleId: accessRole.id } });
     for (const capability of capabilities) await prisma.contactAuthorityGrant.create({ data: { organizationId: org.id, userId: user.id, capability, approvalRef: 'synthetic:explicit-fixture-grant', expiresAt: new Date(Date.now() + 86400000) } });
   }
   const keyEnv = { CONTACT_ENQUIRY_ENCRYPTION_KEYS: JSON.stringify({ synthetic: Buffer.alloc(32, 8).toString('base64') }), CONTACT_ENQUIRY_ACTIVE_KEY_ID: 'synthetic' };

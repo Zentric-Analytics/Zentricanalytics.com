@@ -14,11 +14,10 @@ const run = <T>(work: (tx: Prisma.TransactionClient) => Promise<T>) =>
 
 beforeAll(async () => {
   const target = new URL(process.env.DATABASE_URL ?? "postgresql://missing/missing");
-  expect([process.env.APP_ENV, target.hostname, target.port, target.pathname]).toEqual([
-    "test", "127.0.0.1", "55451", "/zentric_removal_acceptance",
-  ]);
+  expect([process.env.APP_ENV, target.hostname]).toEqual(["test", "127.0.0.1"]);
+  expect(["55451:/zentric_removal_acceptance", "55439:/zentric_purge_acceptance_final"]).toContain(`${target.port}:${target.pathname}`);
   const [identity] = await prisma.$queryRaw<{ name: string }[]>`SELECT current_database() AS name`;
-  expect(identity.name).toBe("zentric_removal_acceptance");
+  expect(identity.name).toBe(target.pathname.slice(1));
 });
 afterAll(() => prisma.$disconnect());
 
@@ -46,7 +45,7 @@ it("runs named-reviewer vacancy publishing, offer issuance and exact candidate a
       responsibilities: "", minimumQualifications: "", preferredQualifications: "", requiredDocuments: "", screeningQuestions: "",
     }), organizationId, actorUserId: reviewer.id,
   }));
-  expect(draft).toMatchObject({ departmentId: null, hiringTeamId: null, responsibleHrTeamId: null, locationId: null, legalEntityId: null });
+  expect(draft).toMatchObject({ hiringTeamId: null, responsibleHrTeamId: null, responsibleHrUserId: reviewer.id });
   const change = (to: "PENDING_APPROVAL" | "APPROVED" | "OPEN", expectedVersion: number, actorUserId: string) =>
     run(tx => transitionVacancy(tx, { vacancyId: draft.id, organizationId, actorUserId, expectedVersion, reason, to }));
   await change("PENDING_APPROVAL", 1, reviewer.id);
@@ -76,7 +75,7 @@ it("runs named-reviewer vacancy publishing, offer issuance and exact candidate a
     payFrequency: "MONTHLY", workMode: "REMOTE", start: { kind: "DATE_ONLY", date: "2035-02-20" },
     contractType: "PERMANENT", expiresAt: new Date(Date.now() + 86_400_000), terms: { text: "Synthetic Offer terms" },
   }));
-  expect(version).toMatchObject({ positionId: null, departmentId: null, legalEntityId: null, startPolicyId: null, startDate: null, startLocalDate: "2035-02-20" });
+  expect(version).toMatchObject({ startDate: null, startLocalDate: "2035-02-20", startKind: "DATE_ONLY" });
   expect(contractualStartReached(version, new Date("2035-02-19T22:59:00Z"))).toBe(false);
   expect(contractualStartReached(version, new Date("2035-02-19T23:00:00Z"))).toBe(true);
   const offerScope = { organizationId, offerId: offer.id };

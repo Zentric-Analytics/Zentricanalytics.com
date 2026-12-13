@@ -13,15 +13,12 @@ export async function finalizationInventory(prisma) {
       "holdReason"::text AS "holdReason", "safetyContractVersion" AS "contractVersion",
       count(*)::text AS count, min("createdAt") AS oldest
       FROM "HrEmailOutbox" GROUP BY 1,2,3,4 ORDER BY 1,2,3,4`);
-    const leave = await tx.$queryRawUnsafe(`SELECT
-      (SELECT count(*)::text FROM "HrLeaveTransition" WHERE "appendOrder" IS NULL) AS "unorderedHistoricalTransitions",
-      (SELECT count(*)::text FROM (SELECT "requestVersionId", "createdAt" FROM "HrLeaveTransition" WHERE "appendOrder" IS NULL GROUP BY 1,2 HAVING count(*) > 1) ties) AS "historicalTimestampTieGroups"`);
     const foreignKeys = await tx.$queryRawUnsafe(`SELECT count(*)::text AS count FROM pg_constraint c JOIN pg_namespace n ON n.oid=c.connamespace WHERE c.contype='f' AND n.nspname='public'`);
     const contactGovernance = await tx.$queryRawUnsafe(`SELECT "lifecycleState", "jurisdictionCode", "legalHold", investigation, count(*)::text AS count,
       count(*) FILTER (WHERE "lifecycleState"='ACTIVE' AND ("nextReviewAt" IS NULL OR "nextReviewAt"<=CURRENT_TIMESTAMP))::text AS "activeReviewDue"
       FROM "ContactEnquiry" GROUP BY 1,2,3,4 ORDER BY 1,2,3,4`);
-    return { observedAt: new Date().toISOString(), readOnly: true, contact, mail, leave, foreignKeys, contactGovernance,
-      interpretation: 'Counts are review inputs, not release approval, verified delivery, replay authorization, retention deletion or historical ordering repair.' };
+    return { observedAt: new Date().toISOString(), readOnly: true, contact, mail, foreignKeys, contactGovernance,
+      interpretation: 'Counts are review inputs, not release approval, verified delivery, replay authorization, retention deletion.' };
   }, { isolationLevel: 'RepeatableRead' });
 }
 

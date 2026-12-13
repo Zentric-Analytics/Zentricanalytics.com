@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { requireCurrentDocumentInspection } from "./document-inspection";
 import { eligibilityRequirementKeys, invalidateDocumentVerification, prepareRequirementVerification, requireCurrentHandoverVerification } from "./verification-evidence";
-import { hasGovernedEmploymentStart, isContractualOffer } from "./employment-start";
+import { isContractualOffer } from "./employment-start";
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
@@ -152,7 +152,7 @@ export async function evaluateHandoverEligibility(tx: Client, organizationId: st
     handoverStatus: handover.status as HandoverStatus,
     acceptedOfferValid: Boolean(acceptedVersion),
     employmentDetailsComplete: Boolean(
-      acceptedVersion && (isContractualOffer(acceptedVersion) || hasGovernedEmploymentStart(acceptedVersion)),
+      acceptedVersion && isContractualOffer(acceptedVersion),
     ),
     employeeAlreadyLinked: Boolean(handover.conversion),
     requiredApprovalsComplete: handover.status === "APPROVED",

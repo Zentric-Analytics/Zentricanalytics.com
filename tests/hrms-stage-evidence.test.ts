@@ -71,7 +71,7 @@ describe("recorded conversion evidence for account setup", () => {
       .rejects.toThrow("Conversion lacks an attributable final hiring decision.");
     expect(tx.hrPreHireConversion.findFirst).toHaveBeenCalledExactlyOnceWith({
       where: { organizationId: "org", applicationId: "app", employeeId: "employee" },
-      include: { companyApproval: true, finalHrApproval: true },
+      include: { finalHrApproval: true },
     });
   });
 });

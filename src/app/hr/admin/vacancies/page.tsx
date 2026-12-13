@@ -13,7 +13,7 @@ export default async function VacanciesPage() {
   const [vacancies, users] = await Promise.all([
     prisma.hrVacancy.findMany({
       where: { organizationId: auth.user.organizationId },
-      include: { department: true, hiringTeam: { include: { members: { where: { status: "ACTIVE", user: { status: "ACTIVE" } }, include: { user: true } } } }, responsibleHrTeam: true, responsibleHrUser: true, vacancyOwner: true, delegations: { where: { endedAt: null }, include: { delegateUser: true } } },
+      include: { hiringTeam: { include: { members: { where: { status: "ACTIVE", user: { status: "ACTIVE" } }, include: { user: true } } } }, responsibleHrTeam: true, responsibleHrUser: true, vacancyOwner: true, delegations: { where: { endedAt: null }, include: { delegateUser: true } } },
       orderBy: { updatedAt: "desc" },
     }),
     prisma.hrUser.findMany({ where: { organizationId: auth.user.organizationId, status: "ACTIVE" }, include: { roles: { where: { revokedAt: null }, include: { role: true } } }, orderBy: { email: "asc" } }),
@@ -53,7 +53,7 @@ export default async function VacanciesPage() {
     <section className="mt-7 space-y-4">
       {vacancies.map((vacancy) => <article className="rounded-2xl border bg-white p-5" key={vacancy.id}>
         <div className="flex flex-wrap justify-between gap-3">
-          <div><p className="text-sm font-semibold text-teal-700">{vacancy.vacancyNumber}</p><h2 className="text-xl font-bold">{vacancy.title}</h2><p className="text-sm text-slate-600">{[vacancy.department?.name, vacancy.hiringTeam?.name].filter(Boolean).join(" · ")} · owner {vacancy.vacancyOwner.email}</p></div>
+          <div><p className="text-sm font-semibold text-teal-700">{vacancy.vacancyNumber}</p><h2 className="text-xl font-bold">{vacancy.title}</h2><p className="text-sm text-slate-600">{vacancy.hiringTeam ? vacancy.hiringTeam.name + " · " : ""}Owner {vacancy.vacancyOwner.email}</p></div>
           <p className="font-bold">{vacancy.status} · v{vacancy.version}</p>
         </div>
         <p className="mt-3 text-sm text-slate-700">{vacancy.description}</p>

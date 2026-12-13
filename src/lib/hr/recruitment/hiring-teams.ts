@@ -23,34 +23,6 @@ export const hiringTeamMemberInput = z.object({
   expectedVersion: z.coerce.number().int().positive().default(1),
 });
 
-export type RecruitmentRoutingRule = {
-  id: string;
-  priority: number;
-  departmentId: string | null;
-  legalEntityId: string | null;
-  locationId: string | null;
-  employmentType: string | null;
-  ownerTeamId: string | null;
-  ownerUserId: string | null;
-};
-
-export function selectRecruitmentRoute(
-  rules: RecruitmentRoutingRule[],
-  context: { departmentId?: string | null; legalEntityId?: string | null; locationId?: string | null; employmentType?: string | null },
-) {
-  const matches = rules.filter((rule) =>
-    (!rule.departmentId || rule.departmentId === context.departmentId)
-    && (!rule.legalEntityId || rule.legalEntityId === context.legalEntityId)
-    && (!rule.locationId || rule.locationId === context.locationId)
-    && (!rule.employmentType || rule.employmentType === context.employmentType),
-  );
-  return matches.sort((a, b) => {
-    const specificityA = [a.departmentId, a.legalEntityId, a.locationId, a.employmentType].filter(Boolean).length;
-    const specificityB = [b.departmentId, b.legalEntityId, b.locationId, b.employmentType].filter(Boolean).length;
-    return specificityB - specificityA || a.priority - b.priority || a.id.localeCompare(b.id);
-  })[0] ?? null;
-}
-
 export function effectiveHiringTeamPermissions(input: {
   organizationPermissions: ReadonlySet<string>;
   membershipActive: boolean;

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
 import { assertVacancyCreatorOrDelegate } from "./delegation";
-import { employmentStartInput, hasGovernedEmploymentStart, isContractualOffer, resolveContractualEmploymentStart } from "./employment-start";
+import { employmentStartInput, isContractualOffer, resolveContractualEmploymentStart } from "./employment-start";
 import { lockApplicationForOfferDecision, requireCurrentOfferPermission } from "./offers";
 import { assertRecruitmentStageAccess } from "./stage-access";
 
@@ -84,7 +84,7 @@ async function amendmentCase(tx: Tx, scope: Scope) {
   }
   const acceptance = await tx.hrRecruitmentOfferAcceptance.findUnique({ where: { offerVersionId: base.id } });
   if (!acceptance || acceptance.offerId !== offer.id || acceptance.applicantId !== application.applicantId ||
-      (!isContractualOffer(base) && (!base.legalEntityId || !hasGovernedEmploymentStart(base))) || !await tx.hrRecruitmentOfferApproval.findFirst({ where: {
+      !isContractualOffer(base) || !await tx.hrRecruitmentOfferApproval.findFirst({ where: {
         offerId: offer.id, offerVersionId: base.id, decision: "APPROVED",
       } })) throw new OfferAmendmentError("Reconcile the current accepted offer evidence before proposing an amendment.");
   return { application, vacancyId: application.vacancyId, offer, base, acceptance };
@@ -198,7 +198,7 @@ export async function changeOfferAmendment(tx: Tx, input: Staff & {
   }
   if (operation === "ISSUE") {
     if (amendment.approvedById !== reviewer || !amendment.approvedAt) throw new OfferAmendmentError("Current independent approval is required before issue.");
-    if (!isContractualOffer(proposed) && !hasGovernedEmploymentStart(proposed)) throw new OfferAmendmentError("The approved historical start terms are incomplete.");
+    if (!isContractualOffer(proposed)) throw new OfferAmendmentError("The approved contractual start terms are incomplete.");
   }
   const updated = await tx.hrRecruitmentOfferAmendment.updateMany({
     where: { id: amendment.id, version: input.expectedVersion, status: before, organizationId: input.organizationId },
@@ -257,8 +257,8 @@ export async function decideOfferAmendment(tx: Tx, input: Scope & {
         } })) throw new OfferAmendmentError("The amendment no longer has an authorized independent approval.");
     await requireCurrentOfferPermission(tx, { organizationId: input.organizationId, actorUserId: approver }, "offer.approve");
     await assertVacancyCreatorOrDelegate(tx, { ...input, actorUserId: approver, vacancyId: scope.vacancyId });
-    if (!isContractualOffer(proposal) && !hasGovernedEmploymentStart(proposal)) {
-      throw new OfferAmendmentError("The approved historical start terms are incomplete.");
+    if (!isContractualOffer(proposal)) {
+      throw new OfferAmendmentError("The approved contractual start terms are incomplete.");
     }
     const startDate = proposal.startDate;
     const response = await tx.hrRecruitmentOfferAcceptance.create({ data: {

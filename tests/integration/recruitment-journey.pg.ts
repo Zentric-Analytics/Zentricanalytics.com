@@ -83,7 +83,7 @@ async function expectRedirect(result: Promise<unknown>, url: string) {
 it('continues one public application through signed recruitment stages and enforces the final hiring gate', async () => {
   const target = new URL(process.env.DATABASE_URL ?? 'postgresql://missing/missing');
   expect([process.env.APP_ENV, target.hostname, target.port]).toEqual(['test', '127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive']).toContain(target.pathname);
+  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final']).toContain(target.pathname);
   vi.stubGlobal('fetch', vi.fn(() => { throw new Error('Unexpected external network access'); }));
   const uploadRoot = await mkdtemp(join(tmpdir(), 'zentric-journey-documents-'));
   vi.stubEnv('PRIVATE_UPLOAD_ROOT', uploadRoot);
@@ -187,7 +187,7 @@ it('continues one public application through signed recruitment stages and enfor
       salary: '100000', currency: 'NGN', payFrequency: 'MONTHLY', workMode: 'REMOTE', start: { kind: 'DATE_ONLY', date: startDate },
       contractType: 'PERMANENT', expiresAt: new Date(Date.now() + 7 * 86_400_000),
     }));
-    expect(version).toMatchObject({ positionId: null, legalEntityId: null, startPolicyId: null });
+    expect(version).toMatchObject({ startLocalDate: startDate, startKind: "DATE_ONLY", startDate: null });
     const offerActor = { ...actor, offerId: offer.id };
     await transact(tx => submitOfferForApproval(tx, { ...offerActor, reason, expectedVersion: offer.version }));
     await expect(transact(tx => approveOffer(tx, offerActor))).rejects.toThrow('Enter a reason for the primary administrator decision.');
@@ -293,7 +293,7 @@ it('continues one public application through signed recruitment stages and enfor
     const employee = await prisma.hrEmployee.findUniqueOrThrow({ where: { recruitmentApplicationId: application.id } });
     expect(employee.employmentStatus).toBe('PRE_HIRE');
     const conversion = await prisma.hrPreHireConversion.findUniqueOrThrow({ where: { employeeId: employee.id }, include: { finalHrApproval: true } });
-    expect(conversion).toMatchObject({ companyApprovalId: null, finalHrApproval: { kind: 'PRIMARY', actorUserId: hr.id } });
+    expect(conversion).toMatchObject({ finalHrApproval: { kind: 'PRIMARY', actorUserId: hr.id } });
     expect(await prisma.hrVacancy.findUniqueOrThrow({ where: { id: vacancy.id } })).toMatchObject({ filledOpenings: 1 });
     const companyEmail = `employee-${run}@example.test`;
     await updateEmployeeProfileAction(form({ employeeId: employee.id, employeeNumber: employee.employeeNumber,
@@ -375,7 +375,7 @@ it('continues one public application through signed recruitment stages and enfor
 it('rejects foreign role, permission and employee links while preserving valid same-tenant access', async () => {
   const target = new URL(process.env.DATABASE_URL ?? 'postgresql://missing/missing');
   expect([process.env.APP_ENV, target.hostname, target.port]).toEqual(['test', '127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive']).toContain(target.pathname);
+  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final']).toContain(target.pathname);
   const run = crypto.randomUUID();
   const a = await prisma.hrOrganization.create({ data: { slug: `tenant-a-${run}`, name: 'Synthetic tenant A' } });
   const b = await prisma.hrOrganization.create({ data: { slug: `tenant-b-${run}`, name: 'Synthetic tenant B' } });
@@ -406,7 +406,7 @@ it('rejects foreign role, permission and employee links while preserving valid s
 it('allocates unique public references concurrently across the global uniqueness boundary', async () => {
   const target = new URL(process.env.DATABASE_URL ?? 'postgresql://missing/missing');
   expect([process.env.APP_ENV, target.hostname, target.port]).toEqual(['test', '127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive']).toContain(target.pathname);
+  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final']).toContain(target.pathname);
   for (const kind of ['APPLICANT', 'APPLICATION', 'VACANCY'] as const) {
     const references = await Promise.all(Array.from({ length: 8 }, () => prisma.$transaction(tx => nextRecruitmentPublicNumber(tx, kind, new Date('2098-01-01T00:00:00Z')), { isolationLevel: 'ReadCommitted' })));
     expect(new Set(references).size).toBe(8);

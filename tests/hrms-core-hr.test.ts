@@ -13,12 +13,11 @@ describe("HRMS Core HR", () => {
     expect(lastFour("123")).toBe("123");
   });
 
-  it("uses additive history tables and protected encrypted fields", () => {
+  it("links retained employees to recruitment without enterprise assignment or banking records", () => {
     const schema = fs.readFileSync(path.join(process.cwd(), "prisma/schema.prisma"), "utf8");
     const migration = fs.readFileSync(path.join(process.cwd(), "prisma/migrations/20260730000000_hrms_core_hr/migration.sql"), "utf8");
-    expect(schema).toContain("model HrEmployeeAssignment");
-    expect(schema).toContain("accountNumberEncrypted");
-    expect(schema).toContain("valueEncrypted");
+    expect(schema).not.toContain("model HrEmployeeAssignment");
+    expect(schema).not.toContain("accountNumberEncrypted");
     expect(schema).toContain("recruitmentApplicationId");
     expect(migration).not.toMatch(/DROP\s+(TABLE|COLUMN)/i);
     expect(migration).toContain("HrEmployeeAssignment_dates_check");

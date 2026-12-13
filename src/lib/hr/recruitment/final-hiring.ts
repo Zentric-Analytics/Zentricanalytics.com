@@ -1,6 +1,5 @@
 import { isContractualOffer } from "./employment-start";
 import { createHash } from "node:crypto";
-import { isDeepStrictEqual } from "node:util";
 import type { Prisma } from "@prisma/client";
 import { stage8ChecklistKeys } from "@/lib/hiring";
 import { canAuthorizeFinalHiring } from "../permissions/primary-admin";
@@ -68,7 +67,7 @@ export async function finalHiringSnapshot(tx: Tx, scope: Case, alreadyConverted 
   const offer = acceptance?.offer;
   const terms = offer?.acceptedVersion;
   const offerApproval = offer?.approvals.find((approval) => approval.offerVersionId === terms?.id && approval.decision === "APPROVED");
-  if (!handover || !offerApproval || !terms?.startKind || (!terms.startWorksiteId && !isContractualOffer(terms)) || !acceptance || !offer ||
+  if (!handover || !offerApproval || !terms || !isContractualOffer(terms) || !acceptance || !offer ||
       offer.status !== "ACCEPTED" || offer.applicationId !== application.id || offer.organizationId !== scope.organizationId ||
       acceptance.applicantId !== application.applicantId || acceptance.offerVersionId !== terms.id) {
     throw new FinalHiringBlocked("Current exact approved and accepted offer terms are required.");
@@ -109,7 +108,7 @@ export async function recordPrimaryHiringDecision(tx: Tx, actor: Actor, checklis
   snapshot: Awaited<ReturnType<typeof finalHiringSnapshot>>) {
   await requirePrimaryFinalHiringAuthority(tx, actor);
   return tx.hrFinalHiringDecision.create({ data: {
-    ...actor, kind: "PRIMARY", ownerRevision: 0, checklistSubmissionId,
+    ...actor, kind: "PRIMARY", checklistSubmissionId,
     handoverId: snapshot.evidence.handoverId, offerVersionId: snapshot.evidence.offerVersionId,
     offerAcceptanceId: snapshot.evidence.offerAcceptanceId, evidence: snapshot.evidence, evidenceDigest: snapshot.evidenceDigest,
   } });
@@ -120,8 +119,7 @@ export async function assertFinalChecklist(tx: Tx, input: { stageId: string; sub
     where: { id: input.submissionId, stageId: input.stageId, status: "Approved" },
   });
   const payload = submission?.payload as { checklistVersion?: unknown; confirmed?: Record<string, unknown> } | undefined;
-  const historical = payload?.checklistVersion === 1 && payload.confirmed?.payrollStatutoryHandlingReviewed === true;
-  if ((!historical && payload?.checklistVersion !== 2) || !stage8ChecklistKeys.every((key) => payload.confirmed?.[key] === true)) {
+  if (payload?.checklistVersion !== 2 || !stage8ChecklistKeys.every((key) => payload.confirmed?.[key] === true)) {
     throw new FinalHiringBlocked("A complete current final HR checklist is required.");
   }
 }
@@ -129,9 +127,8 @@ export async function assertFinalChecklist(tx: Tx, input: { stageId: string; sub
 export async function requireFinalizedRecruitmentConversionAuthority(tx: Tx, input: Case & { employeeId: string }) {
   const { organizationId, applicationId, employeeId } = input;
   const conversion = await tx.hrPreHireConversion.findFirst({
-    where: { organizationId, applicationId, employeeId }, include: { companyApproval: true, finalHrApproval: true },
+    where: { organizationId, applicationId, employeeId }, include: { finalHrApproval: true },
   });
-  const company = conversion?.companyApproval;
   const hr = conversion?.finalHrApproval;
   if (!conversion || !hr?.checklistSubmissionId || hr.actorUserId !== conversion.convertedById ||
       hr.organizationId !== organizationId || hr.applicationId !== applicationId || hr.handoverId !== conversion.handoverId) {
@@ -139,22 +136,8 @@ export async function requireFinalizedRecruitmentConversionAuthority(tx: Tx, inp
   }
   const snapshot = await finalHiringSnapshot(tx, { organizationId, applicationId }, true);
   const { evidence } = snapshot;
-  const history = hr.evidence as unknown as typeof evidence;
-  const primaryMatches = hr.kind === "PRIMARY" && !company && snapshot.evidenceDigest === hr.evidenceDigest;
-  const historicalMatches = hr.kind === "FINAL_HR" && company?.kind === "COMPANY" &&
-      company.actorUserId !== hr.actorUserId && company.organizationId === organizationId &&
-      company.applicationId === applicationId && company.handoverId === conversion.handoverId &&
-      company.evidenceDigest === hr.evidenceDigest && company.offerVersionId === hr.offerVersionId &&
-      company.offerAcceptanceId === hr.offerAcceptanceId &&
-      history?.offerVersionId === evidence.offerVersionId && history.offerAcceptanceId === evidence.offerAcceptanceId &&
-      history.offerApprovalId === evidence.offerApprovalId && history.handoverId === evidence.handoverId &&
-      history.applicationId === evidence.applicationId && history.applicantId === evidence.applicantId &&
-      history.latestReworkId === evidence.latestReworkId && isDeepStrictEqual(history.agreement, evidence.agreement) &&
-      isDeepStrictEqual(history.priorEvidence, evidence.priorEvidence) &&
-      JSON.stringify(history.screeningWaiverDecisionIds ?? []) === JSON.stringify(evidence.screeningWaiverDecisionIds ?? []) &&
-      JSON.stringify(history.inspectionIds) === JSON.stringify(evidence.inspectionIds) &&
-      evidence.decisionIds.every(id => history.decisionIds?.includes(id));
-  if ((!primaryMatches && !historicalMatches) || hr.offerVersionId !== evidence.offerVersionId ||
+  if (hr.kind !== "PRIMARY" || snapshot.evidenceDigest !== hr.evidenceDigest ||
+      hr.offerVersionId !== evidence.offerVersionId ||
       hr.offerAcceptanceId !== evidence.offerAcceptanceId) {
     throw new FinalHiringBlocked("The current hiring evidence requires reconciliation before employee access.");
   }
