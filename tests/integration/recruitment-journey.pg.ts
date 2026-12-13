@@ -44,6 +44,7 @@ import { hrLoginAction, hrMfaAction } from '@/app/hr/login/actions';
 import { enableMfaAction } from '@/app/hr/security/actions';
 import { activateLinkedEmployeeAction } from '@/app/hr/recruitment/[id]/access/actions';
 import EmployeeDashboard from '@/app/hr/employee/page';
+import EmployeeProfilePage from '@/app/hr/employee/profile/page';
 import { assignHrRoleAction, revokeHrRoleAction } from '@/app/hr/admin/users/actions';
 import { endEmploymentAction, updateEmployeeProfileAction } from '@/app/hr/admin/employees/actions';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -350,6 +351,7 @@ it('continues one public application through signed recruitment stages and enfor
     await expectRedirect(hrMfaAction(form({ code: totpCode(employeeTotp) })), '/hr');
     expect(await getAuthenticatedHrUser()).toMatchObject({ roles: ['EMPLOYEE'], user: { id: issued.userId } });
     expect(renderToStaticMarkup(await EmployeeDashboard())).toContain('My HR dashboard');
+    expect(renderToStaticMarkup(await EmployeeProfilePage())).toContain(`${startDate} (Africa/Lagos, date only)`);
     const employeeSession = request.cookies.get(HR_SESSION_COOKIE)!;
     request.cookies.set(HR_SESSION_COOKIE, primarySession);
     const hrRole = await prisma.hrRole.upsert({ where: { organizationId_key: { organizationId: org.id, key: 'HR_ADMIN' } },
