@@ -40,6 +40,7 @@ import { NextRequest } from 'next/server';
 import { confirmApplicantDocumentInspection } from '@/lib/hr/recruitment/document-inspection';
 import { reviewRecruitmentDocument, updateRecruitmentRequirement } from '@/lib/hr/recruitment/handover';
 import { createLinkedEmployeeInvitation } from '@/lib/hr/recruitment/employee-access';
+import { processHrOutboxItem } from '@/lib/hr/notifications/worker';
 import { acceptInvitationAction } from '@/app/hr/invitation/actions';
 import { hrLoginAction, hrMfaAction } from '@/app/hr/login/actions';
 import { enableMfaAction } from '@/app/hr/security/actions';
@@ -290,10 +291,31 @@ it('continues one public application through signed recruitment stages and enfor
     await prisma.hrEmployee.update({ where: { id: employee.id }, data: { companyEmail } });
     await prisma.hrRole.upsert({ where: { organizationId_key: { organizationId: org.id, key: 'EMPLOYEE' } },
       update: {}, create: { organizationId: org.id, key: 'EMPLOYEE', name: 'Synthetic employee role' } });
+    const sentInvitations: string[] = [];
+    for (const [key, value] of Object.entries({
+      RENDER: 'true', RENDER_SERVICE_ID: 'srv-d8s6ovvavr4c73fctksg', RENDER_SERVICE_TYPE: 'web',
+      RENDER_GIT_REPO_SLUG: 'Zentric-Analytics/Zentricanalytics.com', RENDER_GIT_BRANCH: 'dev',
+      IS_PULL_REQUEST: 'false', APP_ENV: 'staging', APPLICATION_BASE_URL: 'https://staging.zentricanalytics.com',
+      EMAIL_PROVIDER: 'resend', RESEND_API_KEY: 'synthetic-never-sent', STAGING_RECRUITMENT_EMAIL_ENABLED: 'false',
+      STAGING_EMAIL_RECIPIENT_ALLOWLIST: JSON.stringify([companyEmail]), HR_WORKERS_ENABLED: 'false',
+    })) vi.stubEnv(key, value);
+    vi.stubGlobal('fetch', vi.fn((url: string, options: RequestInit) => {
+      expect(url).toBe('https://api.resend.com/emails');
+      const message = JSON.parse(String(options.body)) as { to: string[]; text: string };
+      expect(message.to).toEqual([companyEmail]);
+      sentInvitations.push(message.text);
+      return Promise.resolve(Response.json({ id: 'synthetic-invitation-delivery' }));
+    }));
     const issued = await createLinkedEmployeeInvitation({ ...actor, employeeId: employee.id });
     const outbound = await prisma.hrEmailOutbox.findFirstOrThrow({ where: { invitationId: issued.invitationId } });
-    expect(outbound.recipient).toBe(companyEmail);
-    const rawToken = unsealHrCredential((outbound.payload as { credentialEnvelope: string }).credentialEnvelope);
+    if (outbound.status !== 'DELIVERED') await processHrOutboxItem(outbound.id, new Date(), org.id);
+    const delivered = await prisma.hrEmailOutbox.findUniqueOrThrow({ where: { id: outbound.id } });
+    expect(delivered).toMatchObject({ recipient: companyEmail, status: 'DELIVERED', providerMessageId: 'synthetic-invitation-delivery' });
+    expect(sentInvitations).toHaveLength(1);
+    const rawToken = new URL(sentInvitations[0].match(/https:\/\/[^\s]+\/redeem#token=[^\s]+/)![0])
+      .hash.slice('#token='.length);
+    vi.unstubAllEnvs();
+    vi.stubGlobal('fetch', vi.fn(() => { throw new Error('Unexpected external network access'); }));
     const password = 'Synthetic employee password only';
     const invite = form({ password, confirmPassword: password });
     const primarySession = request.cookies.get(HR_SESSION_COOKIE)!;
@@ -321,6 +343,8 @@ it('continues one public application through signed recruitment stages and enfor
     expect(await getAuthenticatedHrUser()).toMatchObject({ roles: ['EMPLOYEE'], user: { id: issued.userId } });
     expect(renderToStaticMarkup(await EmployeeDashboard())).toContain('My HR dashboard');
   } finally {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     await rm(uploadRoot, { recursive: true, force: true });
   }
 }, 30_000);

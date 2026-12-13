@@ -5,13 +5,14 @@ const m = vi.hoisted(() => ({
   target: { id: 'user', status: 'INVITED', passwordHash: null as string | null, email: 'test@example.test',
     employee: null as null | { id: string; organizationId: string; companyEmail: string | null; recruitmentApplicationId: string } },
   lock: vi.fn(), revoke: vi.fn(), create: vi.fn(), enqueue: vi.fn(), audit: vi.fn(), process: vi.fn(),
-  transaction: vi.fn(), accountGrant: vi.fn(),
+  transaction: vi.fn(), accountGrant: vi.fn(), primaryAuthority: vi.fn(),
 }));
 vi.mock('@/lib/prisma', () => ({ prisma: { $transaction: m.transaction } }));
 vi.mock('@/lib/hr/audit', () => ({ appendHrAudit: m.audit }));
 vi.mock('@/lib/hr/notifications/outbox', () => ({ enqueueHrEmail: m.enqueue }));
 vi.mock('@/lib/hr/notifications/worker', () => ({ processHrOutboxItem: m.process }));
-vi.mock('@/lib/hr/auth/crypto', () => ({ createOpaqueToken: () => 'test-secret', hashOpaqueToken: () => 'hashed', sealHrCredential: () => 'sealed', hashHrPassword: vi.fn(), passwordMeetsPolicy: vi.fn() }));
+vi.mock('@/lib/hr/auth/crypto', () => ({ createOpaqueToken: () => 'test-secret', hashOpaqueToken: () => 'hashed', normalizeHrEmail: (value: string) => value.trim().toLowerCase(), sealHrCredential: () => 'sealed', hashHrPassword: vi.fn(), passwordMeetsPolicy: vi.fn() }));
+vi.mock('@/lib/hr/permissions/primary-admin', () => ({ hasCurrentPrimaryAdminAuthority: m.primaryAuthority }));
 vi.mock('@/lib/hr/auth/totp', () => ({ generateTotpSecret: vi.fn() }));
 import { createHrInvitation } from '../src/lib/hr/auth/invitations';
 
@@ -23,6 +24,7 @@ describe('invitation send retry preservation', () => {
     m.create.mockImplementation(async () => (m.latest = { id: `invite-${m.create.mock.calls.length}`, status: 'ACTIVE', usedAt: null, expiresAt: new Date(Date.now() + 100000) }));
     m.enqueue.mockResolvedValue({ id: 'outbox' });
     m.process.mockResolvedValue(undefined);
+    m.primaryAuthority.mockResolvedValue(true);
     m.accountGrant.mockResolvedValue({ id: 'invitation-grant' });
     m.transaction.mockImplementation(async (fn) => fn({
       $queryRaw: m.lock,
@@ -64,9 +66,9 @@ describe('invitation send retry preservation', () => {
     }) }));
     for (const fn of [m.create, m.enqueue, m.audit, m.process]) expect(fn).not.toHaveBeenCalled();
   });
-  it('holds an employee-linked invitation without a verified mailbox', async () => {
+  it('blocks an employee-linked invitation without an approved email', async () => {
     m.target.employee = { id: 'employee', organizationId: input.organizationId, companyEmail: null, recruitmentApplicationId: 'application' };
-    await expect(createHrInvitation(input)).rejects.toThrow('company mailbox verification is no longer current');
+    await expect(createHrInvitation(input)).rejects.toThrow('Invitation recipient does not match the approved company email');
     for (const fn of [m.create, m.enqueue, m.audit, m.process]) expect(fn).not.toHaveBeenCalled();
   });
   it('an explicit resend replaces only the expected invitation once', async () => {

@@ -20,3 +20,9 @@ export function safeReportFileName(report: string, date = new Date()) {
   const key = report.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "report";
   return `hr-${key}-${date.toISOString().slice(0, 10)}.csv`;
 }
+
+export function csvCell(value: unknown) {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}

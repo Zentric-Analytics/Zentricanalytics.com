@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { createEmployeeAction, saveEmployeeBankAccountAction, updateEmployeeProfileAction } from "@/app/hr/admin/employees/actions";
+import { createEmployeeAction, updateEmployeeProfileAction } from "@/app/hr/admin/employees/actions";
 import { permissionsForRole } from "@/lib/hr/permissions/catalog";
 
 const fixture = vi.hoisted(() => ({
@@ -9,7 +9,6 @@ const fixture = vi.hoisted(() => ({
   update: vi.fn(),
   history: vi.fn(),
   audit: vi.fn(),
-  bank: vi.fn(),
   transaction: vi.fn(),
 }));
 
@@ -78,11 +77,10 @@ it("blocks a privileged write before a transaction when MFA is unenrolled", asyn
   expect(fixture.transaction).not.toHaveBeenCalled();
 });
 
-it("denies employee provisioning and finance-reader bank updates at the server action boundary", async () => {
+it("denies unauthorized employee provisioning at the server action boundary", async () => {
   actor("EMPLOYEE");
   await expect(createEmployeeAction(form(employee))).rejects.toThrow("FORBIDDEN");
   actor("FINANCE_READER");
-  await expect(saveEmployeeBankAccountAction(form({}))).rejects.toThrow("FORBIDDEN");
   expect(fixture.find).not.toHaveBeenCalled();
   expect(fixture.transaction).not.toHaveBeenCalled();
 });

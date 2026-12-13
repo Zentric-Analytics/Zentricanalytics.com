@@ -39,10 +39,6 @@ async function tick() {
     const results = await runWorkerSweep([
       ["/api/internal/hr/outbox", process.env.EMAIL_WORKER_SECRET],
       ["/api/internal/hr/vacancy-publication", process.env.ORGANIZATION_WORKER_SECRET],
-      ["/api/internal/hr/workforce-events", process.env.ORGANIZATION_WORKER_SECRET],
-      ["/api/internal/hr/leave", process.env.ORGANIZATION_WORKER_SECRET],
-      ["/api/internal/hr/time", process.env.ORGANIZATION_WORKER_SECRET],
-      ["/api/internal/hr/compensation", process.env.ORGANIZATION_WORKER_SECRET],
     ], invoke, () => stopped);
     for (const result of results) {
       if (result.skipped) console.warn(`[hr-worker] ${result.path} skipped: required secret is not configured; no work performed.`);

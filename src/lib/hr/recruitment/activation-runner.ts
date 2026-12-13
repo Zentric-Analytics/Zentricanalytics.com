@@ -5,8 +5,8 @@ import { activateReadyEmployee, EmployeeActivationBlock, requireEmployeeActivati
 type Request = {
   organizationId: string;
   employeeId: string;
-  actorUserId?: string;
-  source: "USER" | "SCHEDULED_JOB";
+  actorUserId: string;
+  source: "USER";
 };
 
 type AttemptStatus = "ACTIVATED" | "ALREADY_ACTIVE" | "BUSY" | "BLOCKED" | "RETRY" | "REVIEW_REQUIRED";
@@ -25,10 +25,7 @@ export async function runEmployeeActivation(input: Request): Promise<{ status: A
   let claimed;
   try {
     claimed = await prisma.$transaction(async (tx) => {
-      if (input.source === "USER") {
-        if (!input.actorUserId) throw new EmployeeActivationBlock("OPERATOR_AUTHORITY_REQUIRED");
-        await requireEmployeeActivationOperator(tx, input.organizationId, input.actorUserId);
-      }
+      await requireEmployeeActivationOperator(tx, input.organizationId, input.actorUserId);
       const employee = await tx.hrEmployee.findFirstOrThrow({ where: {
         id: input.employeeId, organizationId: input.organizationId, recruitmentApplicationId: { not: null },
       }, select: { id: true } });
@@ -38,15 +35,9 @@ export async function runEmployeeActivation(input: Request): Promise<{ status: A
       });
       if (row.organizationId !== input.organizationId) throw new EmployeeActivationBlock("ACTIVATION_LINEAGE_MISMATCH", true);
       if (row.employeeActivatedAt) return { status: "ALREADY_ACTIVE" as const };
-      const due = input.source === "SCHEDULED_JOB" ? {
-        AND: [
-          { OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: claimedAt } }] },
-          { OR: [{ disposition: null }, { disposition: { not: "REVIEW_REQUIRED" } }] },
-        ],
-      } : {};
       const change = await tx.hrRecruitmentActivation.updateMany({ where: {
         id: row.id, organizationId: input.organizationId, employeeActivatedAt: null, attemptCount: row.attemptCount,
-        OR: [{ leaseExpiresAt: null }, { leaseExpiresAt: { lte: claimedAt } }], ...due,
+        OR: [{ leaseExpiresAt: null }, { leaseExpiresAt: { lte: claimedAt } }],
       }, data: { leaseId: lease, leaseExpiresAt: new Date(claimedAt.getTime() + 90_000), attemptCount: { increment: 1 } } });
       if (change.count !== 1) return { status: "BUSY" as const };
       if (row.leaseId) await tx.hrRecruitmentActivationAttempt.updateMany({
@@ -95,21 +86,4 @@ export async function runEmployeeActivation(input: Request): Promise<{ status: A
     });
     return { status, reasonCode };
   }
-}
-
-export async function dueRecruitmentActivations(now = new Date()) {
-  return prisma.$queryRaw<Array<{ id: string; organizationId: string }>>`
-    WITH activation_clock AS (SELECT ${now}::timestamptz AT TIME ZONE 'UTC' AS instant)
-    SELECT e."id", e."organizationId" FROM "HrEmployee" e
-    CROSS JOIN activation_clock clock
-    LEFT JOIN "HrRecruitmentActivation" a ON a."employeeId" = e."id" AND a."organizationId" = e."organizationId"
-    WHERE e."recruitmentApplicationId" IS NOT NULL AND e."employmentStatus" IN ('PRE_HIRE', 'READY_FOR_START')
-      AND e."startDate" <= clock.instant AND a."employeeActivatedAt" IS NULL
-      AND NOT EXISTS (SELECT 1 FROM "HrPreHireConversion" c WHERE c."employeeId" = e.id
-        AND c."organizationId" = e."organizationId" AND c."lifecycleInstanceId" IS NULL)
-      AND (a."nextAttemptAt" IS NULL OR a."nextAttemptAt" <= clock.instant)
-      AND (a."leaseExpiresAt" IS NULL OR a."leaseExpiresAt" <= clock.instant)
-      AND a."disposition" IS DISTINCT FROM 'REVIEW_REQUIRED'
-    ORDER BY COALESCE(a."nextAttemptAt", e."startDate"), e."id"
-    LIMIT 25`;
 }

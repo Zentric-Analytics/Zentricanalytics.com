@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const m = vi.hoisted(() => ({ transaction: vi.fn(), actor: vi.fn(), employee: vi.fn(), vacancy: vi.fn(), existing: vi.fn(), create: vi.fn(), update: vi.fn(), role: vi.fn(), assign: vi.fn(), audit: vi.fn(), invite: vi.fn(), lockNamed: vi.fn(), lockAccount: vi.fn(), grant: vi.fn(), finalAuthority: vi.fn(), mailbox: vi.fn() }));
-vi.mock("../src/lib/hr/recruitment/hr-authority-lock", () => ({ lockNamedHrEligibility: m.lockNamed, lockHrAccountEligibility: m.lockAccount }));
+const m = vi.hoisted(() => ({
+  transaction: vi.fn(), employee: vi.fn(), existing: vi.fn(), create: vi.fn(), update: vi.fn(),
+  role: vi.fn(), assign: vi.fn(), audit: vi.fn(), invite: vi.fn(), primaryAuthority: vi.fn(), finalAuthority: vi.fn(),
+}));
+vi.mock("../src/lib/hr/permissions/primary-admin", () => ({ hasCurrentPrimaryAdminAuthority: m.primaryAuthority }));
 vi.mock("../src/lib/hr/recruitment/final-hiring", () => ({ requireFinalizedRecruitmentConversionAuthority: m.finalAuthority }));
-vi.mock("../src/lib/hr/recruitment/mailbox-proof", () => ({ verifiedEmployeeMailbox: m.mailbox }));
-vi.mock("../src/lib/hr/auth/employee-account-grants", () => ({ requireEmployeeAccountGrant: m.grant }));
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: m.transaction } }));
 vi.mock("@/lib/hr/audit", () => ({ appendHrAudit: m.audit }));
 vi.mock("@/lib/hr/auth/invitations", () => ({ createHrInvitation: m.invite }));
@@ -19,17 +20,14 @@ describe("linked employee invitations", () => {
   });
   beforeEach(() => {
     vi.clearAllMocks();
-    m.transaction.mockReset().mockImplementation(async fn => fn({ hrUser: { findFirstOrThrow: m.actor, findUnique: m.existing, create: m.create }, hrEmployee: { findFirstOrThrow: m.employee, update: m.update }, hrVacancy: { findFirst: m.vacancy }, hrRole: { findUniqueOrThrow: m.role }, hrUserRole: { upsert: m.assign } }));
-    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: false, roles: [{ role: { key: "HR_ADMIN", organizationId: "org" } }] });
+    m.transaction.mockReset().mockImplementation(async fn => fn({ hrUser: { findUnique: m.existing, create: m.create }, hrEmployee: { findFirstOrThrow: m.employee, update: m.update }, hrRole: { findUniqueOrThrow: m.role }, hrUserRole: { upsert: m.assign } }));
     m.employee.mockResolvedValue(employee);
-    m.vacancy.mockResolvedValue({ responsibleHrUserId: "hr" });
     m.existing.mockResolvedValue(null);
     m.create.mockResolvedValue({ id: "new-user" });
     m.role.mockResolvedValue({ id: "employee-role" });
     m.invite.mockResolvedValue({ invitation: { id: "invite" }, rawToken: "not-returned" });
-    m.grant.mockReset().mockResolvedValue({ id: "linked-employee-grant" });
+    m.primaryAuthority.mockReset().mockResolvedValue(true);
     m.finalAuthority.mockReset().mockResolvedValue({ id: "recorded-conversion" });
-    m.mailbox.mockReset().mockResolvedValue(true);
   });
   it("retries an aborted provisioning transaction and reuses the winning account", async () => {
     m.transaction.mockRejectedValueOnce({ code: "P2034" });
@@ -49,8 +47,8 @@ describe("linked employee invitations", () => {
   });
   it("rechecks authority on retry instead of carrying the previous permission forward", async () => {
     m.transaction.mockRejectedValueOnce({ code: "P2034" });
-    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: false, roles: [] });
-    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("assigned HR");
+    m.primaryAuthority.mockResolvedValue(false);
+    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("primary administrator");
     expect(m.transaction).toHaveBeenCalledTimes(2);
     expect(m.create).not.toHaveBeenCalled();
     expect(m.invite).not.toHaveBeenCalled();
@@ -71,77 +69,55 @@ describe("linked employee invitations", () => {
     expect(await createLinkedEmployeeInvitation(input)).toEqual({ userId: "new-user", invitationId: "invite" });
     expect(m.update).toHaveBeenCalledWith({ where: { id: "employee" }, data: { userId: "new-user" } });
     expect(m.invite).toHaveBeenCalledWith({ organizationId: "org", userId: "new-user", createdById: "hr", recipient: "company@zentricanalytics.com" }, expect.any(Function));
-    expect(m.grant).toHaveBeenCalledWith(expect.anything(), { ...input, targetEmployeeId: "employee", targetUserId: undefined }, "INVITATION_ISSUE");
+    expect(m.primaryAuthority).toHaveBeenCalledWith(expect.anything(), input, "user.invite");
     expect(m.finalAuthority).toHaveBeenCalledWith(expect.anything(), { ...input, applicationId: application.id });
-    expect(m.lockNamed).toHaveBeenCalledWith(expect.anything(), "org", "vacancy", "hr");
-    expect(m.lockNamed.mock.invocationCallOrder[0]).toBeLessThan(m.actor.mock.invocationCallOrder[0]);
+    expect(m.primaryAuthority.mock.invocationCallOrder[0]).toBeLessThan(m.create.mock.invocationCallOrder[0]);
   });
-  it("locks primary-admin eligibility even without a vacancy", async () => {
-    m.employee.mockResolvedValue({ ...employee, recruitmentApplication: { ...application, vacancyId: null } });
-    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: true, roles: [{ role: { key: "ADMIN", organizationId: "org" } }] });
+  it("rejects an unreconciled conversion even for a primary administrator", async () => {
     m.finalAuthority.mockRejectedValueOnce(new Error("Reviewed vacancy required for final hiring"));
     await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("Reviewed vacancy required");
-    expect(m.lockAccount).toHaveBeenCalledWith(expect.anything(), "org", "hr");
-    expect(m.lockAccount.mock.invocationCallOrder[0]).toBeLessThan(m.actor.mock.invocationCallOrder[0]);
+    expect(m.create).not.toHaveBeenCalled();
+    expect(m.invite).not.toHaveBeenCalled();
   });
   it("rechecks lost HR authority in the separate invitation transaction", async () => {
     m.invite.mockImplementationOnce(async (_input, authorize) => {
-      m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: false, roles: [] });
+      m.primaryAuthority.mockResolvedValue(false);
       m.employee.mockResolvedValue({ ...employee, userId: "new-user" });
-      await authorize({ hrEmployee: { findFirstOrThrow: m.employee }, hrUser: { findFirstOrThrow: m.actor }, hrVacancy: { findFirst: m.vacancy } });
+      await authorize({ hrEmployee: { findFirstOrThrow: m.employee } });
       throw new Error("Unexpected authorization");
     });
-    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("assigned HR");
-    expect(m.lockNamed).toHaveBeenCalledTimes(2);
+    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("primary administrator");
+    expect(m.primaryAuthority).toHaveBeenCalledTimes(2);
   });
   it.each([null, { ...application, organizationId: "other" }, { ...application, status: "Review" }, { ...application, stages: [] }])("refuses incomplete or cross-org lineage", async (recruitmentApplication) => {
     m.employee.mockResolvedValue({ ...employee, recruitmentApplication });
     await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("final HR approval");
     expect(m.invite).not.toHaveBeenCalled();
   });
-  it("refuses unassigned HR", async () => {
-    m.vacancy.mockResolvedValue({ responsibleHrUserId: "other" });
-    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("assigned HR");
-  });
-  it.each([{ roles: [] }, { roles: [{ role: { key: "EMPLOYEE", organizationId: "org" } }] }, { roles: [{ role: { key: "HR_ADMIN", organizationId: "other" } }] }, { roles: [{ role: { key: "ADMIN", organizationId: "other" } }] }])("blocks a named reviewer without a qualifying HR role", async ({ roles }) => {
-    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: false, roles });
-    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("assigned HR");
+  it("blocks a reviewer whose locked primary authority is absent", async () => {
+    m.primaryAuthority.mockResolvedValue(false);
+    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("primary administrator");
     expect(m.create).not.toHaveBeenCalled();
     expect(m.assign).not.toHaveBeenCalled();
     expect(m.invite).not.toHaveBeenCalled();
   });
-  it("does not treat the primary flag alone as administrator authority", async () => {
-    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: true, roles: [{ role: { key: "EMPLOYEE", organizationId: "org" } }] });
-    m.vacancy.mockResolvedValue(null);
-    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("assigned HR");
-    expect(m.invite).not.toHaveBeenCalled();
-  });
-  it("permits primary administrator", async () => {
-    m.actor.mockResolvedValue({ id: "hr", isPrimaryAdmin: true, roles: [{ role: { key: "ADMIN", organizationId: "org" } }] });
-    m.vacancy.mockResolvedValue(null);
-    await createLinkedEmployeeInvitation(input);
-    expect(m.invite).toHaveBeenCalledOnce();
-  });
   it("refuses absent company email", async () => {
     m.employee.mockResolvedValue({ ...employee, companyEmail: null });
-    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("approved company mailbox");
+    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("valid company email");
     expect(m.invite).not.toHaveBeenCalled();
   });
-  it("refuses a linked employee without current mailbox proof", async () => {
-    m.mailbox.mockResolvedValueOnce(false);
-    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("approved company mailbox");
+  it("refuses a malformed company address", async () => {
+    m.employee.mockResolvedValue({ ...employee, companyEmail: "invalid" });
+    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("valid company email");
     expect(m.create).not.toHaveBeenCalled();
     expect(m.invite).not.toHaveBeenCalled();
   });
-  it("refuses an invitation when the employee-scoped grant is lost before issue", async () => {
+  it("refuses issuance if the linked employee changes after provisioning", async () => {
     m.invite.mockImplementationOnce(async (_input, authorize) => {
-      m.employee.mockResolvedValue({ ...employee, userId: "new-user" });
-      await authorize({ hrEmployee: { findFirstOrThrow: m.employee }, hrUser: { findFirstOrThrow: m.actor }, hrVacancy: { findFirst: m.vacancy } });
-      throw new Error("Unexpected invitation authorization");
+      m.employee.mockResolvedValue({ ...employee, userId: "different-user" });
+      return authorize({ hrEmployee: { findFirstOrThrow: m.employee } });
     });
-    m.grant.mockResolvedValueOnce({ id: "linked-employee-grant" }).mockRejectedValueOnce(new Error("Target-specific authorization expired"));
-    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("Target-specific authorization expired");
-    expect(m.grant).toHaveBeenLastCalledWith(expect.anything(), { ...input, targetEmployeeId: "employee", targetUserId: "new-user" }, "INVITATION_ISSUE");
+    await expect(createLinkedEmployeeInvitation(input)).rejects.toThrow("linkage changed");
   });
   it("never adopts an unrelated email-only account", async () => {
     m.existing.mockResolvedValue({ id: "other-user", employee: null });

@@ -11,10 +11,8 @@ const { prisma, requireAuthenticatedUser } = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({ prisma }));
 vi.mock("@/lib/hr/permissions/authorize", () => ({ requireAuthenticatedUser }));
 vi.mock("@/app/hr/recruitment/[id]/access/actions", () => ({
-  recordMailboxProofAction: vi.fn(), sendLinkedInvitationAction: vi.fn(), reconcileEmploymentAction: vi.fn(),
+  sendLinkedInvitationAction: vi.fn(), reconcileEmploymentAction: vi.fn(), activateLinkedEmployeeAction: vi.fn(),
 }));
-vi.mock("@/lib/hr/recruitment/mailbox-proof", () => ({ verifiedEmployeeMailbox: async () => false, mailboxVerificationConfigured: async () => false }));
-vi.mock("@/lib/hr/auth/employee-account-grants", () => ({ findEmployeeAccountGrant: async () => null }));
 vi.mock("@/app/hr/recruitment/[id]/access/ReviewedFlowForm", () => ({ ReviewedFlowForm: () => null }));
 import Page from "@/app/hr/recruitment/[id]/access/page";
 
@@ -22,7 +20,7 @@ const auth = (roles: string[], primary = false, status = "ACTIVE") => ({
   user: { id: "reviewer", organizationId: "org", email: "reviewer@example.invalid", isPrimaryAdmin: primary, status },
   roles, permissions: new Set<string>(),
 });
-const render = () => Page({ params: Promise.resolve({ id: "application" }) });
+const render = () => Page({ params: Promise.resolve({ id: "application" }), searchParams: Promise.resolve({}) });
 beforeEach(() => {
   vi.resetAllMocks();
   requireAuthenticatedUser.mockResolvedValue(auth(["HR_ADMIN"]));

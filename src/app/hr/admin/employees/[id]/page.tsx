@@ -10,9 +10,7 @@ import {
   archiveEmployeeAction,
   createSystemAccessAssignmentAction,
   revokeSystemAccessAssignmentAction,
-  saveEmployeeBankAccountAction,
   saveEmployeeIdentifierAction,
-  saveEmployeeTaxProfileAction,
   initiateSeparationAction,
   updateEmployeeProfileAction,
 } from "../actions";
@@ -30,21 +28,16 @@ export default async function EmployeeProfilePage({ params, searchParams }: { pa
       addresses: true,
       emergencyContacts: true,
       identifiers: true,
-      bankAccounts: { orderBy: [{ isPrimary: "desc" }, { createdAt: "desc" }] },
-      taxProfile: true,
       employmentAssignments: { include: { department: true, team: true, position: true }, orderBy: { effectiveFrom: "desc" } },
       statusHistory: { include: { changedBy: { select: { email: true } } }, orderBy: { effectiveAt: "desc" } },
       systemAccessAssignments: { orderBy: { createdAt: "desc" } },
       user: { include: { roles: { where: { revokedAt: null }, include: { role: true } } } },
-      salaryRecords: { orderBy: { effectiveFrom: "desc" }, take: 5 },
       lifecycleInstances: { orderBy: { createdAt: "desc" }, take: 5 },
       assetAssignments: { where: { status: "ACTIVE" } },
       documents: { where: { retentionStatus: "ACTIVE", archivedAt: null } },
     },
   });
   if (!employee) notFound();
-  const mayReadBank = auth.permissions.has("payroll.read_bank_details");
-  const mayReadTax = auth.permissions.has("payroll.read_salary");
   const mayReadSensitive = auth.permissions.has("document.read_sensitive");
   const mayReadAudit = auth.permissions.has("audit.read");
   const auditHistory = mayReadAudit ? await prisma.hrAuditEvent.findMany({
@@ -64,7 +57,7 @@ export default async function EmployeeProfilePage({ params, searchParams }: { pa
     <h1 className="text-3xl font-bold">{employee.legalFirstName} {employee.middleName} {employee.lastName}</h1>
     <p className="mt-2 font-mono text-slate-600">{employee.employeeNumber}</p>
     <nav aria-label="Employee profile sections" className="mt-5 flex flex-wrap gap-2 text-sm">{["Overview","Personal","Employment","Assignments","Compensation","Payroll","Leave","Documents","Assets","Onboarding","User access","Audit history"].map(label => <a className="rounded-full border bg-white px-3 py-2" href={`#${label.toLowerCase().replaceAll(" ", "-")}`} key={label}>{label}</a>)}</nav>
-    <section id="overview" className="mt-5 rounded-2xl bg-slate-900 p-5 text-white"><div className="grid gap-4 md:grid-cols-4"><div><p className="text-xs uppercase text-slate-300">Status</p><p className="font-bold">{employee.employmentStatus}</p></div><div><p className="text-xs uppercase text-slate-300">Department / position</p><p>{currentAssignment?.department.name ?? "Unassigned"} · {currentAssignment?.position.title ?? "Unassigned"}</p></div><div><p className="text-xs uppercase text-slate-300">User access</p><p>{employee.user ? `${employee.user.status} · MFA ${employee.user.mfaEnabled ? "enabled" : "not enabled"}` : "No account"}</p></div><div><p className="text-xs uppercase text-slate-300">Outstanding</p><p>{employee.assetAssignments.length} assets · {employee.lifecycleInstances.filter(({ status }) => status === "ACTIVE").length} lifecycle · {employee.documents.length} documents</p></div></div><div className="mt-5 flex flex-wrap gap-2">{auth.permissions.has("assignment.create") && <a className="btn bg-white text-slate-900" href={`/hr/admin/assignments?employeeId=${employee.id}`}>Assign or transfer</a>}{auth.permissions.has("payroll.read_salary") && <a className="btn bg-white text-slate-900" href={`/hr/admin/payroll/setup?employeeId=${employee.id}`}>Change salary</a>}{auth.permissions.has("user.update") && <a className="btn bg-white text-slate-900" href={`/hr/admin/users?employeeId=${employee.id}`}>Manage access</a>}{auth.permissions.has("workflow.create") && <a className="btn bg-white text-slate-900" href={`/hr/admin/lifecycle?employeeId=${employee.id}`}>Start lifecycle</a>}{auth.permissions.has("document.upload") && <a className="btn bg-white text-slate-900" href={`/hr/admin/documents?employeeId=${employee.id}`}>Upload document</a>}</div></section>
+    <section id="overview" className="mt-5 rounded-2xl bg-slate-900 p-5 text-white"><div className="grid gap-4 md:grid-cols-4"><div><p className="text-xs uppercase text-slate-300">Status</p><p className="font-bold">{employee.employmentStatus}</p></div><div><p className="text-xs uppercase text-slate-300">Department / position</p><p>{currentAssignment?.department.name ?? "Unassigned"} · {currentAssignment?.position.title ?? "Unassigned"}</p></div><div><p className="text-xs uppercase text-slate-300">User access</p><p>{employee.user ? `${employee.user.status} · MFA ${employee.user.mfaEnabled ? "enabled" : "not enabled"}` : "No account"}</p></div><div><p className="text-xs uppercase text-slate-300">Outstanding</p><p>{employee.assetAssignments.length} assets · {employee.lifecycleInstances.filter(({ status }) => status === "ACTIVE").length} lifecycle · {employee.documents.length} documents</p></div></div><div className="mt-5 flex flex-wrap gap-2">{auth.permissions.has("assignment.create") && <a className="btn bg-white text-slate-900" href={`/hr/admin/assignments?employeeId=${employee.id}`}>Assign or transfer</a>}{auth.permissions.has("user.update") && <a className="btn bg-white text-slate-900" href={`/hr/admin/users?employeeId=${employee.id}`}>Manage access</a>}{auth.permissions.has("workflow.create") && <a className="btn bg-white text-slate-900" href={`/hr/admin/lifecycle?employeeId=${employee.id}`}>Start lifecycle</a>}{auth.permissions.has("document.upload") && <a className="btn bg-white text-slate-900" href={`/hr/admin/documents?employeeId=${employee.id}`}>Upload document</a>}</div></section>
 
     {mayReadAudit && <section id="audit-history" className="mt-5 rounded-2xl bg-white p-5">
       <h2 className="text-lg font-bold">Linked employee and account history</h2>
@@ -120,24 +113,6 @@ export default async function EmployeeProfilePage({ params, searchParams }: { pa
         </details>
       </section>
 
-      <section className="rounded-2xl bg-white p-5">
-        <h2 className="text-lg font-bold">Bank details</h2>
-        {mayReadBank ? <>
-          {employee.bankAccounts.map((account) => <dl className="mt-4 grid grid-cols-[minmax(9rem,auto)_1fr] gap-x-4 gap-y-3 text-sm" key={account.id}>
-            <Row label="Bank">{account.bankName}</Row><Row label="Account name">{account.accountName}</Row>
-            <Row label="Account number"><span className="font-mono">{unsealHrCredential(account.accountNumberEncrypted)}</span></Row>
-            <Row label="Currency">{account.currency}</Row>
-          </dl>)}
-          <form action={saveEmployeeBankAccountAction} className="mt-5 grid gap-3">
-            <input type="hidden" name="employeeId" value={employee.id} />
-            <input className="input" name="bankName" placeholder="Bank name" required />
-            <input className="input" name="accountName" placeholder="Account name" required />
-            <input className="input" name="accountNumber" autoComplete="off" placeholder="Full account number" required />
-            <input className="input" name="currency" defaultValue="NGN" maxLength={3} required />
-            <button className="btn btn-primary">Save new primary account</button>
-          </form>
-        </> : <p className="mt-3 text-sm text-slate-600">Bank details require payroll banking permission.</p>}
-      </section>
     </div>
 
 <section className="mt-5 overflow-x-auto rounded-2xl bg-white p-5"><h2 className="text-lg font-bold">Employment status history</h2><table className="mt-4 w-full text-left text-sm"><thead><tr className="border-b"><th className="py-3">Effective</th><th>Previous</th><th>New status</th><th>Changed by</th><th>Reason</th></tr></thead><tbody>{employee.statusHistory.map((item) => <tr className="border-b last:border-0" key={item.id}><td className="py-3">{item.effectiveAt.toLocaleString()}</td><td>{item.previousStatus ?? "Initial"}</td><td>{item.newStatus}</td><td>{item.changedBy?.email ?? "System"}</td><td>{item.reason}</td></tr>)}</tbody></table>{!employee.statusHistory.length && <p className="mt-3 text-sm text-slate-500">No status transitions recorded.</p>}</section>
@@ -184,22 +159,6 @@ export default async function EmployeeProfilePage({ params, searchParams }: { pa
             <input className="input" name="expiresAt" type="date" /><button className="btn btn-primary">Save protected identifier</button>
           </form>
         </> : <p className="mt-3 text-sm text-slate-600">Protected identifiers require sensitive-document permission.</p>}
-      </section>
-      <section className="rounded-2xl bg-white p-5">
-        <h2 className="text-lg font-bold">Tax and pension</h2>
-        {mayReadTax ? <>
-          {employee.taxProfile ? <dl className="mt-3 grid grid-cols-[9rem_1fr] gap-2 text-sm">
-            <Row label="Tax country">{employee.taxProfile.taxCountry}</Row>
-            <Row label="Tax identifier">{employee.taxProfile.taxIdentifierEncrypted ? <span className="font-mono">{unsealHrCredential(employee.taxProfile.taxIdentifierEncrypted)}</span> : null}</Row>
-            <Row label="Pension provider">{employee.taxProfile.pensionProvider}</Row>
-            <Row label="Pension identifier">{employee.taxProfile.pensionIdentifierEncrypted ? <span className="font-mono">{unsealHrCredential(employee.taxProfile.pensionIdentifierEncrypted)}</span> : null}</Row>
-          </dl> : null}
-          <form action={saveEmployeeTaxProfileAction} className="mt-4 grid gap-3">
-            <input type="hidden" name="employeeId" value={employee.id} /><input className="input" name="taxCountry" defaultValue={employee.taxProfile?.taxCountry ?? "Nigeria"} required />
-            <input className="input" name="taxIdentifier" autoComplete="off" placeholder="Full tax identifier" /><input className="input" name="pensionProvider" placeholder="Pension provider" />
-            <input className="input" name="pensionIdentifier" autoComplete="off" placeholder="Full pension identifier" /><button className="btn btn-primary">Save tax profile</button>
-          </form>
-        </> : <p className="mt-3 text-sm text-slate-600">Tax details require payroll salary permission.</p>}
       </section>
     </div>
 

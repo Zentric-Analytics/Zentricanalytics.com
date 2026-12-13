@@ -19,7 +19,8 @@ beforeEach(async () => {
   const url = new URL(process.env.DATABASE_URL!);
   expect([process.env.APP_ENV, url.hostname, url.port, url.pathname]).toEqual(['test', '127.0.0.1', '55439', '/za_mission_20261130']);
   const [r] = await prisma.$queryRawUnsafe<Array<{ directory: string }>>("SELECT current_setting('data_directory') AS directory");
-  expect(path.resolve(r.directory)).toBe(path.resolve('../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/pg-data'));
+  const disposableDirectory = process.env.LOCAL_TEST_POSTGRES_DATA_DIR ?? '../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/pg-data';
+  expect(path.resolve(r.directory)).toBe(path.resolve(disposableDirectory));
   vi.clearAllMocks(); authority.allowed = true; authority.sensitive = false;
   for (const [key, value] of Object.entries({ OBJECT_STORAGE_PROVIDER: 'aws-s3', OBJECT_STORAGE_REGION: 'us-east-2', AWS_ACCOUNT_ID: '123456789012', MALWARE_SCANNER_PROVIDER: 'aws-guardduty-s3', DOCUMENT_SCANNER_SECRET: secret })) vi.stubEnv(key, value);
 });

@@ -13,6 +13,8 @@ type Invitation = {
   usedAt: Date | null;
   user: {
     id: string;
+    organizationId: string;
+    email: string;
     status: "INVITED" | "ACTIVE";
     passwordHash: string | null;
     emailVerifiedAt: Date | null;
@@ -24,6 +26,7 @@ type Invitation = {
 
 const state = vi.hoisted(() => ({ invitation: null as Invitation | null }));
 const tx = vi.hoisted(() => ({
+  $queryRaw: vi.fn(),
   hrAccountInvitation: {
     findUnique: vi.fn(async ({ where }: { where: { tokenHash: string } }) =>
       state.invitation?.tokenHash === where.tokenHash ? state.invitation : null),
@@ -59,7 +62,7 @@ function invitation(token: string, overrides: Partial<Invitation> = {}): Invitat
     status: "ACTIVE",
     expiresAt: new Date(Date.now() + 60_000),
     usedAt: null,
-    user: { id: "user-1", status: "INVITED", passwordHash: null, emailVerifiedAt: null, mfaEnabled: false, mfaSecretEncrypted: null, mfaLastUsedStep: null },
+    user: { id: "user-1", organizationId: "organization-1", email: "invited@example.test", status: "INVITED", passwordHash: null, emailVerifiedAt: null, mfaEnabled: false, mfaSecretEncrypted: null, mfaLastUsedStep: null },
     ...overrides,
   };
 }

@@ -12,7 +12,6 @@ beforeEach(() => {
   vi.stubEnv('HR_WORKER_INTERVAL_MS', '5000'); vi.stubEnv('HR_WORKER_INITIAL_DELAY_MS', '1000');
   vi.stubEnv('HR_WORKERS_ENABLED', 'true');
   vi.stubEnv('EMAIL_WORKER_SECRET', 'synthetic-email'); vi.stubEnv('ORGANIZATION_WORKER_SECRET', 'synthetic-organization');
-  vi.stubEnv('RECRUITMENT_ACTIVATION_WORKER_SECRET', 'synthetic-activation');
 });
 afterEach(() => {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -66,7 +65,9 @@ it('uses a bounded timeout signal and continues unrelated jobs after it aborts',
   await vi.advanceTimersByTimeAsync(1000);
   expect(fetch).toHaveBeenCalledOnce(); expect(timeout).toHaveBeenCalledWith(5000);
   deadline.abort(); await vi.advanceTimersByTimeAsync(0);
-  expect(fetch).toHaveBeenCalledTimes(7);
-  expect(fetch.mock.calls.some(([url]) => String(url).includes("/performance"))).toBe(false);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(fetch.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
+    "/api/internal/hr/outbox", "/api/internal/hr/vacancy-publication",
+  ]);
   expect(error).toHaveBeenCalledWith(expect.stringContaining('independent jobs continued'));
 });

@@ -12,10 +12,13 @@ describe("HR worker scheduling", () => {
     expect(launcher).toContain('spawn(process.execPath, [require.resolve("next/dist/bin/next"), "start"]');
   });
 
-  it("runs email and activation workers with independent configured secrets", () => {
+  it("runs the outbox and vacancy publisher with their configured secrets", () => {
+    expect(launcher.match(/"\/api\/internal\/hr\/[^"]+"/g)).toEqual([
+      '"/api/internal/hr/outbox"',
+      '"/api/internal/hr/vacancy-publication"',
+    ]);
     expect(launcher).toContain('"/api/internal/hr/outbox", process.env.EMAIL_WORKER_SECRET');
-    expect(launcher).toContain('"/api/internal/hr/recruitment-activation", process.env.RECRUITMENT_ACTIVATION_WORKER_SECRET');
-    expect(launcher).toContain('"/api/internal/hr/workforce-events", process.env.ORGANIZATION_WORKER_SECRET');
+    expect(launcher).toContain('"/api/internal/hr/vacancy-publication", process.env.ORGANIZATION_WORKER_SECRET');
   });
 
   it("prevents overlapping ticks and handles graceful shutdown", () => {

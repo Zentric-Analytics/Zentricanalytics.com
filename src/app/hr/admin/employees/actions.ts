@@ -24,26 +24,6 @@ export async function createEmployeeAction(formData: FormData) {
   revalidatePath("/hr/admin/employees");
 }
 
-const bankInput = z.object({
-  employeeId: z.string().cuid(),
-  bankName: z.string().trim().min(2).max(120),
-  accountName: z.string().trim().min(2).max(160),
-  accountNumber: z.string().trim().min(5).max(40),
-  currency: z.string().trim().length(3).transform((value) => value.toUpperCase()),
-});
-
-export async function saveEmployeeBankAccountAction(formData: FormData) {
-  const auth = await requirePermission("payroll.read_bank_details");
-  const input = bankInput.parse(Object.fromEntries(formData));
-  const employee = await prisma.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: auth.user.organizationId } });
-  await prisma.$transaction(async (tx) => {
-    await tx.hrEmployeeBankAccount.updateMany({ where: { employeeId: employee.id, isPrimary: true }, data: { isPrimary: false } });
-    const account = await tx.hrEmployeeBankAccount.create({ data: { employeeId: employee.id, bankName: input.bankName, accountName: input.accountName, accountNumberEncrypted: sealHrCredential(input.accountNumber), accountNumberLastFour: lastFour(input.accountNumber), currency: input.currency, isPrimary: true } });
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrEmployeeBankAccount", entityId: account.id, action: "hr.employee.bank_account.updated", newValues: { employeeId: employee.id, bankName: input.bankName, accountNumber: input.accountNumber }, reason: "Authorized payroll banking update" });
-  });
-  revalidatePath(`/hr/admin/employees/${employee.id}`);
-}
-
 const profileInput = employeeInput.extend({ employeeId: z.string().cuid(), reason: z.string().trim().min(3).max(500) });
 const recruitmentProfileInput = profileInput.omit({ hireDate: true, startDate: true, employmentStatus: true, companyEmailStatus: true, workMode: true });
 export async function updateEmployeeProfileAction(formData: FormData) {
@@ -115,19 +95,6 @@ export async function saveEmployeeIdentifierAction(formData: FormData) {
   await prisma.$transaction(async (tx) => {
     const identifier = await tx.hrEmployeeIdentifier.upsert({ where: { employeeId_type: { employeeId: input.employeeId, type: input.type } }, update: { valueEncrypted: encrypted, valueLastFour: lastFour(input.value), issuingCountry: input.issuingCountry, expiresAt: input.expiresAt }, create: { employeeId: input.employeeId, type: input.type, valueEncrypted: encrypted, valueLastFour: lastFour(input.value), issuingCountry: input.issuingCountry, expiresAt: input.expiresAt } });
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrEmployeeIdentifier", entityId: identifier.id, action: "hr.employee.identifier.updated", newValues: { employeeId: input.employeeId, type: input.type, value: input.value, issuingCountry: input.issuingCountry, expiresAt: input.expiresAt } });
-  });
-  revalidatePath(`/hr/admin/employees/${input.employeeId}`);
-}
-
-const taxInput = z.object({ employeeId: z.string().cuid(), taxCountry: z.string().trim().min(2).max(100), taxIdentifier: z.string().trim().max(180).optional().transform((value) => value || undefined), pensionProvider: z.string().trim().max(160).optional().transform((value) => value || undefined), pensionIdentifier: z.string().trim().max(180).optional().transform((value) => value || undefined) });
-export async function saveEmployeeTaxProfileAction(formData: FormData) {
-  const auth = await requirePermission("payroll.read_salary");
-  const input = taxInput.parse(Object.fromEntries(formData));
-  await prisma.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: auth.user.organizationId } });
-  const data = { taxCountry: input.taxCountry, taxIdentifierEncrypted: input.taxIdentifier ? sealHrCredential(input.taxIdentifier) : null, taxIdentifierLastFour: input.taxIdentifier ? lastFour(input.taxIdentifier) : null, pensionProvider: input.pensionProvider, pensionIdentifierEncrypted: input.pensionIdentifier ? sealHrCredential(input.pensionIdentifier) : null };
-  await prisma.$transaction(async (tx) => {
-    const profile = await tx.hrEmployeeTaxProfile.upsert({ where: { employeeId: input.employeeId }, update: data, create: { employeeId: input.employeeId, ...data } });
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrEmployeeTaxProfile", entityId: profile.id, action: "hr.employee.tax_profile.updated", newValues: input });
   });
   revalidatePath(`/hr/admin/employees/${input.employeeId}`);
 }

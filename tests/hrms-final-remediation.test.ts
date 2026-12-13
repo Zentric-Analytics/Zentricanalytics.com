@@ -3,7 +3,6 @@ import type { PrismaClient } from "@prisma/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sealHrCredential } from "../src/lib/hr/auth/crypto";
 import { validateHrDocumentFile } from "../src/lib/hr/documents/validation";
-import { assertIndependentPayrollActor } from "../src/lib/hr/payroll/engine";
 import { hrEmailBody, hrEmailContent } from "../src/lib/hr/notifications/worker";
 import { privilegedMfaRequired } from "../src/lib/hr/permissions/mfa-policy";
 import { activeSupervisorForEmployee, supervisedEmployeeIds } from "../src/lib/hr/supervisors/scope";
@@ -12,12 +11,6 @@ const read = (path: string) => readFileSync(path, "utf8");
 
 describe("final HRMS remediation security behavior", () => {
   afterEach(() => vi.unstubAllEnvs());
-
-  it("enforces maker-checker separation for payroll review and approval", () => {
-    expect(() => assertIndependentPayrollActor("creator", ["creator"], "Payroll review")).toThrow("different authorized user");
-    expect(() => assertIndependentPayrollActor("reviewer", ["creator", "reviewer"], "Payroll approval")).toThrow("different authorized user");
-    expect(() => assertIndependentPayrollActor("approver", ["creator", "reviewer"], "Payroll approval")).not.toThrow();
-  });
 
   it("rejects spoofed MIME metadata when leave or employee document bytes do not match", () => {
     const spoofedBytes = new TextEncoder().encode("<html><script>alert(1)</script>");

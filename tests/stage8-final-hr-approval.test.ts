@@ -17,8 +17,8 @@ describe("Stage 8 final HR approval", () => {
   it("implements secure admin persistence, statuses, approvals, audit logs, and no sensitive audit metadata", () => {
     const actions = fs.readFileSync("src/app/admin/applications/actions.ts", "utf8");
     expect(actions).toContain("export async function adminStage8Action");
-    expect(actions).toContain("getAdminSession");
-    expect(actions).toContain("requireIndependentCompanyApproval(tx, reviewer)");
+    expect(actions).toContain("await recheckStageActor(tx, applicationId, adminSession);");
+    expect(actions).toContain("await requirePrimaryFinalHiringAuthority(tx, reviewer);");
     expect(actions).toContain("expectedHiringEvidenceDigest");
     expect(actions).toContain("reviewedSubmissionId: finalSubmission.id");
     expect(actions).toContain("status: 'Approved'");

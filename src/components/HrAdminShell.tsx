@@ -34,7 +34,6 @@ const groups: Array<{ label?: string; items: Item[] }> = [
     { label: "Compensation", href: "/hr/admin/compensation", icon: Banknote },
     { label: "Scoped budgets", href: "/hr/admin/compensation/budgets", icon: WalletCards },
     { label: "Payroll handoffs", href: "/hr/admin/compensation/payroll-handoffs", icon: ScrollText },
-    { label: "Payroll", href: "/hr/admin/payroll", icon: WalletCards },
     { label: "Documents", href: "/hr/admin/documents", icon: FileText },
     { label: "Workflows", href: "/hr/admin/workflows", icon: ClipboardCheck },
   ]},
