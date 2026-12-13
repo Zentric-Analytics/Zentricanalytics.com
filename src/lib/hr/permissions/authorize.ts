@@ -3,7 +3,7 @@ import { forbidden, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedHrUser } from "@/lib/hr/auth/session";
 import { employmentAccessMode } from "@/lib/hr/auth/employment-access";
-import type { HrPermissionKey } from "./catalog";
+import { isRetainedHrPermission, isRetainedHrRole, type HrPermissionKey } from "./catalog";
 import { supervisedEmployeeIds } from "@/lib/hr/supervisors/scope";
 import { hrMfaEnrollmentRequired } from "./mfa-policy";
 
@@ -48,12 +48,13 @@ export async function requireAnyPermission(permissions: HrPermissionKey[]) {
 
 export async function canAccessEmployee(userId: string, employeeId: string, now = new Date()) {
   const user = await prisma.hrUser.findUnique({ where: { id: userId }, include: { employee: true, roles: { where: { revokedAt: null }, include: { role: { include: { permissions: { include: { permission: true } } } } } } } });
-  if (!user || user.status !== "ACTIVE") return false;
+  if (!user || user.status !== "ACTIVE" || user.deletedAt) return false;
   const employee = user.employee?.organizationId === user.organizationId ? user.employee : null;
   if (user.employee && !employee) return false;
   const target = await prisma.hrEmployee.findFirst({ where: { id: employeeId, organizationId: user.organizationId }, select: { id: true } });
   if (!target) return false;
-  const grants = user.roles.filter(({ role }) => role.organizationId === user.organizationId);
+  const grants = user.roles.filter(({ role }) => role.organizationId === user.organizationId && isRetainedHrRole(role.key));
+  if (!grants.length) return false;
   const activation = employee?.recruitmentApplicationId
     ? await prisma.hrRecruitmentActivation.findFirst({
       where: { organizationId: user.organizationId, employeeId: employee.id, employeeActivatedAt: { lte: now } },
@@ -61,7 +62,7 @@ export async function canAccessEmployee(userId: string, employeeId: string, now 
     })
     : null;
   if (employmentAccessMode({ employee, roles: grants.map(({ role }) => role.key), activationRecorded: Boolean(activation) }) !== "operational") return false;
-  const permissions = new Set(grants.flatMap(({ role }) => role.permissions.filter(({ permission }) => permission.organizationId === user.organizationId).map(({ permission }) => permission.key)));
+  const permissions = new Set(grants.flatMap(({ role }) => role.permissions.filter(({ permission }) => permission.organizationId === user.organizationId && isRetainedHrPermission(permission.key)).map(({ permission }) => permission.key)));
   if (permissions.has("employee.read_all") || employee?.id === employeeId) return true;
   if (!employee || !permissions.has("supervisor.read_team")) return false;
   const employeeIds = await supervisedEmployeeIds(prisma, { organizationId: user.organizationId, supervisorEmployeeId: employee.id, now });

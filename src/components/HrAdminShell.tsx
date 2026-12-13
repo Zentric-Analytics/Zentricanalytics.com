@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  Banknote, BriefcaseBusiness, CalendarClock, CalendarDays, ChevronDown, CircleUserRound,
+  BriefcaseBusiness, CalendarClock, CalendarDays, ChevronDown, CircleUserRound,
   ClipboardCheck, FileText, FolderLock, Gauge, GitBranch, Landmark, LayoutDashboard,
-  LogOut, Menu, ScrollText, Settings, UserRoundPlus, Users, WalletCards, X,
+  LogOut, Menu, ScrollText, Settings, UserRoundPlus, Users, X,
 } from "lucide-react";
 import { hrLogoutAction } from "@/app/hr/actions";
 import { HrSessionRotation } from "./HrSessionRotation";
@@ -31,9 +31,6 @@ const groups: Array<{ label?: string; items: Item[] }> = [
     { label: "Recruitment stages", href: "/hr/recruitment", icon: ClipboardCheck },
   ]},
   { label: "OPERATIONS", items: [
-    { label: "Compensation", href: "/hr/admin/compensation", icon: Banknote },
-    { label: "Scoped budgets", href: "/hr/admin/compensation/budgets", icon: WalletCards },
-    { label: "Payroll handoffs", href: "/hr/admin/compensation/payroll-handoffs", icon: ScrollText },
     { label: "Documents", href: "/hr/admin/documents", icon: FileText },
     { label: "Workflows", href: "/hr/admin/workflows", icon: ClipboardCheck },
   ]},

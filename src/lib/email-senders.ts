@@ -52,9 +52,6 @@ const hrTemplates = [
   "hr-time-schedule-published", "hr-time-schedule-changed", "hr-time-missed-clock-out", "hr-time-correction-required",
   "hr-time-timesheet-due", "hr-time-timesheet-submitted", "hr-time-approval-required", "hr-time-returned", "hr-time-rejected",
   "hr-time-overtime-decided", "hr-time-period-closing", "hr-time-period-locked",
-  "hr-compensation-cycle-open", "hr-compensation-recommendation-due", "hr-compensation-recommendation-returned",
-  "hr-compensation-exception-requested", "hr-compensation-exception-decided", "hr-compensation-approved",
-  "hr-compensation-effective", "hr-compensation-statement-available", "hr-compensation-bonus-awarded",
 ] as const;
 
 const accountSecurityTemplates = ["hr-account-invitation", "hr-password-reset", "hr-password-reset-complete", "hr-mfa-enrollment", "hr-employee-activated"] as const;

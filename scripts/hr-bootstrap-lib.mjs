@@ -12,9 +12,9 @@ export const HR_PERMISSION_KEYS = [
   "handover.view", "handover.review", "handover.request_information", "handover.return", "handover.approve", "handover.cancel",
   "document.verify", "document.reject", "document.request_replacement",
   "employee.prehire.create", "employee.activate", "onboarding.view", "onboarding.manage", "onboarding.complete_task", "onboarding.override", "recruitment.admin",
-  "user.create","user.read","user.update","user.suspend","user.invite","user.role.assign","user.role.revoke","employee.create","employee.read_all","employee.read_assigned","employee.read_self","employee.update","employee.update_self","assignment.create","assignment.update","assignment.end","assignment.override","supervisor.assign","supervisor.revoke","supervisor.read_team","supervisor.review_assigned","leave.request","leave.read_self","leave.read_all","leave.review_assigned","leave.approve","leave.override","leave.policy.manage","time.capture_self","time.read_self","time.read_team","time.read_all","time.schedule.manage","time.policy.manage","time.correction.request","time.correction.review","time.timesheet.submit","time.timesheet.approve","time.period.lock","time.authoritative.read","time.authoritative.export","compensation.read_self","compensation.read_team","compensation.read_scoped","compensation.architecture.manage","compensation.cycle.manage","compensation.budget.manage","compensation.budget.read","compensation.budget.approve","compensation.recommendation.create","compensation.recommendation.review","compensation.calibration.manage","compensation.exception.approve","compensation.decision.approve","compensation.reward.manage","compensation.statement.read","compensation.report.read","compensation.payroll_handoff.read","compensation.audit.read","payroll.read","payroll.create","payroll.certify","payroll.freeze","payroll.calculate","payroll.review","payroll.approve","payroll.finalize","payroll.mark_paid","payroll.export","payroll.read_salary","payroll.read_bank_details","payroll.rules.manage","payroll.rules.certify","payroll.regulatory_watch.manage","payroll.payment.prepare","payroll.payment.approve","payroll.payment.submit","payroll.payment.reconcile","payroll.accounting.read","payroll.accounting.export","payroll.statutory.read","payroll.statutory.prepare","payroll.statutory.submit","payroll.audit.read","payroll.exception.read","payroll.exception.manage","payroll.exception.resolve","payroll.population_partition.approve","payroll.roles.assign","document.upload","document.read_self","document.read_employee","document.read_sensitive","document.update","document.archive","workflow.create","workflow.assign","workflow.review","workflow.task.complete","workflow.override","report.read","report.export","audit.read","settings.manage"
+  "user.create","user.read","user.update","user.suspend","user.invite","user.role.assign","user.role.revoke","employee.create","employee.read_all","employee.read_assigned","employee.read_self","employee.update","employee.update_self","assignment.create","assignment.update","assignment.end","assignment.override","supervisor.assign","supervisor.revoke","supervisor.read_team","supervisor.review_assigned","leave.request","leave.read_self","leave.read_all","leave.review_assigned","leave.approve","leave.override","leave.policy.manage","time.capture_self","time.read_self","time.read_team","time.read_all","time.schedule.manage","time.policy.manage","time.correction.request","time.correction.review","time.timesheet.submit","time.timesheet.approve","time.period.lock","time.authoritative.read","time.authoritative.export","document.upload","document.read_self","document.read_employee","document.read_sensitive","document.update","document.archive","workflow.create","workflow.assign","workflow.review","workflow.task.complete","workflow.override","report.read","report.export","audit.read","settings.manage"
 ];
-export const HR_ROLE_KEYS = ["ADMIN", "HR_ADMIN", "PAYROLL_ADMIN", "PAYROLL_PROCESSOR", "PAYROLL_APPROVER", "PAYROLL_COMPLIANCE_ADMIN", "PAYMENT_OPERATOR", "PAYMENT_APPROVER", "FINANCE_READER", "PAYROLL_AUDITOR", "STATUTORY_COMPLIANCE_OPERATOR", "COMPENSATION_ADMIN", "BUDGET_OWNER", "PAYROLL_READER", "EMPLOYEE", "AUDITOR"];
+export const HR_ROLE_KEYS = ["ADMIN", "HR_ADMIN", "EMPLOYEE", "AUDITOR"];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const allowedEnvironments = new Set(["development", "test", "staging", "production"]);
 
@@ -37,22 +37,11 @@ export function validateBootstrapEnvironment(env) {
 }
 
 export const permissionKeysByRole = {
-  ADMIN: HR_PERMISSION_KEYS.filter((key) => !key.startsWith("compensation.") && !key.startsWith("payroll.")),
-  HR_ADMIN: HR_PERMISSION_KEYS.filter((key) => !key.startsWith("payroll.") && !key.startsWith("compensation.") && !["user.role.assign", "user.role.revoke", "settings.manage"].includes(key)),
-  COMPENSATION_ADMIN: HR_PERMISSION_KEYS.filter((key) => key.startsWith("compensation.")),
-  BUDGET_OWNER: ["compensation.budget.read", "compensation.budget.manage", "compensation.recommendation.review", "compensation.decision.approve", "compensation.report.read"],
-  PAYROLL_READER: ["compensation.payroll_handoff.read"],
-  PAYROLL_ADMIN: HR_PERMISSION_KEYS.filter((key) => key.startsWith("payroll.") || ["employee.read_all", "workflow.task.complete", "report.read", "report.export", "time.authoritative.read", "time.authoritative.export"].includes(key)),
-  PAYROLL_PROCESSOR: ["payroll.read", "payroll.create", "payroll.certify", "payroll.freeze", "payroll.calculate", "payroll.review", "payroll.read_salary", "time.authoritative.read", "compensation.payroll_handoff.read"],
-  PAYROLL_APPROVER: ["payroll.read", "payroll.review", "payroll.approve", "payroll.finalize", "payroll.read_salary"],
-  PAYROLL_COMPLIANCE_ADMIN: ["payroll.read", "payroll.rules.manage", "payroll.rules.certify", "payroll.regulatory_watch.manage", "payroll.statutory.read", "payroll.audit.read", "payroll.exception.read", "payroll.exception.manage", "payroll.exception.resolve"],
-  PAYMENT_OPERATOR: ["payroll.read", "payroll.payment.prepare", "payroll.payment.submit", "payroll.payment.reconcile", "payroll.read_bank_details", "payroll.export"],
-  PAYMENT_APPROVER: ["payroll.read", "payroll.payment.approve", "payroll.read_bank_details"],
-  FINANCE_READER: ["payroll.read", "payroll.accounting.read", "payroll.statutory.read"],
-  PAYROLL_AUDITOR: ["payroll.read", "payroll.audit.read", "payroll.accounting.read", "payroll.statutory.read", "audit.read"],
-  STATUTORY_COMPLIANCE_OPERATOR: ["payroll.read", "payroll.statutory.read", "payroll.statutory.prepare", "payroll.statutory.submit", "payroll.payment.reconcile"],
-  EMPLOYEE: ["employee.read_self", "employee.update_self", "leave.request", "leave.read_self", "time.capture_self", "time.read_self", "time.correction.request", "time.timesheet.submit", "compensation.read_self", "compensation.statement.read", "document.read_self", "workflow.task.complete"],
-  AUDITOR: ["audit.read", "report.read", "compensation.audit.read"],
+  ADMIN: HR_PERMISSION_KEYS,
+  HR_ADMIN: HR_PERMISSION_KEYS.filter((key) => !["user.role.assign", "user.role.revoke", "settings.manage"].includes(key)),
+  EMPLOYEE: ["employee.read_self", "employee.update_self", "leave.request", "leave.read_self", "time.capture_self",
+    "time.read_self", "time.correction.request", "time.timesheet.submit", "document.read_self", "workflow.task.complete"],
+  AUDITOR: ["audit.read", "report.read"],
 };
 
 export async function reconcileHrRolePermissions(prisma, report = () => undefined) {

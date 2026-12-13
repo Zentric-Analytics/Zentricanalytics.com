@@ -1,7 +1,7 @@
 import { HrPortalShell } from "@/components/HrPortalShell";
 import { requireAnyRole } from "@/lib/hr/permissions/authorize";
 
-const links: Array<[string, string]> = [["Audit evidence", "/hr/auditor"], ["Compensation evidence", "/hr/auditor/compensation"]];
+const links: Array<[string, string]> = [["Audit evidence", "/hr/auditor"]];
 
 export default async function AuditorLayout({ children }: { children: React.ReactNode }) {
   const auth = await requireAnyRole(["AUDITOR"]);

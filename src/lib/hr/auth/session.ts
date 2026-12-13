@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { createOpaqueToken, hashOpaqueToken } from "./crypto";
+import { isRetainedHrPermission, isRetainedHrRole } from "../permissions/catalog";
 import { employmentAccessMode } from "./employment-access";
 
 export const HR_SESSION_COOKIE = "za_hr_session";
@@ -59,11 +60,11 @@ export async function getAuthenticatedHrUser(options: { allowEmployeePreparation
     include: { user: { include: { employee: true, roles: { where: { revokedAt: null }, include: { role: { include: { permissions: { include: { permission: true } } } } } } } } },
   });
   const now = new Date();
-  if (!session || session.revokedAt || session.expiresAt <= now || session.user.status !== "ACTIVE") return null;
-  const grants = session.user.roles.filter(({ role }) => role.organizationId === session.user.organizationId).map(grant => ({
-    ...grant, role: { ...grant.role, permissions: grant.role.permissions.filter(({ permission }) => permission.organizationId === session.user.organizationId) },
+  if (!session || session.revokedAt || session.expiresAt <= now || session.user.status !== "ACTIVE" || session.user.deletedAt) return null;
+  const grants = session.user.roles.filter(({ role }) => role.organizationId === session.user.organizationId && isRetainedHrRole(role.key)).map(grant => ({
+    ...grant, role: { ...grant.role, permissions: grant.role.permissions.filter(({ permission }) => permission.organizationId === session.user.organizationId && isRetainedHrPermission(permission.key)) },
   }));
-  if (session.user.employee && session.user.employee.organizationId !== session.user.organizationId) return null;
+  if (!grants.length || (session.user.employee && session.user.employee.organizationId !== session.user.organizationId)) return null;
   const employee = session.user.employee;
   const roles = grants.map(({ role }) => role.key);
   const activation = employee?.recruitmentApplicationId && ["ACTIVE", "ON_LEAVE", "NOTICE_PERIOD"].includes(employee.employmentStatus)

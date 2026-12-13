@@ -107,15 +107,6 @@ const notificationTemplates: Record<string, NotificationTemplate> = {
   "hr-time-overtime-decided": { title: "Overtime decision recorded", body: "A governed overtime decision has been recorded.", ctaLabel: "View Attendance", defaultHref: "/hr/employee/time" },
   "hr-time-period-closing": { title: "Attendance period closing", body: "An attendance period is approaching its governed close.", ctaLabel: "Review Period", defaultHref: "/hr/admin/time" },
   "hr-time-period-locked": { title: "Attendance period locked", body: "An approved attendance period has been locked and is ready for authorized downstream use.", ctaLabel: "View Period", defaultHref: "/hr/admin/time" },
-  "hr-compensation-cycle-open": { title: "Compensation review cycle open", body: "A governed compensation review cycle is open for authorized action.", ctaLabel: "Review Compensation", defaultHref: "/hr/supervisor/compensation" },
-  "hr-compensation-recommendation-due": { title: "Compensation recommendation due", body: "An authorized team compensation recommendation is due.", ctaLabel: "Review Recommendation", defaultHref: "/hr/supervisor/compensation" },
-  "hr-compensation-recommendation-returned": { title: "Compensation recommendation returned", body: "A compensation recommendation was returned for governed revision.", ctaLabel: "Review Recommendation", defaultHref: "/hr/supervisor/compensation" },
-  "hr-compensation-exception-requested": { title: "Compensation exception requested", body: "A restricted compensation exception requires authorized review.", ctaLabel: "Review Exception", defaultHref: "/hr/admin/compensation" },
-  "hr-compensation-exception-decided": { title: "Compensation exception decision", body: "A governed compensation exception decision has been recorded.", ctaLabel: "Review Decision", defaultHref: "/hr/admin/compensation" },
-  "hr-compensation-approved": { title: "Compensation decision approved", body: "A compensation decision has completed its governed approval workflow.", ctaLabel: "Review Compensation", defaultHref: "/hr/admin/compensation" },
-  "hr-compensation-effective": { title: "Compensation update effective", body: "Your finalized compensation update is effective and available securely.", ctaLabel: "View My Compensation", defaultHref: "/hr/employee/compensation" },
-  "hr-compensation-statement-available": { title: "Compensation statement available", body: "A finalized compensation statement is available in your secure HR workspace.", ctaLabel: "View Statement", defaultHref: "/hr/employee/compensation" },
-  "hr-compensation-bonus-awarded": { title: "Reward award approved", body: "A finalized reward award is available in your secure compensation history.", ctaLabel: "View Reward", defaultHref: "/hr/employee/compensation" },
 };
 
 const vacancyTemplate: NotificationTemplate = { title: "Vacancy workflow update", body: "A vacancy has changed state and is ready for secure review.", ctaLabel: "Review Vacancy", defaultHref: "/hr/admin/vacancies" };
