@@ -79,3 +79,24 @@ it("requires the reviewed staging catalog and checks every other ledger entry", 
   await expect(verifyReleaseMigrationLedger(staging([original, { ...appliedBackfill, checksum: "changed" }]), candidate, "staging"))
     .rejects.toThrow(backfill.name);
 });
+
+it("uses the verified purge receipt for a retired staging catalog and rejects drift", async () => {
+  const backfill = { name: "20260730120000_hrms_organization_default_backfill", checksum: "b".repeat(64) };
+  const purge = { name: "20261213150000_remove_retired_enterprise_architecture", checksum: "c".repeat(64) };
+  const candidate = [organization, backfill, purge];
+  const applied = (row: typeof purge) => ({ ...row, finished: true, rolledBack: false });
+
+  function staging(removed: boolean, receipt = purge) {
+    const client = database(true, true, true);
+    client.$queryRaw.mockReset()
+      .mockResolvedValueOnce([{ publicSchema: true, hasLedger: true, hasObjects: true }])
+      .mockResolvedValueOnce([applied({ ...organization, checksum: historicalChecksum }), applied(backfill), applied(receipt)])
+      .mockResolvedValueOnce([{ removed }]);
+    return client;
+  }
+
+  await expect(verifyReleaseMigrationLedger(staging(true), candidate, "staging")).resolves.toBe(3);
+  await expect(verifyReleaseMigrationLedger(staging(false), candidate, "staging")).rejects.toThrow("checksum differs");
+  await expect(verifyReleaseMigrationLedger(staging(true, { ...purge, checksum: "d".repeat(64) }), candidate, "staging"))
+    .rejects.toThrow("checksum differs");
+});

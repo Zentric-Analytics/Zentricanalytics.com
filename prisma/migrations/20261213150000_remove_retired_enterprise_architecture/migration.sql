@@ -238,6 +238,45 @@ BEGIN
     END LOOP;
 END $purge$;
 
+-- The guarded staging release accepts one historical organization variant.
+-- Authenticate its exact catalog before dropping the evidence it depends on.
+DO $organization_variant$
+DECLARE
+    prior_fingerprint text;
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM public."_prisma_migrations"
+        WHERE migration_name = '20260730110000_hrms_organization_management'
+          AND checksum = '3affd6eafb43dfcdf8eb3e41ea67330dd233b0a83a27c0e3656e8702de991fcb'
+          AND finished_at IS NOT NULL AND rolled_back_at IS NULL
+    ) THEN
+        WITH tables(name) AS (
+          VALUES ('HrOrganizationImportBatch'), ('HrOrganizationImportRow'), ('HrOrganizationStructureRevision')
+        ), shape AS (
+          SELECT table_name AS tbl, 'column' AS kind, ordinal_position::text AS key,
+                 jsonb_build_array(column_name, data_type, is_nullable, column_default, datetime_precision)::text AS definition
+          FROM information_schema.columns WHERE table_schema = 'public' AND table_name IN (SELECT name FROM tables)
+          UNION ALL
+          SELECT c.relname, 'constraint', con.conname,
+                 jsonb_build_array(con.convalidated, pg_get_constraintdef(con.oid))::text
+          FROM pg_constraint con JOIN pg_class c ON c.oid = con.conrelid
+          WHERE c.relnamespace = 'public'::regnamespace AND c.relname IN (SELECT name FROM tables) AND con.contype <> 'n'
+          UNION ALL
+          SELECT c.relname, 'index', ci.relname,
+                 jsonb_build_array(i.indisvalid, i.indisready, pg_get_indexdef(ci.oid))::text
+          FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid JOIN pg_class ci ON ci.oid = i.indexrelid
+          WHERE c.relnamespace = 'public'::regnamespace AND c.relname IN (SELECT name FROM tables)
+        )
+        SELECT encode(sha256(convert_to(jsonb_agg(to_jsonb(shape)
+          ORDER BY tbl COLLATE "C", kind COLLATE "C", key COLLATE "C")::text, 'UTF8')), 'hex')
+        INTO prior_fingerprint
+        FROM shape;
+        IF prior_fingerprint IS DISTINCT FROM '03af544db91a3af2cb37f24ab48d0401dfc853128666a8d0ea474b08d2036f94' THEN
+            RAISE EXCEPTION 'Historical staging organization catalog does not match the reviewed fingerprint';
+        END IF;
+    END IF;
+END $organization_variant$;
+
 ALTER TABLE public."HrVacancy" DROP CONSTRAINT "HrVacancy_routing_shape_check";
 ALTER TABLE public."HrRecruitmentOfferVersion" DROP CONSTRAINT "HrRecruitmentOfferVersion_start_snapshot_check";
 ALTER TABLE public."HrPreHireConversion" DROP CONSTRAINT "HrPreHireConversion_paired_decisions_check";

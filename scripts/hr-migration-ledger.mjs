@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 
 const migrationsDirectory = new URL("../prisma/migrations/", import.meta.url);
 const organizationMigration = "20260730110000_hrms_organization_management";
+const organizationPurge = "20261213150000_remove_retired_enterprise_architecture";
 const organizationBackfill = "20260730120000_hrms_organization_default_backfill";
 const originalOrganizationChecksum = "3affd6eafb43dfcdf8eb3e41ea67330dd233b0a83a27c0e3656e8702de991fcb";
 const candidateOrganizationChecksum = "17a3263920f59cca9ceb2c558cef228c92a0635d6c3bd788793edee84fc2cb20";
@@ -70,7 +71,12 @@ export async function verifyReleaseMigrationLedger(prisma, source, environment, 
       ledger.some((row) => row.name === organizationMigration && row.finished && !row.rolledBack &&
         row.checksum === originalOrganizationChecksum) &&
       ledger.some((row) => row.name === organizationBackfill && row.finished && !row.rolledBack);
-    const organizationVariantVerified = needsOrganizationVerification && await verifyStagingOrganizationShape(tx);
+    const purge = source.find((row) => row.name === organizationPurge);
+    const purgeCompleted = purge && ledger.some((row) => row.name === purge.name &&
+      row.finished && !row.rolledBack && row.checksum === purge.checksum);
+    const organizationVariantVerified = needsOrganizationVerification && (purgeCompleted
+      ? await verifyStagingOrganizationPurged(tx)
+      : await verifyStagingOrganizationShape(tx));
     const completed = assertReleaseMigrationLedger(source, ledger, organizationVariantVerified);
     if (requireComplete && completed !== source.length) throw new Error("Release migration ledger is incomplete after migration.");
     return completed;
@@ -103,4 +109,15 @@ async function verifyStagingOrganizationShape(tx) {
     FROM shape
   `;
   return catalog?.fingerprint === stagingOrganizationFingerprint;
+}
+
+
+async function verifyStagingOrganizationPurged(tx) {
+  // The exact completed migration validated the retired catalog before removing it.
+  const [catalog] = await tx.$queryRaw`
+    SELECT to_regclass('public."HrOrganizationImportBatch"') IS NULL
+       AND to_regclass('public."HrOrganizationImportRow"') IS NULL
+       AND to_regclass('public."HrOrganizationStructureRevision"') IS NULL AS "removed"
+  `;
+  return catalog?.removed === true;
 }
