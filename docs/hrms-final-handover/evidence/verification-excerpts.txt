@@ -1,0 +1,47 @@
+[production-build]
+✔ Generated Prisma Client (v6.10.1) to ./node_modules/@prisma/client in 512ms
+✓ Compiled successfully in 6.6s
+✓ Generating static pages (59/59)
+
+[prisma-validation]
+The schema at prisma/schema.prisma is valid 🚀
+
+[prisma-generation]
+✔ Generated Prisma Client (v6.10.1) to ./node_modules/@prisma/client in 851ms
+
+[unit]
+Test Files  157 passed (157)
+Tests  2551 passed (2551)
+
+[postgres-main]
+Test Files  13 passed (13)
+Tests  51 passed (51)
+
+[postgres-admin]
+Test Files  1 passed (1)
+Tests  3 passed (3)
+
+[postgres-exceptions]
+Test Files  1 passed (1)
+Tests  3 passed (3)
+
+[postgres-login]
+Test Files  1 passed (1)
+Tests  1 passed (1)
+
+[fresh-install]
+89 migrations found in prisma/migrations
+All migrations have been successfully applied.
+
+[variant-upgrade]
+89 migrations found in prisma/migrations
+All migrations have been successfully applied.
+
+[variant-ledger]
+Verified existing historical checksum variant and exact completed forward migration. 89
+
+[population-guard]
+psql:prisma/migrations/20261213150000_remove_retired_enterprise_architecture/migration.sql:239: ERROR:  Retired schema purge requires an empty public."HrDepartment" after the verified operational reset
+
+[catalog-guard]
+psql:prisma/migrations/20261213150000_remove_retired_enterprise_architecture/migration.sql:278: ERROR:  Historical staging organization catalog does not match the reviewed fingerprint

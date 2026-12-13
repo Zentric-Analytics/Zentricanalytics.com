@@ -1,0 +1,35 @@
+# From the repository root run sha256sum --check docs/hrms-final-handover/SHA256SUMS.txt
+# GitHub dev baseline 9fdaad63cb84dc4c7e0a50d7da40a2bfe20d0e3a
+# Original completed implementation 3092f7865dbf602a2af030072d350102f91794c3
+# Final handover commit is the commit introducing this register. Resolve it with:
+# git log -1 --format=%H -- docs/hrms-final-handover/SHA256SUMS.txt
+# The Git commit records the register contents, so its own full hash is recorded in the publication receipt.
+b649fce925777c33700957469b33d4ce3afcc3411648feaa4d4c68eed1d4fd30  docs/hrms-final-handover/ARCHITECTURE-INVENTORY.md
+90ed404eddf7555d0c8e8756e3b8724a7e4688a4ce6bf023651ff2ac8342a826  docs/hrms-final-handover/DELETION-MANIFEST-DRAFT.md
+3e15b251818ccaf283545b010bfd83325fa3236170b9b0f10e6113d8c68a924a  docs/hrms-final-handover/HANDOVER.md
+91fcb021aa4531d3917464ee43fe58ed974606136cb0b9c8cb23874a958f81f5  docs/hrms-final-handover/IMPLEMENTATION-REPORT.md
+87b04434fb259115a2686ff2305d64995ac7f5f9dddfb2ac97dec51c48cc092c  docs/hrms-final-handover/NEXT-STEPS.md
+c63fe1753195e66e5e83ec702dca843076fc1cbd234f7277de51415047f22d75  docs/hrms-final-handover/OWNER-DECISIONS.md
+f0abd6232387d49adfbf0c57d900e6929f07aeb99d1a0f6405e2a27dee10f205  docs/hrms-final-handover/RELEASE-STATUS.md
+e6472f1c390657f67eba68b9838893ce834028d4355cfb42507f5a51df5db9d9  docs/hrms-final-handover/RENDER-STAGING.md
+6e9cde2a580bbf56b1b286222919e47718df693ed2692db496c0d42f6ab72d5b  docs/hrms-final-handover/VERIFICATION-RESULTS.md
+cd6ccf6412704d4dd2f46bbbed71dd5cfe6b5795b38986134d2ee43189ec8281  docs/hrms-final-handover/assets/RETAINED-OPERATIONS.md
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/hrms-final-handover/assets/added-objects.tsv
+edd281f46e5371476264c564d1966fc59e95e4421a5932e0bef3c44d4920c09a  docs/hrms-final-handover/assets/after-row-counts.tsv
+335300c2fe5faec4038e22835a5b1b2b53da43955ad7861e3512277b630b7a42  docs/hrms-final-handover/assets/before-row-counts.tsv
+d48c271b6a781503cddde3cf27d9077ca31b13b5dff5f542eadcba66776909fd  docs/hrms-final-handover/assets/column-removals.tsv
+c4eadb0fb262307b1a870cc79594585ac573c1d60cf273f90658df10f7627162  docs/hrms-final-handover/assets/removed-objects.tsv
+d54c76aa10aa8d6abe1bad54c2cdd789203fb9ab52b090faa4426e45b996aef7  docs/hrms-final-handover/assets/removed-permissions.txt
+b881b6914f2ce072e69f926d52b3d4a31d8c351878dfb48203030175dd140d33  docs/hrms-final-handover/assets/removed-prisma-models.txt
+6374dbdc50da6e75c0c6c8258fc4d1a1ecefcbe504f048fb82df06bdf9630cf1  docs/hrms-final-handover/assets/removed-route-source-files.txt
+ec764ac7d1ddcf6de873d279d3d3117317b00919288b2cf513e3893f1299415a  docs/hrms-final-handover/assets/reset-staging-variant-rehearsal.sql
+0ca3f50f73a8421ec00cde618e27deb133877c435e1ce1ebc389bc039f82665b  docs/hrms-final-handover/assets/retained-models.tsv
+225669e2c21f9a229f7b9cab68ef8466434d2e7a0400a1a1b6135f1d3b6225f4  docs/hrms-final-handover/assets/retained-permissions.tsv
+b99cb6cc9f1a1582651c11f2003ee386d0a8319e963f7cef9b66e7be3845559a  docs/hrms-final-handover/assets/retained-physical-tables.txt
+5ab0b4a9c44082adeecde0050840ae89bffd7fd43b3f0ead7fa7ab70e3fc4e06  docs/hrms-final-handover/assets/retained-routes.tsv
+a2c0fc0b7c23cdabbfbeca1dcf3b05f699c93a1be40f625c85263b48f4bcc068  docs/hrms-final-handover/assets/source-removal-register.tsv
+ec31bf59cd08d67ccc931f0493c56f9ee8f6f3ddc0f6fa4ccd4bc5ca79d76c74  docs/hrms-final-handover/assets/staging-read-only-inventory.sql
+9bd6f9252f8ce32d90af05e7e1585aebeb48febef8d2d6d756e29e4db074e71d  docs/hrms-final-handover/evidence/http-route-assertions.txt
+82cbaa70374e3426f5c1867840d24cd9114fb48ba735cb62332c9b2a85c52179  docs/hrms-final-handover/evidence/migration-change-paths.txt
+cce93f36c96783593c81886dae06bbda8d3195cc3cfd74bec6f577de7ceba720  docs/hrms-final-handover/evidence/verification-excerpts.txt
+29000e4f2251b30f554dfbe0e4c64b48b01a2f036149b27eb287d8dbff567082  prisma/migrations/20261213150000_remove_retired_enterprise_architecture/migration.sql

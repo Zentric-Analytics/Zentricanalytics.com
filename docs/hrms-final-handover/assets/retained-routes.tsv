@@ -1,0 +1,71 @@
+route	surface	access verification	source
+/about	Public website or health	Route-specific	src/app/about/page.tsx
+/admin/applications/[id]	Staff or employee	Session or route-specific	src/app/admin/applications/[id]/page.tsx
+/admin/applications/deleted	Staff or employee	Session or route-specific	src/app/admin/applications/deleted/page.tsx
+/admin/applications	Staff or employee	Session or route-specific	src/app/admin/applications/page.tsx
+/admin/login	Staff or employee	Session or route-specific	src/app/admin/login/page.tsx
+/admin/logout	Staff or employee	Route implementation	src/app/admin/logout/route.ts
+/admin/tracking-diagnostics	Staff or employee	Session or route-specific	src/app/admin/tracking-diagnostics/page.tsx
+/api/admin/applications/[applicationId]/documents/stage-1	Staff or employee	Route implementation	src/app/api/admin/applications/[applicationId]/documents/stage-1/route.ts
+/api/admin/applications/[applicationId]/uploads/[documentId]	Staff or employee	Route implementation	src/app/api/admin/applications/[applicationId]/uploads/[documentId]/route.ts
+/api/candidate/documents/stage-1	Candidate	Route implementation	src/app/api/candidate/documents/stage-1/route.ts
+/api/health/live	Public website or health	Route implementation	src/app/api/health/live/route.ts
+/api/health/ready	Public website or health	Route implementation	src/app/api/health/ready/route.ts
+/api/hr/documents/versions/[id]	Staff or employee	Route implementation	src/app/api/hr/documents/versions/[id]/route.ts
+/api/hr/reports/[report]	Staff or employee	Route implementation	src/app/api/hr/reports/[report]/route.ts
+/api/hr/session/rotate	Staff or employee	Route implementation	src/app/api/hr/session/rotate/route.ts
+/api/internal/hr/document-scan	Internal service	Route implementation	src/app/api/internal/hr/document-scan/route.ts
+/api/internal/hr/metrics	Internal service	Route implementation	src/app/api/internal/hr/metrics/route.ts
+/api/internal/hr/outbox	Internal service	Route implementation	src/app/api/internal/hr/outbox/route.ts
+/api/internal/hr/vacancy-publication	Internal service	Route implementation	src/app/api/internal/hr/vacancy-publication/route.ts
+/apply	Candidate	Route-specific	src/app/apply/page.tsx
+/careers	Candidate	Route-specific	src/app/careers/page.tsx
+/contact	Public website or health	Route-specific	src/app/contact/page.tsx
+/hr/admin/applications/[id]	Staff or employee	Session or route-specific	src/app/hr/admin/applications/[id]/page.tsx
+/hr/admin/audit	Staff or employee	Session or route-specific	src/app/hr/admin/audit/page.tsx
+/hr/admin/dashboard	Staff or employee	Session or route-specific	src/app/hr/admin/dashboard/page.tsx
+/hr/admin/documents	Staff or employee	Session or route-specific	src/app/hr/admin/documents/page.tsx
+/hr/admin/employees/[id]	Staff or employee	Session or route-specific	src/app/hr/admin/employees/[id]/page.tsx
+/hr/admin/employees/new	Staff or employee	Session or route-specific	src/app/hr/admin/employees/new/page.tsx
+/hr/admin/employees	Staff or employee	Session or route-specific	src/app/hr/admin/employees/page.tsx
+/hr/admin/handovers/[id]	Staff or employee	Session or route-specific	src/app/hr/admin/handovers/[id]/page.tsx
+/hr/admin/hiring-teams	Staff or employee	Session or route-specific	src/app/hr/admin/hiring-teams/page.tsx
+/hr/admin	Staff or employee	Session or route-specific	src/app/hr/admin/page.tsx
+/hr/admin/recruitment	Staff or employee	Session or route-specific	src/app/hr/admin/recruitment/page.tsx
+/hr/admin/reports	Staff or employee	Session or route-specific	src/app/hr/admin/reports/page.tsx
+/hr/admin/settings	Staff or employee	Session or route-specific	src/app/hr/admin/settings/page.tsx
+/hr/admin/users/mfa-reset	Staff or employee	Session or route-specific	src/app/hr/admin/users/mfa-reset/page.tsx
+/hr/admin/users	Staff or employee	Session or route-specific	src/app/hr/admin/users/page.tsx
+/hr/admin/vacancies	Staff or employee	Session or route-specific	src/app/hr/admin/vacancies/page.tsx
+/hr/auditor	Staff or employee	Session or route-specific	src/app/hr/auditor/page.tsx
+/hr/contact	Staff or employee	Session or route-specific	src/app/hr/contact/page.tsx
+/hr/employee/documents	Staff or employee	Session or route-specific	src/app/hr/employee/documents/page.tsx
+/hr/employee/notifications	Staff or employee	Session or route-specific	src/app/hr/employee/notifications/page.tsx
+/hr/employee	Staff or employee	Session or route-specific	src/app/hr/employee/page.tsx
+/hr/employee/profile	Staff or employee	Session or route-specific	src/app/hr/employee/profile/page.tsx
+/hr/employee/security	Staff or employee	Session or route-specific	src/app/hr/employee/security/page.tsx
+/hr/invitation/consume	Staff or employee	Route implementation	src/app/hr/invitation/consume/route.ts
+/hr/invitation	Staff or employee	Session or route-specific	src/app/hr/invitation/page.tsx
+/hr/invitation/redeem	Staff or employee	Session or route-specific	src/app/hr/invitation/redeem/page.tsx
+/hr/login/authenticator	Staff or employee	Session or route-specific	src/app/hr/login/authenticator/page.tsx
+/hr/login	Staff or employee	Session or route-specific	src/app/hr/login/page.tsx
+/hr/notifications	Staff or employee	Session or route-specific	src/app/hr/notifications/page.tsx
+/hr	Staff or employee	Session or route-specific	src/app/hr/page.tsx
+/hr/password-reset	Staff or employee	Session or route-specific	src/app/hr/password-reset/page.tsx
+/hr/recruitment/[id]/access	Staff or employee	Session or route-specific	src/app/hr/recruitment/[id]/access/page.tsx
+/hr/recruitment/[id]/exceptions	Staff or employee	Session or route-specific	src/app/hr/recruitment/[id]/exceptions/page.tsx
+/hr/recruitment/[id]	Staff or employee	Session or route-specific	src/app/hr/recruitment/[id]/page.tsx
+/hr/recruitment/[id]/tools	Staff or employee	Session or route-specific	src/app/hr/recruitment/[id]/tools/page.tsx
+/hr/recruitment/archive	Staff or employee	Session or route-specific	src/app/hr/recruitment/archive/page.tsx
+/hr/recruitment/diagnostics	Staff or employee	Session or route-specific	src/app/hr/recruitment/diagnostics/page.tsx
+/hr/recruitment/oversight	Staff or employee	Session or route-specific	src/app/hr/recruitment/oversight/page.tsx
+/hr/recruitment	Staff or employee	Session or route-specific	src/app/hr/recruitment/page.tsx
+/hr/security	Staff or employee	Session or route-specific	src/app/hr/security/page.tsx
+/industries	Public website or health	Route-specific	src/app/industries/page.tsx
+/	Public website or health	Route-specific	src/app/page.tsx
+/privacy	Public website or health	Route-specific	src/app/privacy/page.tsx
+/services	Public website or health	Route-specific	src/app/services/page.tsx
+/terms	Public website or health	Route-specific	src/app/terms/page.tsx
+/track	Candidate	Route-specific	src/app/track/page.tsx
+/track/portal	Candidate	Route-specific	src/app/track/portal/page.tsx
+/track/verify	Candidate	Route-specific	src/app/track/verify/page.tsx

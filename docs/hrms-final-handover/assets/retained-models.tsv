@@ -1,0 +1,96 @@
+model	domain	retention reason
+ContactEnquiry	Contact enquiries	Public contact receipts, governed handling, retention policy and delegated evidence
+ContactAuthorityGrant	Contact enquiries	Public contact receipts, governed handling, retention policy and delegated evidence
+ContactRetentionPolicy	Contact enquiries	Public contact receipts, governed handling, retention policy and delegated evidence
+ContactRetentionReview	Contact enquiries	Public contact receipts, governed handling, retention policy and delegated evidence
+ContactGovernanceRequest	Contact enquiries	Public contact receipts, governed handling, retention policy and delegated evidence
+Applicant	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+JobApplication	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+HiringStage	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+StageSubmission	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+StageApproval	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+UploadedDocument	Private documents	Version/custody or access evidence for candidate and employee documents
+ApplicantDocument	Private documents	Version/custody or access evidence for candidate and employee documents
+ElectronicSignature	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+AdminNote	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+EmailNotification	Communications	Message dispatch, notices, delivery outcome or replay evidence
+Offer	Contract	Offer/amendment, approval, acknowledgment or exact employment agreement history
+EmploymentAgreement	Contract	Offer/amendment, approval, acknowledgment or exact employment agreement history
+EmploymentAgreementRevision	Contract	Offer/amendment, approval, acknowledgment or exact employment agreement history
+AuditLog	Audit	Operational and security audit trail under scoped access controls
+ApplicationAccessCode	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+ApplicationSequence	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+RateLimitEvent	Authentication and authorization	Role-bound login, sessions, MFA/recovery, employee invitations and access control
+HrOrganization	Company foundation	Canonical company and scoped settings used by public routes and HR
+HrUser	Authentication and authorization	Role-bound login, sessions, MFA/recovery, employee invitations and access control
+HrRole	Authentication and authorization	Role-bound login, sessions, MFA/recovery, employee invitations and access control
+HrPermission	Authentication and authorization	Role-bound login, sessions, MFA/recovery, employee invitations and access control
+HrUserRole	Authentication and authorization	Role-bound login, sessions, MFA/recovery, employee invitations and access control
+HrRolePermission	Authentication and authorization	Role-bound login, sessions, MFA/recovery, employee invitations and access control
+HrSession	Authentication and authorization	Role-bound login, sessions, MFA/recovery, employee invitations and access control
+HrAccountInvitation	Authentication and authorization	Role-bound login, sessions, MFA/recovery, employee invitations and access control
+HrPasswordResetToken	Authentication and authorization	Role-bound login, sessions, MFA/recovery, employee invitations and access control
+HrPasswordResetChallenge	Authentication and authorization	Role-bound login, sessions, MFA/recovery, employee invitations and access control
+HrLoginAttempt	Authentication and authorization	Role-bound login, sessions, MFA/recovery, employee invitations and access control
+HrEmployee	Employee foundation	Employee record, permitted personal data, employment status history or numbering
+HrEmployeeNumberSequence	Employee foundation	Employee record, permitted personal data, employment status history or numbering
+HrEmployeeStatusHistory	Employee foundation	Employee record, permitted personal data, employment status history or numbering
+HrEmployeeAddress	Employee foundation	Employee record, permitted personal data, employment status history or numbering
+HrEmergencyContact	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+HrEmployeeIdentifier	Employee foundation	Employee record, permitted personal data, employment status history or numbering
+HrAuditEvent	Audit	Operational and security audit trail under scoped access controls
+HrEmailOutbox	Communications	Message dispatch, notices, delivery outcome or replay evidence
+HrEmailDispatchEvent	Communications	Message dispatch, notices, delivery outcome or replay evidence
+HrEmailDeliveryAttempt	Communications	Message dispatch, notices, delivery outcome or replay evidence
+HrEmployeeDocument	Private documents	Version/custody or access evidence for candidate and employee documents
+HrEmployeeDocumentVersion	Private documents	Version/custody or access evidence for candidate and employee documents
+HrDocumentAccessLog	Private documents	Version/custody or access evidence for candidate and employee documents
+HrOrganizationSetting	Company foundation	Canonical company and scoped settings used by public routes and HR
+HrNotification	Communications	Message dispatch, notices, delivery outcome or replay evidence
+HrNotificationPreference	Communications	Message dispatch, notices, delivery outcome or replay evidence
+HrHiringTeam	Vacancy ownership	Vacancy publication, permissions, delegation or recruitment-specific team routing
+HrHiringTeamMember	Vacancy ownership	Vacancy publication, permissions, delegation or recruitment-specific team routing
+HrHiringTeamMemberPermission	Vacancy ownership	Vacancy publication, permissions, delegation or recruitment-specific team routing
+HrRecruitmentFallbackQueue	Vacancy ownership	Vacancy publication, permissions, delegation or recruitment-specific team routing
+HrVacancy	Vacancy ownership	Vacancy publication, permissions, delegation or recruitment-specific team routing
+HrCandidateIntakePolicy	Intake and exceptions	Scoped identity claims and governed recruitment exceptions retained pending staging inventory
+HrCandidateIdentity	Intake and exceptions	Scoped identity claims and governed recruitment exceptions retained pending staging inventory
+HrCandidateIdentityClaim	Intake and exceptions	Scoped identity claims and governed recruitment exceptions retained pending staging inventory
+HrRecruitmentReapplication	Intake and exceptions	Scoped identity claims and governed recruitment exceptions retained pending staging inventory
+HrRecruitmentException	Intake and exceptions	Scoped identity claims and governed recruitment exceptions retained pending staging inventory
+HrVacancyDelegation	Vacancy ownership	Vacancy publication, permissions, delegation or recruitment-specific team routing
+HrVacancyNumberSequence	Vacancy ownership	Vacancy publication, permissions, delegation or recruitment-specific team routing
+HrVacancyApproval	Vacancy ownership	Vacancy publication, permissions, delegation or recruitment-specific team routing
+HrVacancyHistory	Vacancy ownership	Vacancy publication, permissions, delegation or recruitment-specific team routing
+HrRecruitmentNumberSequence	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+HrRecruitmentGlobalNumberSequence	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+HrApplicationAnswer	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+HrApplicationStageHistory	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+HrApplicationReviewTask	Candidate journey	Applicant identity, stage data, signature, case access, task, history or numbering
+HrInterview	Screening	Stage 3 interview, assessment, reviewer evidence or exception handling
+HrInterviewParticipant	Screening	Stage 3 interview, assessment, reviewer evidence or exception handling
+HrInterviewFeedback	Screening	Stage 3 interview, assessment, reviewer evidence or exception handling
+HrAssessment	Screening	Stage 3 interview, assessment, reviewer evidence or exception handling
+HrRecruitmentOffer	Contract	Offer/amendment, approval, acknowledgment or exact employment agreement history
+HrRecruitmentOfferVersion	Contract	Offer/amendment, approval, acknowledgment or exact employment agreement history
+HrRecruitmentOfferApproval	Contract	Offer/amendment, approval, acknowledgment or exact employment agreement history
+HrRecruitmentOfferDelivery	Contract	Offer/amendment, approval, acknowledgment or exact employment agreement history
+HrRecruitmentOfferAcceptance	Contract	Offer/amendment, approval, acknowledgment or exact employment agreement history
+HrRecruitmentOfferDecline	Contract	Offer/amendment, approval, acknowledgment or exact employment agreement history
+HrRecruitmentOfferAmendmentPolicy	Contract	Offer/amendment, approval, acknowledgment or exact employment agreement history
+HrRecruitmentOfferAmendment	Contract	Offer/amendment, approval, acknowledgment or exact employment agreement history
+HrRecruitmentScreeningWaiverPolicy	Screening	Stage 3 interview, assessment, reviewer evidence or exception handling
+HrRecruitmentScreeningWaiverDecision	Screening	Stage 3 interview, assessment, reviewer evidence or exception handling
+HrRecruitmentHandover	Final hiring	Case-bound evidence, final approval, conversion, activation or durable retry history
+HrRecruitmentRequirementDefinition	Final hiring	Case-bound evidence, final approval, conversion, activation or durable retry history
+HrRecruitmentRequirement	Final hiring	Case-bound evidence, final approval, conversion, activation or durable retry history
+HrRecruitmentDocumentReview	Private documents	Version/custody or access evidence for candidate and employee documents
+HrCandidateEmployeeLink	Final hiring	Case-bound evidence, final approval, conversion, activation or durable retry history
+HrPreHireConversion	Final hiring	Case-bound evidence, final approval, conversion, activation or durable retry history
+HrFinalHiringOwner	Final hiring	Case-bound evidence, final approval, conversion, activation or durable retry history
+HrFinalHiringDecision	Final hiring	Case-bound evidence, final approval, conversion, activation or durable retry history
+HrRecruitmentDocumentInspection	Private documents	Version/custody or access evidence for candidate and employee documents
+HrRecruitmentEvidenceDecision	Final hiring	Case-bound evidence, final approval, conversion, activation or durable retry history
+HrRecruitmentActivation	Final hiring	Case-bound evidence, final approval, conversion, activation or durable retry history
+HrEmployeeAccountGrant	Authentication and authorization	Role-bound login, sessions, MFA/recovery, employee invitations and access control
+HrRecruitmentActivationAttempt	Final hiring	Case-bound evidence, final approval, conversion, activation or durable retry history
