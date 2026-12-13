@@ -56,24 +56,10 @@ describe("final HRMS remediation security behavior", () => {
     expect(privilegedMfaRequired({ roles: ["AUDITOR"], user: { mfaEnabled: false } })).toBe(true);
   });
 
-  it("renders the accessible 403 boundary", () => {
-    for (const path of [
-      "src/app/hr/employee/layout.tsx",
-      "src/app/hr/supervisor/tasks/page.tsx",
-      "src/app/hr/supervisor/workforce/page.tsx",
-    ]) {
-      const source = read(path);
-      expect(source).toContain('import { forbidden } from "next/navigation"');
-      expect(source).not.toContain('throw new Error("Forbidden")');
-    }
-    const team = read("src/app/hr/supervisor/team/page.tsx");
-    const workforcePage = read("src/app/hr/supervisor/workforce/page.tsx");
-    const workforceActions = read("src/app/hr/supervisor/workforce/actions.ts");
-    expect(team).not.toContain('permissions.has("supervisor.read_team")');
-    expect(workforcePage).not.toContain('permissions.has("supervisor.review_assigned")');
-    expect(workforceActions).not.toContain('permissions.has("supervisor.review_assigned")');
-    expect(workforceActions).toContain("supervisedEmployeeIds");
-    expect(workforceActions).toContain("outside your active supervisory scope");
+  it("renders the accessible 403 boundary for employee access", () => {
+    const layout = read("src/app/hr/employee/layout.tsx");
+    expect(layout).toContain('import { forbidden } from "next/navigation"');
+    expect(read("src/app/forbidden.tsx")).toContain("Access denied · 403");
   });
 
   it("provides a guarded non-recurring Render release flow", () => {

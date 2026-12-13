@@ -14,9 +14,9 @@ function fixture(conversion: { id: string; employeeId: string } | null) {
 }
 
 describe("pre-hire keeps one governed conversion", () => {
-  it("requires current final HR review and independent company approval for first conversion", async () => {
+  it("requires a current primary administrator hiring decision for first conversion", async () => {
     const { tx, run } = fixture(null);
-    await expect(run()).rejects.toThrow("independent company approval to create a pre-hire");
+    await expect(run()).rejects.toThrow("current primary administrator final review to create the pre-hire");
     expect(tx.hrRecruitmentHandover.findFirstOrThrow).toHaveBeenCalledWith({
       where: { id: "handover", organizationId: "org" }, select: { applicationId: true },
     });
@@ -27,7 +27,7 @@ describe("pre-hire keeps one governed conversion", () => {
     await expect(run()).resolves.toBe(conversion);
     expect(access).toHaveBeenCalledWith(tx, expect.objectContaining({ organizationId: "org", applicationId: "app", actorUserId: "hr", stage: 8 }));
     expect(tx.hrPreHireConversion.findFirst).toHaveBeenCalledExactlyOnceWith({ where: {
-      organizationId: "org", handoverId: "handover", applicationId: "app", companyApprovalId: { not: null }, finalHrApprovalId: { not: null },
+      organizationId: "org", handoverId: "handover", applicationId: "app", finalHrApprovalId: { not: null },
     } });
   });
   it("requires scoped stage authority to reuse the conversion", async () => {

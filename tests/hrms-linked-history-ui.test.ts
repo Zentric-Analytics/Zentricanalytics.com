@@ -25,6 +25,6 @@ describe("linked history UI data minimization", () => {
     expect(page).not.toContain('email.body');
     expect(page).not.toContain('credentialEnvelope');
     expect(page).toContain('Creation is not proof of delivery');
-    expect(page).toContain('employee && mailboxReady && mayInvite');
+    expect(page).toContain('employee?.companyEmail && isPrimaryAdministrator && auth.permissions.has("user.invite")');
   });
 });

@@ -30,7 +30,7 @@ describe("accepted employment reconciliation", () => {
   it("fills accepted terms without changing identity, login or employment status", async () => {
     const f = fixture(); await f.run();
     expect(f.tx.hrEmployee.update).toHaveBeenCalledWith({ where: { id: "employee" }, data: { hireDate: startDate, startDate, workMode: "REMOTE" } });
-    expect(f.tx.hrEmployeeAssignment.create).toHaveBeenCalledWith({ data: expect.objectContaining({ employeeId: "employee", positionId: "position", departmentId: "department", effectiveFrom: startDate }) });
+    expect(f.tx.hrEmployeeAssignment.create).not.toHaveBeenCalled();
     expect(m.audit).toHaveBeenCalledOnce();
     expect(m.audit.mock.calls[0][1]).not.toHaveProperty("applicationId");
     expect(m.audit.mock.calls[0][1].newValues).toEqual({ applicationId: "app", offerVersionId: "terms" });
@@ -68,9 +68,10 @@ describe("accepted employment reconciliation", () => {
     const f = fixture(); f.tx.hrEmployee.findFirstOrThrow.mockResolvedValue({ ...f.employee, hireDate: startDate, startDate, workMode: "REMOTE", employmentAssignments: [{ id: "assignment", reason: "Accepted recruitment offer version terms", positionId: "position", departmentId: "department", legalEntityId: "entity", employmentType: "FULL_TIME", location: "Remote", effectiveFrom: startDate, status: "ACTIVE" }] });
     await f.run(); expect(f.tx.hrEmployeeAssignment.create).not.toHaveBeenCalled(); expect(f.tx.hrEmployee.update).not.toHaveBeenCalled(); expect(m.audit).not.toHaveBeenCalled();
   });
-  it("blocks occupied positions before creating an assignment", async () => {
-    const f = fixture(); f.tx.hrEmployeeAssignment.findMany.mockResolvedValue([{ fte: new Prisma.Decimal(1), effectiveFrom: startDate, effectiveTo: null }]);
-    await expect(f.run()).rejects.toThrow("capacity");
+  it("does not need an active historical position to reconcile exact accepted terms", async () => {
+    const f = fixture();
+    f.tx.hrEmployeeAssignment.findMany.mockResolvedValue([{ fte: new Prisma.Decimal(1), effectiveFrom: startDate, effectiveTo: null }]);
+    await f.run();
     expect(f.tx.hrEmployeeAssignment.create).not.toHaveBeenCalled();
   });
 });

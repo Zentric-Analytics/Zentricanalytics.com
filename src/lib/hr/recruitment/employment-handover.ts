@@ -38,6 +38,8 @@ export async function reconcileRecruitmentEmployment(tx: Prisma.TransactionClien
       (employee.workMode && employee.workMode !== terms.workMode)) {
     throw new Error("Existing employment details conflict with the accepted offer. Use governed HR review.");
   }
+  if (employee.startDate?.getTime() === startDate?.getTime() &&
+      employee.hireDate?.getTime() === startDate?.getTime() && employee.workMode === terms.workMode) return employee;
   if (!["DRAFT", "PRE_HIRE", "ONBOARDING"].includes(employee.employmentStatus)) {
     throw new Error("Only an unactivated employee may have recruitment details reconciled.");
   }

@@ -68,7 +68,7 @@ describe("recorded conversion evidence for account setup", () => {
     const tx = { hrPreHireConversion: { findFirst: vi.fn().mockResolvedValue(null) } };
     const input = { ...scope, employeeId: "employee" };
     await expect(requireFinalizedRecruitmentConversionAuthority(tx as unknown as Prisma.TransactionClient, input))
-      .rejects.toThrow("Conversion lacks attributable independent final hiring decisions.");
+      .rejects.toThrow("Conversion lacks an attributable final hiring decision.");
     expect(tx.hrPreHireConversion.findFirst).toHaveBeenCalledExactlyOnceWith({
       where: { organizationId: "org", applicationId: "app", employeeId: "employee" },
       include: { companyApproval: true, finalHrApproval: true },
