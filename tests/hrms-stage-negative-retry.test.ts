@@ -27,7 +27,8 @@ describe('negative decision retries preserve the first result', () => {
       let decisions = 0;
       const approval = vi.fn().mockImplementation(async () => ({ id: `decision-${++decisions}` }));
       const tx = {
-        $queryRaw: vi.fn().mockResolvedValue([{ id: 'app' }]),
+        $queryRaw: vi.fn().mockResolvedValue([{ id: 'app', authorized: true }]),
+        hrUser: { findFirst: vi.fn().mockResolvedValue({ id: 'hr' }) },
         jobApplication: { findUnique: async () => app, findUniqueOrThrow: async () => app, findFirstOrThrow: async () => app,
           update: vi.fn().mockImplementation(async ({ data }) => Object.assign(app, data)) },
         hiringStage: { findFirst: async () => stage, findFirstOrThrow: async () => stage, update: vi.fn().mockImplementation(async ({ data }) => Object.assign(stage, data)) },

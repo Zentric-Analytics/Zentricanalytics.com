@@ -112,22 +112,22 @@ describe("set-based canonical HR role-permission reconciliation", () => {
 
   it("creates a missing canonical permission and grants it only to canonical roles", async () => {
     const db = makeReconciliationDatabase(); db.seedCanonical("org-1");
-    const key = "payroll.calculate";
+    const key = "user.role.assign";
     const permission = db.state.permissions.find((entry) => entry.key === key)!;
     db.state.permissions = db.state.permissions.filter((entry) => entry.id !== permission.id);
     db.state.pairs = db.state.pairs.filter((pair) => pair.permissionId !== permission.id);
     await reconcileHrRolePermissions(db.prisma);
-    expect(db.permissionKeys("org-1", "PAYROLL_PROCESSOR")).toContain(key);
-    expect(db.permissionKeys("org-1", "ADMIN")).not.toContain(key);
+    expect(db.permissionKeys("org-1", "ADMIN")).toContain(key);
+    expect(db.permissionKeys("org-1", "HR_ADMIN")).not.toContain(key);
   });
 
   it("creates a missing built-in role with its exact canonical permissions", async () => {
     const db = makeReconciliationDatabase(); db.seedCanonical("org-1");
-    const missing = db.state.roles.find((role) => role.key === "PAYROLL_APPROVER")!;
+    const missing = db.state.roles.find((role) => role.key === "AUDITOR")!;
     db.state.roles = db.state.roles.filter((role) => role.id !== missing.id);
     db.state.pairs = db.state.pairs.filter((pair) => pair.roleId !== missing.id);
     await expect(reconcileHrRolePermissions(db.prisma)).resolves.toMatchObject({ rolesCreated: 1 });
-    expect(db.permissionKeys("org-1", "PAYROLL_APPROVER")).toEqual([...permissionKeysByRole.PAYROLL_APPROVER].sort());
+    expect(db.permissionKeys("org-1", "AUDITOR")).toEqual([...permissionKeysByRole.AUDITOR].sort());
   });
 
   it("removes and audits a stale ADMIN permission", async () => {
@@ -143,7 +143,7 @@ describe("set-based canonical HR role-permission reconciliation", () => {
     expect(db.permissionKeys("org-1", roleKey).some((key) => key?.startsWith("compensation.") || key?.startsWith("payroll."))).toBe(false);
   });
 
-  it.each(["PAYROLL_PROCESSOR", "PAYROLL_APPROVER"])("grants only the canonical set to %s", async (roleKey) => {
+  it.each(["EMPLOYEE", "AUDITOR"])("grants only the canonical set to %s", async (roleKey) => {
     const db = makeReconciliationDatabase(); await reconcileHrRolePermissions(db.prisma);
     expect(db.permissionKeys("org-1", roleKey)).toEqual([...permissionKeysByRole[roleKey as keyof typeof permissionKeysByRole]].sort());
   });
@@ -164,9 +164,9 @@ describe("set-based canonical HR role-permission reconciliation", () => {
 
   it("removes an unknown permission from a built-in role", async () => {
     const db = makeReconciliationDatabase(); db.seedCanonical("org-1");
-    db.seedPair(db.seedRole("org-1", "PAYROLL_PROCESSOR"), db.seedPermission("org-1", "legacy.unknown"));
+    db.seedPair(db.seedRole("org-1", "HR_ADMIN"), db.seedPermission("org-1", "legacy.unknown"));
     await reconcileHrRolePermissions(db.prisma);
-    expect(db.permissionKeys("org-1", "PAYROLL_PROCESSOR")).not.toContain("legacy.unknown");
+    expect(db.permissionKeys("org-1", "HR_ADMIN")).not.toContain("legacy.unknown");
   });
 
   it("reconciles multiple organizations without crossing tenant boundaries", async () => {
@@ -175,7 +175,7 @@ describe("set-based canonical HR role-permission reconciliation", () => {
     db.seedPair(db.seedRole("org-1", "ADMIN"), db.seedPermission("org-1", "payroll.calculate"));
     await expect(reconcileHrRolePermissions(db.prisma)).resolves.toMatchObject({ organizations: 2, removed: 1 });
     expect(db.permissionKeys("org-1", "ADMIN")).not.toContain("payroll.calculate");
-    expect(db.permissionKeys("org-2", "PAYROLL_PROCESSOR")).toContain("payroll.calculate");
+    expect(db.permissionKeys("org-2", "HR_ADMIN")).toEqual([...permissionKeysByRole.HR_ADMIN].sort());
     expect(db.state.pairs.every((pair) => pair.roleId.split(":role:")[0] === pair.permissionId.split(":permission:")[0])).toBe(true);
   });
 });

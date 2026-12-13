@@ -166,12 +166,13 @@ describe("read-only HRMS preflight", () => {
     expect(db.state.writes).toBe(writes);
   });
 
-  it("blocks production when the Unit 4 workforce approval definition is missing", async () => {
+  it("checks production readiness independently of retired workforce definitions", async () => {
     const db = makeDatabase();
     await runHrBootstrap(db, validEnv);
     db.hrWorkflowDefinition.findFirst.mockResolvedValueOnce(null);
     const result = await runHrPreflight(db, { ...validEnv, APP_ENV: "production", APPLICATION_BASE_URL: "https://www.example.test" });
-    expect(result.issues).toContain("No active production HrWorkforceEvent approval workflow definition exists.");
+    expect(db.hrWorkflowDefinition.findFirst).not.toHaveBeenCalled();
+    expect(result.issues.some(issue => /workforce.*definition/i.test(issue))).toBe(false);
   });
 
   it("leaves legacy recruitment authentication untouched", () => {

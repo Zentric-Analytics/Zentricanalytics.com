@@ -8,10 +8,10 @@ describe("HRMS page-level redesign", () => {
     const reports = read("src/app/hr/admin/reports/page.tsx");
     const employees = read("src/app/hr/admin/employees/page.tsx");
     expect(reports).toContain('auth.permissions.has("report.export")');
-    expect(reports).toContain('auth.permissions.has("payroll.read_bank_details")');
+    expect(reports).not.toContain("/api/hr/reports/payroll");
     expect(reports).toContain('auth.permissions.has("audit.read")');
     expect(employees).toContain("prisma.hrEmployee.findMany");
-    expect(employees).toContain("employmentAssignments");
+    expect(employees).toContain("employee.employmentStatus");
     expect(employees).toContain("/hr/admin/employees/new");
   });
 });
