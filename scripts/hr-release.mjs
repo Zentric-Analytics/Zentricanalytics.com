@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { reconcileHrRolePermissions, runHrBootstrap } from "./hr-bootstrap-lib.mjs";
 import { hrEnvironmentChecks, runHrPreflight } from "./hr-preflight-lib.mjs";
 import { verifyReleaseMigrationLedger } from "./hr-migration-ledger.mjs";
@@ -8,6 +9,7 @@ import { verifyRecruitmentReleaseSafety, verifyStagingRecruitmentHistory } from 
 import { assertStagingReleaseConfiguration } from "./hr-staging-release.mjs";
 import { assertSharedStagingDatabase, verifyStagingLegacyCounterFence } from "./hr-staging-legacy-counter-fence.mjs";
 import { assertStagingOnlineMigrations, verifyStagingMigrationCompatibility } from "./hr-staging-migration-preflight.mjs";
+import { assertStagingMigrationFence, runStagingMigrationPhase } from "./hr-staging-migration-phase.mjs";
 
 const { PrismaClient } = await import("@prisma/client");
 
@@ -21,6 +23,7 @@ if (configuration.issues.length) {
 const protectedRelease = ["staging", "production"].includes(configuration.appEnv);
 const stagingRelease = configuration.appEnv === "staging";
 const migrationUrl = process.env.MIGRATION_DATABASE_URL;
+const migrationPhase = String(process.env.HR_STAGING_MIGRATION_PHASE ?? "").trim();
 let provenance;
 try {
   provenance = await readReleaseProvenance();
@@ -29,8 +32,12 @@ try {
     if (process.env.HR_RELEASE_EXECUTION_CONFIRM !== "apply-approved-release") {
       throw new Error("Release requires explicit execution authorization.");
     }
+    if (migrationPhase && !stagingRelease) {
+      throw new Error("Staging migration phases cannot run outside the approved staging service.");
+    }
     if (stagingRelease) {
       assertStagingReleaseConfiguration(process.env);
+      if (migrationPhase) assertStagingMigrationFence(migrationPhase, process.env);
     } else if (!migrationUrl) {
       throw new Error("Release requires explicit execution authorization and an independent migration connection.");
     }
@@ -52,10 +59,11 @@ if (acceptsArchivedRestoreForRelease(process.env)) {
 const ledgerClient = new PrismaClient(migrationUrl ? { datasources: { db: { url: migrationUrl } } } : undefined);
 const runtimeBindingClient = stagingRelease ? null : new PrismaClient();
 let pendingMigrations;
+let completedMigrations;
 try {
   if (stagingRelease) await assertSharedStagingDatabase(ledgerClient);
-  const completed = await verifyReleaseMigrationLedger(ledgerClient, provenance.migrations, configuration.appEnv);
-  pendingMigrations = provenance.migrations.slice(completed);
+  completedMigrations = await verifyReleaseMigrationLedger(ledgerClient, provenance.migrations, configuration.appEnv);
+  pendingMigrations = provenance.migrations.slice(completedMigrations);
   report("PASS release migration ledger is compatible with the candidate.");
   const recruitment = stagingRelease
     ? await verifyStagingRecruitmentHistory(ledgerClient)
@@ -71,8 +79,10 @@ try {
       throw new Error("Release staging recruitment cutover requires a separately authorized migration operation.");
     }
     await verifyStagingLegacyCounterFence(ledgerClient);
-    assertStagingOnlineMigrations(pendingMigrations);
-    report("PASS staging migration compatibility, retired counter guards, and online migration admission.");
+    if (!migrationPhase) assertStagingOnlineMigrations(pendingMigrations);
+    report(migrationPhase
+      ? "PASS staging compatibility, retired counter guards, and isolated migration phase admission."
+      : "PASS staging migration compatibility, retired counter guards, and online migration admission.");
   }
 } catch (error) {
   const message = error instanceof Error && /^Release [\w .]+$/.test(error.message)
@@ -84,6 +94,36 @@ try {
   await runtimeBindingClient?.$disconnect();
 }
 if (process.exitCode) process.exit(process.exitCode);
+
+if (stagingRelease && migrationPhase) {
+  try {
+    const result = await runStagingMigrationPhase(migrationPhase, {
+      root: fileURLToPath(new URL("../", import.meta.url)),
+      completedCount: completedMigrations,
+      pending: pendingMigrations,
+    });
+    if (result === "apply-additive" || result === "apply-purge") {
+      const phasedClient = new PrismaClient();
+      try {
+        const completed = await verifyReleaseMigrationLedger(phasedClient, provenance.migrations, configuration.appEnv);
+        const remaining = provenance.migrations.slice(completed);
+        if (remaining.length !== (migrationPhase === "additive" ? 1 : 0)) {
+          throw new Error("Staging migration phase ended at an unexpected ledger state.");
+        }
+        assertStagingMigrationFence(migrationPhase, process.env);
+        report(`PASS staging ${migrationPhase} migration phase completed with ${remaining.length} approved migrations remaining.`);
+      } finally {
+        await phasedClient.$disconnect();
+      }
+    } else {
+      report(`PASS staging ${migrationPhase} migration phase is already ${result}.`);
+    }
+  } catch (error) {
+    console.error(`BLOCKED ${error instanceof Error ? error.message : "Staging migration phase failed."}`);
+    process.exitCode = 1;
+  }
+  process.exit(process.exitCode ?? 0);
+}
 
 if (!stagingRelease || pendingMigrations.length) {
   const executable = process.platform === "win32" ? "yarn.cmd" : "yarn";
