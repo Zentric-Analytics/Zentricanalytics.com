@@ -10,6 +10,14 @@ const inputFiles = ["next.config.mjs", "package.json", "postcss.config.js", "ren
 
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 
+export function canonicalSourceBytes(bytes) {
+  // Git stores text blobs with LF, while Windows checkouts may expose CRLF.
+  // Normalize valid UTF-8 text only; binary assets remain byte-exact.
+  const text = bytes.toString("utf8");
+  if (Buffer.from(text, "utf8").equals(bytes)) return Buffer.from(text.replaceAll("\r\n", "\n"), "utf8");
+  return bytes;
+}
+
 async function filesUnder(directory) {
   const files = [];
   if (!(await lstat(join(root, directory))).isDirectory()) throw new Error("Release source requires a regular directory.");
@@ -28,7 +36,7 @@ export async function readReleaseProvenance() {
   for (const file of files) {
     const location = join(root, file);
     if (!(await lstat(location)).isFile()) throw new Error("Release source requires a regular file.");
-    const checksum = sha256(await readFile(location));
+    const checksum = sha256(canonicalSourceBytes(await readFile(location)));
     manifest.update(JSON.stringify([file, checksum]) + "\n");
   }
   const migrations = await readReleaseMigrations();
