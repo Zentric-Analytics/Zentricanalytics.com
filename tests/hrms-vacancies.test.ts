@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { Prisma } from "@prisma/client";
+import { careersVacancyQuery, publicSalaryLabel } from "@/app/careers/public-vacancy";
 import { vacancyInput } from "../src/lib/hr/recruitment/vacancies";
 
 const valid = {
@@ -80,12 +82,19 @@ describe("public vacancy projection", () => {
   });
 
   it("uses an explicit safe select and does not expose internal routing or approval records", () => {
-    const source = fs.readFileSync(path.join(process.cwd(), "src/app/careers/page.tsx"), "utf8");
-    const projection = source.match(/\n {4}select: \{([\s\S]*?)\n {4}\},/)?.[1];
-    expect(projection).toContain("publicSalary: true");
-    expect(projection).not.toMatch(/\b(approval|approvals|history|vacancyOwner|createdBy|updatedBy|hiringTeam|responsibleHrUser)\b/);
-    expect(source).toContain("vacancy.publicSalary && vacancy.salaryMinimum && vacancy.salaryMaximum");
-    expect(source).not.toContain("include: { hiringTeam");
-    expect(source).not.toContain("approval comments");
+    const projection = careersVacancyQuery.select;
+    expect(projection.publicSalary).toBe(true);
+    expect(Object.keys(projection)).not.toContainEqual(expect.stringMatching(/^(approval|approvals|history|vacancyOwner|createdBy|updatedBy|hiringTeam|responsibleHrUser|screeningQuestions)$/));
+    expect(careersVacancyQuery).not.toHaveProperty("include");
+  });
+
+  it("only displays published salary amounts and distinguishes a single bound from a range", () => {
+    const salary = { currency: "NGN", publicSalary: true, salaryMinimum: new Prisma.Decimal(0), salaryMaximum: new Prisma.Decimal("9007199254740993.75") };
+    expect(publicSalaryLabel({ ...salary, publicSalary: false })).toBeNull();
+    expect(publicSalaryLabel(salary)).toBe("NGN 0–9,007,199,254,740,993.75");
+    expect(publicSalaryLabel({ ...salary, salaryMinimum: null })).toBe("Up to NGN 9,007,199,254,740,993.75");
+    expect(publicSalaryLabel({ ...salary, salaryMaximum: null })).toBe("From NGN 0");
+    expect(publicSalaryLabel({ ...salary, salaryMaximum: salary.salaryMinimum })).toBe("NGN 0");
+    expect(publicSalaryLabel({ ...salary, salaryMinimum: null, salaryMaximum: null })).toBeNull();
   });
 });

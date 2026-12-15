@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useId, useMemo, useRef, useState } from 'react';
 import styles from './application.module.css';
+import { vacancyDeadline } from '../careers/vacancy-deadline';
 import { countryPhoneOptions } from '@/lib/phone';
 import { roleAppliedForOptions } from '@/lib/recruitment-options';
 import { employmentTypeOptions, stage1WorkModeOptions } from '@/lib/stage1-fields';
@@ -113,7 +114,7 @@ export function Stage1ApplicationForm({ vacancy, verifiedApplicant }: {
     </FormSection>
 
     <FormSection title="Role preference">
-      {vacancy ? <div className={`${styles.vacancy} ${fieldWidth("full")}`}><p className="text-sm font-bold text-brand">{vacancy.vacancyNumber}</p><p className="mt-1 text-lg font-bold">{vacancy.title}</p><p className="mt-1 text-sm text-slate-600">{vacancy.applicationDeadline ? `Applications close ${vacancy.applicationDeadline.toLocaleString()}.` : "Applications are currently open."}</p></div> : <><label className={`${styles.field} ${fieldWidth('wide')}`}><span className={styles.label}>Role applied for <Required /></span><select className={inputClass(displayState,'role')} name="role" required value={selectedRole} onChange={(event)=>{ setSelectedRole(event.currentTarget.value); clearFieldError('role'); }} aria-invalid={Boolean(errorFor(displayState, 'role'))}>{roleAppliedForOptions.map((role)=><option key={role} value={role}>{role}</option>)}</select><FieldError state={displayState} field="role" /></label>
+      {vacancy ? <div className={`${styles.vacancy} ${fieldWidth("full")}`}><p className="text-sm font-bold text-brand">{vacancy.vacancyNumber}</p><p className="mt-1 text-lg font-bold">{vacancy.title}</p><p className="mt-1 text-sm text-slate-600">{vacancy.applicationDeadline ? `Applications close ${vacancyDeadline.format(vacancy.applicationDeadline)}.` : "Applications are currently open."}</p></div> : <><label className={`${styles.field} ${fieldWidth('wide')}`}><span className={styles.label}>Role applied for <Required /></span><select className={inputClass(displayState,'role')} name="role" required value={selectedRole} onChange={(event)=>{ setSelectedRole(event.currentTarget.value); clearFieldError('role'); }} aria-invalid={Boolean(errorFor(displayState, 'role'))}>{roleAppliedForOptions.map((role)=><option key={role} value={role}>{role}</option>)}</select><FieldError state={displayState} field="role" /></label>
       {otherRoleIsSelected ? <TextField state={displayState} name="otherRole" label="Other role" required width="standard" /> : null}</>}
       <SelectField state={displayState} name="employmentType" label="Employment type" options={employmentTypeOptions} width="compact" />
       <SelectField state={displayState} name="workMode" label="Preferred work mode" options={stage1WorkModeOptions} width="compact" />

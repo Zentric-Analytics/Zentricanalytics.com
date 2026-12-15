@@ -1,5 +1,6 @@
 import { PageShell } from '@/components/PageShell';
 import Link from 'next/link';
+import { CandidateHeader, CandidateFooter } from '../careers/CandidateLayout';
 import { HiringProcess } from './HiringProcess';
 import styles from './application.module.css';
 import { Stage1ApplicationForm } from './Stage1ApplicationForm';
@@ -16,23 +17,8 @@ export default async function Apply({ searchParams }: { searchParams: Promise<{ 
   const availability = vacancy ? await publicVacancyAvailability(prisma, vacancy, new Date()) : null;
   return (
     <PageShell
-      header={
-        <header className={styles.masthead}>
-          <div className={styles.mastheadInner}>
-            <div className={styles.brandArea}>
-              <Link href="/" className={styles.wordmark}>Zentric <span>Analytics</span></Link>
-              <span className={styles.careersLabel}>Careers</span>
-            </div>
-            <Link href="/careers" className={styles.back}>← <span>Back to careers</span></Link>
-          </div>
-        </header>
-      }
-      footer={
-        <footer className={styles.footer}>
-          <span>Zentric Analytics</span>
-          <span>Candidate application · Initial application</span>
-        </footer>
-      }
+      header={<CandidateHeader />}
+      footer={<CandidateFooter>Candidate application · Initial application</CandidateFooter>}
     >
       <div className={styles.page}>
         <div className={styles.workspace}>

@@ -11,7 +11,8 @@ import Link from 'next/link';
 import { PageShell } from '@/components/PageShell';
 import { Reveal, Stagger } from '@/components/Motion';
 import { prisma } from '@/lib/prisma';
-import { publicVacancyAvailability, publicVacancyFilter } from '@/lib/hr/recruitment/vacancy-intake';
+import { publicVacancyAvailability } from '@/lib/hr/recruitment/vacancy-intake';
+import { careersVacancyQuery, publicSalaryLabel } from './public-vacancy';
 
 export const dynamic = "force-dynamic";
 
@@ -41,19 +42,11 @@ const values: Array<{ Icon: LucideIcon; title: string; description: string }> = 
 export default async function Careers() {
   const now = new Date();
   const vacancies = await prisma.hrVacancy.findMany({
-    where: { ...publicVacancyFilter, organization: { slug: 'zentric-analytics' } },
-    select: {
-      id: true, organizationId: true, vacancyNumber: true, title: true, description: true,
-      employmentType: true, workMode: true, locationLabel: true,
-      publicSalary: true, salaryMinimum: true, salaryMaximum: true, currency: true, publicSlug: true,
-      status: true, publishedAt: true, careersVisible: true, opensAt: true, applicationDeadline: true,
-      numberOfOpenings: true, filledOpenings: true, applicationLimit: true,
-      hiringTeamId: true, responsibleHrTeamId: true, responsibleHrUserId: true, intakeHrFallbackEnabled: true,
-    },
+    ...careersVacancyQuery,
     orderBy: [{ publishedAt: "desc" }, { title: "asc" }],
   });
   const publishedVacancies = await Promise.all(vacancies.map(async vacancy => ({
-    vacancy, availability: await publicVacancyAvailability(prisma, vacancy, now),
+    vacancy, salary: publicSalaryLabel(vacancy), availability: await publicVacancyAvailability(prisma, vacancy, now),
   })));
   return (
     <PageShell>
@@ -93,10 +86,10 @@ export default async function Careers() {
           </Reveal>
 
           <Stagger className="mt-8 grid grid-cols-1 gap-x-5 gap-y-[18px] md:grid-cols-2 lg:mt-10 lg:grid-cols-3" delay={120} staggerDelay={90}>
-            {publishedVacancies.map(({ vacancy, availability }) => (
+            {publishedVacancies.map(({ vacancy, salary, availability }) => (
               <article
-                key={vacancy.id}
-                className="group flex min-w-0 flex-col rounded-[20px] border border-[#E3EAF1] bg-white p-5 text-left shadow-[0_12px_30px_rgba(15,23,42,0.05)] transition-colors duration-200 ease-out hover:border-[#D4DEE8]"
+                key={vacancy.publicSlug}
+                className="group flex min-w-0 flex-col rounded-[20px] border border-[#E3EAF1] bg-white p-5 text-left [overflow-wrap:anywhere] shadow-[0_12px_30px_rgba(15,23,42,0.05)] transition-colors duration-200 ease-out hover:border-[#D4DEE8]"
               >
                 <div className="flex min-w-0 items-center gap-4">
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-[16px] bg-[#EEF8F5] text-[#0B7F60]">
@@ -106,10 +99,18 @@ export default async function Careers() {
                 </div>
                 <p className="mt-3 text-[14px] font-normal leading-[1.5] text-[#475569]">{vacancy.description}</p>
                 <p className="mt-3 text-xs font-semibold text-[#475569]">{vacancy.employmentType.replaceAll("_", " ")} · {vacancy.workMode}{vacancy.locationLabel ? ` · ${vacancy.locationLabel}` : ""}</p>
-                {vacancy.publicSalary && vacancy.salaryMinimum && vacancy.salaryMaximum ? <p className="mt-2 text-sm font-semibold">{vacancy.currency} {vacancy.salaryMinimum.toString()}–{vacancy.salaryMaximum.toString()}</p> : null}
-                {availability.available
-                  ? <Link className="mt-4 font-bold text-[#0B7F60]" href={`/apply?vacancy=${encodeURIComponent(vacancy.publicSlug)}`}>Apply for this role</Link>
-                  : <p className="mt-4 font-semibold text-slate-700">{availability.label}</p>}
+                {salary && <p className="mt-2 text-sm font-semibold">{salary}</p>}
+                <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-sm font-bold">
+                  <Link
+                    href={`/careers/${encodeURIComponent(vacancy.publicSlug)}`}
+                    className="inline-flex min-h-11 items-center rounded-xl border border-[#C8D7E5] px-4 text-[#0B1F3A] hover:bg-[#F6FAFD]"
+                  >
+                    View Vacancy<span className="sr-only"> for {vacancy.title}</span>
+                  </Link>
+                  {availability.available
+                    ? <Link className="inline-flex min-h-11 items-center text-[#0B7F60] hover:underline" href={`/apply?vacancy=${encodeURIComponent(vacancy.publicSlug)}`}>Apply for this role</Link>
+                    : <p className="font-semibold text-slate-700">{availability.label}</p>}
+                </div>
               </article>
             ))}
             {!publishedVacancies.length ? <p className="rounded-[20px] border border-[#E3EAF1] bg-white p-5 text-[#475569] md:col-span-2 lg:col-span-3">There are no advertised vacancies at this time.</p> : null}
