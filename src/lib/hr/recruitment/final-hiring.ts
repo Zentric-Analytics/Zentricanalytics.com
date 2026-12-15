@@ -167,8 +167,7 @@ function requirement(key: string, name: string, workflow: string, resolutionPath
 }
 
 /** Collects independent decision gates for explanation. The final snapshot builder below remains the authority for approval. */
-async function collectFinalHiringRequirements(tx: Tx, scope: Case, actor: Actor | undefined, alreadyConverted: boolean) {
-  const requirements: FinalHiringRequirement[] = [];
+async function collectFinalHiringRequirements(tx: Tx, scope: Case, actor: Actor | undefined, alreadyConverted: boolean, requirements: FinalHiringRequirement[]) {
   const add = (item: Omit<FinalHiringRequirement, "status">) => requirements.push({ ...item, status: "BLOCKED" });
   const app = await tx.jobApplication.findFirst({
     where: { id: scope.applicationId, organizationId: scope.organizationId, deletedAt: null },
@@ -285,7 +284,7 @@ export async function evaluateFinalHiringReadiness(tx: Tx, scope: Case, actor?: 
     catch (error) { if (error instanceof FinalHiringBlocked) return { status: "UNAUTHORIZED", code: "FINAL_AUTHORITY_REQUIRED", message: "Final hiring requires the designated primary administrator with MFA.", requirements: [ { key: "final-authority", name: "Primary administrator authority and MFA", status: "BLOCKED", reason: "Final hiring is restricted to the current designated primary administrator with MFA.", workflow: "HR security and authority", resolutionPath: "/hr/security" } ] }; return { status: "SYSTEM_FAILURE", code: "SYSTEM_FAILURE", message: "Final hiring authority could not be checked because of a service error.", requirements: [{ key: "authority-check", name: "Primary administrator authority and MFA", status: "NOT_EVALUATED", reason: "The authority check failed because of a service error.", workflow: "HR security and authority", resolutionPath: "/hr/security" }], cause: error }; }
   }
   try {
-    requirements = await collectFinalHiringRequirements(tx, scope, actor, alreadyConverted);
+    await collectFinalHiringRequirements(tx, scope, actor, alreadyConverted, requirements);
     const blockers = requirements.filter(item => item.status === "BLOCKED");
     if (blockers.length) return { status: "BLOCKED", code: blockers[0].key === "final-authority" ? "FINAL_AUTHORITY_REQUIRED" : finalHiringBlockCode(blockers[0].reason), message: `${blockers.length} final hiring requirement${blockers.length === 1 ? " remains" : "s remain"} outstanding. Review the list below.`, requirements };
     const snapshot = await buildFinalHiringSnapshot(tx, scope, alreadyConverted);
