@@ -196,6 +196,18 @@ model HiringStage {
   metadata      Json?
   submissions   StageSubmission[]
   approvals     StageApproval[]
+  stage3Draft   Stage3InstructionDraft?
+}
+
+// Kept separate from HiringStage.metadata, the candidate-facing release.
+model Stage3InstructionDraft {
+  stageId         String      @id
+  stage           HiringStage @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  version         Int
+  baseRevision    String
+  instructions    Json
+  updatedByUserId String
+  updatedAt       DateTime    @updatedAt
 }
 
 model StageSubmission {
@@ -1603,6 +1615,7 @@ model HrInterview {
   location       String?
   meetingUrl     String?
   replacesInterviewId String? @unique
+  awaitingStage3Release Boolean @default(false)
   version        Int                      @default(1)
   createdById    String
   createdAt      DateTime                 @default(now())
@@ -1650,6 +1663,7 @@ model HrAssessment {
   organizationId String
   applicationId  String
   replacesAssessmentId String? @unique
+  awaitingStage3Release Boolean @default(false)
   assessmentType String
   instructions   String
   status         String    @default("PENDING")

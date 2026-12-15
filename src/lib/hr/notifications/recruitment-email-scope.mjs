@@ -1,13 +1,15 @@
 // These templates originate in the server-controlled recruitment workflow.
 export const directRecruitmentTemplates = new Set([
-  "application-received", "access-code", "stage-2-rejected", "stage-2-correction-requested",
-  "stage-3-unlocked", "stage-3-rejected", "stage-3-correction-requested", "stage-3-instructions-available",
+  "application-received", "access-code", "stage-2-rejected",
+  "stage-3-rejected", "stage-3-correction-requested",
   "stage-4-unlocked", "stage-6-rejected", "stage-6-correction-requested", "stage-7-unlocked",
   "stage-7-rejected", "stage-7-correction-requested", "stage-8-unlocked",
 ]);
 
 export const queuedRecruitmentTemplates = Object.freeze([
   "application-received", "application-rejected", "correction-requested", "stage-2-unlocked",
+  "stage-2-correction-requested",
+  "stage-2-approved-stage-3-available", "stage-3-instructions-available",
   "stage-5-agreement-released", "stage-5-correction-requested", "stage-5-rejected", "stage-6-unlocked",
   "hr-application-confirmation", "hr-application-rejected", "hr-application-withdrawn",
   "hr-application-reopened",

@@ -11,6 +11,7 @@ const expected = {
     "application-received", "access-code", "application-rejected", "correction-requested",
     "stage-2-unlocked", "stage-2-rejected", "stage-2-correction-requested", "stage-2-submitted-admin",
     "stage-3-unlocked", "stage-3-rejected", "stage-3-correction-requested", "stage-3-instructions-available", "stage-3-submitted-admin",
+    "stage-2-approved-stage-3-available",
     "stage-4-unlocked", "stage-5-submitted-admin", "stage-6-submitted-admin", "stage-7-submitted-admin",
     "hr-recruitment-stage-submitted", "hr-application-confirmation", "hr-application-rejected", "hr-new-application", "hr-interview-invitation", "hr-interview-reminder",
     "hr-interview-rescheduled", "hr-interview-cancelled", "hr-assessment-assigned", "hr-assessment-cancelled",

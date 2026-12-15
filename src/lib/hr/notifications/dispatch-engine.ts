@@ -5,6 +5,7 @@ import { evaluateQueueTransition, type QueueCommand, type QueueSnapshot } from '
 import type { RuntimeEmailPolicy } from '../../email-runtime-policy.mjs';
 import { normalizedEmail } from "../../environment-policy-rules.mjs";
 import { isScopedRecruitmentEmail } from "./recruitment-email-scope.mjs";
+import { isCurrentStageNotice } from "./recruitment-stage-notice";
 
 const POLICY_REVISION='hrms-email-policy-v1';
 const MAX_ATTEMPTS=5;
@@ -21,6 +22,7 @@ export function createQueueDispatcher(deps:Dependencies){
  const now=deps.now??(()=>new Date()),id=deps.id??(()=>crypto.randomUUID());
  const policy=(row:Row)=>{const p=deps.policy(row.recipient,isScopedRecruitmentEmail(row));return p.decision==='ALLOW'&&!deps.providerConfigured()?{decision:'CONFIGURATION_BLOCKED' as const,reasonCode:'PROVIDER_CONFIGURATION_REQUIRED'}:p;};
  async function credential(tx:Prisma.TransactionClient,row:Row,at:Date):Promise<Pick<QueueSnapshot,'credentialState'|'credentialExpiresAt'>>{
+  if(!await isCurrentStageNotice(tx,row))return {credentialState:'SUPERSEDED',credentialExpiresAt:0};
   if(!['hr-account-invitation','hr-password-reset'].includes(row.template)){
    const expires=row.messageExpiresAt?.getTime();
    if(expires!==undefined){
@@ -65,7 +67,7 @@ export function createQueueDispatcher(deps:Dependencies){
    const at=now(),eligibility=await credential(tx,row,at),p=policy(row);
    const snapshot:QueueSnapshot={state:row.status,version:Number(row.version),claimId:row.claimId,claimExpiresAt:row.claimExpiresAt?.getTime()??null,dispatchPhase:row.dispatchPhase??'NONE',attemptCount:row.attemptCount,maxAttempts:MAX_ATTEMPTS,nextAttemptAt:row.nextAttemptAt.getTime(),holdReason:row.holdReason,...eligibility};
    let command:QueueCommand={type,expectedVersion:Number(row.version),claimId:options.claim??row.claimId??undefined,policy:options.unsupported?'UNSUPPORTED_TEMPLATE':p.decision,retryable:options.outcome?.retryable===true};
-   if(type==='BEGIN_INVOCATION'&&p.decision!=='ALLOW'){
+   if(type==='BEGIN_INVOCATION'&&(p.decision!=='ALLOW'||eligibility.credentialState==='SUPERSEDED')){
     // Only a current RESERVED row with no durable invocation boundary may cancel.
     const invocation=await tx.hrEmailDispatchEvent.findFirst({where:{outboxId:row.id,organizationId:row.organizationId,dispatchId:row.dispatchId,kind:'INVOCATION_BOUNDARY'}});
     if(invocation)return null;

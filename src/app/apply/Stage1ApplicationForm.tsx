@@ -1,7 +1,10 @@
 'use client';
 
 import { useActionState, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { RecruitmentForm } from '@/components/RecruitmentForm';
+import { candidateFormErrors } from '@/lib/candidate-validation';
 import styles from './application.module.css';
+import { vacancyDeadline } from '../careers/vacancy-deadline';
 import { countryPhoneOptions } from '@/lib/phone';
 import { roleAppliedForOptions } from '@/lib/recruitment-options';
 import { employmentTypeOptions, stage1WorkModeOptions } from '@/lib/stage1-fields';
@@ -68,14 +71,21 @@ export function Stage1ApplicationForm({ vacancy, verifiedApplicant }: {
   useEffect(() => {
     setClearedErrors({});
     setEditedSinceServerError(false);
-    if (state.message) {
+    // Keep entered values after a failed action. Clear only a rejected CV
+    // so the same filename can be selected again after the file is corrected.
+    if (state.fieldErrors.cv && fileInputRef.current) fileInputRef.current.value = '';
+    if (state.message && !fileInputRef.current?.files?.length) {
       setSelectedFile('');
       setFileNeedsReselection(true);
     }
     const firstInvalidField = Object.keys(state.fieldErrors)[0];
-    if (firstInvalidField) {
+    if (firstInvalidField && firstInvalidField !== 'cv') {
       requestAnimationFrame(() => {
-        document.querySelector<HTMLElement>(`[name="${CSS.escape(firstInvalidField)}"]`)?.focus();
+        const control = fileInputRef.current?.form?.elements.namedItem(firstInvalidField);
+        if (control instanceof HTMLElement) {
+          control.focus({ preventScroll: true });
+          control.scrollIntoView?.({ block: 'center' });
+        }
       });
     }
   }, [state]);
@@ -91,14 +101,19 @@ export function Stage1ApplicationForm({ vacancy, verifiedApplicant }: {
     return hasFile;
   };
   const visibleMessage = state.message && !editedSinceServerError ? state.message : undefined;
-  const fileErrorDescription = [errorFor(displayState, 'cv') ? 'cv-error' : '', fileNeedsReselection ? 'cv-reselection-error' : ''].filter(Boolean).join(' ') || undefined;
+  // Let the shared control own CV feedback and its ARIA references, including
+  // a second attempt before the rejected file has been replaced.
+  const needsFile = Boolean(state.fieldErrors.cv || fileNeedsReselection);
+  const uploadErrors = useMemo(() => needsFile
+    ? { cv: [state.fieldErrors.cv, 'Please reselect your CV/resume before submitting again.'].filter(Boolean).join(' ') }
+    : undefined, [state, needsFile]);
   const [submissionKey] = useState(() => crypto.randomUUID());
   const [selectedRole, setSelectedRole] = useState(vacancy ? "Other" : values.role || roleAppliedForOptions[0]);
   const otherRoleIsSelected = selectedRole === 'Other';
 
-  return <form action={formAction} className={styles.form} aria-busy={pending} onSubmit={() => { validateVisibleFileSelection(); }} onChange={(event) => { const name = (event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).name as Stage1Field | undefined; if (name) clearFieldError(name); }}>
+  return <RecruitmentForm preserveOnReset serverErrors={uploadErrors} validate={form => candidateFormErrors('stage1', form)} action={formAction} className={styles.form} aria-busy={pending} onSubmit={() => { validateVisibleFileSelection(); }} onChange={(event) => { const name = (event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).name as Stage1Field | undefined; if (name) clearFieldError(name); }}>
     <input type="hidden" name="submissionKey" value={submissionKey} />
-    {vacancy ? <><input type="hidden" name="vacancySlug" value={vacancy.publicSlug} /><input type="hidden" name="role" value="Other" /><input type="hidden" name="otherRole" value={vacancy.title} /></> : null}
+    {vacancy ? <><input type="hidden" name="vacancySlug" value={vacancy.publicSlug} /><input type="hidden" name="role" value="Other" /><input type="hidden" name="otherRole" value={vacancy.vacancyNumber} /></> : null}
     <p className="sr-only" aria-live="polite">{pending ? 'Submitting application' : ''}</p>
     {visibleMessage ? <div className="min-w-0 break-words rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800" role="alert">{visibleMessage}</div> : null}
 
@@ -113,7 +128,7 @@ export function Stage1ApplicationForm({ vacancy, verifiedApplicant }: {
     </FormSection>
 
     <FormSection title="Role preference">
-      {vacancy ? <div className={`${styles.vacancy} ${fieldWidth("full")}`}><p className="text-sm font-bold text-brand">{vacancy.vacancyNumber}</p><p className="mt-1 text-lg font-bold">{vacancy.title}</p><p className="mt-1 text-sm text-slate-600">{vacancy.applicationDeadline ? `Applications close ${vacancy.applicationDeadline.toLocaleString()}.` : "Applications are currently open."}</p></div> : <><label className={`${styles.field} ${fieldWidth('wide')}`}><span className={styles.label}>Role applied for <Required /></span><select className={inputClass(displayState,'role')} name="role" required value={selectedRole} onChange={(event)=>{ setSelectedRole(event.currentTarget.value); clearFieldError('role'); }} aria-invalid={Boolean(errorFor(displayState, 'role'))}>{roleAppliedForOptions.map((role)=><option key={role} value={role}>{role}</option>)}</select><FieldError state={displayState} field="role" /></label>
+      {vacancy ? <div className={`${styles.vacancy} ${fieldWidth("full")}`}><p className="text-sm font-bold text-brand">{vacancy.vacancyNumber}</p><p className="mt-1 text-lg font-bold">{vacancy.title}</p><p className="mt-1 text-sm text-slate-600">{vacancy.applicationDeadline ? `Applications close ${vacancyDeadline.format(vacancy.applicationDeadline)}.` : "Applications are currently open."}</p></div> : <><label className={`${styles.field} ${fieldWidth('wide')}`}><span className={styles.label}>Role applied for <Required /></span><select className={inputClass(displayState,'role')} name="role" required value={selectedRole} onChange={(event)=>{ setSelectedRole(event.currentTarget.value); clearFieldError('role'); }} aria-invalid={Boolean(errorFor(displayState, 'role'))}>{roleAppliedForOptions.map((role)=><option key={role} value={role}>{role}</option>)}</select><FieldError state={displayState} field="role" /></label>
       {otherRoleIsSelected ? <TextField state={displayState} name="otherRole" label="Other role" required width="standard" /> : null}</>}
       <SelectField state={displayState} name="employmentType" label="Employment type" options={employmentTypeOptions} width="compact" />
       <SelectField state={displayState} name="workMode" label="Preferred work mode" options={stage1WorkModeOptions} width="compact" />
@@ -129,8 +144,8 @@ export function Stage1ApplicationForm({ vacancy, verifiedApplicant }: {
     <FormSection title="CV/resume">
       <div className={styles.upload}>
         <div className={styles.uploadInner}>
-          <div className="min-w-0"><p className="text-base font-bold text-ink">CV/resume <Required /></p><p className="mt-1 text-sm leading-6 text-slate-600">PDF, DOC, DOCX, JPG, PNG, or WEBP. Maximum file size: 20MB.</p>{selectedFile ? <p className={styles.fileName}>Selected: {selectedFile}</p> : <p className="mt-3 text-sm font-semibold text-slate-500">No file selected yet.</p>}<FieldError state={displayState} field="cv" />{fileNeedsReselection && !selectedFile ? <p className="mt-2 text-sm font-semibold text-red-700" id="cv-reselection-error" role="alert">Please reselect your CV/resume before submitting again.</p> : null}</div>
-          <div><input ref={fileInputRef} id={fileInputId} className="sr-only" name="cv" type="file" accept={uploadAccept} required aria-invalid={Boolean(errorFor(displayState, 'cv') || fileNeedsReselection)} aria-describedby={fileErrorDescription} onInvalid={()=>setFileNeedsReselection(true)} onChange={(event)=>{ setSelectedFile(event.currentTarget.files?.[0]?.name ?? ''); clearFieldError('cv'); }} /><label htmlFor={fileInputId} className={styles.chooseFile}>Choose file</label></div>
+          <div className="min-w-0"><p className="text-base font-bold text-ink">CV/resume <Required /></p><p className="mt-1 text-sm leading-6 text-slate-600">PDF, DOC, DOCX, JPG, PNG, or WEBP. Maximum file size: 20MB.</p>{selectedFile ? <p className={styles.fileName}>Selected: {selectedFile}</p> : <p className="mt-3 text-sm font-semibold text-slate-500">No file selected yet.</p>}</div>
+          <div className="min-w-0 max-w-xs"><input ref={fileInputRef} id={fileInputId} className="sr-only" name="cv" type="file" accept={uploadAccept} required onInvalid={()=>setFileNeedsReselection(true)} onChange={(event)=>{ setSelectedFile(event.currentTarget.files?.[0]?.name ?? ''); clearFieldError('cv'); }} /><label htmlFor={fileInputId} className={styles.chooseFile}>Choose file</label></div>
         </div>
       </div>
     </FormSection>
@@ -143,5 +158,5 @@ export function Stage1ApplicationForm({ vacancy, verifiedApplicant }: {
     </FormSection>
 
     <div className={styles.submitRow}><p className={styles.submitNote}>Review your details before submitting. We will email your application ID after successful submission.</p><button className={styles.submit} type="submit" disabled={pending}>{pending ? 'Submitting...' : 'Submit stage 1 application'}</button></div>
-  </form>;
+  </RecruitmentForm>;
 }

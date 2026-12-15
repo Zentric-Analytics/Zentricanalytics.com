@@ -8,6 +8,7 @@ const tx = {
   $queryRaw: vi.fn(),
   jobApplication: { findFirstOrThrow: vi.fn(), updateMany: vi.fn() },
   applicant: { findUniqueOrThrow: vi.fn() }, hrUser: { findMany: vi.fn() },
+  hiringStage: { findFirst: vi.fn() },
   hrRecruitmentOffer: { findUnique: vi.fn() }, offer: { findUnique: vi.fn() },
   hrInterview: { create: vi.fn(), findMany: vi.fn() }, hrAssessment: { findMany: vi.fn() },
 };

@@ -48,7 +48,7 @@ function FinalizeButton({ ready, complete, readinessMessage }: { ready: boolean;
 
 export function Stage8ChecklistControls({ ready, readinessMessage }: { ready: boolean; readinessMessage?: string }) {
   const [checked, setChecked] = useState<Record<string, boolean>>({});
-  const complete = declarations.every(([name]) => checked[name]);
+  const remaining = declarations.filter(([name]) => !checked[name]).length;
   return <>
     <div className="grid gap-4 lg:grid-cols-2">
       {Object.entries(groups).map(([group, names]) => <section className="rounded-2xl border border-blue-100 bg-white p-4" key={group}>
@@ -59,6 +59,7 @@ export function Stage8ChecklistControls({ ready, readinessMessage }: { ready: bo
             <input
               name={name}
               type="checkbox"
+              className="mt-0.5 size-4 shrink-0 self-start"
               checked={Boolean(checked[name])}
               onChange={(event) => {
                 const isChecked = event.currentTarget.checked;
@@ -70,6 +71,10 @@ export function Stage8ChecklistControls({ ready, readinessMessage }: { ready: bo
         })}</div>
       </section>)}
     </div>
-    <FinalizeButton ready={ready} complete={complete} readinessMessage={readinessMessage} />
+    {remaining > 0 && <button type="button" data-show-errors name="action" value="finalize"
+      className="text-sm font-semibold text-teal-800 underline">
+      Review {remaining} unconfirmed {remaining === 1 ? "declaration" : "declarations"}
+    </button>}
+    <FinalizeButton ready={ready} complete={remaining === 0} readinessMessage={readinessMessage} />
   </>;
 }

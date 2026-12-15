@@ -134,3 +134,52 @@ describe('legacy Stage 8 rejection outbox compatibility',()=>{
   expect(f.send).not.toHaveBeenCalled();
  });
 });
+
+describe('queued candidate stage changes', () => {
+ it('holds Stage 2 corrections after resubmission or a change of recipient', async () => {
+  const f = setup();
+  const application = { id: 'case', currentStageOrder: 2, status: 'Candidate Information Required',
+   applicant: { email: 'candidate@example.invalid' },
+   stages: [{ status: 'Correction Requested', submissions: [{ id: 'v2' }],
+    approvals: [{ action: 'Correction Requested', reviewedSubmissionId: 'v2' }] }] };
+  f.tx.jobApplication.findFirst.mockResolvedValue(application);
+  for (const [recipient, submissionId] of [['candidate@example.invalid', 'v1'], ['previous@example.invalid', 'v2']]) {
+   f.row({ recipient, template: 'stage-2-correction-requested', payload: { applicationId: 'case', submissionId } });
+  }
+  expect(await f.engine.processBatch()).toMatchObject({ held: 2 });
+  expect(f.send).not.toHaveBeenCalled();
+  expect(f.state.attempts).toHaveLength(0);
+ });
+
+ it('holds obsolete instruction updates while retaining the initial release and the current update', async () => {
+  const f = setup();
+  const application = { id: 'case', currentStageOrder: 3, status: 'Screening',
+   applicant: { email: 'recipient@example.invalid' },
+   stages: [{ status: 'In Progress', metadata: { releasedAt: 'first', updatedAt: 'current' } }] };
+  f.tx.jobApplication.findFirst.mockResolvedValue(application);
+  f.row({ template: 'stage-2-approved-stage-3-available', payload: { applicationId: 'case', initial: true, revision: 'first' } });
+  for (const revision of ['previous', 'current']) {
+   f.row({ template: 'stage-3-instructions-available', payload: { applicationId: 'case', initial: false, revision } });
+  }
+  expect(await f.engine.processBatch()).toMatchObject({ held: 1, delivered: 2 });
+  expect(f.state.rows.map(row => row.status)).toEqual(['DELIVERED', 'HELD', 'DELIVERED']);
+ });
+
+ it('cancels a reservation when Stage 3 closes before provider invocation', async () => {
+  const f = setup();
+  const application = { id: 'case', currentStageOrder: 3, status: 'Screening',
+   applicant: { email: 'recipient@example.invalid' },
+   stages: [{ status: 'In Progress', metadata: { releasedAt: 'first' } }] };
+  f.tx.jobApplication.findFirst.mockResolvedValue(application);
+  const notice = f.row({ template: 'stage-2-approved-stage-3-available', payload: { applicationId: 'case', initial: true, revision: 'first' } });
+  const create = f.tx.hrEmailDispatchEvent.create.getMockImplementation()!;
+  f.tx.hrEmailDispatchEvent.create.mockImplementation(async args => {
+   const event = await create(args);
+   if (args.data.kind === 'RESERVED') application.status = 'Rejected';
+   return event;
+  });
+  await f.engine.processBatch();
+  expect(notice).toMatchObject({ status: 'HELD', attemptCount: 0, holdReason: 'PRE_INVOCATION_CANCELLED' });
+  expect(f.send).not.toHaveBeenCalled();
+ });
+});

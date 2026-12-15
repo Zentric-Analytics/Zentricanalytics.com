@@ -18,6 +18,7 @@ export function stageReviewAvailability(input: {
   submitted: boolean;
   screeningNeedsSubmission?: boolean;
   screeningOutstanding?: boolean;
+  screeningDraftPending?: boolean;
 }) {
   const { application, stage, status, submitted, screeningNeedsSubmission, screeningOutstanding } = input;
   if (!isCurrentRecruitmentStage(application, stage) || !status ||
@@ -25,6 +26,7 @@ export function stageReviewAvailability(input: {
   if (stage === 3) {
     if (status === "Correction Requested" || (screeningNeedsSubmission && !submitted)) return "waiting-for-submission";
     if (screeningOutstanding) return "screening-outstanding";
+    if (input.screeningDraftPending) return "draft-pending";
     return "ready";
   }
   if (stage === 8) return ["Available", "Correction Requested"].includes(status) ? "ready" : "read-only";

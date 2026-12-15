@@ -120,10 +120,34 @@ export function applicationReceivedEmail(input: TemplateInput): CandidateEmailTe
 export function stage2UnlockedEmail(input: TemplateInput) { return build(`Next stage unlocked: ${input.applicationId}`, 'Your next stage is available', [`${greeting(input.candidateName)} Stage 1 has been approved.`, 'Please return to Track Application to complete the next candidate information stage.', 'We appreciate your continued interest in Zentric Analytics.']); }
 export function applicationRejectedEmail(input: TemplateInput) { return build(`Application update: ${input.applicationId}`, 'Application update', [`${greeting(input.candidateName)} Thank you for your interest in Zentric Analytics.`, 'After reviewing your application, we are unable to move it forward at this time.', 'We appreciate the time you invested in the process and wish you the best in your search.']); }
 export function correctionRequestedEmail(input: TemplateInput) { return build(`Correction requested: ${input.applicationId}`, 'A correction is requested', [`${greeting(input.candidateName)} We need a correction before we can continue reviewing your application.`, 'Please return to Track Application to review the request and submit the updated information.', 'Once submitted, our team will continue the review.']); }
-export function stage3UnlockedEmail(input: TemplateInput) { return build(`Next stage unlocked: ${input.applicationId}`, 'Your next stage is available', [`${greeting(input.candidateName)} Stage 2 has been approved.`, 'Please return to Track Application to view your next unlocked stage.', 'Thank you for keeping your application information current.']); }
 export function stage2RejectedEmail(input: TemplateInput) { return build(`Application update: ${input.applicationId}`, 'Application update', [`${greeting(input.candidateName)} Thank you for completing the identity review step.`, 'After review, we are unable to move your application forward.', 'We appreciate your time and interest in Zentric Analytics.']); }
-export function stage2CorrectionRequestedEmail(input: TemplateInput) { return build(`Stage 2 correction requested: ${input.applicationId}`, 'Stage 2 correction requested', [`${greeting(input.candidateName)} We need an update to your Stage 2 information.`, 'Please return to Track Application to review the request and submit the corrected details.', 'Our team will resume review after your update is received.']); }
-export function stage3InstructionsAvailableEmail(input: TemplateInput) { return build(`Stage 3 instructions are available: ${input.applicationId}`, 'Stage 3 instructions are available', [`${greeting(input.candidateName)} Your Stage 3 instructions are ready.`, 'Please return to Track Application to review the details and respond by any listed deadline.', 'If the stage asks for an upload or response, submit it through the portal only.']); }
+export const stage2CorrectionSubject = 'Action Required — Your Zentric Analytics Application';
+export function stage2CorrectionRequestedEmail(trackUrl: string) {
+  return build(stage2CorrectionSubject, 'Action required', [
+    'Dear Candidate,',
+    'An update has been made to your recruitment application, and your attention is required.',
+    'Please track your application through the Zentric Analytics Careers page to review the update and complete the necessary action.',
+    'Kind regards,',
+    'Zentric Analytics Recruitment Team',
+  ], trackUrl);
+}
+export const stage3ReleaseSubjects = {
+  'stage-2-approved-stage-3-available': 'Application Update — Stage 2 Approved and Stage 3 Available',
+  'stage-3-instructions-available': 'Application Update — Stage 3 Instructions Available',
+};
+
+export function stage3ReleaseEmail(template: keyof typeof stage3ReleaseSubjects, trackUrl: string) {
+  const combined = template === 'stage-2-approved-stage-3-available';
+  return build(stage3ReleaseSubjects[template], combined ? 'Stage 2 approved and Stage 3 available' : 'Stage 3 instructions available', [
+    'Dear Candidate,',
+    combined
+      ? 'We are pleased to inform you that your Stage 2 submission has been approved, and your application has progressed to Stage 3 — Screening / Interview / Assessment.'
+      : 'Your Stage 3 screening instructions are available in the candidate portal.',
+    'Please track your application through the Zentric Analytics Careers page to review the instructions and complete the required next steps.',
+    'Kind regards,',
+    'Zentric Analytics Recruitment Team',
+  ], trackUrl);
+}
 export function stage4UnlockedEmail(input: TemplateInput) { return build(`Offer stage available: ${input.applicationId}`, 'Offer stage available', [`${greeting(input.candidateName)} Stage 3 has been approved.`, 'The Offer Stage is now available in Track Application.', 'Please sign in to review the next steps when convenient.']); }
 export function stage3RejectedEmail(input: TemplateInput) { return build(`Application update: ${input.applicationId}`, 'Application update', [`${greeting(input.candidateName)} Thank you for participating in Stage 3.`, 'After review, we are unable to move your application forward.', 'We appreciate the time and effort you shared with Zentric Analytics.']); }
 export function stage3CorrectionRequestedEmail(input: TemplateInput) { return build(`Stage 3 correction requested: ${input.applicationId}`, 'Stage 3 correction requested', [`${greeting(input.candidateName)} We need an update to your Stage 3 response.`, 'Please return to Track Application to review the request and submit the corrected response.', 'Our team will continue review after your update is received.']); }

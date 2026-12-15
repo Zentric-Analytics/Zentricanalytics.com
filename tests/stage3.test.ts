@@ -65,14 +65,14 @@ describe("Stage 3 screening/interview/assessment source checks", () => {
     expect(detail).toContain("Stage 3 Screening / Interview / Assessment");
     const form = readFileSync("src/app/admin/applications/[id]/Stage3InstructionForm.tsx", "utf8");
     for (const label of ["Screening setup", "Interview details", "Assessment requirements", "Candidate instructions",
-      "Release/update Stage 3 instructions"]) expect(form).toContain(label);
+      "Save Stage 3 Draft", "Edit Draft", "Release to Candidate"]) expect(form).toContain(label);
     expect(detail).toContain("Stage3InstructionForm");
     expect(detail).toContain("Candidate response");
     expect(detail).toContain("Uploaded Stage 3 files");
     expect(detail).toContain("AdminDocumentActions");
     expect(actions).toContain("adminStage3InstructionAction");
     expect(actions).toContain("adminStage3Action");
-    expect(actions).toContain("stage-3-instructions-available");
+    expect(readFileSync("src/lib/hr/recruitment/stage3-publication.ts", "utf8")).toContain("stage-3-instructions-available");
     expect(workflow).toContain("export async function approveStage3");
     expect(workflow).toContain("stageOrder: 4");
     expect(workflow).toContain("status: 'Offer Pending'");

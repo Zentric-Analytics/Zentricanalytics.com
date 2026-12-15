@@ -111,6 +111,15 @@ it("binds the signed submission and assigned reviewer without rewriting the reus
   expect(mocks.receipt).toHaveBeenCalledWith(expect.objectContaining({ to: applicant.email }));
 });
 
+it("records the entire published title when it exceeds the free-form role limit", async () => {
+  const title = "Senior engineering role ".repeat(6).trim();
+  tx.hrVacancy.findFirstOrThrow.mockResolvedValue({ ...vacancy, title });
+  await expect(submit({ role: "Other", otherRole: vacancy.vacancyNumber })).rejects.toThrow(/submitted=/);
+  expect(tx.stageSubmission.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+    payload: expect.objectContaining({ otherRole: title, roleAppliedFor: title }),
+  }) });
+});
+
 it("rejects a vacancy without an eligible reviewer before accepting an upload", async () => {
   mocks.prisma.hrHiringTeamMember.findFirst.mockResolvedValue(null);
   await expect(submit()).resolves.toMatchObject(unavailable);

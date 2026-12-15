@@ -1,3 +1,4 @@
+import type { Stage2Correction } from '@/lib/hr/recruitment/stage2-corrections';
 import { submitStage2 } from '../actions';
 import { stage2IdTypeOptions } from '@/lib/hiring';
 import { countryPhoneOptions } from '@/lib/phone';
@@ -9,13 +10,24 @@ function RequiredMark() {
   return <span aria-hidden="true" className={`${formStyles.desktopOnly} ${formStyles.requiredMark}`} />;
 }
 
-export function Stage2Form({ email }: { email: string }) {
+export function Stage2Form({ email, correction }: { email: string; correction?: Stage2Correction }) {
+  const values = correction?.values ?? {};
   return (
 <PortalForm
+  stage="stage2"
   action={submitStage2}
   className={`mt-6 space-y-5 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}
 >
 
+  {correction && <>
+    <input type="hidden" name="expectedCorrectionSubmissionId" value={correction.submissionId} />
+    <section aria-labelledby="stage2-correction-heading" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+      <p className="font-bold">Correction Requested</p>
+      <h3 id="stage2-correction-heading" className="font-semibold">Reason for correction</h3>
+      <p className="whitespace-pre-wrap break-words">{correction.instructions || "No instructions were recorded for this submission. Contact the recruitment team for guidance."}</p>
+      <p>Review your previous details, re-enter your ID numbers for privacy and sign again before resubmitting.</p>
+    </section>
+  </>}
   <h3 className={`text-lg font-bold text-ink ${formStyles.legacyOnly}`}>
     Candidate Information / Identity Verification
   </h3>
@@ -27,7 +39,7 @@ export function Stage2Form({ email }: { email: string }) {
           Full legal name<RequiredMark />
           <input
             className="input mt-1"
-            name="fullLegalName"
+            name="fullLegalName" defaultValue={values.fullLegalName}
             required
           />
         </label>
@@ -35,14 +47,14 @@ export function Stage2Form({ email }: { email: string }) {
           Date of birth<RequiredMark />
           <input
             className="input mt-1"
-            name="dateOfBirth"
+            name="dateOfBirth" defaultValue={values.dateOfBirth}
             type="date"
             required
           />
         </label>
         <label className="block text-sm font-semibold">
           Gender<RequiredMark />
-          <select className="input mt-1" name="gender" required>
+          <select className="input mt-1" name="gender" defaultValue={values.gender} required>
             <option value="">Select</option>
             <option>Male</option>
             <option>Female</option>
@@ -53,7 +65,7 @@ export function Stage2Form({ email }: { email: string }) {
           Nationality<RequiredMark />
           <input
             className="input mt-1"
-            name="nationality"
+            name="nationality" defaultValue={values.nationality}
             required
           />
         </label>
@@ -61,7 +73,7 @@ export function Stage2Form({ email }: { email: string }) {
           State of origin<RequiredMark />
           <input
             className="input mt-1"
-            name="stateOfOrigin"
+            name="stateOfOrigin" defaultValue={values.stateOfOrigin}
             required
           />
         </label>
@@ -69,19 +81,19 @@ export function Stage2Form({ email }: { email: string }) {
           State of residence<RequiredMark />
           <input
             className="input mt-1"
-            name="stateOfResidence"
+            name="stateOfResidence" defaultValue={values.stateOfResidence}
             required
           />
         </label>
         <label className="block text-sm font-semibold">
           LGA<RequiredMark />
-          <input className="input mt-1" name="lga" required />
+          <input className="input mt-1" name="lga" defaultValue={values.lga} required />
         </label>
         <label className="block text-sm font-semibold">
           Current city/location<RequiredMark />
           <input
             className="input mt-1"
-            name="currentCity"
+            name="currentCity" defaultValue={values.currentCity}
             required
           />
         </label>
@@ -89,7 +101,7 @@ export function Stage2Form({ email }: { email: string }) {
           Residential address<RequiredMark />
           <textarea
             className="input mt-1 min-h-24"
-            name="residentialAddress"
+            name="residentialAddress" defaultValue={values.residentialAddress}
             required
           />
         </label>
@@ -101,7 +113,7 @@ export function Stage2Form({ email }: { email: string }) {
               name="applicantPhoneCountryIso"
               aria-label="Applicant phone country"
               required
-              defaultValue="NG"
+              defaultValue={values.applicantPhoneCountryIso ?? "NG"}
             >
               {countryPhoneOptions.map((country) => (
                 <option key={country.iso} value={country.iso}>
@@ -111,7 +123,7 @@ export function Stage2Form({ email }: { email: string }) {
             </select>
             <input
               className="input"
-              name="applicantPhoneNational"
+              name="applicantPhoneNational" defaultValue={values.applicantPhoneNational}
               inputMode="tel"
               autoComplete="tel"
               aria-label="Applicant national phone number"
@@ -126,7 +138,7 @@ export function Stage2Form({ email }: { email: string }) {
             name="email"
             type="email"
             required
-            defaultValue={email}
+            defaultValue={values.email ?? email}
           />
         </label>
       </div>
@@ -147,7 +159,7 @@ export function Stage2Form({ email }: { email: string }) {
           Primary ID type<RequiredMark />
           <select
             className="input mt-1"
-            name="primaryIdType"
+            name="primaryIdType" defaultValue={values.primaryIdType}
             required
           >
             <option value="">Select</option>
@@ -168,7 +180,7 @@ export function Stage2Form({ email }: { email: string }) {
           Issuing authority<RequiredMark />
           <input
             className="input mt-1"
-            name="primaryIdIssuingAuthority"
+            name="primaryIdIssuingAuthority" defaultValue={values.primaryIdIssuingAuthority}
             required
           />
         </label>
@@ -179,7 +191,7 @@ export function Stage2Form({ email }: { email: string }) {
           </span>
           <input
             className="input mt-1"
-            name="primaryIdIssueDate"
+            name="primaryIdIssueDate" defaultValue={values.primaryIdIssueDate}
             type="date"
           />
         </label>
@@ -190,18 +202,22 @@ export function Stage2Form({ email }: { email: string }) {
           </span>
           <input
             className="input mt-1"
-            name="primaryIdExpiryDate"
+            name="primaryIdExpiryDate" defaultValue={values.primaryIdExpiryDate}
             type="date"
           />
         </label>
         <label className="block text-sm font-semibold">
-          Primary ID document upload<RequiredMark />
+          {correction?.reusePrimary ? <>
+            <input type="hidden" name="reusePrimaryIdDocument" value="on" />
+            Replace primary ID document
+            <span className="block text-sm font-normal text-slate-600">Leave blank to reuse your previous document. Upload a replacement if the document changed.</span>
+          </> : <>Primary ID document upload<RequiredMark /></>}
           <input
             className="input mt-1"
             name="primaryIdDocument"
             type="file"
             accept=".pdf,.jpg,.jpeg,.png,.webp"
-            required
+            required={!correction?.reusePrimary}
           />
         </label>
       </div>
@@ -219,7 +235,7 @@ export function Stage2Form({ email }: { email: string }) {
           <span className="font-normal text-slate-500">
             optional
           </span>
-          <select className="input mt-1" name="secondaryIdType">
+          <select className="input mt-1" name="secondaryIdType" defaultValue={values.secondaryIdType}>
             <option value="">Not provided</option>
             {stage2IdTypeOptions.map((type) => (
               <option key={type}>{type}</option>
@@ -243,7 +259,7 @@ export function Stage2Form({ email }: { email: string }) {
           </span>
           <input
             className="input mt-1"
-            name="secondaryIdIssuingAuthority"
+            name="secondaryIdIssuingAuthority" defaultValue={values.secondaryIdIssuingAuthority}
           />
         </label>
         <label className="block text-sm font-semibold">
@@ -253,7 +269,7 @@ export function Stage2Form({ email }: { email: string }) {
           </span>
           <input
             className="input mt-1"
-            name="secondaryIdIssueDate"
+            name="secondaryIdIssueDate" defaultValue={values.secondaryIdIssueDate}
             type="date"
           />
         </label>
@@ -264,10 +280,14 @@ export function Stage2Form({ email }: { email: string }) {
           </span>
           <input
             className="input mt-1"
-            name="secondaryIdExpiryDate"
+            name="secondaryIdExpiryDate" defaultValue={values.secondaryIdExpiryDate}
             type="date"
           />
         </label>
+        {correction?.reuseSecondary && <label className="flex items-start gap-2 text-sm md:col-span-2">
+          <input type="checkbox" name="reuseSecondaryIdDocument" />
+          Reuse my previous secondary ID document. Enter its type and number above. A new upload replaces this selection.
+        </label>}
         <label className="block text-sm font-semibold">
           Secondary ID document upload{" "}
           <span className="font-normal text-slate-500">
@@ -284,6 +304,10 @@ export function Stage2Form({ email }: { email: string }) {
     </section>
     <label className={`block text-sm font-semibold md:col-span-2 ${formStyles.section} ${formStyles.photo}`}>
       Passport/profile photo, optional
+      {correction?.reusePhoto && <>
+        <input type="hidden" name="reusePassportPhoto" value="on" />
+        <span className="block text-sm font-normal text-slate-600">Leave blank to reuse your previous photo.</span>
+      </>}
       <input
         className="input mt-1"
         name="passportPhoto"
@@ -298,7 +322,7 @@ export function Stage2Form({ email }: { email: string }) {
           Emergency contact name<RequiredMark />
           <input
             className="input mt-1"
-            name="emergencyContactName"
+            name="emergencyContactName" defaultValue={values.emergencyContactName}
             required
           />
         </label>
@@ -306,7 +330,7 @@ export function Stage2Form({ email }: { email: string }) {
           Emergency contact relationship<RequiredMark />
           <input
             className="input mt-1"
-            name="emergencyContactRelationship"
+            name="emergencyContactRelationship" defaultValue={values.emergencyContactRelationship}
             required
           />
         </label>
@@ -318,7 +342,7 @@ export function Stage2Form({ email }: { email: string }) {
               name="emergencyContactPhoneCountryIso"
               aria-label="Emergency contact phone country"
               required
-              defaultValue="NG"
+              defaultValue={values.emergencyContactPhoneCountryIso ?? "NG"}
             >
               {countryPhoneOptions.map((country) => (
                 <option key={country.iso} value={country.iso}>
@@ -328,7 +352,7 @@ export function Stage2Form({ email }: { email: string }) {
             </select>
             <input
               className="input"
-              name="emergencyContactPhoneNational"
+              name="emergencyContactPhoneNational" defaultValue={values.emergencyContactPhoneNational}
               inputMode="tel"
               autoComplete="tel"
               aria-label="Emergency contact national phone number"
@@ -340,7 +364,7 @@ export function Stage2Form({ email }: { email: string }) {
           Emergency contact address
           <input
             className="input mt-1"
-            name="emergencyContactAddress"
+            name="emergencyContactAddress" defaultValue={values.emergencyContactAddress}
           />
         </label>
       </div>

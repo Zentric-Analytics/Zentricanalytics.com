@@ -86,13 +86,23 @@ export async function GET(
 
   const document = await prisma.uploadedDocument.findFirst({
     where: { id: documentId, applicationId },
-    include: { applicantDocuments: { include: { submission: { include: { stage: true } } } } },
+    include: { applicantDocuments: { select: {
+      submission: { select: { id: true, stage: { select: { stageOrder: true } } } },
+    } } },
   });
   diagnostic.uploadedDocumentFound = Boolean(document);
   if (!document) return safeResponse("Document not found", 404, diagnostic);
   const stage2IdentitySubmissionId = request.nextUrl.searchParams.get("identityInspectionSubmissionId");
-  if (stage2IdentitySubmissionId && !(await canReadRecruitmentSensitive(applicationId))) {
-    return safeResponse("Sensitive identity documents require assigned HR or sensitive-document permission.", 403, diagnostic);
+  const stageTwoLinks = document.applicantDocuments.filter(link => link.submission.stage.stageOrder === 2);
+  if ((stage2IdentitySubmissionId || stageTwoLinks.length) && !(await canReadRecruitmentSensitive(applicationId))) {
+    // Ordinary reviewers retain access to current submissions. Superseded files
+    // require the same permission as the read-only submission history.
+    const current = !stage2IdentitySubmissionId && await prisma.stageSubmission.findFirst({
+      where: { stage: { applicationId, stageOrder: 2 } }, orderBy: { version: "desc" }, select: { id: true },
+    });
+    if (!current || !stageTwoLinks.some(link => link.submission.id === current.id)) {
+      return safeResponse("Sensitive identity documents require assigned HR or sensitive-document permission.", 403, diagnostic);
+    }
   }
   if ((/^Stage 6\b/i.test(document.kind) || document.applicantDocuments.some((link) => link.submission.stage.stageOrder >= 6)) && !(await canReadRecruitmentSensitive(applicationId))) {
     return safeResponse('Sensitive onboarding documents require assigned HR or sensitive-document permission.', 403, diagnostic);

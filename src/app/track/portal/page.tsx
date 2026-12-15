@@ -7,6 +7,8 @@ import { PortalSubmitButton } from "./PortalSubmitButton";
 import { isActionableStageStatus, isReviewStageStatus, isCompletedStageStatus, isRejectedStageStatus, isComplete, isCandidateActionable, isSelectable } from "@/lib/candidate-portal-state";
 import { PortalHiringProcess, PortalProgress } from "./PortalProgress";
 import { Stage2Form } from "./Stage2Form";
+import { loadStage2Correction } from "@/lib/hr/recruitment/stage2-corrections";
+import { isCurrentRecruitmentStage } from "@/lib/hr/recruitment/stage-review";
 import formStyles from "./portal-forms.module.css";
 import type { Prisma } from "@prisma/client";
 
@@ -174,12 +176,16 @@ export default async function Portal({
     ? await loadCandidateInterviews(prisma, application)
     : [];
   const candidateAssessments = selectedStage?.order === 3 && !selectedStageIsLocked && application.organizationId
-    ? await prisma.hrAssessment.findMany({ where: { applicationId: application.id, organizationId: application.organizationId },
+    ? await prisma.hrAssessment.findMany({ where: { applicationId: application.id, organizationId: application.organizationId, awaitingStage3Release: false },
       select: candidateAssessmentSelect, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }) : [];
   const offer = application.offer;
   const agreement = application.employmentAgreement;
   const revision = agreement?.activeRevision;
   const roleSchedule = parseStage5RoleSchedule(revision?.roleSchedule ?? agreement?.roleSchedule);
+  const stageTwoEditable = selectedStage?.order === 2 && selectedStageIsActionable &&
+    isCurrentRecruitmentStage(application, 2) && portalStages[0]?.stage?.status === "Approved";
+  const stageTwoCorrection = stageTwoEditable && selectedStageStatus === "Correction Requested" && selectedStage.stage
+    ? await loadStage2Correction(prisma, application.id, selectedStage.stage.id) : null;
   const stageOne = portalStages[0]?.stage;
   const stageOneCorrection = readStageOneCorrection(stageOne?.metadata);
   const latestStageOne = stageOne?.submissions[0];
@@ -199,6 +205,10 @@ export default async function Portal({
     offer.status === "Released",
   );
   const stage3Metadata = parseStage3Metadata(portalStages[2]?.stage?.metadata);
+  const preparingScreening = portalStages[2]?.status === "Available" && !stage3Metadata.releasedAt &&
+    !candidateInterviews.length && !candidateAssessments.length;
+  const selectedScreeningPending = selectedStage?.order === 3 && preparingScreening;
+  const progressStages = portalStages.map(stage => ({ ...stage, preparing: stage.order === 3 && preparingScreening }));
   const releasedStage3Instructions = stage3Metadata.releasedAt ? <>
     <div className={formStyles.screeningHeader}>
       <p className={`text-xs font-semibold uppercase tracking-[0.2em] text-brand ${formStyles.legacyOnly}`}>
@@ -369,7 +379,7 @@ export default async function Portal({
                 <p><strong>Expires:</strong> {formatDate(governedOffer.activeVersion.expiresAt)}</p>
               </div>
               <div className={`mt-4 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm ${offerStyles.terms}`}>{String((governedOffer.activeVersion.terms as { text?: string } | null)?.text ?? "Review the employment terms supplied by HR.")}</div>
-              {governedOffer.status === "ISSUED" && !withdrawn ? <PortalForm action={submitOfferDecision} className={`mt-4 space-y-3 ${offerStyles.decision}`}>
+              {governedOffer.status === "ISSUED" && !withdrawn ? <PortalForm stage="stage4" action={submitOfferDecision} className={`mt-4 space-y-3 ${offerStyles.decision}`}>
 
                 <input type="hidden" name="offerVersionId" value={governedOffer.activeVersion.id} />
                 <label className={offerStyles.noteLabel} htmlFor="governed-offer-note">Optional decision note</label>
@@ -401,7 +411,7 @@ export default async function Portal({
           </div>
         </div>
         {!governedLifecycleActive && <div className={`grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)] lg:items-start ${styles.workspace}`}>
-          {stageLayout && <PortalHiringProcess portalStages={portalStages} selectedStageOrder={selectedStage?.order} />}
+          {stageLayout && <PortalHiringProcess portalStages={progressStages} selectedStageOrder={selectedStage?.order} />}
           <section
             className={`card overflow-hidden p-0 lg:col-start-1 lg:row-start-1 ${styles.overview}`}
             aria-labelledby="portal-overview-title"
@@ -493,17 +503,17 @@ export default async function Portal({
                     currentStage?.title ??
                     "Application stage"}
                 </h2>
-                {stageLayout && <>
+                {stageLayout && !selectedScreeningPending && <>
                   <p className={`${applicationStyles.introText} ${styles.mobileDescription}`}>{selectedStage?.applicantAction}</p>
                   <p className={`${applicationStyles.requiredNote} ${styles.mobileRequired}`}><span aria-hidden="true">*</span> Required fields</p>
                 </>}
               </div>
-              <StatusBadge status={selectedStageStatus} />
+              <StatusBadge status={selectedScreeningPending ? "Preparing" : selectedStageStatus} />
             </div>
 
             {withdrawn ? <p className="mt-5 rounded-xl border p-4 font-semibold">This application has been withdrawn. You can view its history.</p> : selectedStage?.order === 1 ? (
               selectedStageStatus === "Correction Requested" && stageOneCorrection && latestStageOne?.id === stageOneCorrection.submissionId ? (
-                <PortalForm action={submitStageOneCorrection} className="mt-5 space-y-4 rounded-xl border p-4">
+                <PortalForm stage="stage1Correction" action={submitStageOneCorrection} className="mt-5 space-y-4 rounded-xl border p-4">
                   <input type="hidden" name="expectedSubmissionId" value={stageOneCorrection.submissionId} />
                   <p className="whitespace-pre-wrap font-semibold">{stageOneCorrection.instructions}</p>
                   {stageOneCorrection.fields.map(field => <label className="block text-sm font-semibold" key={field}>
@@ -542,9 +552,11 @@ export default async function Portal({
                 <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">
                   Stage 2 unlocks after Stage 1 approval.
                 </p>
-              ) : selectedStageIsActionable ? (
-                <Stage2Form email={application.applicant.email} />
-
+              ) : stageTwoEditable && (selectedStageStatus !== "Correction Requested" || stageTwoCorrection) ? (
+                <Stage2Form key={stageTwoCorrection?.view.submissionId ?? "initial"}
+                  email={application.applicant.email} correction={stageTwoCorrection?.view} />
+              ) : selectedStageStatus === "Correction Requested" ? (
+                <p className="mt-5 rounded-xl border p-4">Contact the recruitment team to review the current correction request.</p>
               ) : selectedStageIsReview ? (
                 <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
                   Stage 2 submitted and under review.
@@ -584,7 +596,7 @@ export default async function Portal({
                 (selectedStageIsReview && application.currentStageOrder === 3 &&
                   !portalStages[2]?.stage?.submissions.some(item => isStage3InstructionResponse(item.payload)))) ? (
                 <PortalForm
-                  action={submitStage3}
+                  stage="stage3" action={submitStage3}
                   className={`mt-6 space-y-5 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}
                 >
 
@@ -639,9 +651,9 @@ export default async function Portal({
                 </PortalForm>
               ) : selectedStageIsActionable ? (
                 <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700">
-                  {candidateInterviews.length
-                    ? "Your interview details are shown above. Any additional screening instructions will appear here when released."
-                    : "Screening details will be shared by the admin."}
+                  {candidateInterviews.length || candidateAssessments.length
+                    ? "Your screening activities are shown above. Any additional instructions will appear here when released."
+                    : "Your screening information is being prepared. Screening details will be shared here when they are ready. No action is needed yet."}
                 </p>
               ) : selectedStageIsReview ? (
                 <>
@@ -728,7 +740,7 @@ export default async function Portal({
                   </div>
 
                   <PortalForm
-                    action={submitOfferDecision}
+                    stage="stage4" action={submitOfferDecision}
                     className={`space-y-4 rounded-2xl border border-slate-200 p-4 sm:p-5 ${offerStyles.decision}`}
                   >
 
@@ -786,7 +798,7 @@ export default async function Portal({
                     </div>
                     <div className={`rounded-2xl bg-white p-4 text-sm leading-6 text-slate-700 ${formStyles.reading} ${formStyles.agreementText}`}><h4 className={`font-bold text-ink ${formStyles.subheading}`}>Employment agreement text</h4><p className="mt-2 whitespace-pre-wrap">{revision.agreementText}</p></div>
                   </article>
-                  <PortalForm action={submitStage5} className={`space-y-4 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}>
+                  <PortalForm stage="stage5" action={submitStage5} className={`space-y-4 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}>
                     <input type="hidden" name="expectedAgreementRevisionId" value={revision.id} />
                     {agreement.status === 'Correction Requested' && agreementCorrection && <>
                       <input type="hidden" name="expectedCorrectionSubmissionId" value={agreementCorrection.submissionId} />
@@ -810,7 +822,7 @@ export default async function Portal({
               ) : selectedStageIsRejected ? (
                 <p className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">Onboarding was not approved. Follow instructions from Zentric Analytics LTD.</p>
               ) : (
-                <PortalForm action={submitStage6} className={`mt-6 space-y-6 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}>
+                <PortalForm stage="stage6" action={submitStage6} className={`mt-6 space-y-6 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}>
 
                   {selectedStageStatus === "Correction Requested" ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">Correction requested. Please review HR notes and resubmit onboarding.</p> : null}
                   <p className={`rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700 ${formStyles.notice}`}>Final HR approval and policy acknowledgements are still required. Payroll/statutory details are collected only for employment administration and are not shown in public summaries.</p>
@@ -834,7 +846,7 @@ export default async function Portal({
               ) : selectedStageIsRejected ? (
                 <p className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">Acknowledgements were not approved. Follow instructions from Zentric Analytics LTD.</p>
               ) : (
-                <PortalForm action={submitStage7} className={`mt-6 space-y-6 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}>
+                <PortalForm stage="stage7" action={submitStage7} className={`mt-6 space-y-6 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}>
 
                   {selectedStageStatus === "Correction Requested" ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">Correction requested. Please review HR instructions and resubmit your acknowledgements.</p> : null}
                   <p className={`rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700 ${formStyles.notice}`}>Review each acknowledgement carefully. This stage is not final hiring completion; Stage 8 final HR approval is still required before the workflow is complete.</p>
@@ -868,7 +880,7 @@ export default async function Portal({
               </p>
             )}
           </section>
-          <PortalProgress portalStages={portalStages} selectedStageOrder={selectedStage?.order} progressPercent={progressPercent} />
+          <PortalProgress portalStages={progressStages} selectedStageOrder={selectedStage?.order} progressPercent={progressPercent} />
 
         </div>}
       </Section>

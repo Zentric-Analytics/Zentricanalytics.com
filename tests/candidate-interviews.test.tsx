@@ -11,6 +11,7 @@ it('scopes the allowlisted query to the verified application and organization', 
   await loadCandidateInterviews({ hrInterview: { findMany } } as unknown as Prisma.TransactionClient,
     { id: 'application', organizationId: 'organization', deletedAt: null });
   expect(findMany).toHaveBeenCalledWith({ where: { applicationId: 'application', organizationId: 'organization',
+    awaitingStage3Release: false,
     status: { in: ['SCHEDULED', 'CANCELLED', 'COMPLETED'] } }, select: candidateInterviewSelect,
     orderBy: [{ startsAt: 'asc' }, { id: 'asc' }] });
   expect(Object.keys(candidateInterviewSelect).sort()).toEqual(['id', 'title', 'status', 'startsAt', 'endsAt', 'timeZone', 'location', 'meetingUrl'].sort());

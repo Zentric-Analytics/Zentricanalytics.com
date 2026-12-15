@@ -1,8 +1,11 @@
 "use server";
 
 import type { Prisma } from "@prisma/client";
+import { PrivateUploadContentError } from "@/lib/private-upload-validation";
 import { invalidateDocumentVerification } from "@/lib/hr/recruitment/verification-evidence";
 import { notifyRecruitmentStageSubmitted } from "@/lib/hr/recruitment/stage-notifications";
+import { stage2CorrectionUploads, Stage2CorrectionChanged, Stage2DocumentChanged, stage2DocumentKinds } from "@/lib/hr/recruitment/stage2-corrections";
+import { isCurrentRecruitmentStage } from "@/lib/hr/recruitment/stage-review";
 import { readAgreementCorrection, readStageOneCorrection } from "@/lib/hr/recruitment/candidate-corrections";
 import { agreementContentDigest, requireAgreementOffer } from "@/lib/hr/recruitment/agreement-revisions";
 import { findIntakeReviewer, verifyIntakeReviewer } from "@/lib/hr/recruitment/vacancy-intake";
@@ -13,7 +16,8 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { candidateSessionToken, setCandidateSession, clearCandidateSession, CANDIDATE_SESSION_SECONDS } from "@/lib/candidate-session";
 import { hasStage3InstructionResponse, lockCandidateStage, nextSubmissionVersion } from "@/lib/candidate-submission";
-import { candidateUploadsTooLarge } from "@/lib/candidate-upload-limits";
+import { candidateUploadsTooLarge, CANDIDATE_UPLOAD_MESSAGE } from "@/lib/candidate-upload-limits";
+import { candidateValidationErrors, correctionSignature, correctionValuesSchema } from "@/lib/candidate-validation";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { maskGeneric, randomDigits, randomToken, sha256 } from "@/lib/security";
@@ -330,17 +334,15 @@ export async function submitStageOneCorrection(formData: FormData) {
   }
   const values = Object.fromEntries(correction.fields.filter(field => field !== "cv")
     .map(field => [field, formData.get(field)]));
-  const parsed = z.object({
-    message: z.string().trim().min(1).max(10000).optional(),
-    skills: z.string().trim().min(1).max(4000).optional(),
-    portfolioUrl: z.union([z.literal(""), z.url({ protocol: /^https?$/ })]).optional(),
-  }).safeParse(values);
-  const signature = z.string().trim().min(2).max(160).safeParse(formData.get("signatureName"));
+  const parsed = correctionValuesSchema.safeParse(values);
+  const signature = correctionSignature.safeParse(formData.get("signatureName"));
   const file = formData.get("cv");
   const needsCv = correction.fields.includes("cv");
-  if (!parsed.success || !signature.success || formData.get("signatureConsent") !== "on" ||
-      (needsCv && (!(file instanceof File) || validateCvFile(file)))) {
-    redirect(portalUrl({ stage: "1", error: "stage1_correction_validation" }));
+  const fileError = needsCv ? validateCvFile(file instanceof File ? file : null) : null;
+  if (!parsed.success || !signature.success || formData.get("signatureConsent") !== "on" || fileError) {
+    const fieldErrors = candidateValidationErrors("stage1Correction", formData);
+    if (fileError) fieldErrors.cv = fileError;
+    return { fieldErrors };
   }
   const organizationId = application.organizationId;
   const vacancyId = application.vacancyId;
@@ -395,7 +397,8 @@ export async function submitStageOneCorrection(formData: FormData) {
         subject: "A corrected application is ready for review", payload: { applicationId: application.id, stage: 1, href: `/hr/recruitment/${application.id}` },
         idempotencyKey: `stage-submitted:${submission.id}:${reviewer.id}` });
     }, { isolationLevel: "Serializable" });
-  } catch {
+  } catch (error) {
+    if (error instanceof PrivateUploadContentError) return { fieldErrors: { cv: "Choose a valid résumé that matches its file extension." } };
     if (uploaded) {
       const location = uploaded;
       const recorded = await prisma.uploadedDocument.findFirst({ where: { applicationId: application.id, storageKey: location.storageKey }, select: { id: true } })
@@ -461,52 +464,27 @@ export async function requestCandidateException(formData: FormData) {
 
 export async function submitStage2(formData: FormData) {
   const session = await candidateSessionToken();
-  if (candidateUploadsTooLarge(formData)) redirect(portalUrl({ stage: "2", error: "uploads_too_large" }));
+  if (!session) redirect("/track?verified=0");
   const parsed = stage2SubmissionSchema.safeParse(
     Object.fromEntries(formData.entries()),
   );
-  const primaryIdFile =
-    formData.get("primaryIdDocument") instanceof File
-      ? (formData.get("primaryIdDocument") as File)
-      : null;
-  const secondaryIdFile =
-    formData.get("secondaryIdDocument") instanceof File
-      ? (formData.get("secondaryIdDocument") as File)
-      : null;
-  const photoFile =
-    formData.get("passportPhoto") instanceof File
-      ? (formData.get("passportPhoto") as File)
-      : null;
-  const secondaryUploadProvided = Boolean(
-    secondaryIdFile && secondaryIdFile.size > 0,
-  );
-  const secondaryType = String(formData.get("secondaryIdType") ?? "").trim();
-  const secondaryNumber = String(
-    formData.get("secondaryIdNumber") ?? "",
-  ).trim();
-  const fileErrors = [
-    validateIdentityDocumentFile(
-      primaryIdFile,
-      "Upload your primary ID document.",
-    ),
-    secondaryUploadProvided
-      ? validateIdentityDocumentFile(
-          secondaryIdFile,
-          "Upload a valid secondary ID document.",
-        )
-      : null,
-    photoFile && photoFile.size > 0
-      ? validateIdentityDocumentFile(
-          photoFile,
-          "Upload a valid passport/profile photo.",
-        )
-      : null,
-    secondaryUploadProvided && (!secondaryType || !secondaryNumber)
-      ? "Enter secondary ID type and number for the uploaded secondary document."
-      : null,
-  ].filter(Boolean);
-  if (!parsed.success || fileErrors.length)
-    redirect(portalUrl({ stage: "2", error: "stage2_validation" }));
+  const files: { field: keyof typeof stage2DocumentKinds; file: File; kind: string }[] = [];
+  const fieldErrors = candidateValidationErrors("stage2", formData);
+  for (const field of Object.keys(stage2DocumentKinds) as (keyof typeof stage2DocumentKinds)[]) {
+    const file = formData.get(field);
+    if (file instanceof File && file.size > 0) {
+      const error = validateIdentityDocumentFile(file, "Choose a valid file.");
+      if (error) fieldErrors[field] = error;
+      files.push({ field, file, kind: stage2DocumentKinds[field] });
+    } else if (field === "primaryIdDocument" && formData.get("reusePrimaryIdDocument") !== "on") {
+      fieldErrors[field] = "Upload your primary ID document.";
+    }
+  }
+  if (parsed.success && (files.some(item => item.field === "secondaryIdDocument") || formData.get("reuseSecondaryIdDocument") === "on")) {
+    if (!parsed.data.secondaryIdType) fieldErrors.secondaryIdType = "Select the secondary ID type.";
+    if (!parsed.data.secondaryIdNumber) fieldErrors.secondaryIdNumber = "Enter the secondary ID number.";
+  }
+  if (!parsed.success || Object.keys(fieldErrors).length || candidateUploadsTooLarge(formData)) return { fieldErrors };
 
   const access = await prisma.applicationAccessCode.findFirst({
     where: {
@@ -523,6 +501,7 @@ export async function submitStage2(formData: FormData) {
   if (!stage2 || stage1?.status !== "Approved" || stage2.status === "Locked")
     redirect(portalUrl({ stage: "2", error: "stage2_locked" }));
   if (
+    !isCurrentRecruitmentStage(application, 2) ||
     !["Available", "In Progress", "Correction Requested"].includes(
       stage2.status,
     )
@@ -530,21 +509,16 @@ export async function submitStage2(formData: FormData) {
     redirect(portalUrl({ stage: "2", error: "stage2_not_open" }));
 
   const saved: Array<{ file: File; kind: string } & Awaited<ReturnType<typeof savePrivateUpload>>> = [];
+  let uploadField: keyof typeof stage2DocumentKinds | undefined;
   try {
-    for (const item of [
-      { file: primaryIdFile!, kind: "Stage 2 Primary ID Document" },
-      ...(secondaryIdFile && secondaryIdFile.size > 0
-        ? [{ file: secondaryIdFile, kind: "Stage 2 Secondary ID Document" }]
-        : []),
-      ...(photoFile && photoFile.size > 0
-        ? [{ file: photoFile, kind: "Stage 2 Passport/Profile Photo" }]
-        : []),
-    ]) {
+    for (const item of files) {
+      uploadField = item.field;
       const stored = await savePrivateUpload(item.file, application.id);
       saved.push({ ...item, ...stored });
     }
     await prisma.$transaction(async (tx) => {
-      await lockCandidateStage(tx, { applicationId: application.id, stageId: stage2.id, stageOrder: 2, session });
+      const current = await lockCandidateStage(tx, { applicationId: application.id, stageId: stage2.id, stageOrder: 2, session });
+      const reused = await stage2CorrectionUploads(tx, application.id, current, formData, saved.map(item => item.kind));
       const version = await nextSubmissionVersion(tx, stage2.id);
       const submission = await tx.stageSubmission.create({
         data: {
@@ -574,6 +548,9 @@ export async function submitStage2(formData: FormData) {
           },
         });
       }
+      for (const uploadedDocumentId of reused) {
+        await tx.applicantDocument.create({ data: { submissionId: submission.id, uploadedDocumentId, status: "Submitted" } });
+      }
       await tx.electronicSignature.create({
         data: {
           submissionId: submission.id,
@@ -598,7 +575,7 @@ export async function submitStage2(formData: FormData) {
           actorType: "applicant",
           actorRef: "masked-email",
           action: "Applicant submitted Stage 2",
-          metadata: { documentsUploaded: saved.length },
+          metadata: { documentsUploaded: saved.length, documentsReused: reused.length, submissionId: submission.id },
         },
       });
       await notifyRecruitmentStageSubmitted(tx, { applicationId: application.id, stage: 2, submissionId: submission.id });
@@ -607,6 +584,13 @@ export async function submitStage2(formData: FormData) {
     await Promise.all(
       saved.map((item) => deletePrivateUpload(item.storageKey, item.provider, item)),
     );
+    if (error instanceof PrivateUploadContentError && uploadField) {
+      return { fieldErrors: { [uploadField]: "Choose a valid file that matches its extension." } };
+    }
+    if (error instanceof Stage2CorrectionChanged) redirect(portalUrl({ stage: "2", error: "stage2_correction_changed" }));
+    if (error instanceof Stage2DocumentChanged) {
+      return { fieldErrors: { [error.field]: "This previous file is unavailable. Please select a replacement." } };
+    }
     console.info("stage2SubmissionFailure", {
       applicationFound: true,
       stage2Found: true,
@@ -620,7 +604,7 @@ export async function submitStage2(formData: FormData) {
 
 export async function submitStage3(formData: FormData) {
   const session = await candidateSessionToken();
-  if (candidateUploadsTooLarge(formData)) redirect(portalUrl({ stage: "3", error: "uploads_too_large" }));
+  if (candidateUploadsTooLarge(formData)) return { fieldErrors: { assessmentFile: CANDIDATE_UPLOAD_MESSAGE } };
   const diagnostics: Record<string, unknown> = {
     candidateStage3SubmitRequested: true,
     sessionValid: false,
@@ -636,8 +620,7 @@ export async function submitStage3(formData: FormData) {
     formData.get("assessmentFile") instanceof File
       ? (formData.get("assessmentFile") as File)
       : null;
-  if (!parsed.success)
-    redirect(portalUrl({ stage: "3", error: "stage3_validation" }));
+  if (!parsed.success) return { fieldErrors: candidateValidationErrors("stage3", formData) };
   const access = await prisma.applicationAccessCode.findFirst({
     where: {
       verifiedSessionTokenHash: sha256(session),
@@ -662,20 +645,18 @@ export async function submitStage3(formData: FormData) {
     redirect(portalUrl({ stage: "3", error: "stage3_not_open" }));
   if (!metadata.releasedAt)
     redirect(portalUrl({ stage: "3", error: "stage3_not_released" }));
-  if (metadata.requiresCandidateResponse && !parsed.data.availability)
-    redirect(
-      portalUrl({ stage: "3", error: "stage3_response_required" }),
-    );
+  const fieldErrors: Record<string, string> = {};
+  if (metadata.requiresCandidateResponse && !parsed.data.availability) {
+    fieldErrors.availability = "Enter your availability or confirmation.";
+  }
   const fileError =
     upload && upload.size > 0
       ? validateCvFile(upload)
       : metadata.requiresUpload
         ? "Upload the requested Stage 3 assessment file."
         : null;
-  if (fileError)
-    redirect(
-      portalUrl({ stage: "3", error: "stage3_upload_required" }),
-    );
+  if (fileError) fieldErrors.assessmentFile = fileError;
+  if (Object.keys(fieldErrors).length) return { fieldErrors };
   const saved: Array<{ file: File; kind: string } & Awaited<ReturnType<typeof savePrivateUpload>>> = [];
   try {
     if (upload && upload.size > 0) {
@@ -753,6 +734,7 @@ export async function submitStage3(formData: FormData) {
     diagnostics.errorName =
       error instanceof Error ? error.name : "UnknownError";
     console.info("candidateStage3SubmitDiagnostics", diagnostics);
+    if (error instanceof PrivateUploadContentError) return { fieldErrors: { assessmentFile: "Choose a valid assessment file that matches its extension." } };
     redirect(portalUrl({ stage: "3", error: "stage3_submit_failed" }));
   }
   redirect(portalUrl({ stage: "3", success: "stage3_submitted" }));
@@ -958,12 +940,13 @@ export async function submitOfferDecision(formData: FormData) {
 
 export async function submitGovernedDocumentReplacement(formData: FormData) {
   const session = await candidateSessionToken();
-  if (candidateUploadsTooLarge(formData)) redirect(portalUrl({ stage: "", error: "uploads_too_large" }));
+  if (candidateUploadsTooLarge(formData)) return { fieldErrors: { replacementFile: CANDIDATE_UPLOAD_MESSAGE } };
   const reviewId = String(formData.get("reviewId") ?? "");
   const file = formData.get("replacementFile");
-  if (!(file instanceof File) || !reviewId) redirect(portalUrl({ error: "replacement_validation" }));
+  if (!reviewId) redirect(portalUrl({ error: "replacement_validation" }));
+  if (!(file instanceof File) || !file.size) return { fieldErrors: { replacementFile: "Choose a replacement document." } };
   const fileError = validateOnboardingDocumentFile(file);
-  if (fileError) redirect(portalUrl({ error: "replacement_file_invalid" }));
+  if (fileError) return { fieldErrors: { replacementFile: fileError } };
   const access = await prisma.applicationAccessCode.findFirst({
     where: {
       verifiedSessionTokenHash: sha256(session),
@@ -1037,8 +1020,9 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
         },
       });
     });
-  } catch {
+  } catch (error) {
     if (saved) await deletePrivateUpload(saved.storageKey, saved.provider, saved);
+    if (error instanceof PrivateUploadContentError) return { fieldErrors: { replacementFile: "Choose a valid replacement file that matches its extension." } };
     redirect(portalUrl({ error: "replacement_submit_failed" }));
   }
   redirect(portalUrl({ success: "replacement_submitted" }));
@@ -1048,7 +1032,7 @@ export async function submitStage5(formData: FormData) {
   const session = await candidateSessionToken();
   if (!session) redirect("/track?verified=0");
   const parsed = stage5CandidateSubmissionSchema.safeParse(Object.fromEntries(formData.entries()));
-  if (!parsed.success) redirect(portalUrl({ stage: "5", error: "stage5_validation" }));
+  if (!parsed.success) return { fieldErrors: candidateValidationErrors("stage5", formData) };
   const h = await headers();
   const access = await prisma.applicationAccessCode.findFirst({
     where: { verifiedSessionTokenHash: sha256(session), sessionExpiresAt: { gt: new Date() }, application: { deletedAt: null } },
@@ -1099,14 +1083,18 @@ export async function submitStage5(formData: FormData) {
 
 export async function submitStage6(formData: FormData) {
   const session = await candidateSessionToken();
-  if (candidateUploadsTooLarge(formData)) redirect(portalUrl({ stage: "6", error: "uploads_too_large" }));
+  if (candidateUploadsTooLarge(formData)) return { fieldErrors: { additionalDocument: CANDIDATE_UPLOAD_MESSAGE } };
   const parsed = stage6CandidateSchema.safeParse(Object.fromEntries(formData.entries()));
   const fileInputs = [
     ["additionalDocument", "Stage 6 Additional Onboarding Document"],
   ] as const;
   const uploads = fileInputs.map(([field, kind]) => ({ field, kind, file: formData.get(field) instanceof File ? (formData.get(field) as File) : null })).filter((item) => item.file && item.file.size > 0);
   const fileErrors = uploads.map((item) => validateOnboardingDocumentFile(item.file)).filter(Boolean);
-  if (!parsed.success || fileErrors.length) redirect(portalUrl({ stage: "6", error: "stage6_validation" }));
+  if (!parsed.success || fileErrors.length) {
+    const fieldErrors = candidateValidationErrors("stage6", formData);
+    if (fileErrors[0]) fieldErrors.additionalDocument = fileErrors[0];
+    return { fieldErrors };
+  }
   const h = await headers();
   const access = await prisma.applicationAccessCode.findFirst({
     where: { verifiedSessionTokenHash: sha256(session), sessionExpiresAt: { gt: new Date() }, application: { deletedAt: null } },
@@ -1142,6 +1130,7 @@ export async function submitStage6(formData: FormData) {
     await Promise.all(saved.map((item) => deletePrivateUpload(item.storageKey, item.provider, item)));
     await prisma.auditLog.create({ data: { applicationId: application.id, actorType: "system", action: "Stage 6 upload failure cleanup", metadata: { filesCleaned: saved.length, errorName: error instanceof Error ? error.name : "UnknownError" } } }).catch(() => undefined);
     console.info("candidateStage6SubmitDiagnostics", { sessionValid: true, dbWriteSucceeded: false, filesCleaned: saved.length, errorName: error instanceof Error ? error.name : "UnknownError" });
+    if (error instanceof PrivateUploadContentError) return { fieldErrors: { additionalDocument: "Choose a valid onboarding document that matches its extension." } };
     redirect(portalUrl({ stage: "6", error: "stage6_submit_failed" }));
   }
   redirect(portalUrl({ stage: "6", success: "stage6_submitted" }));
@@ -1151,7 +1140,7 @@ export async function submitStage6(formData: FormData) {
 export async function submitStage7(formData: FormData) {
   const session = await candidateSessionToken();
   const parsed = stage7CandidateSchema.safeParse(Object.fromEntries(formData.entries()));
-  if (!parsed.success) redirect(portalUrl({ stage: "7", error: "stage7_validation" }));
+  if (!parsed.success) return { fieldErrors: candidateValidationErrors("stage7", formData) };
   const h = await headers();
   const access = await prisma.applicationAccessCode.findFirst({
     where: { verifiedSessionTokenHash: sha256(session), sessionExpiresAt: { gt: new Date() }, application: { deletedAt: null } },

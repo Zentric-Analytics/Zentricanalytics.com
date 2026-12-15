@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
+import { shouldAwaitStage3Release } from "./stage3-publication";
 import { lockScreeningApplication, reconcileScreeningProgress, requireReplacementSelection, screeningProgress } from "./screening-progress";
 
 type Client = Prisma.TransactionClient;
@@ -26,7 +27,7 @@ export async function scheduleInterview(
 ) {
   const input = interviewInput.parse(raw);
   const application = await lockScreeningApplication(tx, input);
-  const { interviewReplacements } = await screeningProgress(tx, input);
+  const { interviewReplacements, hasPublishedActivity } = await screeningProgress(tx, input);
   const replacesInterviewId = requireReplacementSelection(interviewReplacements, input.replacesInterviewId);
   if (!replacesInterviewId && !['SHORTLISTED', 'INTERVIEW_PENDING', 'FINAL_REVIEW'].includes(application.recruitmentStatus ?? '')) {
     throw new Error('Interview scheduling requires an eligible application before the offer stage.');
@@ -40,6 +41,7 @@ export async function scheduleInterview(
     where: { id: { in: [...new Set(input.participantUserIds)] }, organizationId: input.organizationId, status: "ACTIVE" },
   });
   if (participants.length !== new Set(input.participantUserIds).size) throw new Error("Every interviewer must be an active user in this organization.");
+  const awaitingStage3Release = await shouldAwaitStage3Release(tx, input, hasPublishedActivity);
   const interview = await tx.hrInterview.create({
     data: {
       organizationId: input.organizationId,
@@ -51,6 +53,7 @@ export async function scheduleInterview(
       location: input.location,
       meetingUrl: input.meetingUrl,
       replacesInterviewId,
+      awaitingStage3Release,
       createdById: raw.actorUserId,
       participants: { create: participants.map((user) => ({ userId: user.id, role: "INTERVIEWER" })) },
     },
@@ -66,7 +69,7 @@ export async function scheduleInterview(
       idempotencyKey: `interview-invitation:${interview.id}:${user.id}:${interview.version}`,
     });
   }
-  await enqueueHrEmail(tx, {
+  if (!awaitingStage3Release) await enqueueHrEmail(tx, {
     organizationId: input.organizationId,
     recipient: applicant.email,
     template: "hr-interview-invitation",
@@ -149,7 +152,8 @@ export async function changeInterview(
   }
   const status = input.action === "CANCEL" ? "CANCELLED" : input.action === "COMPLETE" ? "COMPLETED" : interview.status;
   const result = await tx.hrInterview.updateMany({
-    where: { id: interview.id, organizationId: input.organizationId, version: input.expectedVersion, status: interview.status },
+    where: { id: interview.id, organizationId: input.organizationId, version: input.expectedVersion,
+      status: interview.status, awaitingStage3Release: interview.awaitingStage3Release },
     data: {
       status,
       startsAt: input.startsAt ?? interview.startsAt,
@@ -159,7 +163,7 @@ export async function changeInterview(
     },
   });
   if (result.count !== 1) throw new Error("Interview changed concurrently. Reload and try again.");
-  if (input.action === "RESCHEDULE" || input.action === "CANCEL") {
+  if (!interview.awaitingStage3Release && (input.action === "RESCHEDULE" || input.action === "CANCEL")) {
     const template = input.action === "RESCHEDULE" ? "hr-interview-rescheduled" : "hr-interview-cancelled";
     await enqueueHrEmail(tx, {
       organizationId: input.organizationId,

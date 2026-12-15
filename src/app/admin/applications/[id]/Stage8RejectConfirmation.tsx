@@ -7,9 +7,11 @@ export function Stage8RejectConfirmation() {
   const { pending } = useFormStatus();
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLElement>(null);
+  const wasOpen = useRef(false);
   useEffect(() => {
     if (open) dialog.current?.querySelector<HTMLButtonElement>("button:not([disabled])")?.focus();
-    else trigger.current?.focus();
+    else if (wasOpen.current) trigger.current?.focus();
+    wasOpen.current = open;
   }, [open]);
   const trapFocus = (event: React.KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape" && !pending) { setOpen(false); return; }

@@ -10,7 +10,8 @@ import { screeningProgress } from "@/lib/hr/recruitment/screening-progress";
 import { WorkflowExceptions } from "./WorkflowExceptions";
 import { isPrimaryAdministrator } from "@/lib/hr/permissions/primary-admin";
 import { canReviewVacancyOffer } from "@/lib/hr/recruitment/delegation";
-import { OrganizationRecordForm, type OrganizationField } from "@/components/OrganizationRecordForm";
+import type { OrganizationField } from "@/components/OrganizationRecordForm";
+import { OfferDraftForm } from "./OfferDraftForm";
 import { createOfferWithStateAction } from "./actions";
 import { formatInterviewTime } from "@/lib/hr/recruitment/interview-time";
 import { historicalStageRepair } from "@/lib/hr/recruitment/stage-status";
@@ -163,13 +164,13 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
         {interviewReplacements.length > 0 && <label>Replace cancelled interview<select className="input" name="replacesInterviewId" required>
           <option value="">Select an interview</option>{interviewReplacements.map(row => <option key={row.id} value={row.id}>{row.title} · {row.startsAt.toUTCString()}</option>)}
         </select></label>}
-        <input className="input" name="title" placeholder="Interview title" required />
-        <input className="input" name="timeZone" defaultValue="UTC" required />
-        <input className="input" name="startsAt" type="datetime-local" required />
-        <input className="input" name="endsAt" type="datetime-local" required />
-        <input className="input" name="location" placeholder="Location" />
-        <input className="input" name="meetingUrl" type="url" placeholder="Meeting URL" />
-        <select className="input md:col-span-2" name="participantUserIds" multiple required>{users.map((user) => <option value={user.id} key={user.id}>{user.email}</option>)}</select>
+        <label className="min-w-0 text-sm">Interview title<input className="input" name="title" minLength={2} maxLength={160} placeholder="Interview title" required /></label>
+        <label className="min-w-0 text-sm">Time zone<input className="input" name="timeZone" maxLength={80} defaultValue="UTC" required /></label>
+        <label className="min-w-0 text-sm">Starts at<input className="input" name="startsAt" type="datetime-local" required /></label>
+        <label className="min-w-0 text-sm">Ends at<input className="input" name="endsAt" type="datetime-local" required /></label>
+        <label className="min-w-0 text-sm">Location (optional)<input className="input" name="location" maxLength={300} placeholder="Location" /></label>
+        <label className="min-w-0 text-sm">Meeting URL (optional)<input className="input" name="meetingUrl" maxLength={2048} type="url" placeholder="Meeting URL" /></label>
+        <label className="min-w-0 text-sm md:col-span-2">Interviewers<select className="input" name="participantUserIds" multiple required>{users.map((user) => <option value={user.id} key={user.id}>{user.email}</option>)}</select></label>
       </WorkflowActionForm>
     </section> : null}
 
@@ -180,32 +181,34 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
         const assigned = interview.participants.some((item) => item.userId === auth.user.id);
         return <article className="rounded-2xl border bg-white p-4" key={interview.id}>
           <strong>{interview.title}</strong>
+          {interview.awaitingStage3Release && interview.status !== "CANCELLED" &&
+            <p className="text-sm font-semibold text-teal-800">The candidate will see this interview when Stage 3 instructions are released.</p>}
           <p className="text-sm text-slate-600">{formatInterviewTime(interview.startsAt, interview.timeZone)} · {interview.status} · v{interview.version}</p>
           <p className="text-sm text-slate-600">{interview.feedback.filter((item) => item.status === "SUBMITTED").length}/{interview.participants.length} final feedback submissions</p>
           {interview.status === "SCHEDULED" ? <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {auth.permissions.has("interview.reschedule") ? <WorkflowActionForm actionName="manageInterview" submitLabel="Reschedule">
               <HiddenInterview applicationId={application.id} interviewId={interview.id} version={interview.version} action="RESCHEDULE" />
-              <input className="input w-full" name="startsAt" type="datetime-local" required />
-              <input className="input w-full" name="endsAt" type="datetime-local" required />
-              <input className="input w-full" name="timeZone" defaultValue={interview.timeZone} required />
-              <input className="input w-full" name="reason" placeholder="Reschedule reason" required />
+              <input className="input w-full" name="startsAt" aria-label="New start date and time" type="datetime-local" required />
+              <input className="input w-full" name="endsAt" aria-label="New end date and time" type="datetime-local" required />
+              <input className="input w-full" name="timeZone" aria-label="Interview time zone" defaultValue={interview.timeZone} required />
+              <input className="input w-full" name="reason" minLength={3} maxLength={1000} placeholder="Reschedule reason" required />
             </WorkflowActionForm> : null}
             {auth.permissions.has("interview.cancel") ? <WorkflowActionForm actionName="manageInterview" submitLabel="Cancel interview">
               <HiddenInterview applicationId={application.id} interviewId={interview.id} version={interview.version} action="CANCEL" />
-              <input className="input w-full" name="reason" placeholder="Cancellation reason" required />
+              <input className="input w-full" name="reason" minLength={3} maxLength={1000} placeholder="Cancellation reason" required />
             </WorkflowActionForm> : null}
             <WorkflowActionForm actionName="manageInterview" submitLabel="Mark completed">
               <HiddenInterview applicationId={application.id} interviewId={interview.id} version={interview.version} action="COMPLETE" />
-              <input className="input w-full" name="reason" placeholder="Completion reason" required />
+              <input className="input w-full" name="reason" minLength={3} maxLength={1000} placeholder="Completion reason" required />
             </WorkflowActionForm>
           </div> : null}
           {assigned && auth.permissions.has("interview.feedback.submit") ? <WorkflowActionForm actionName="feedback" submitLabel={ownFeedback?.status === "SUBMITTED" ? "Feedback locked" : "Save feedback"}>
             <input type="hidden" name="applicationId" value={application.id} />
             <input type="hidden" name="interviewId" value={interview.id} />
-            <select className="input w-full" name="mode" disabled={ownFeedback?.status === "SUBMITTED"}><option value="DRAFT">Save draft</option><option value="SUBMIT">Submit and lock</option></select>
-            <input className="input w-full" name="score" type="number" min={0} max={100} defaultValue={(ownFeedback?.scores as { overall?: number } | null)?.overall} required />
-            <input className="input w-full" name="recommendation" placeholder="Recommendation" defaultValue={ownFeedback?.recommendation ?? ""} required />
-            <textarea className="input w-full" name="comments" placeholder="Private comments" defaultValue={ownFeedback?.comments ?? ""} />
+            <select className="input w-full" name="mode" aria-label="Feedback action" disabled={ownFeedback?.status === "SUBMITTED"}><option value="DRAFT">Save draft</option><option value="SUBMIT">Submit and lock</option></select>
+            <input className="input w-full" name="score" aria-label="Score from 0 to 100" type="number" min={0} max={100} defaultValue={(ownFeedback?.scores as { overall?: number } | null)?.overall} required />
+            <input className="input w-full" name="recommendation" minLength={2} maxLength={160} placeholder="Recommendation" defaultValue={ownFeedback?.recommendation ?? ""} required />
+            <textarea className="input w-full" name="comments" maxLength={5000} placeholder="Private comments" defaultValue={ownFeedback?.comments ?? ""} />
           </WorkflowActionForm> : null}
         </article>;
       })}</div>
@@ -219,13 +222,15 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
           {assessmentReplacements.length > 0 && <label>Replace cancelled assessment<select className="input" name="replacesAssessmentId" required>
             <option value="">Select an assessment</option>{assessmentReplacements.map(row => <option key={row.id} value={row.id}>{row.assessmentType} · {row.createdAt.toUTCString()}</option>)}
           </select></label>}
-          <input className="input w-full" name="assessmentType" placeholder="Assessment type" required />
-          <textarea className="input w-full" name="instructions" placeholder="Instructions" required />
-          <select className="input w-full" name="evaluatorId" required><option value="">Evaluator</option>{users.map((user) => <option value={user.id} key={user.id}>{user.email}</option>)}</select>
-          <input className="input w-full" name="dueAt" type="datetime-local" />
+          <input className="input w-full" name="assessmentType" minLength={2} maxLength={120} placeholder="Assessment type" required />
+          <textarea className="input w-full" name="instructions" minLength={3} maxLength={10000} placeholder="Instructions" required />
+          <select className="input w-full" name="evaluatorId" aria-label="Evaluator" required><option value="">Evaluator</option>{users.map((user) => <option value={user.id} key={user.id}>{user.email}</option>)}</select>
+          <input className="input w-full" name="dueAt" aria-label="Due date and time (optional)" type="datetime-local" />
         </WorkflowActionForm> : null}
         {assessments.map((assessment) => <article className="mt-3 rounded-2xl border bg-white p-4" key={assessment.id}>
           <strong>{assessment.assessmentType}</strong><p className="text-sm text-slate-600">{assessment.status} · v{assessment.version} · due {assessment.dueAt?.toLocaleString() ?? "not set"}</p>
+          {assessment.awaitingStage3Release && assessment.status !== "CANCELLED" &&
+            <p className="text-sm font-semibold text-teal-800">The candidate will see this assessment when Stage 3 instructions are released.</p>}
           <p className="whitespace-pre-wrap">{assessment.instructions}</p>
           {(team || assessment.evaluatorId === auth.user.id) && application.stages.filter(stage => stage.stageOrder === 3).flatMap(stage => stage.submissions).map(submission => {
             const response = assessmentResponse(submission.payload, assessment.id);
@@ -233,10 +238,10 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
           })}
           {auth.permissions.has("assessment.evaluate") && !["COMPLETED", "CANCELLED"].includes(assessment.status) ? <WorkflowActionForm actionName="evaluateAssessment" submitLabel="Update assessment">
             <input type="hidden" name="assessmentId" value={assessment.id} /><input type="hidden" name="applicationId" value={application.id} /><input type="hidden" name="expectedVersion" value={assessment.version} />
-            <select className="input w-full" name="to"><option>IN_PROGRESS</option><option>COMPLETED</option><option>CANCELLED</option></select>
-            <input className="input w-full" name="score" type="number" min={0} max={100} placeholder="Score 0–100 for completion" />
-            <input className="input w-full" name="outcome" placeholder="Outcome" />
-            <textarea className="input w-full" name="comments" placeholder="Evaluator comments" />
+            <select className="input w-full" name="to" aria-label="Assessment status"><option>IN_PROGRESS</option><option>COMPLETED</option><option>CANCELLED</option></select>
+            <input className="input w-full" name="score" aria-label="Score from 0 to 100" type="number" min={0} max={100} placeholder="Score 0–100 for completion" />
+            <input className="input w-full" name="outcome" maxLength={160} placeholder="Outcome" />
+            <textarea className="input w-full" name="comments" maxLength={5000} placeholder="Evaluator comments" />
           </WorkflowActionForm> : null}
         </article>)}
       </div>
@@ -263,7 +268,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
         </aside>}
         {mayDraftOffer ? (
           !screeningComplete ? <p>Complete Stage 3 review before drafting an offer.</p>
-            : <OrganizationRecordForm action={createOfferWithStateAction} fields={draftFields}
+            : <OfferDraftForm action={createOfferWithStateAction} fields={draftFields}
                 submitLabel={offer ? "Create new immutable version" : "Create draft offer"}
                 className="mt-3 rounded-2xl border bg-white p-4 grid gap-2 sm:grid-cols-2" />
         ) : null}
@@ -300,7 +305,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
               <input type="hidden" name="applicationId" value={application.id} />
               <input type="hidden" name="expectedVersion" value={application.version} />
               <input type="hidden" name="to" value={to} />
-              <input className="input w-full" name="reason" minLength={3} placeholder={`Reason for ${label(to).toLowerCase()}`} required />
+              <input className="input w-full" name="reason" minLength={3} maxLength={1000} placeholder={`Reason for ${label(to).toLowerCase()}`} required />
             </WorkflowActionForm>;
           })}
         </div>
@@ -326,7 +331,7 @@ function HiddenInterview({ applicationId, interviewId, version, action }: { appl
 function OfferAction({ applicationId, offerId, version, operation, labelText }: { applicationId: string; offerId: string; version: number; operation: string; labelText: string }) {
   return <WorkflowActionForm actionName="manageOffer" submitLabel={labelText}>
     <input type="hidden" name="applicationId" value={applicationId} /><input type="hidden" name="offerId" value={offerId} /><input type="hidden" name="expectedVersion" value={version} /><input type="hidden" name="operation" value={operation} />
-    <input className="input w-full" name="reason" placeholder="Required reason or comments" required />
+    <input className="input w-full" name="reason" minLength={3} maxLength={1000} placeholder="Required reason or comments" required />
   </WorkflowActionForm>;
 }
 

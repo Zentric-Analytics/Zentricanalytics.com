@@ -53,7 +53,7 @@ describe('negative decision retries preserve the first result', () => {
         form.append('correctionFields', 'skills');
         return form;
       };
-      const notify = [1, 5, 8].includes(order) ? mocks.queue : mocks.send;
+      const notify = [1, 5, 8].includes(order) || (order === 2 && decision === 'correction') ? mocks.queue : mocks.send;
       const otherChannel = notify === mocks.queue ? mocks.send : mocks.queue;
       for (let i = 0; i < 2; i++) await expect(action(fillDecision())).rejects.toThrow('NEXT_REDIRECT');
       expect(approval).toHaveBeenCalledTimes(1);

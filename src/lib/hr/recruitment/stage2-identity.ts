@@ -3,6 +3,9 @@ import { appendHrAudit } from "@/lib/hr/audit";
 import { privateUploadVersionDiagnostic } from "@/lib/storage";
 import { assertRecruitmentStageAccess } from "./stage-access";
 import { StageAuthorityError } from "./stage-authority-error";
+import { resolveStage2IdentityExpiry } from "./stage2-identity-expiry";
+
+export { resolveStage2IdentityExpiry };
 
 type Tx = Prisma.TransactionClient;
 type Scope = { organizationId: string; applicationId: string };
@@ -11,21 +14,6 @@ export const stage2IdentityInspectionAction = "hr.recruitment.stage2_identity_do
 export const stage2IdentityDecisionAction = "hr.recruitment.stage2_identity_verification_decided";
 
 export class Stage2IdentityEvidenceBlocked extends Error {}
-
-export function resolveStage2IdentityExpiry(decision: "VERIFIED" | "NOT_VERIFIED", expiryDate?: string,
-  noExpiry = false, now = new Date()): Date | null {
-  if (decision !== "VERIFIED") return null;
-  if (Boolean(expiryDate) === noExpiry) {
-    throw new StageAuthorityError("Record the document expiry date or confirm that no expiry is shown.");
-  }
-  if (!expiryDate) return null;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)) throw new StageAuthorityError("Enter a valid document expiry date.");
-  const expiresAt = new Date(`${expiryDate}T23:59:59.999Z`);
-  if (!Number.isFinite(expiresAt.getTime()) || expiresAt.toISOString().slice(0, 10) !== expiryDate || expiresAt <= now) {
-    throw new StageAuthorityError("The identity document is expired or its expiry date is invalid.");
-  }
-  return expiresAt;
-}
 
 type Stage2Document = {
   id: string;
