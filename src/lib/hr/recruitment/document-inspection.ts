@@ -2,6 +2,10 @@ import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
 import { assertRecruitmentStageAccess } from "./stage-access";
 
+export class DocumentInspectionBlocked extends Error {
+  constructor(message: string) { super(message); this.name = "DocumentInspectionBlocked"; }
+}
+
 type InspectionScope = {
   organizationId: string;
   handoverId: string;
@@ -27,7 +31,7 @@ export async function currentReleasedApplicantDocument(tx: Prisma.TransactionCli
       document.scanStatus !== "CLEAN" || document.scanProvider !== "aws-guardduty-s3" ||
       document.providerScanStatus !== "NO_THREATS_FOUND" || !document.providerScanEventId ||
       !document.releasedAt || !document.scanCompletedAt) {
-    throw new Error("An exact managed clean document version is required.");
+    throw new DocumentInspectionBlocked("An exact managed clean document version is required.");
   }
   const reviews = await tx.hrRecruitmentDocumentReview.findMany({
     where: { handoverId: handover.id, uploadedDocumentId: document.id, reviewScope: "HR" },
@@ -35,7 +39,7 @@ export async function currentReleasedApplicantDocument(tx: Prisma.TransactionCli
   if (reviews.some((review) => review.replacedById) ||
       (reviews.length && !reviews.some((review) => review.documentVersion === input.documentVersion)) ||
       (!reviews.length && input.documentVersion !== 1)) {
-    throw new Error("The reviewed document version is no longer current.");
+    throw new DocumentInspectionBlocked("The reviewed document version is no longer current.");
   }
   const links = document.applicantDocuments.map(({ submission }) => submission);
   if (links.length) {
@@ -45,7 +49,7 @@ export async function currentReleasedApplicantDocument(tx: Prisma.TransactionCli
       select: { id: true },
     });
     if (!latest.some(({ id }) => links.some((link) => link.id === id))) {
-      throw new Error("The reviewed document is from a superseded submission.");
+      throw new DocumentInspectionBlocked("The reviewed document is from a superseded submission.");
     }
   }
   return { handover, document, storageVersionId: document.storageVersionId, checksum: document.checksum };
@@ -60,7 +64,7 @@ async function assertInspectionActor(tx: Prisma.TransactionClient, input: Inspec
     } },
     select: { id: true },
   });
-  if (!permission) throw new Error("Document verification permission is required.");
+  if (!permission) throw new DocumentInspectionBlocked("Document verification permission is required.");
 }
 
 /** Called only after the protected upload route reads and validates the exact object bytes. */
@@ -70,7 +74,7 @@ export async function recordApplicantDocumentRead(tx: Prisma.TransactionClient, 
   const current = await currentReleasedApplicantDocument(tx, input);
   await assertInspectionActor(tx, input, current.handover.applicationId);
   if (current.storageVersionId !== read.storageVersionId || current.checksum !== read.checksum) {
-    throw new Error("The downloaded object does not match current custody.");
+    throw new DocumentInspectionBlocked("The downloaded object does not match current custody.");
   }
   const { organizationId, handoverId, uploadedDocumentId, documentVersion, actorUserId } = input;
   return tx.hrRecruitmentDocumentInspection.upsert({
@@ -117,6 +121,6 @@ export async function requireCurrentDocumentInspection(tx: Prisma.TransactionCli
       confirmedAt: { not: null }, storageVersionId: current.storageVersionId, checksum: current.checksum,
     },
   });
-  if (!inspection) throw new Error("Current exact-version inspection is required.");
+  if (!inspection) throw new DocumentInspectionBlocked("Current exact-version inspection is required.");
   return { inspection, document: current.document };
 }

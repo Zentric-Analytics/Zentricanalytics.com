@@ -5,6 +5,8 @@ import path from "node:path";
 import {
   hrObjectStorage,
   hrStorageProvider,
+  PrivateObjectNotFoundError,
+  PrivateObjectStorageError,
   type PrivateObjectLocation,
   s3CompatibleStorageConfigured,
   validateStorageKey,
@@ -259,6 +261,32 @@ export function applicantObjectLocation(upload: ApplicantUploadCustody & { provi
   if (!upload.checksum || !/^[a-f0-9]{64}$/.test(upload.checksum)) throw new ApplicantDocumentBlockedError();
   if (upload.provider === "aws-s3" && (!upload.storageBucket || !upload.storageVersionId || upload.storageVersionId === "null" || !upload.storageEtag)) throw new ApplicantDocumentBlockedError();
   return { provider: upload.provider, key: validateStorageKey(upload.storageKey), bucket: upload.storageBucket ?? undefined, versionId: upload.storageVersionId ?? undefined, eTag: upload.storageEtag ?? undefined, checksum: upload.checksum };
+}
+
+/** Checks the exact immutable applicant file version and custody metadata without downloading its contents. */
+export async function privateUploadVersionDiagnostic(storageKey: string, provider: string, custody: ApplicantUploadCustody, expectedSizeBytes?: number) {
+  if (provider !== "aws-s3" || provider !== hrStorageProvider() || custody.scanStatus !== "CLEAN" ||
+      custody.scanProvider !== "aws-guardduty-s3" || custody.providerScanStatus !== "NO_THREATS_FOUND" ||
+      !custody.releasedAt || !custody.scanCompletedAt) return { fileExists: false };
+  let location: PrivateObjectLocation;
+  try {
+    location = applicantObjectLocation({ ...custody, provider, storageKey });
+  } catch (error) {
+    if (error instanceof ApplicantDocumentBlockedError) return { fileExists: false };
+    throw error;
+  }
+  try {
+    const metadata = await hrObjectStorage().headVersion(location);
+    return { fileExists: metadata.versionId === location.versionId && metadata.eTag === location.eTag &&
+      metadata.checksum === location.checksum && metadata.scanStatus === "NO_THREATS_FOUND" &&
+      (expectedSizeBytes === undefined || metadata.sizeBytes === expectedSizeBytes) };
+  } catch (error) {
+    if (error instanceof PrivateObjectNotFoundError || (error && typeof error === "object" && "code" in error && error.code === "ENOENT")) {
+      return { fileExists: false };
+    }
+    if (error instanceof PrivateObjectStorageError) throw error;
+    throw error;
+  }
 }
 export class ApplicantDocumentBlockedError extends Error {
   constructor() { super("Applicant document is quarantined or scan verification is unavailable."); this.name = "ApplicantDocumentBlockedError"; }

@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import { submitStage1Application } from '@/app/apply/actions';
 import { initialStage1FormState } from '@/app/apply/form-state';
 import { requestAccessCode, verifyAccessCode, submitStage2, submitStage3, submitStage5, submitStage6, submitStage7 } from '@/app/track/actions';
-import { adminStage1Action, adminStage2Action, adminStage3Action, adminStage3InstructionAction, adminStage5AgreementAction, adminStage5Action, adminStage6Action, adminStage7Action, adminStage8Action, saveStage5DraftFormAction } from '@/app/admin/applications/actions';
+import { adminStage1Action, adminStage2Action, adminStage2IdentityVerificationAction, adminStage3Action, adminStage3InstructionAction, adminStage5AgreementAction, adminStage5Action, adminStage6Action, adminStage7Action, adminStage8Action, saveStage5DraftFormAction } from '@/app/admin/applications/actions';
 import { stage2IdTypeOptions, stage8ChecklistKeys } from '@/lib/hiring';
 import { createVacancy, transitionVacancy, vacancyInput } from '@/lib/hr/recruitment/vacancies';
 import { createOffer, approveOffer, issueOffer, acceptOffer, submitOfferForApproval } from '@/lib/hr/recruitment/offers';
@@ -50,7 +50,7 @@ import { endEmploymentAction, updateEmployeeProfileAction } from '@/app/hr/admin
 import { renderToStaticMarkup } from 'react-dom/server';
 import { unsealHrCredential } from '@/lib/hr/auth/crypto';
 
-const managedStorage = vi.hoisted(() => ({ headVersion: vi.fn(), getAuthorized: vi.fn() }));
+const managedStorage = vi.hoisted(() => ({ headVersion: vi.fn(), getAuthorized: vi.fn(), quarantineUpload: vi.fn(), objects: new Map<string, { bytes: Uint8Array; versionId: string; eTag: string; checksum: string; bucket: string }>() }));
 vi.mock('@/lib/hr/storage', async original => ({ ...await original<object>(), hrObjectStorage: () => managedStorage }));
 
 // Capture outbound mail for the synthetic recipient. Candidate authentication
@@ -161,6 +161,24 @@ it('continues one public application through signed recruitment stages and enfor
     await expectRedirect(hrLoginAction(form({ email: primaryAddress, password: primaryPassword })), '/hr/login/authenticator');
     await expectRedirect(hrMfaAction(form({ code: totpCode(primaryTotp) })), '/hr');
     const primaryLoginSession = request.cookies.get(HR_SESSION_COOKIE)!;
+    const scannerSecret = 'synthetic-journey-scanner-'.repeat(4);
+    for (const [key, value] of Object.entries({ PRIVATE_OBJECT_STORAGE_PROVIDER: 'aws-s3', OBJECT_STORAGE_PROVIDER: 'aws-s3',
+      OBJECT_STORAGE_BUCKET: 'synthetic-bucket', OBJECT_STORAGE_REGION: 'us-east-2', AWS_ACCOUNT_ID: '123456789012',
+      MALWARE_SCANNER_PROVIDER: 'aws-guardduty-s3', DOCUMENT_SCANNER_SECRET: scannerSecret })) vi.stubEnv(key, value);
+    managedStorage.quarantineUpload.mockImplementation(async (key: string, bytes: Uint8Array) => {
+      const item = { bytes, versionId: `version-${crypto.randomUUID()}`, eTag: `etag-${crypto.randomUUID()}`,
+        checksum: crypto.createHash('sha256').update(bytes).digest('hex'), bucket: 'synthetic-bucket' };
+      managedStorage.objects.set(key, item);
+      return { provider: 'aws-s3', bucket: item.bucket, key, versionId: item.versionId, eTag: item.eTag,
+        checksum: item.checksum, writeVerification: { checksum: item.checksum, sizeBytes: bytes.byteLength } };
+    });
+    managedStorage.headVersion.mockImplementation(async (location: { key: string }) => {
+      const item = managedStorage.objects.get(location.key);
+      if (!item) throw Object.assign(new Error('Not found'), { name: 'NotFound', $metadata: { httpStatusCode: 404 } });
+      return { sizeBytes: item.bytes.byteLength, versionId: item.versionId, eTag: item.eTag,
+        checksum: item.checksum, scanStatus: 'NO_THREATS_FOUND' };
+    });
+    managedStorage.getAuthorized.mockImplementation(async (location: { key: string }) => managedStorage.objects.get(location.key)?.bytes ?? new Uint8Array());
     async function approveStage(stageOrder: number, action: (data: FormData) => Promise<void>) {
       const current = await prisma.stageSubmission.findFirstOrThrow({ where: { stage: { applicationId: application.id, stageOrder } }, orderBy: { version: 'desc' } });
       await expectRedirect(action(form({ applicationDbId: application.id, action: 'approve', expectedSubmissionId: current.id })), stageOrder === 1 ? 'success=approved' : 'stage' + stageOrder + '_approved');
@@ -175,7 +193,25 @@ it('continues one public application through signed recruitment stages and enfor
       emergencyContactRelationship: 'Sibling', emergencyContactPhoneCountryIso: 'NG', emergencyContactPhoneNational: '8030000001',
       signatureName, ...checked('declarationAccuracy', 'identityProcessingConsent', 'signatureConsent'),
     })), 'stage2_submitted');
-    const identitySubmission = await approveStage(2, adminStage2Action);
+    const identitySubmission = await prisma.stageSubmission.findFirstOrThrow({ where: { stage: { applicationId: application.id, stageOrder: 2 } }, orderBy: { version: 'desc' } });
+    const identityDocument = await prisma.applicantDocument.findFirstOrThrow({ where: { submissionId: identitySubmission.id }, include: { uploadedDocument: true } });
+    const identityStored = identityDocument.uploadedDocument!;
+    const identityScanEvent = (document: typeof identityStored) => ({ id: `event-${crypto.randomUUID()}`, account: '123456789012', region: 'us-east-2', source: 'aws.guardduty',
+      'detail-type': 'GuardDuty Malware Protection Object Scan Result', detail: { schemaVersion: '1.0', scanStatus: 'COMPLETED',
+        resourceType: 'S3_OBJECT', s3ObjectDetails: { bucketName: document.storageBucket, objectKey: document.storageKey,
+          versionId: document.storageVersionId, eTag: document.storageEtag }, scanResultDetails: { scanResultStatus: 'NO_THREATS_FOUND' } } });
+    const identityScan = await scanDocument(new Request('http://localhost/api/internal/hr/document-scan', { method: 'POST',
+      headers: { authorization: `Bearer ${scannerSecret}`, 'content-type': 'application/json' }, body: JSON.stringify(identityScanEvent(identityStored)) }));
+    expect(identityScan.status).toBe(200);
+    await expectRedirect(adminStage2Action(form({ applicationDbId: application.id, action: 'approve', expectedSubmissionId: identitySubmission.id })), 'error=stage2_identity_required');
+    const identityInspection = await readDocument(new NextRequest(`http://localhost/document?identityInspectionSubmissionId=${identitySubmission.id}`), {
+      params: Promise.resolve({ applicationId: application.id, documentId: identityStored.id }),
+    });
+    expect(identityInspection.status).toBe(200);
+    await expectRedirect(adminStage2IdentityVerificationAction(form({ applicationDbId: application.id,
+      expectedSubmissionId: identitySubmission.id, uploadedDocumentId: identityStored.id, decision: 'VERIFIED',
+      noExpiry: 'on', qualifiedReviewer: 'on', reason: 'Synthetic fixture only; no real identity or eligibility is asserted.' })), 'success=stage2_identity_verified');
+    await approveStage(2, adminStage2Action);
     expect(await prisma.applicantDocument.count({ where: { submissionId: identitySubmission.id } })).toBe(1);
     await expect(adminStage3InstructionAction({ status: 'idle', message: '' }, form({
       applicationDbId: application.id, screeningType: 'Assessment', title: 'Synthetic assessment',
@@ -263,14 +299,6 @@ it('continues one public application through signed recruitment stages and enfor
       provider: 'aws-s3', storageKey: `quarantine/applicants/${run}.pdf`, storageBucket: 'synthetic-bucket',
       storageVersionId: `version-${run}`, storageEtag: 'synthetic-etag', checksum,
     } });
-    const scannerSecret = 'synthetic-journey-scanner-'.repeat(4);
-    for (const [key, value] of Object.entries({ OBJECT_STORAGE_PROVIDER: 'aws-s3', OBJECT_STORAGE_REGION: 'us-east-2',
-      AWS_ACCOUNT_ID: '123456789012', MALWARE_SCANNER_PROVIDER: 'aws-guardduty-s3', DOCUMENT_SCANNER_SECRET: scannerSecret })) {
-      vi.stubEnv(key, value);
-    }
-    managedStorage.headVersion.mockResolvedValue({ sizeBytes: bytes.length, versionId: stored.storageVersionId,
-      eTag: stored.storageEtag, checksum, scanStatus: 'NO_THREATS_FOUND' });
-    managedStorage.getAuthorized.mockResolvedValue(bytes);
     const event = { id: `event-${run}`, account: '123456789012', region: 'us-east-2', source: 'aws.guardduty',
       'detail-type': 'GuardDuty Malware Protection Object Scan Result', detail: { schemaVersion: '1.0', scanStatus: 'COMPLETED',
         resourceType: 'S3_OBJECT', s3ObjectDetails: { bucketName: stored.storageBucket, objectKey: stored.storageKey,
@@ -287,12 +315,18 @@ it('continues one public application through signed recruitment stages and enfor
     const review = await transact(tx => reviewRecruitmentDocument(tx, { ...inspection, reviewScope: 'HR', decision: 'VERIFIED' }));
     const requirements = await prisma.hrRecruitmentRequirement.findMany({ where: { handoverId: handover.id } });
     const definitions = await prisma.hrRecruitmentRequirementDefinition.findMany({
-      where: { id: { in: requirements.map(({ definitionId }) => definitionId) } }, select: { key: true },
+      where: { id: { in: requirements.map(({ definitionId }) => definitionId) } }, select: { id: true, key: true },
     });
     expect(definitions.map(({ key }) => key).sort()).toEqual(['IDENTITY', 'RIGHT_TO_WORK']);
     for (const requirement of requirements) {
+      const definition = definitions.find(({ id }) => id === requirement.definitionId);
       const input = { ...actor, requirementId: requirement.id, expectedVersion: requirement.version,
         to: 'VERIFIED' as const, documentReviewId: review.id, reason: 'Synthetic evidence for the isolated case only' };
+      if (definition?.key === 'IDENTITY') {
+        expect(requirement.status).toBe('VERIFIED');
+        await expect(transact(tx => updateRecruitmentRequirement(tx, input))).rejects.toThrow('must be formally verified');
+        continue;
+      }
       await expect(transact(tx => updateRecruitmentRequirement(tx, input))).rejects.toThrow('confirm your qualification');
       await transact(tx => updateRecruitmentRequirement(tx, { ...input, qualifiedReviewer: true }));
     }

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { requireRecruitmentRead, canReadRecruitmentSensitive } from "@/lib/hr/recruitment/stage-access";
-import { recordApplicantDocumentRead } from "@/lib/hr/recruitment/document-inspection";
+import { DocumentInspectionBlocked, recordApplicantDocumentRead } from "@/lib/hr/recruitment/document-inspection";
+import { recordStage2IdentityInspection } from "@/lib/hr/recruitment/stage2-identity";
+import { StageAuthorityError } from "@/lib/hr/recruitment/stage-authority-error";
 import { prisma } from "@/lib/prisma";
 import {
   privateUploadDiagnostic,
@@ -88,6 +90,10 @@ export async function GET(
   });
   diagnostic.uploadedDocumentFound = Boolean(document);
   if (!document) return safeResponse("Document not found", 404, diagnostic);
+  const stage2IdentitySubmissionId = request.nextUrl.searchParams.get("identityInspectionSubmissionId");
+  if (stage2IdentitySubmissionId && !(await canReadRecruitmentSensitive(applicationId))) {
+    return safeResponse("Sensitive identity documents require assigned HR or sensitive-document permission.", 403, diagnostic);
+  }
   if ((/^Stage 6\b/i.test(document.kind) || document.applicantDocuments.some((link) => link.submission.stage.stageOrder >= 6)) && !(await canReadRecruitmentSensitive(applicationId))) {
     return safeResponse('Sensitive onboarding documents require assigned HR or sensitive-document permission.', 403, diagnostic);
   }
@@ -145,6 +151,22 @@ export async function GET(
   }
 
   const inspectionHandoverId = request.nextUrl.searchParams.get("inspectionHandoverId");
+  if (stage2IdentitySubmissionId) {
+    try {
+      await prisma.$transaction((tx) => recordStage2IdentityInspection(tx, {
+        organizationId: adminSession.organizationId, applicationId, actorUserId: adminSession.id,
+        uploadedDocumentId: document.id, expectedSubmissionId: stage2IdentitySubmissionId,
+        storageVersionId: document.storageVersionId, checksum: document.checksum,
+      }), { isolationLevel: "Serializable" });
+    } catch (error) {
+      const conflict = error as { code?: string };
+      const status = conflict.code === "P2034" ? 409 : error instanceof StageAuthorityError ? 403 : 500;
+      const message = status === 409 ? "The identity record changed. Reload and inspect the current version."
+        : status === 403 ? "Current authorized HR review is required to inspect this identity document."
+          : "The document inspection could not be recorded because of a service error.";
+      return safeResponse(message, status, diagnostic, error instanceof Error ? error.name : "IdentityInspectionError");
+    }
+  }
   if (inspectionHandoverId) {
     const version = Number(request.nextUrl.searchParams.get("documentVersion"));
     if (!Number.isSafeInteger(version) || version < 1) return safeResponse("Invalid inspection version", 400, diagnostic);
@@ -153,8 +175,9 @@ export async function GET(
         organizationId: adminSession.organizationId, handoverId: inspectionHandoverId,
         uploadedDocumentId: document.id, documentVersion: version, actorUserId: adminSession.id,
       }, document), { isolationLevel: "Serializable" });
-    } catch {
-      return safeResponse("Current assigned reviewer access is required to open this version for inspection.", 403, diagnostic);
+    } catch (error) {
+      const status = error instanceof DocumentInspectionBlocked || error instanceof StageAuthorityError ? 403 : 500;
+      return safeResponse(status === 403 ? "Current assigned reviewer access is required to open this version for inspection." : "The document inspection could not be recorded because of a service error.", status, diagnostic, error instanceof Error ? error.name : "DocumentInspectionError");
     }
   }
 

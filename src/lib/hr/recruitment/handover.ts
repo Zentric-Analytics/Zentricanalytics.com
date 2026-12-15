@@ -8,6 +8,7 @@ import { enqueueHrEmail } from "../notifications/outbox";
 import { assertHandoverTransition, evaluatePreHireEligibility, type HandoverStatus } from "./states";
 import { assertRecruitmentStageAccess } from "./stage-access";
 import { lockHrAuthority } from "./hr-authority-lock";
+import { carryForwardStage2Identity } from "./stage2-identity";
 
 type Client = Prisma.TransactionClient;
 
@@ -37,6 +38,9 @@ export async function initializeHandoverRequirements(tx: Client, organizationId:
     })),
     skipDuplicates: true,
   });
+  await carryForwardStage2Identity(tx, { organizationId, applicationId: (await tx.hrRecruitmentHandover.findFirstOrThrow({
+    where: { id: handoverId, organizationId }, select: { applicationId: true },
+  })).applicationId, handoverId });
   return tx.hrRecruitmentRequirement.findMany({ where: { handoverId } });
 }
 
@@ -231,6 +235,9 @@ export async function updateRecruitmentRequirement(
     where: { id: requirement.definitionId, organizationId: input.organizationId, key: { in: [...eligibilityRequirementKeys] } },
   });
   if (input.to === "WAIVED") throw new Error("This workflow has no approved verification waiver policy.");
+  if (definition.key === "IDENTITY" && input.to === "VERIFIED") {
+    throw new Error("Identity must be formally verified against the current Stage 2 document in the Stage 2 identity review.");
+  }
   const now = new Date();
   const evidence = input.to === "VERIFIED" ? await prepareRequirementVerification(tx, {
     ...input, handoverId: requirement.handoverId, key: definition.key, now,

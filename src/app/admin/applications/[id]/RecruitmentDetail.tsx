@@ -15,7 +15,10 @@ import { offerHistoryDisplay } from "@/lib/hr/recruitment/offer-history-display"
 import { stageOneCorrectionFields, stageOneCorrectionLabels } from "@/lib/hr/recruitment/candidate-corrections";
 import { assessmentResponse } from "@/lib/hr/recruitment/candidate-assessments";
 import { requireRecruitmentRead, canReadRecruitmentSensitive, canManageRecruitmentStage } from "@/lib/hr/recruitment/stage-access";
-import { finalHiringSnapshot, requirePrimaryFinalHiringAuthority } from "@/lib/hr/recruitment/final-hiring";
+import { evaluateFinalHiringReadiness } from "@/lib/hr/recruitment/final-hiring";
+import { currentStage2IdentityVerification } from "@/lib/hr/recruitment/stage2-identity";
+import { assertRecruitmentStageAccess } from "@/lib/hr/recruitment/stage-access";
+import { StageAuthorityError } from "@/lib/hr/recruitment/stage-authority-error";
 import {
   privateUploadConfigurationStatus,
   privateUploadDiagnostic,
@@ -31,6 +34,7 @@ import {
   restoreApplicationAction,
   softDeleteApplicationAction,
   adminStage2Action,
+  adminStage2IdentityVerificationAction,
   adminStage3Action,
   adminOfferAction,
   adminStage5AgreementAction,
@@ -44,6 +48,7 @@ import { AdminDocumentActions } from "./AdminDocumentActions";
 import { Stage8RejectConfirmation } from "./Stage8RejectConfirmation";
 import { Stage8ReopenConfirmation } from "./Stage8ReopenConfirmation";
 import { Stage5DraftForm } from "./Stage5DraftForm";
+import { Stage8ChecklistControls } from "./Stage8ChecklistControls";
 
 type AdminApplication = Prisma.JobApplicationGetPayload<{
   include: {
@@ -83,6 +88,16 @@ type UploadDiagnostic = Awaited<ReturnType<typeof privateUploadDiagnostic>> & {
 
 function yesNo(value: boolean) {
   return value ? "Yes" : "No";
+}
+
+function finalStageEvidenceStatus(stage: ApplicationStage | undefined, order: number) {
+  if (!stage) return "Missing · create or restore the required stage record";
+  if (stage.status !== "Approved" && stage.status !== "Completed") return `${stage.status} · complete and approve this stage`;
+  if (order === 4) return `${stage.status} · offer acceptance is checked separately`;
+  const currentSubmission = stage.submissions[0];
+  if (!currentSubmission) return `${stage.status} · no submission exists on this legacy stage`;
+  const currentApproval = stage.approvals.some(approval => approval.action === "Approved" && approval.reviewedSubmissionId === currentSubmission.id);
+  return currentApproval ? `${stage.status} · current submission approved` : "STALE · current submission has no matching approval; review the latest submission";
 }
 
 function StorageDiagnosticsPanel({
@@ -305,44 +320,30 @@ async function StageActionForm({
 
 
 async function Stage8FinalApprovalForm({ applicationId, expectedSubmissionId }: { applicationId: string; expectedSubmissionId: string }) {
-  if (!(await canManageRecruitmentStage(applicationId, 8))) return <p className="mt-3 text-sm">Read-only final approval history.</p>;
   const user = await requireRecruitmentRead(applicationId);
   const scope = { applicationId, organizationId: user.organizationId };
-  const [handover, finalStage, finalReview] = await Promise.all([
+  const [handover, finalStage] = await Promise.all([
     prisma.hrRecruitmentHandover.findFirst({ where: scope, select: { id: true } }),
     prisma.hiringStage.findFirst({ where: { applicationId, stageOrder: 8 }, select: { status: true } }),
-    prisma.$transaction(async (tx) => {
-      await requirePrimaryFinalHiringAuthority(tx, { ...scope, actorUserId: user.id });
-      return true;
-    }).catch(() => false),
   ]);
   if (!finalStage || !["Available", "Correction Requested"].includes(finalStage.status)) {
     return <p className="mt-3 text-sm">No final review decision is currently available.</p>;
   }
-  if (!finalReview) return <p className="mt-3 text-sm">Only the primary administrator with MFA can make the final hiring decision.</p>;
-  const snapshot = await finalHiringSnapshot(prisma, scope).catch(() => null);
-  const checklist: Array<[string, string[]]> = [
-    ["Application review complete", ["Stage 1 application reviewed", "Candidate identity and contact information reviewed", "Role applied/offered is consistent"]],
-    ["Screening and offer complete", ["Stage 3 screening/assessment completed or approved", "Stage 4 offer accepted", "Stage 5 employment agreement approved"]],
-    ["Onboarding complete", ["Stage 6 onboarding form approved", "Required onboarding documents reviewed", "Emergency/next-of-kin details reviewed"]],
-    ["Policy and access acknowledgements complete", ["Stage 7 policy/privacy/access acknowledgements approved", "Confidentiality acknowledgement completed", "System access/property acknowledgement completed"]],
-    ["Employee file readiness", ["Employee file is ready for HR records", "Start date is confirmed or ready for HR scheduling", "Reporting manager/work mode reviewed", "Any role schedule notes reviewed", "Any outstanding HR conditions have been resolved or documented"]],
-    ["Final HR declaration", ["Admin confirms final HR review is complete", "Admin confirms the workflow can be marked completed/hired"]],
-  ];
-  const names = ["stage1ApplicationReviewed", "candidateIdentityReviewed", "roleConsistencyReviewed", "stage3ScreeningApproved", "stage4OfferAccepted", "stage5AgreementApproved", "stage6OnboardingApproved", "onboardingDocumentsReviewed", "emergencyDetailsReviewed", "stage7AcknowledgementsApproved", "confidentialityAcknowledgementCompleted", "systemAccessAcknowledgementCompleted", "employeeFileReady", "startDateReady", "reportingManagerWorkModeReviewed", "roleScheduleNotesReviewed", "outstandingConditionsResolved", "finalHrReviewComplete", "workflowCanBeMarkedHired"];
-  let index = 0;
+  const readiness = await prisma.$transaction(tx => evaluateFinalHiringReadiness(tx, scope, { ...scope, actorUserId: user.id }));
+  if (readiness.status === "UNAUTHORIZED") return <p className="mt-3 text-sm">Unauthorized: only the designated primary administrator with MFA can make the final hiring decision.</p>;
+  if (readiness.status === "SYSTEM_FAILURE") return <p className="mt-3 text-sm" role="alert">System error: authorization or final hiring requirements could not be checked. Reload later or ask an administrator to check service health.</p>;
+  const snapshot = readiness.status === "READY" ? readiness.snapshot : null;
   return <>
   <form action={adminStage8Action} className="mt-4 space-y-5 rounded-2xl border border-blue-200 bg-blue-50 p-4">
     <input type="hidden" name="expectedSubmissionId" value={expectedSubmissionId} />
     <input type="hidden" name="applicationDbId" value={applicationId} />
     <input type="hidden" name="expectedHiringEvidenceDigest" value={snapshot?.evidenceDigest ?? ""} />
     {handover && <p className="text-sm"><a className="underline" href={`/hr/admin/handovers/${handover.id}`}>Review linked eligibility requirements and inspections</a></p>}
-    <p className="text-sm font-semibold text-blue-950">{snapshot ? "Complete the final checklist to record the hiring decision." : "Resolve missing eligibility evidence before finalizing."}</p>
-    <div className="grid gap-4 lg:grid-cols-2">{checklist.map(([group, items]) => <section className="rounded-2xl border border-blue-100 bg-white p-4" key={group}><h4 className="font-bold text-slate-950">{group}</h4><div className="mt-3 space-y-2">{items.map((label) => { const name = names[index++]; return <label className="flex gap-2 text-sm font-semibold text-slate-700" key={name}><input name={name} type="checkbox" /> {label}</label>; })}</div></section>)}</div>
+    <p className="text-sm font-semibold text-blue-950" role={readiness.status === "STALE_OR_CHANGED" ? "alert" : undefined} data-readiness-code={readiness.code}>{readiness.message}</p>
     <label className="block text-sm font-semibold">Optional final HR notes (admin-only)<textarea className="input mt-1 min-h-24" name="finalHrNotes" maxLength={1500} /></label>
     <label className="block text-sm font-semibold">Optional candidate-facing note<textarea className="input mt-1 min-h-20" name="candidateFacingNote" maxLength={1000} /></label>
     <Stage8RejectConfirmation />
-    <div className="flex flex-wrap gap-2"><button className="btn btn-primary disabled:opacity-50" name="action" value="finalize" disabled={!snapshot}>Finalize Stage 8 and mark hired</button><button className="btn btn-secondary" name="action" value="correction">Request Stage 8 correction</button></div>
+    <div className="flex flex-wrap gap-2"><Stage8ChecklistControls ready={Boolean(snapshot)} /><button className="btn btn-secondary" name="action" value="correction">Request Stage 8 correction</button></div>
   </form>
   </>;
 }
@@ -369,6 +370,10 @@ function actionBanner(params: Record<string, string | undefined>) {
     messages.push("Stage 2 correction was requested.");
   if (params.success === "stage2_rejected")
     messages.push("Stage 2 was rejected.");
+  if (params.success === "stage2_identity_verified")
+    messages.push("The current Stage 2 identity document was formally verified. Its evidence is available to the HR handover without repeating the review.");
+  if (params.success === "stage2_identity_not_verified")
+    messages.push("The Stage 2 identity document was recorded as not verified. Stage 2 progression and final hiring remain blocked until current identity evidence is verified.");
   if (params.success === "stage3_released")
     messages.push("Stage 3 instructions were released/updated.");
   if (params.success === "stage3_approved")
@@ -398,6 +403,9 @@ function actionBanner(params: Record<string, string | undefined>) {
   if (["stage6_rejected", "stage7_rejected"].includes(params.success ?? "")) messages.push("Rejection recorded.");
   if (params.error === "screening_outstanding") messages.push("Complete, replace, or obtain an approved waiver for outstanding screening activities before approval.");
   if (params.error === "review_not_ready") messages.push("This stage is no longer ready for review. Check the current stage and the latest candidate submission.");
+  if (params.error === "stage2_identity_required") messages.push("Stage 2 cannot be approved until an authorized reviewer inspects and verifies a current Stage 2 identity document.");
+  if (params.error === "stage2_identity_review_blocked") messages.push("The identity review could not be saved. Confirm your assigned review access, inspect the exact current document, and provide a verification reason.");
+  if (params.error === "identity_verification_failed") messages.push("The identity review could not be saved because the service encountered an unexpected error. No final hiring decision was made.");
   if (params.error === "stage1_correction_validation") messages.push("Select at least one field and enter instructions for the candidate.");
   if (params.error === "stage5_validation") messages.push("Complete the required agreement and role schedule fields.");
   if (params.error === "stage5_stale") messages.push("Stage 5 is no longer open for draft editing or release. Reload the application.");
@@ -548,6 +556,30 @@ export default async function AdminApplicationDetail({
       };
     }),
   );
+  let identityReview: Awaited<ReturnType<typeof currentStage2IdentityVerification>> | null = null;
+  let identityReviewSystemFailure = false;
+  if (sensitiveVisible && adminSession.organizationId) {
+    try {
+      identityReview = await prisma.$transaction(tx => currentStage2IdentityVerification(tx,
+        { organizationId: adminSession.organizationId!, applicationId: application.id }, { checkAvailability: true }));
+    } catch {
+      identityReviewSystemFailure = true;
+    }
+  }
+  let canReviewStage2Identity = false;
+  if (sensitiveVisible && auth.permissions.has("document.verify") && adminSession.organizationId &&
+      application.currentStageOrder >= 2 && application.currentStageOrder <= 8 &&
+      !["Hired", "Rejected", "Withdrawn"].includes(application.status)) {
+    try {
+      await prisma.$transaction(tx => assertRecruitmentStageAccess(tx, {
+        organizationId: adminSession.organizationId!, applicationId: application.id,
+        actorUserId: adminSession.id, stage: application.currentStageOrder === 2 ? 2 : 6,
+      }));
+      canReviewStage2Identity = true;
+    } catch (error) {
+      if (!(error instanceof StageAuthorityError)) throw error;
+    }
+  }
   const stageFour = application.stages.find(
     (stage: ApplicationStage) => stage.stageOrder === 4,
   );
@@ -581,18 +613,28 @@ export default async function AdminApplicationDetail({
   const [canManageScreening, canManageOffer, canManageAgreement, governedOffer, screening, handover] = await Promise.all([
     canManageRecruitmentStage(application.id, 3), canManageRecruitmentStage(application.id, 4), canManageRecruitmentStage(application.id, 5),
     prisma.hrRecruitmentOffer.findFirst({ where: { applicationId: application.id, organizationId: adminSession.organizationId }, select: {
-      id: true, activeVersionId: true, acceptedVersionId: true,
+      id: true, status: true, activeVersionId: true, acceptedVersionId: true,
       acceptedVersion: true,
       approvals: { select: { offerVersionId: true, decision: true, decidedAt: true } },
       deliveries: { select: { offerVersionId: true, createdAt: true } },
       acceptances: { select: { offerVersionId: true, acceptedAt: true } },
     } }),
-    isCurrentRecruitmentStage(application, 3) && application.organizationId
+    application.organizationId
       ? screeningProgress(prisma, { applicationId: application.id, organizationId: application.organizationId }) : null,
     application.organizationId ? prisma.hrRecruitmentHandover.findFirst({
       where: { applicationId: application.id, organizationId: application.organizationId }, select: { id: true },
     }) : null,
   ]);
+  const handoverRequirements = handover ? await prisma.hrRecruitmentRequirement.findMany({
+    where: { handoverId: handover.id }, select: { id: true, definitionId: true, status: true, blocking: true, expiresAt: true },
+  }) : [];
+  const requirementDefinitions = handoverRequirements.length && application.organizationId ? await prisma.hrRecruitmentRequirementDefinition.findMany({
+    where: { organizationId: application.organizationId, id: { in: handoverRequirements.map(item => item.definitionId) } },
+    select: { id: true, key: true, name: true },
+  }) : [];
+  const handoverRequirementStates = handoverRequirements.map(requirement => ({
+    ...requirement, definition: requirementDefinitions.find(definition => definition.id === requirement.definitionId),
+  }));
   const screeningOutstanding = Boolean(screening && (screening.interviewPending || screening.assessmentPending ||
     screening.interviewReplacements.length || screening.assessmentReplacements.length));
   const availability = (stage: number, status: string | undefined, submitted: boolean) => stageReviewAvailability({
@@ -603,6 +645,12 @@ export default async function AdminApplicationDetail({
   const currentStage = application.stages.find(stage => stage.stageOrder === application.currentStageOrder);
   const canSeeRegister = (["application.view", "handover.view", "onboarding.view", "recruitment.admin"] as const).some(permission => auth.permissions.has(permission));
   const acceptedTerms = governedOffer?.acceptedVersion;
+  const exactAcceptedOfferReady = Boolean(governedOffer?.status === "ACCEPTED" && acceptedTerms &&
+    governedOffer.approvals.some(approval => approval.offerVersionId === acceptedTerms.id && approval.decision === "APPROVED") &&
+    governedOffer.acceptances.some(acceptance => acceptance.offerVersionId === acceptedTerms.id));
+  const exactSignedAgreementReady = Boolean(agreement?.status === "Approved" && stageFiveSubmission?.signature?.confirmed &&
+    agreement.activeRevisionId && stageFiveSubmission.agreementRevisionId === agreement.activeRevisionId &&
+    stageFive?.approvals.some(approval => approval.action === "Approved" && approval.reviewedSubmissionId === stageFiveSubmission.id));
   const stage5DraftValues: Record<string, string> = {
     title: agreement?.title ?? "Employment Agreement + Role Schedule",
     agreementText: agreement?.agreementText ?? "",
@@ -951,6 +999,12 @@ export default async function AdminApplicationDetail({
           </div>
           {stageTwoSubmission ? (
             <div className="mt-4 space-y-5">
+              {(identityReview || identityReviewSystemFailure) && <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm">
+                <h3 className="font-bold text-indigo-950">Identity verification record · {identityReviewSystemFailure ? "SYSTEM_FAILURE" : identityReview?.status}</h3>
+                {identityReviewSystemFailure && <p role="alert">System error: current identity evidence and storage custody could not be checked. Reload later or ask an administrator to check service health.</p>}
+                {identityReview?.verification && <p className="mt-1">{identityReview.verification.documentKind} · {identityReview.verification.fileName} · verified {formatDateTime(identityReview.verification.verifiedAt)} by {identityReview.verification.reviewedByEmail ?? "authorized reviewer"}{identityReview.verification.expiresAt ? ` · expires ${formatDateTime(identityReview.verification.expiresAt)}` : " · no expiry recorded"}</p>}
+                {identityReview && identityReview.history.length > 0 && <details className="mt-2"><summary className="cursor-pointer font-semibold">Inspection decision history ({identityReview.history.length})</summary><ul className="mt-2 space-y-1">{identityReview.history.map(event => <li key={event.eventId}>{event.documentKind}: inspected {formatDateTime(event.inspectedAt)} · {event.decision} recorded {formatDateTime(event.recordedAt)} · {event.source === "HISTORICAL_RECONCILIATION" ? "historical reconciliation" : "Stage 2"} · {event.reviewerEmail ?? "reviewer unavailable"}</li>)}</ul></details>}
+              </div>}
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                   <h3 className="font-semibold">Identity details</h3>
@@ -1085,7 +1139,7 @@ export default async function AdminApplicationDetail({
                               ) : null}
                             </div>
                             <AdminDocumentActions
-                              url={`/api/admin/applications/${application.id}/uploads/${document.uploadedDocument.id}`}
+                              url={`/api/admin/applications/${application.id}/uploads/${document.uploadedDocument.id}${canReviewStage2Identity && stageTwoSubmission && ["Stage 2 Primary ID Document", "Stage 2 Secondary ID Document"].includes(document.uploadedDocument.kind) ? `?identityInspectionSubmissionId=${encodeURIComponent(stageTwoSubmission.id)}` : ""}`}
                               filename={document.uploadedDocument.fileName}
                               previewable={
                                 privateFileAvailable &&
@@ -1097,8 +1151,25 @@ export default async function AdminApplicationDetail({
                                 ].includes(document.uploadedDocument.mimeType)
                               }
                               available={privateFileAvailable}
+                              viewLabel={canReviewStage2Identity && ["Stage 2 Primary ID Document", "Stage 2 Secondary ID Document"].includes(document.uploadedDocument.kind) ? "Inspect exact identity file" : "View"}
                             />
                           </div>
+                          {canReviewStage2Identity && stageTwoSubmission && ["Stage 2 Primary ID Document", "Stage 2 Secondary ID Document"].includes(document.uploadedDocument.kind) ? (
+                            <form action={adminStage2IdentityVerificationAction} className="mt-4 grid gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4 md:grid-cols-2">
+                              <input type="hidden" name="applicationDbId" value={application.id} />
+                              <input type="hidden" name="expectedSubmissionId" value={stageTwoSubmission.id} />
+                              <input type="hidden" name="uploadedDocumentId" value={document.uploadedDocument.id} />
+                              <label className="text-sm font-semibold">Document expiry date, if shown<input className="input mt-1" name="expiryDate" type="date" /></label>
+                              <label className="flex items-center gap-2 text-sm font-semibold"><input name="noExpiry" type="checkbox" /> The exact document shows no expiry</label>
+                              <label className="flex items-start gap-2 text-sm md:col-span-2"><input className="mt-1" name="qualifiedReviewer" type="checkbox" required /> I am qualified and authorized to assess this identity document.</label>
+                              <label className="text-sm font-semibold md:col-span-2">Case-specific decision reason<textarea className="input mt-1 min-h-20" name="reason" minLength={10} maxLength={1000} required /></label>
+                              <p className="text-xs text-slate-600 md:col-span-2">Stage 2 records identity verification only. It does not satisfy employment eligibility or right-to-work checks.</p>
+                              <div className="flex flex-wrap gap-2 md:col-span-2">
+                                <button className="btn btn-primary" name="decision" value="VERIFIED">Verify this identity document</button>
+                                <button className="btn btn-secondary" name="decision" value="NOT_VERIFIED">Record not verified</button>
+                              </div>
+                            </form>
+                          ) : null}
                         </article>
                       ) : null,
                   )}
@@ -1408,6 +1479,23 @@ export default async function AdminApplicationDetail({
         {(stageEight && stageEight.status !== "Locked") || application.currentStageOrder >= 8 ? (
           <ReviewStage order={8} current={application.currentStageOrder === 8} status={stageEight?.status}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="font-bold">Stage 8 Final HR Approval</h2><p className="mt-1 text-sm text-slate-600">Controlled HR gate for employee-file readiness and final hiring completion.</p></div><StatusBadge status={stageEight?.status ?? "Locked"} /></div>
+            <section className="mt-4 rounded-2xl border border-indigo-200 bg-indigo-50 p-4">
+              <h3 className="font-bold text-indigo-950">System-verified hiring requirements</h3>
+              <div className="mt-3 grid gap-2 text-sm">
+                {[stageOne, stageTwo, stageThree, stageFour, stageFive, stageSix, stageSeven].map((stage, idx) => <p key={idx}><strong>Stage {idx + 1} and current submission:</strong> {finalStageEvidenceStatus(stage, idx + 1)}</p>)}
+                <p><strong>Exact approved and accepted offer version:</strong> {exactAcceptedOfferReady ? "Satisfied" : `Outstanding · current offer status ${governedOffer?.status ?? "missing"}; reconcile approval and candidate acceptance for the same current version in the offer workspace`}</p>
+                <p><strong>Exact signed agreement revision and approval:</strong> {exactSignedAgreementReady ? "Satisfied" : `Outstanding · current agreement status ${agreement?.status ?? "missing"}; resolve the signed active revision and matching Stage 5 approval`}</p>
+                <p><strong>Identity verification:</strong> {identityReviewSystemFailure ? "SYSTEM_FAILURE · identity evidence and exact storage version could not be checked" : identityReview?.status ?? "Not available to this reviewer"}{identityReview?.verification ? ` · ${identityReview.verification.documentKind} · ${identityReview.verification.source === "HISTORICAL_RECONCILIATION" ? "historical reconciliation" : "Stage 2 review"} · reviewed ${formatDateTime(identityReview.verification.verifiedAt)} by ${identityReview.verification.reviewedByEmail ?? "authorized reviewer"}${identityReview.verification.expiresAt ? ` · expires ${formatDateTime(identityReview.verification.expiresAt)}` : " · no expiry recorded"}` : !identityReviewSystemFailure ? " · inspect the exact current Stage 2 identity file and record an authorized decision" : ""}</p>
+                {identityReview?.verification && <p><strong>Verified document reference:</strong> {identityReview.verification.fileName} · version {identityReview.verification.storageVersionId ?? "unavailable"}</p>}
+                {identityReview?.history.map(event => <p key={event.eventId}><strong>Identity decision history:</strong> {event.documentKind} · inspected {formatDateTime(event.inspectedAt)} · {event.decision} · {event.source === "HISTORICAL_RECONCILIATION" ? "historical reconciliation" : "Stage 2"} · {formatDateTime(event.recordedAt)} · {event.reviewerEmail ?? "reviewer unavailable"}</p>)}
+                {handoverRequirementStates.filter(item => item.definition?.key === "RIGHT_TO_WORK").map(item => <p key={item.id}><strong>Employment eligibility (RIGHT_TO_WORK):</strong> {item.status}{item.expiresAt ? ` · expires ${formatDateTime(item.expiresAt)}` : ""}{item.status === "VERIFIED" ? " · separately verified" : " · resolve through the authorized handover eligibility review; identity verification does not satisfy this requirement"}{handover && <Link className="ml-1 underline" href={`/hr/admin/handovers/${handover.id}`}>Open handover</Link>}</p>)}
+                {handover && !handoverRequirementStates.some(item => item.definition?.key === "RIGHT_TO_WORK") && <p><strong>Employment eligibility (RIGHT_TO_WORK):</strong> Not started · resolve through the authorized handover review. No jurisdiction-specific criteria are assumed. <Link className="underline" href={`/hr/admin/handovers/${handover.id}`}>Open handover</Link></p>}
+                {handoverRequirementStates.filter(item => item.blocking && item.status !== "VERIFIED" && item.definition?.key !== "RIGHT_TO_WORK" && item.definition?.key !== "IDENTITY").map(item => <p key={item.id}><strong>{item.definition?.name ?? "Mandatory handover requirement"}:</strong> {item.status}{handover && <Link className="ml-1 underline" href={`/hr/admin/handovers/${handover.id}`}>Open resolution</Link>}</p>)}
+                <p><strong>Screening and assessment resolution:</strong> {screeningOutstanding ? <>Outstanding · resolve pending interviews or assessments in <Link className="underline" href={`${toolsUrl}#screening`}>screening tools</Link>.</> : screening ? "No pending screening or assessment resolution." : "Not available for this organization."}</p>
+                {handoverRequirementStates.some(item => item.blocking && item.status !== "VERIFIED") && handover && <p><Link className="underline" href={`/hr/admin/handovers/${handover.id}`}>Open HR handover requirements</Link></p>}
+                {!sensitiveVisible && <p>Identity-document details are hidden because this account lacks sensitive-document access.</p>}
+              </div>
+            </section>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4"><h3 className="font-semibold">All-stage completion summary</h3><div className="mt-3 grid gap-2 text-sm">{[stageOne, stageTwo, stageThree, stageFour, stageFive, stageSix, stageSeven, stageEight].map((stage, idx) => <p key={idx}><strong>Stage {idx + 1}:</strong> {stage?.status ?? "Missing"}</p>)}<p><strong>Offer accepted:</strong> {yesNo(offer?.status === "Accepted")}</p><p><strong>Overall application status:</strong> {application.status}</p><p><strong>Current stage:</strong> {application.currentStageOrder}</p></div></div>
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4"><h3 className="font-semibold">Employee-file readiness record</h3>{stageEightSubmission ? <div className="mt-3 space-y-2 text-sm"><p><strong>Recorded:</strong> {formatDateTime(stageEightSubmission.submittedAt)}</p><p><strong>Checklist version:</strong> {formatField(stageEightPayload.checklistVersion)}</p><p className="whitespace-pre-wrap"><strong>Final HR notes:</strong> {formatField(stageEight.approvals?.[0]?.notes)}</p><p className="whitespace-pre-wrap"><strong>Candidate-facing note:</strong> {formatField(stageEightPayload.candidateFacingNote)}</p></div> : <p className="mt-2 text-sm text-slate-600">No final HR approval checklist has been recorded.</p>}</div>
