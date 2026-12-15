@@ -10,7 +10,7 @@ vi.mock('next/headers', () => ({
   headers: async () => new Headers({ 'x-forwarded-for': request.ip }),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
-vi.mock('next/navigation', () => ({ redirect: (url: string) => { throw Object.assign(new Error('NEXT_REDIRECT'), { url }); }, forbidden: () => { throw new Error('FORBIDDEN'); } }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/track/portal', redirect: (url: string) => { throw Object.assign(new Error('NEXT_REDIRECT'), { url }); }, forbidden: () => { throw new Error('FORBIDDEN'); } }));
 
 import { prisma } from '../../src/lib/prisma';
 import { PDFDocument } from 'pdf-lib';
@@ -24,7 +24,7 @@ import { adminStage1Action, adminStage2Action, adminStage2IdentityVerificationAc
 import { stage2IdTypeOptions, stage8ChecklistKeys } from '@/lib/hiring';
 import { createVacancy, transitionVacancy, vacancyInput } from '@/lib/hr/recruitment/vacancies';
 import { createOffer, approveOffer, issueOffer, acceptOffer, submitOfferForApproval } from '@/lib/hr/recruitment/offers';
-import { finalHiringSnapshot } from '@/lib/hr/recruitment/final-hiring';
+import { evaluateFinalHiringReadiness, finalHiringSnapshot } from '@/lib/hr/recruitment/final-hiring';
 import { withOfferAcceptanceRetry } from '@/lib/hr/recruitment/acceptance-retry';
 import { createHrSession, getAuthenticatedHrUser, HR_SESSION_COOKIE } from '@/lib/hr/auth/session';
 import { canAccessEmployee } from '@/lib/hr/permissions/authorize';
@@ -38,7 +38,11 @@ import { NextRequest } from 'next/server';
 import { confirmApplicantDocumentInspection } from '@/lib/hr/recruitment/document-inspection';
 import { reviewRecruitmentDocument, updateRecruitmentRequirement } from '@/lib/hr/recruitment/handover';
 import { createLinkedEmployeeInvitation } from '@/lib/hr/recruitment/employee-access';
-import { processHrOutboxItem } from '@/lib/hr/notifications/worker';
+import { hrEmailContent, processHrOutboxItem } from '@/lib/hr/notifications/worker';
+import { createQueueDispatcher } from '@/lib/hr/notifications/dispatch-engine';
+import Portal from '@/app/track/portal/page';
+import { CANDIDATE_SESSION_COOKIE } from '@/lib/candidate-session';
+import { loadStageNoticeHistory } from '@/lib/hr/notifications/recruitment-stage-notice';
 import { acceptInvitationAction } from '@/app/hr/invitation/actions';
 import { hrLoginAction, hrMfaAction } from '@/app/hr/login/actions';
 import { enableMfaAction } from '@/app/hr/security/actions';
@@ -185,16 +189,107 @@ it('continues one public application through signed recruitment stages and enfor
       return current;
     }
     await approveStage(1, adminStage1Action);
-    await expectRedirect(submitStage2(form({
+    const identityValues = {
       fullLegalName: signatureName, email, dateOfBirth: '1995-01-02', gender: 'Prefer not to say', nationality: 'Nigerian',
       stateOfOrigin: 'Lagos', stateOfResidence: 'Lagos', lga: 'Ikeja', residentialAddress: 'Synthetic Lagos address', currentCity: 'Lagos',
       applicantPhoneCountryIso: 'NG', applicantPhoneNational: '8030000000', primaryIdType: stage2IdTypeOptions[0], primaryIdNumber: 'SYNTHETIC-ONLY',
-      primaryIdIssuingAuthority: 'Synthetic issuer', primaryIdDocument: file, emergencyContactName: 'Synthetic Contact',
+      primaryIdIssuingAuthority: 'Synthetic issuer', emergencyContactName: 'Synthetic Contact',
       emergencyContactRelationship: 'Sibling', emergencyContactPhoneCountryIso: 'NG', emergencyContactPhoneNational: '8030000001',
       signatureName, ...checked('declarationAccuracy', 'identityProcessingConsent', 'signatureConsent'),
-    })), 'stage2_submitted');
-    const identitySubmission = await prisma.stageSubmission.findFirstOrThrow({ where: { stage: { applicationId: application.id, stageOrder: 2 } }, orderBy: { version: 'desc' } });
-    const identityDocument = await prisma.applicantDocument.findFirstOrThrow({ where: { submissionId: identitySubmission.id }, include: { uploadedDocument: true } });
+    };
+    const currentIdentity = () => prisma.stageSubmission.findFirstOrThrow({
+      where: { stage: { applicationId: application.id, stageOrder: 2 } }, orderBy: { version: 'desc' },
+      include: { documents: true, signature: true, decisions: true },
+    });
+    await expectRedirect(submitStage2(form({ ...identityValues, primaryIdDocument: file })), 'stage2_submitted');
+    const original = await currentIdentity();
+    const correction = { applicationDbId: application.id, action: 'correction', expectedSubmissionId: original.id,
+      notes: 'Private reviewer detail', candidateInstructions: 'Please correct your city and replace the ID document.' };
+    await expectRedirect(adminStage2Action(form({ ...correction, candidateInstructions: '   ' })), 'error=stage2_correction_validation');
+    await expectRedirect(adminStage2Action(form(correction)), 'success=stage2_correction');
+    await expectRedirect(adminStage2Action(form(correction)), 'success=decision_already_recorded');
+    const decision = (await currentIdentity()).decisions;
+    expect(decision).toMatchObject([{ action: 'Correction Requested', notes: correction.notes, adminEmail: hr.email,
+      reviewedSubmissionId: original.id, candidateFacingNote: correction.candidateInstructions, createdAt: expect.any(Date) }]);
+    const correctionNotices = await prisma.hrEmailOutbox.findMany({ where: {
+      organizationId: org.id, recipient: email, template: 'stage-2-correction-requested',
+    } });
+    expect(correctionNotices).toHaveLength(1);
+    const notice = correctionNotices[0];
+    expect(notice.payload).toMatchObject({ applicationId: application.id, submissionId: original.id });
+    expect(JSON.stringify(notice.payload)).not.toMatch(/Private reviewer|correct your city|SYNTHETIC-ONLY/);
+    const sendCorrection = vi.fn().mockResolvedValueOnce({ provider: 'resend', status: 'failed', invoked: true, retryable: true })
+      .mockResolvedValueOnce({ provider: 'resend', status: 'uncertain', invoked: true });
+    let clock = Date.now() + 1000;
+    const dispatcher = createQueueDispatcher({
+      client: prisma, render: (template, data) => hrEmailContent(template, data, 'https://careers.example.test'), policy: () => ({ decision: 'ALLOW', reasonCode: 'synthetic' }),
+      send: sendCorrection, providerConfigured: () => true, now: () => new Date(clock),
+    });
+    expect((await dispatcher.processItem(notice.id, org.id)).failed).toBe(1);
+    await dispatcher.processItem(notice.id, org.id);
+    expect(sendCorrection).toHaveBeenCalledTimes(1);
+    clock += 6 * 60_000;
+    expect((await dispatcher.processItem(notice.id, org.id)).held).toBe(1);
+    clock += 60 * 60_000;
+    await dispatcher.processItem(notice.id, org.id);
+    expect(sendCorrection).toHaveBeenCalledTimes(2);
+    expect(await prisma.hrEmailOutbox.findUnique({ where: { id: notice.id } })).toMatchObject({
+      status: 'HELD', holdReason: 'PROVIDER_OUTCOME_UNCERTAIN', attemptCount: 2,
+    });
+    const scopedHistory = await loadStageNoticeHistory(prisma, { applicationId: application.id, organizationId: org.id });
+    expect(scopedHistory).toEqual([{ id: notice.id, title: 'Stage 2 correction', createdAt: notice.createdAt,
+      outcome: 'Delivery uncertain · held for reconciliation' }]);
+    expect(await loadStageNoticeHistory(prisma, { applicationId: application.id, organizationId: 'other-organization' })).toEqual([]);
+    const portalHtml = renderToStaticMarkup(await Portal({ searchParams: Promise.resolve({ stage: '2' }) }));
+    expect(portalHtml).toContain(correction.candidateInstructions);
+    expect(portalHtml).toContain(identityValues.residentialAddress);
+    expect(portalHtml).not.toContain(correction.notes);
+    expect(portalHtml).not.toContain(identityValues.primaryIdNumber);
+    // A second authenticated candidate must see neither this request nor a
+    // resubmission form after an actual rejection of their separate case.
+    const session = request.cookies.get(CANDIDATE_SESSION_COOKIE)!;
+    const other = { applicationId: 'synthetic-' + run, email: 'other-' + run + '@example.test' };
+    const rejectedCase = await prisma.jobApplication.create({ data: {
+      hrOrganization: { connect: { id: org.id } }, vacancyId: vacancy.id, applicationId: other.applicationId, roleAppliedFor: 'Synthetic',
+      status: 'Candidate Information Required', currentStageOrder: 2, recruitmentStatus: 'UNDER_REVIEW',
+      applicant: { create: { fullName: 'Synthetic other candidate', email: other.email } },
+      stages: { create: [
+        { stageOrder: 1, stageKey: 'initial-application', title: 'Application', status: 'Approved' },
+        { stageOrder: 2, stageKey: 'candidate-information', title: 'Identity', status: 'Under Review',
+          submissions: { create: { version: 1, status: 'Under Review', payload: {} } } },
+      ] },
+    } });
+    const otherSubmission = await prisma.stageSubmission.findFirstOrThrow({
+      where: { stage: { applicationId: rejectedCase.id, stageOrder: 2 } },
+    });
+    await expectRedirect(adminStage2Action(form({ applicationDbId: rejectedCase.id, action: 'reject',
+      expectedSubmissionId: otherSubmission.id })), 'success=stage2_rejected');
+    await expectRedirect(requestAccessCode(form(other)), '/track');
+    const otherCode = mail.messages.find(message => message.to === other.email && message.template === 'access-code')?.body.match(/\b\d{6}\b/)?.[0];
+    await expectRedirect(verifyAccessCode(form({ ...other, code: otherCode! })), '/track/portal');
+    const rejectedHtml = renderToStaticMarkup(await Portal({ searchParams: Promise.resolve({ stage: '2' }) }));
+    expect(rejectedHtml).toContain('Stage 2 is Rejected.');
+    expect(rejectedHtml).not.toContain(correction.candidateInstructions);
+    expect(rejectedHtml).not.toContain('Submit Stage 2');
+    await expectRedirect(submitStage2(form({ ...identityValues, email: other.email, primaryIdDocument: file,
+      expectedCorrectionSubmissionId: original.id })), 'error=stage2_not_open');
+    expect(await prisma.stageSubmission.count({ where: { stageId: otherSubmission.stageId } })).toBe(1);
+    request.cookies.set(CANDIDATE_SESSION_COOKIE, session);
+
+    const corrections = { ...identityValues, currentCity: 'Ikeja', expectedCorrectionSubmissionId: original.id };
+    await expect(submitStage2(form({ ...corrections, reusePrimaryIdDocument: 'on' })))
+      .resolves.toMatchObject({ fieldErrors: { primaryIdDocument: expect.any(String) } });
+    await expect(submitStage2(form({ ...corrections, primaryIdDocument: file, signatureConsent: '', declarationAccuracy: '' })))
+      .resolves.toMatchObject({ fieldErrors: { signatureConsent: expect.any(String), declarationAccuracy: expect.any(String) } });
+    expect((await currentIdentity()).id).toBe(original.id);
+    await expectRedirect(submitStage2(form({ ...corrections, primaryIdDocument: file })), 'stage2_submitted');
+    await expectRedirect(adminStage2Action(form({ ...correction, action: 'reject' })), 'error=stage_submission_changed');
+    const replacement = await currentIdentity();
+    expect(replacement.version).toBe(2);
+    expect(replacement.documents[0].uploadedDocumentId).not.toBe(original.documents[0].uploadedDocumentId);
+    expect(replacement.signature?.id).not.toBe(original.signature?.id);
+    expect(replacement.payload).toMatchObject({ currentCity: 'Ikeja' });
+    const identityDocument = await prisma.applicantDocument.findFirstOrThrow({ where: { submissionId: replacement.id }, include: { uploadedDocument: true } });
     const identityStored = identityDocument.uploadedDocument!;
     const identityScanEvent = (document: typeof identityStored) => ({ id: `event-${crypto.randomUUID()}`, account: '123456789012', region: 'us-east-2', source: 'aws.guardduty',
       'detail-type': 'GuardDuty Malware Protection Object Scan Result', detail: { schemaVersion: '1.0', scanStatus: 'COMPLETED',
@@ -203,6 +298,17 @@ it('continues one public application through signed recruitment stages and enfor
     const identityScan = await scanDocument(new Request('http://localhost/api/internal/hr/document-scan', { method: 'POST',
       headers: { authorization: `Bearer ${scannerSecret}`, 'content-type': 'application/json' }, body: JSON.stringify(identityScanEvent(identityStored)) }));
     expect(identityScan.status).toBe(200);
+    await expectRedirect(adminStage2Action(form({ ...correction, expectedSubmissionId: replacement.id,
+      candidateInstructions: 'Please update the emergency contact.' })), 'success=stage2_correction');
+    await expectRedirect(submitStage2(form({ ...corrections, reusePrimaryIdDocument: 'on' })), 'error=stage2_correction_changed');
+    await expectRedirect(submitStage2(form({ ...corrections, emergencyContactName: 'Updated contact',
+      expectedCorrectionSubmissionId: replacement.id, reusePrimaryIdDocument: 'on' })), 'stage2_submitted');
+    const identitySubmission = await currentIdentity();
+    expect(identitySubmission.version).toBe(3);
+    expect(identitySubmission.documents[0].uploadedDocumentId).toBe(identityStored.id);
+    expect(identitySubmission.documents[0].id).not.toBe(identityDocument.id);
+    expect(await prisma.stageSubmission.findUnique({ where: { id: original.id }, include: { signature: true, documents: true } }))
+      .toMatchObject({ payload: { currentCity: 'Lagos' }, signature: original.signature, documents: original.documents });
     await expectRedirect(adminStage2Action(form({ applicationDbId: application.id, action: 'approve', expectedSubmissionId: identitySubmission.id })), 'error=stage2_identity_required');
     const identityInspection = await readDocument(new NextRequest(`http://localhost/document?identityInspectionSubmissionId=${identitySubmission.id}`), {
       params: Promise.resolve({ applicationId: application.id, documentId: identityStored.id }),
@@ -212,11 +318,38 @@ it('continues one public application through signed recruitment stages and enfor
       expectedSubmissionId: identitySubmission.id, uploadedDocumentId: identityStored.id, decision: 'VERIFIED',
       noExpiry: 'on', qualifiedReviewer: 'on', reason: 'Synthetic fixture only; no real identity or eligibility is asserted.' })), 'success=stage2_identity_verified');
     await approveStage(2, adminStage2Action);
+    expect(mail.messages.some(message => message.template === 'stage-3-unlocked')).toBe(false);
+    expect(await prisma.hrEmailOutbox.count({ where: { organizationId: org.id, recipient: email, template: 'stage-3-unlocked' } })).toBe(0);
+    expect(await prisma.hiringStage.findFirst({ where: { id: identitySubmission.stageId } })).toMatchObject({ status: 'Approved' });
+    const stage3Portal = async () => renderToStaticMarkup(await Portal({ searchParams: Promise.resolve({ stage: '3' }) }));
+    expect(await stage3Portal()).toContain('Your screening information is being prepared.');
     expect(await prisma.applicantDocument.count({ where: { submissionId: identitySubmission.id } })).toBe(1);
-    await expect(adminStage3InstructionAction({ status: 'idle', message: '' }, form({
-      applicationDbId: application.id, screeningType: 'Assessment', title: 'Synthetic assessment',
+    const initialNotice = { organizationId: org.id, idempotencyKey: `stage-3-released:${application.id}` };
+    expect(await prisma.hrEmailOutbox.count({ where: initialNotice })).toBe(0);
+    const messagesBeforeDraft = mail.messages.length;
+    const screeningDraft = await adminStage3InstructionAction({ status: 'idle' }, form({
+      action: 'save', applicationDbId: application.id, screeningType: 'Assessment', title: 'Synthetic assessment',
       instructions: 'Confirm receipt of these synthetic instructions.', requiresCandidateResponse: 'on',
-    }))).resolves.toMatchObject({ status: 'success' });
+    }));
+    expect(screeningDraft).toMatchObject({ status: 'success', draft: { version: 1 } });
+    expect(await prisma.hrEmailOutbox.count({ where: initialNotice })).toBe(0);
+    expect(mail.messages.length).toBe(messagesBeforeDraft);
+    const beforeRelease = await stage3Portal();
+    expect(beforeRelease).toContain('Your screening information is being prepared');
+    expect(beforeRelease).not.toContain(screeningDraft.draft!.instructions.instructions);
+    expect(beforeRelease).not.toContain(screeningDraft.draft!.revision);
+    await expectRedirect(submitStage3(form({ declarationAccuracy: 'on' })), 'stage3_not_released');
+    const releaseScreening = () => adminStage3InstructionAction({ status: 'idle' }, form({
+      action: 'release', applicationDbId: application.id, expectedDraftRevision: screeningDraft.draft!.revision,
+      instructions: 'This unsaved edit must never be published.',
+    }));
+    await expect(releaseScreening()).resolves.toMatchObject({ status: 'success' });
+    await expect(releaseScreening()).resolves.toMatchObject({ status: 'error' });
+    expect(await prisma.hrEmailOutbox.count({ where: { ...initialNotice, template: 'stage-2-approved-stage-3-available' } })).toBe(1);
+    expect(mail.messages.length).toBe(messagesBeforeDraft);
+    const published = await prisma.hiringStage.findFirstOrThrow({ where: { applicationId: application.id, stageOrder: 3 } });
+    expect(published.metadata).toMatchObject({ instructions: 'Confirm receipt of these synthetic instructions.' });
+    expect(await stage3Portal()).toContain('Confirm receipt of these synthetic instructions.');
     await expectRedirect(submitStage3(form({ availability: 'Available for the synthetic assessment.', declarationAccuracy: 'on' })), 'stage3_submitted');
     await approveStage(3, adminStage3Action);
 
@@ -287,7 +420,13 @@ it('continues one public application through signed recruitment stages and enfor
     await prisma.hrUserRole.update({ where: { id: reviewerRole.id }, data: { revokedAt: new Date() } });
     await expectRedirect(adminStage8Action(final), '/hr/login');
     await prisma.hrUserRole.update({ where: { id: reviewerRole.id }, data: { revokedAt: null } });
-    await expect(transact(tx => finalHiringSnapshot(tx, scopedCase))).rejects.toThrow('eligibility requirement is unresolved');
+    const readiness = await transact(tx => evaluateFinalHiringReadiness(tx, scopedCase));
+    expect(readiness.status).toBe('BLOCKED');
+    expect(readiness.requirements).toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: 'identity', status: 'SATISFIED' }),
+      expect.objectContaining({ key: 'right_to_work', status: 'BLOCKED' }),
+    ]));
+    await expect(transact(tx => finalHiringSnapshot(tx, scopedCase))).rejects.toMatchObject({ name: 'FinalHiringBlocked' });
     await expectRedirect(adminStage8Action(final), 'stage8_final_review_blocked');
     expect(await prisma.hrEmployee.count({ where: { recruitmentApplicationId: application.id } })).toBe(0);
     const handover = await prisma.hrRecruitmentHandover.findFirstOrThrow({ where: scopedCase });
