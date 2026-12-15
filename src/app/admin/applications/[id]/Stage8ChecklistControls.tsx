@@ -35,9 +35,9 @@ const groups: Record<string, string[]> = {
   "Final HR declaration": declarations.slice(17).map(([name]) => name),
 };
 
-function FinalizeButton({ ready, complete }: { ready: boolean; complete: boolean }) {
+function FinalizeButton({ ready, complete, readinessMessage }: { ready: boolean; complete: boolean; readinessMessage?: string }) {
   const { pending } = useFormStatus();
-  const reason = !ready ? "Resolve all system requirements above before finalizing." : !complete ? "Confirm every required final HR declaration." : null;
+  const reason = !ready ? (readinessMessage ?? "Final hiring readiness is not currently available.") : !complete ? "Confirm every required final HR declaration." : null;
   return <div>
     <button className="btn btn-primary disabled:opacity-50" name="action" value="finalize" disabled={!ready || !complete || pending}>
       {pending ? "Recording final decision…" : "Finalize Stage 8 and mark hired"}
@@ -46,7 +46,7 @@ function FinalizeButton({ ready, complete }: { ready: boolean; complete: boolean
   </div>;
 }
 
-export function Stage8ChecklistControls({ ready }: { ready: boolean }) {
+export function Stage8ChecklistControls({ ready, readinessMessage }: { ready: boolean; readinessMessage?: string }) {
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const complete = declarations.every(([name]) => checked[name]);
   return <>
@@ -70,6 +70,6 @@ export function Stage8ChecklistControls({ ready }: { ready: boolean }) {
         })}</div>
       </section>)}
     </div>
-    <FinalizeButton ready={ready} complete={complete} />
+    <FinalizeButton ready={ready} complete={complete} readinessMessage={readinessMessage} />
   </>;
 }
