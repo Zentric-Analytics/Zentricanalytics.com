@@ -282,12 +282,14 @@ async function StageActionForm({
   applicationId,
   stage,
   expectedSubmissionId,
+  correctionAvailable = true,
   availability,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   applicationId: string;
   stage: string;
   expectedSubmissionId: string;
+  correctionAvailable?: boolean;
   availability: ReturnType<typeof stageReviewAvailability>;
 }) {
   if (availability === "read-only") return null;
@@ -314,9 +316,9 @@ async function StageActionForm({
       {availability === "draft-pending" ? <p className="w-full text-sm text-slate-700">Release the saved Stage 3 draft before approval.</p> :
         availability === "screening-outstanding" ? <p className="w-full text-sm text-slate-700">Complete outstanding screening, replace cancelled activities, or obtain an approved waiver before approval.</p> :
         <button className="btn btn-primary" name="action" value="approve">Approve {stage}</button>}
-      <button className="btn btn-secondary" name="action" value="correction">
+      {correctionAvailable && <button className="btn btn-secondary" name="action" value="correction">
         Request correction
-      </button>
+      </button>}
       <button
         className="btn btn-secondary border-red-300 text-red-800"
         name="action"
@@ -1384,6 +1386,7 @@ export default async function AdminApplicationDetail({
                 action={adminStage3Action}
                 applicationId={application.id}
                 stage="Stage 3"
+                correctionAvailable={Boolean(stageThreeMetadata.releasedAt || latestStageThreeSubmission)}
                 availability={availability(3, stageThree?.status, Boolean(instructionResponse))} expectedSubmissionId={latestStageThreeSubmission?.id ?? ''}
               />
             )}

@@ -218,6 +218,10 @@ export async function recordAdminStage3Action(applicationId: string, action: 'Re
     const alreadySameStatus = stage3.status === action;
     if (alreadySameStatus) return { alreadySameStatus, stage3Found: true, previousStage3Status: stage3.status };
     stageDecisionIsRepeat(app, stage3, false);
+    if (action === 'Correction Requested' && !parseStage3Metadata(stage3.metadata).releasedAt &&
+        !await tx.stageSubmission.findFirst({ where: { stageId: stage3.id }, select: { id: true } })) {
+      throw new StageActionError('review_not_ready', 'There are no published instructions or candidate submissions to correct.');
+    }
     if (!alreadySameStatus) await tx.hiringStage.update({ where: { id: stage3.id }, data: { status: action } });
     await tx.jobApplication.update({ where: { id: applicationId }, data: { status: action === 'Rejected' ? 'Rejected' : 'Screening', currentStageOrder: 3,
       recruitmentStatus: action === 'Rejected' && app.recruitmentStatus ? 'REJECTED' : undefined, version: { increment: 1 }, } });

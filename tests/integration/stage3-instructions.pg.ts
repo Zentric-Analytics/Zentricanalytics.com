@@ -11,7 +11,7 @@ import { submitCandidateAssessmentResponse } from "@/lib/hr/recruitment/candidat
 import { prisma } from "@/lib/prisma";
 import { stage3InstructionSchema } from "@/lib/hiring";
 import { releaseStage3Instructions, saveStage3Draft, stage3DraftSummary } from "@/lib/hr/recruitment/stage3-instructions";
-import { approveStage3 } from "@/lib/workflow";
+import { approveStage3, recordAdminStage3Action } from "@/lib/workflow";
 
 beforeAll(async () => {
   const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid/invalid");
@@ -69,6 +69,8 @@ it("keeps drafts private, serializes revision checks and preserves reviewed subm
   const first = await save({ ...terms, title: "Unreleased Stage 3" });
   expect(await readDraft()).toEqual(first);
   await expect(approveStage3(app.id, owner.email)).rejects.toThrow("Release the saved Stage 3 draft");
+  await expect(recordAdminStage3Action(app.id, "Correction Requested", owner.email)).rejects.toThrow("no published instructions");
+  expect((await candidateView()).status).toBe("Available");
   await expect(save()).rejects.toMatchObject({ code: "changed" });
   await expect(release(first.revision, "", denied)).rejects.toThrow("assigned, eligible HR reviewer");
   const edited = await save(terms, first.revision);
