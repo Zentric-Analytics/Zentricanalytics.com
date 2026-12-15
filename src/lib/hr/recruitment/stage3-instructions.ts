@@ -1,3 +1,4 @@
+import { enqueueStage3Release } from "./stage3-publication";
 import type { Prisma } from "@prisma/client";
 import { parseStage3Metadata, stage3IncludesInterview, type Stage3InstructionInput } from "@/lib/hiring";
 import { assertRecruitmentStageAccess } from "./stage-access";
@@ -63,6 +64,7 @@ export async function releaseStage3Instructions(tx: Prisma.TransactionClient, sc
       },
     },
   });
+  const notificationQueued = await enqueueStage3Release(tx, scope, { initial: !previous.releasedAt, revision: metadata.updatedAt });
   return { operation: previous.releasedAt ? "updated" as const : "released" as const,
-    applicationReference: app.applicationId, metadata };
+    applicationReference: app.applicationId, metadata, notificationQueued };
 }

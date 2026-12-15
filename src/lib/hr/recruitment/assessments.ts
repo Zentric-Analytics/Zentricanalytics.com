@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { appendHrAudit } from "../audit";
 import { enqueueHrEmail } from "../notifications/outbox";
+import { shouldAwaitStage3Release } from "./stage3-publication";
 import { lockScreeningApplication, reconcileScreeningProgress, requireReplacementSelection, screeningProgress } from "./screening-progress";
 
 type Client = Prisma.TransactionClient;
@@ -28,7 +29,7 @@ export async function createAssessment(
       where: { id: input.evaluatorId, organizationId: input.organizationId, status: "ACTIVE" },
     }),
   ]);
-  const { assessmentReplacements } = await screeningProgress(tx, input);
+  const { assessmentReplacements, hasPublishedActivity } = await screeningProgress(tx, input);
   const replacesAssessmentId = requireReplacementSelection(assessmentReplacements, input.replacesAssessmentId);
   const allowedStatuses = ["SHORTLISTED", "INTERVIEW_COMPLETED", "ASSESSMENT_PENDING"];
   if (!replacesAssessmentId && !allowedStatuses.includes(application.recruitmentStatus ?? "")) {
@@ -39,6 +40,7 @@ export async function createAssessment(
       : 0;
     if (!completedInterview) throw new Error("Assessment creation requires a shortlisted applicant or completed interview.");
   }
+  const awaitingStage3Release = await shouldAwaitStage3Release(tx, input, hasPublishedActivity);
   const assessment = await tx.hrAssessment.create({
     data: {
       organizationId: input.organizationId,
@@ -49,6 +51,7 @@ export async function createAssessment(
       dueAt: input.dueAt,
       createdById: raw.actorUserId,
       replacesAssessmentId,
+      awaitingStage3Release,
     },
   });
   const applicant = await tx.applicant.findUniqueOrThrow({ where: { id: application.applicantId } });
@@ -61,7 +64,7 @@ export async function createAssessment(
     payload: { assessmentId: assessment.id, href: `/hr/recruitment/${application.id}` },
     idempotencyKey: `assessment-assigned:${assessment.id}:${evaluator.id}`,
   });
-  await enqueueHrEmail(tx, {
+  if (!awaitingStage3Release) await enqueueHrEmail(tx, {
     organizationId: input.organizationId,
     recipient: applicant.email,
     template: "hr-assessment-assigned",
@@ -119,7 +122,8 @@ export async function updateAssessment(
     if (!input.outcome?.trim()) throw new Error("A completed assessment requires an outcome.");
   }
   const result = await tx.hrAssessment.updateMany({
-    where: { id: assessment.id, organizationId: input.organizationId, version: input.expectedVersion, status: assessment.status },
+    where: { id: assessment.id, organizationId: input.organizationId, version: input.expectedVersion,
+      status: assessment.status, awaitingStage3Release: assessment.awaitingStage3Release },
     data: {
       status: input.to,
       score: input.score,
@@ -131,7 +135,7 @@ export async function updateAssessment(
   });
   if (result.count !== 1) throw new Error("Assessment changed concurrently. Reload and try again.");
   await reconcileScreeningProgress(tx, scope);
-  if (input.to === 'CANCELLED') {
+  if (input.to === 'CANCELLED' && !assessment.awaitingStage3Release) {
     const applicant = await tx.applicant.findUniqueOrThrow({ where: { id: application.applicantId }, select: { email: true } });
     await enqueueHrEmail(tx, { organizationId: input.organizationId, recipient: applicant.email,
       template: 'hr-assessment-cancelled', subject: 'A recruitment assessment was cancelled',

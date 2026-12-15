@@ -29,7 +29,7 @@ import { sendAndRecordEmail } from '@/lib/email';
 import { prisma } from '@/lib/prisma';
 import { deletePrivateUpload } from '@/lib/storage';
 import { stage3InstructionSchema, stage5AgreementSchema, toStage5RoleSchedule, stage6AdminDecisionSchema, stage7AdminDecisionSchema, stage8AdminFinalDecisionSchema, stage8ChecklistKeys, toStage8ChecklistPayload } from '@/lib/hiring';
-import { stage2RejectedEmail, stage3CorrectionRequestedEmail, stage3InstructionsAvailableEmail, stage3RejectedEmail, stage3UnlockedEmail, stage4UnlockedEmail, stage6CorrectionRequestedEmail, stage6RejectedEmail, stage7UnlockedEmail, stage7CorrectionRequestedEmail, stage7RejectedEmail, stage8UnlockedEmail } from '../../../lib/email-templates';
+import { stage2RejectedEmail, stage3CorrectionRequestedEmail, stage3RejectedEmail, stage4UnlockedEmail, stage6CorrectionRequestedEmail, stage6RejectedEmail, stage7UnlockedEmail, stage7CorrectionRequestedEmail, stage7RejectedEmail, stage8UnlockedEmail } from '../../../lib/email-templates';
 
 function logAdminDiagnostics(diagnostics: Record<string, unknown>) { console.info('adminStageActionDiagnostics', diagnostics); }
 async function stageActor(applicationId: string, stage: number, expectedSubmissionId?: FormDataEntryValue | null) {
@@ -268,9 +268,8 @@ export async function adminStage2Action(formData: FormData) {
       else if (action === 'approve') {
         const result = await approveStage2(applicationId, adminSession.email, notes, (tx) => recheckStageActor(tx, applicationId, adminSession));
         diagnostics.transactionSucceeded = true;
-        const email = result.alreadyApproved ? { attempted: false, status: 'not_required' } : await safeSendEmail({ applicationId, template: 'stage-3-unlocked', ...stage3UnlockedEmail({ applicationId: app.applicationId }) });
-        diagnostics.emailAttempted = email.attempted; diagnostics.emailStatus = email.status;
-        destination = redirectPath(applicationId, `?success=${result.alreadyApproved ? 'stage2_already_approved' : 'stage2_approved'}${result.alreadyApproved || email.status === 'sent' ? '' : '&warning=email_failed'}`);
+        diagnostics.emailStatus = result.alreadyApproved ? 'not_required' : 'deferred_until_stage3_release';
+        destination = redirectPath(applicationId, `?success=${result.alreadyApproved ? 'stage2_already_approved' : 'stage2_approved'}`);
       } else {
         const result = await recordAdminStage2Action(applicationId, action === 'reject' ? 'Rejected' : 'Correction Requested',
           adminSession.email, notes, async (tx) => {
@@ -378,20 +377,14 @@ export async function adminStage3InstructionAction(_previous: Stage3FormState, f
       return { status: 'success', message: 'These Stage 3 instructions are already saved.', revision: result.metadata.updatedAt ?? result.metadata.releasedAt };
     }
 
-    const email = await safeSendEmail({
-      applicationId, template: 'stage-3-instructions-available',
-      ...stage3InstructionsAvailableEmail({ applicationId: result.applicationReference }),
-    });
-    diagnostics.emailAttempted = email.attempted;
-    diagnostics.emailStatus = email.status;
+    diagnostics.emailStatus = result.notificationQueued ? 'queued' : 'not_queued';
     refreshStageReview(applicationId);
     revalidatePath('/track/portal');
     return {
       status: 'success', message: result.operation === 'released' ? 'Stage 3 instructions released.' : 'Stage 3 instructions updated.',
       revision: result.metadata.updatedAt,
-      notification: email.status === 'sent' ? 'Candidate notification sent.'
-        : email.status === 'simulated' ? 'Candidate notification recorded in simulation mode.'
-        : 'The instructions are available in the candidate portal. Candidate email delivery was not confirmed.',
+      notification: result.notificationQueued ? 'Candidate notification queued.'
+        : 'The instructions are available in the candidate portal. No email was queued.',
     };
   } catch (error) {
     diagnostics.persistence = 'rejected';

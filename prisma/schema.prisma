@@ -1603,6 +1603,7 @@ model HrInterview {
   location       String?
   meetingUrl     String?
   replacesInterviewId String? @unique
+  awaitingStage3Release Boolean @default(false)
   version        Int                      @default(1)
   createdById    String
   createdAt      DateTime                 @default(now())
@@ -1650,6 +1651,7 @@ model HrAssessment {
   organizationId String
   applicationId  String
   replacesAssessmentId String? @unique
+  awaitingStage3Release Boolean @default(false)
   assessmentType String
   instructions   String
   status         String    @default("PENDING")

@@ -27,7 +27,7 @@ beforeEach(() => {
 it('stores a linked response, not an evaluator score, and retains stage review evidence', async () => {
   await run();
   expect(tx.applicationAccessCode.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ application: { deletedAt: null }, sessionExpiresAt: { gt: expect.any(Date) } }) }));
-  expect(tx.hrAssessment.findFirst).toHaveBeenCalledWith({ where: { id, applicationId: id, organizationId: 'org' } });
+  expect(tx.hrAssessment.findFirst).toHaveBeenCalledWith({ where: { id, applicationId: id, organizationId: 'org', awaitingStage3Release: false } });
   expect(tx.jobApplication.findFirstOrThrow).toHaveBeenCalledWith({ where: { id, organizationId: 'org', deletedAt: null } });
   expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(tx.hrAssessment.updateMany.mock.invocationCallOrder[0]);
   expect(tx.hrAssessment.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id, organizationId: 'org', version: 1, status: 'PENDING' }, data: { status: 'IN_PROGRESS', version: { increment: 1 } } }));

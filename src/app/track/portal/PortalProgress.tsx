@@ -4,7 +4,7 @@ import { isComplete, isSelectable, stageCardActionLabel } from '@/lib/candidate-
 import applicationStyles from '../../apply/application.module.css';
 import styles from './portal-layout.module.css';
 
-type ProgressStage = { key: string; title: string; order: number; status: StageStatus; isCurrent: boolean };
+type ProgressStage = { key: string; title: string; order: number; status: StageStatus; isCurrent: boolean; preparing?: boolean };
 type ProgressProps = { portalStages: ProgressStage[]; selectedStageOrder?: number };
 type TimelineProps = ProgressProps & { readOnly?: boolean };
 type HiringProcessProps = TimelineProps & { mobileSelectedStageOrder?: number };
@@ -16,12 +16,12 @@ function stageHref(order: number) {
 function HiringTimeline({ portalStages, selectedStageOrder, readOnly }: TimelineProps) {
   return (
     <ol className={applicationStyles.journey} role="list">
-      {portalStages.map(({ key, title, order, status, isCurrent }) => {
+      {portalStages.map(({ key, title, order, status, isCurrent, preparing }) => {
         const selected = selectedStageOrder === order;
         const selectable = isSelectable(status);
         const content = <>
           <span className={`${applicationStyles.stageNumber} ${isComplete(status) ? styles.completeNumber : ''}`} aria-hidden="true">{order}</span>
-          <span>{title}<small className={styles.timelineStatus}>{status}{isCurrent && !selected ? ' · Current stage' : ''}</small></span>
+          <span>{title}<small className={styles.timelineStatus}>{preparing ? 'Preparing' : status}{isCurrent && !selected ? ' · Current stage' : ''}</small></span>
         </>;
 
         return (
@@ -112,12 +112,12 @@ export function PortalProgress({ portalStages, selectedStageOrder, progressPerce
                         ) : null}
                       </div>
                       <p className="mt-1 text-xs font-semibold text-slate-500">
-                        {definition.status}
+                        {definition.preparing ? 'Preparing' : definition.status}
                       </p>
                       <p
                         className={`mt-2 text-xs font-bold ${selected ? "text-brand" : selectable ? "text-slate-600" : "text-slate-400"}`}
                       >
-                        {stageCardActionLabel(definition.status, selected)}
+                        {definition.preparing && !selected ? 'View status' : stageCardActionLabel(definition.status, selected)}
                       </p>
                     </div>
                   </>

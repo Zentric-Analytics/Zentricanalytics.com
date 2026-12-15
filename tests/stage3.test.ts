@@ -72,7 +72,7 @@ describe("Stage 3 screening/interview/assessment source checks", () => {
     expect(detail).toContain("AdminDocumentActions");
     expect(actions).toContain("adminStage3InstructionAction");
     expect(actions).toContain("adminStage3Action");
-    expect(actions).toContain("stage-3-instructions-available");
+    expect(readFileSync("src/lib/hr/recruitment/stage3-publication.ts", "utf8")).toContain("stage-3-instructions-available");
     expect(workflow).toContain("export async function approveStage3");
     expect(workflow).toContain("stageOrder: 4");
     expect(workflow).toContain("status: 'Offer Pending'");

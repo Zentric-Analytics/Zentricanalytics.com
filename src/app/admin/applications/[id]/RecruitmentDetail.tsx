@@ -382,7 +382,7 @@ function actionBanner(params: Record<string, string | undefined>) {
     messages.push("Application moved to deleted records.");
   if (params.success === "restored") messages.push("Application restored.");
   if (params.success === "stage2_approved")
-    messages.push("Stage 2 was approved and Stage 3 is now available.");
+    messages.push("Stage 2 approved. The candidate will be notified when you release the Stage 3 instructions.");
   if (params.success === "stage2_already_approved")
     messages.push("Stage 2 is already approved.");
   if (params.success === "stage2_correction")

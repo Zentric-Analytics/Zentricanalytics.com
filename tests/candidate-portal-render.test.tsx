@@ -45,6 +45,23 @@ it.each(['stage2_validation', 'stage3_submit_failed', 'replacement_file_invalid'
 it('renders explicit submission confirmation', async () => {
   expect(await render({ success: 'stage2_submitted' })).toContain('Your candidate information has been submitted for review.');
 });
+it('shows Stage 2 approval and the Stage 3 preparation notice until instructions are released', async () => {
+  const app = application(3);
+  mocks.access.mockResolvedValue({ application: app });
+  const waiting = await render();
+  expect(waiting).toContain('Approved');
+  expect(waiting).toContain('Preparing');
+  expect(waiting).toContain('Your screening information is being prepared');
+  expect(waiting).not.toContain('Submit Stage 3');
+  expect(waiting).not.toContain('name="availability"');
+  Object.assign(app.stages[2], { status: 'In Progress', metadata: {
+    releasedAt: '2031-04-03T12:00:00Z', title: 'Published screening', instructions: 'Please confirm your availability.',
+  } });
+  const released = await render();
+  expect(released).toContain('Published screening');
+  expect(released).toContain('Submit Stage 3');
+  expect(released).not.toContain('Your screening information is being prepared');
+});
 it('keeps rejected stages selectable and labels their action truthfully', async () => {
   const app = application(); app.stages[2].status = 'Rejected'; mocks.access.mockResolvedValue({ application: app });
   expect(await render()).toContain('View decision');

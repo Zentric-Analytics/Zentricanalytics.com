@@ -23,8 +23,8 @@ export async function lockScreeningApplication(tx: Prisma.TransactionClient, sco
 export async function screeningProgress(tx: Prisma.TransactionClient, scope: Scope) {
   const where = { organizationId: scope.organizationId, applicationId: scope.applicationId };
   const [interviews, assessments] = await Promise.all([
-    tx.hrInterview.findMany({ where, select: { id: true, version: true, status: true, replacesInterviewId: true } }),
-    tx.hrAssessment.findMany({ where, select: { id: true, version: true, status: true, replacesAssessmentId: true } }),
+    tx.hrInterview.findMany({ where, select: { id: true, version: true, status: true, replacesInterviewId: true, awaitingStage3Release: true } }),
+    tx.hrAssessment.findMany({ where, select: { id: true, version: true, status: true, replacesAssessmentId: true, awaitingStage3Release: true } }),
   ]);
   const cancelledInterviews = unreplacedCancellations(interviews.map(row => ({ ...row, replacesId: row.replacesInterviewId })));
   const cancelledAssessments = unreplacedCancellations(assessments.map(row => ({ ...row, replacesId: row.replacesAssessmentId })));
@@ -39,6 +39,7 @@ export async function screeningProgress(tx: Prisma.TransactionClient, scope: Sco
   const assessmentPending = assessments.some(row => ['PENDING', 'IN_PROGRESS'].includes(row.status));
   return {
     interviewReplacements, assessmentReplacements, interviewPending, assessmentPending, waivers,
+    hasPublishedActivity: [...interviews, ...assessments].some(row => !row.awaitingStage3Release),
     interviewCompleted: interviews.some(row => row.status === 'COMPLETED'),
     assessmentCompleted: assessments.some(row => row.status === 'COMPLETED'),
   };

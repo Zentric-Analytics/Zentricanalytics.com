@@ -16,6 +16,7 @@ export async function loadCandidateInterviews(
   if (!application.organizationId || application.deletedAt) return [];
   return db.hrInterview.findMany({
     where: { applicationId: application.id, organizationId: application.organizationId,
+      awaitingStage3Release: false,
       status: { in: ['SCHEDULED', 'CANCELLED', 'COMPLETED'] } },
     select: candidateInterviewSelect,
     orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],

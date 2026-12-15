@@ -41,7 +41,8 @@ export async function submitCandidateAssessmentResponse(tx: Prisma.TransactionCl
     !['Available', 'In Progress', 'Correction Requested', 'Under Review', 'Submitted'].includes(stage.status) ||
     ['Hired', 'Rejected', 'Withdrawn'].includes(app.status)) throw new Error('This assessment is not open for responses.');
   await lockScreeningApplication(tx, { applicationId: app.id, organizationId: app.organizationId });
-  const assessment = await tx.hrAssessment.findFirst({ where: { id: input.assessmentId, applicationId: app.id, organizationId: app.organizationId } });
+  const assessment = await tx.hrAssessment.findFirst({ where: { id: input.assessmentId, applicationId: app.id,
+    organizationId: app.organizationId, awaitingStage3Release: false } });
   if (!assessment || !['PENDING', 'IN_PROGRESS'].includes(assessment.status)) throw new Error('This assessment is no longer open.');
   if (assessment.dueAt && assessment.dueAt.getTime() < Date.now()) throw new Error('The assessment deadline has passed. Contact the hiring team.');
   const previous = await tx.stageSubmission.findFirst({ where: { stageId: stage.id, payload: { path: ['assessmentId'], equals: assessment.id } } });

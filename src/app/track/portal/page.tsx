@@ -176,7 +176,7 @@ export default async function Portal({
     ? await loadCandidateInterviews(prisma, application)
     : [];
   const candidateAssessments = selectedStage?.order === 3 && !selectedStageIsLocked && application.organizationId
-    ? await prisma.hrAssessment.findMany({ where: { applicationId: application.id, organizationId: application.organizationId },
+    ? await prisma.hrAssessment.findMany({ where: { applicationId: application.id, organizationId: application.organizationId, awaitingStage3Release: false },
       select: candidateAssessmentSelect, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }) : [];
   const offer = application.offer;
   const agreement = application.employmentAgreement;
@@ -205,6 +205,10 @@ export default async function Portal({
     offer.status === "Released",
   );
   const stage3Metadata = parseStage3Metadata(portalStages[2]?.stage?.metadata);
+  const preparingScreening = portalStages[2]?.status === "Available" && !stage3Metadata.releasedAt &&
+    !candidateInterviews.length && !candidateAssessments.length;
+  const selectedScreeningPending = selectedStage?.order === 3 && preparingScreening;
+  const progressStages = portalStages.map(stage => ({ ...stage, preparing: stage.order === 3 && preparingScreening }));
   const releasedStage3Instructions = stage3Metadata.releasedAt ? <>
     <div className={formStyles.screeningHeader}>
       <p className={`text-xs font-semibold uppercase tracking-[0.2em] text-brand ${formStyles.legacyOnly}`}>
@@ -407,7 +411,7 @@ export default async function Portal({
           </div>
         </div>
         {!governedLifecycleActive && <div className={`grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)] lg:items-start ${styles.workspace}`}>
-          {stageLayout && <PortalHiringProcess portalStages={portalStages} selectedStageOrder={selectedStage?.order} />}
+          {stageLayout && <PortalHiringProcess portalStages={progressStages} selectedStageOrder={selectedStage?.order} />}
           <section
             className={`card overflow-hidden p-0 lg:col-start-1 lg:row-start-1 ${styles.overview}`}
             aria-labelledby="portal-overview-title"
@@ -499,12 +503,12 @@ export default async function Portal({
                     currentStage?.title ??
                     "Application stage"}
                 </h2>
-                {stageLayout && <>
+                {stageLayout && !selectedScreeningPending && <>
                   <p className={`${applicationStyles.introText} ${styles.mobileDescription}`}>{selectedStage?.applicantAction}</p>
                   <p className={`${applicationStyles.requiredNote} ${styles.mobileRequired}`}><span aria-hidden="true">*</span> Required fields</p>
                 </>}
               </div>
-              <StatusBadge status={selectedStageStatus} />
+              <StatusBadge status={selectedScreeningPending ? "Preparing" : selectedStageStatus} />
             </div>
 
             {withdrawn ? <p className="mt-5 rounded-xl border p-4 font-semibold">This application has been withdrawn. You can view its history.</p> : selectedStage?.order === 1 ? (
@@ -647,9 +651,9 @@ export default async function Portal({
                 </PortalForm>
               ) : selectedStageIsActionable ? (
                 <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700">
-                  {candidateInterviews.length
-                    ? "Your interview details are shown above. Any additional screening instructions will appear here when released."
-                    : "Screening details will be shared by the admin."}
+                  {candidateInterviews.length || candidateAssessments.length
+                    ? "Your screening activities are shown above. Any additional instructions will appear here when released."
+                    : "Your screening information is being prepared. Screening details will be shared here when they are ready. No action is needed yet."}
                 </p>
               ) : selectedStageIsReview ? (
                 <>
@@ -876,7 +880,7 @@ export default async function Portal({
               </p>
             )}
           </section>
-          <PortalProgress portalStages={portalStages} selectedStageOrder={selectedStage?.order} progressPercent={progressPercent} />
+          <PortalProgress portalStages={progressStages} selectedStageOrder={selectedStage?.order} progressPercent={progressPercent} />
 
         </div>}
       </Section>
