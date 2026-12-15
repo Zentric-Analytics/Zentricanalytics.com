@@ -48,6 +48,7 @@ import { AdminDocumentActions } from "./AdminDocumentActions";
 import { Stage8RejectConfirmation } from "./Stage8RejectConfirmation";
 import { Stage8ReopenConfirmation } from "./Stage8ReopenConfirmation";
 import { Stage5DraftForm } from "./Stage5DraftForm";
+import { StageReviewForm } from "./StageReviewForm";
 import { Stage8ChecklistControls } from "./Stage8ChecklistControls";
 
 type AdminApplication = Prisma.JobApplicationGetPayload<{
@@ -290,7 +291,7 @@ async function StageActionForm({
   if (availability === "waiting-for-submission") return <p className="mt-3 text-sm text-slate-700">Waiting for the candidate’s current submission.</p>;
   if (!(await canManageRecruitmentStage(applicationId, Number(stage.replace('Stage ', ''))))) return <p className="mt-3 text-sm">This stage is read-only for your role or assignment.</p>;
   return (
-    <form action={action} className="mt-4 flex flex-wrap gap-2">
+    <StageReviewForm review={stage} action={action} className="mt-4 flex flex-wrap gap-2">
       <input type="hidden" name="applicationDbId" value={applicationId} />
       <input type="hidden" name="expectedSubmissionId" value={expectedSubmissionId} />
       <label className="block w-full text-sm font-semibold">Private notes (optional)
@@ -317,7 +318,7 @@ async function StageActionForm({
       >
         Reject {stage}
       </button>
-    </form>
+    </StageReviewForm>
   );
 }
 
@@ -337,7 +338,7 @@ async function Stage8FinalApprovalForm({ applicationId, expectedSubmissionId }: 
   if (readiness.status === "SYSTEM_FAILURE") return <section className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm" role="alert"><h3 className="font-semibold text-red-950">Final hiring readiness could not be evaluated</h3><p className="mt-1">{readiness.message} Reload later or ask an administrator to check service health.</p><ul className="mt-3 space-y-2">{readiness.requirements.map(item => <li key={item.key}><strong>{item.name}:</strong> {item.status === "NOT_EVALUATED" ? "Not evaluated" : item.status}. {item.reason}{item.resolutionPath && <> <a className="underline" href={item.resolutionPath}>Open {item.workflow}</a></>}</li>)}</ul></section>;
   const snapshot = readiness.status === "READY" ? readiness.snapshot : null;
   return <>
-  <form action={adminStage8Action} className="mt-4 space-y-5 rounded-2xl border border-blue-200 bg-blue-50 p-4">
+  <StageReviewForm review="Stage 8" action={adminStage8Action} className="mt-4 space-y-5 rounded-2xl border border-blue-200 bg-blue-50 p-4">
     <input type="hidden" name="expectedSubmissionId" value={expectedSubmissionId} />
     <input type="hidden" name="applicationDbId" value={applicationId} />
     <input type="hidden" name="expectedHiringEvidenceDigest" value={snapshot?.evidenceDigest ?? ""} />
@@ -358,7 +359,7 @@ async function Stage8FinalApprovalForm({ applicationId, expectedSubmissionId }: 
     <label className="block text-sm font-semibold">Optional candidate-facing note<textarea className="input mt-1 min-h-20" name="candidateFacingNote" maxLength={1000} /></label>
     <Stage8RejectConfirmation />
     <div className="flex flex-wrap gap-2"><Stage8ChecklistControls ready={Boolean(snapshot)} readinessMessage={readiness.status === "READY" ? undefined : readiness.message} /><button className="btn btn-secondary" name="action" value="correction">Request Stage 8 correction</button></div>
-  </form>
+  </StageReviewForm>
   </>;
 }
 
@@ -1169,7 +1170,7 @@ export default async function AdminApplicationDetail({
                             />
                           </div>
                           {canReviewStage2Identity && stageTwoSubmission && ["Stage 2 Primary ID Document", "Stage 2 Secondary ID Document"].includes(document.uploadedDocument.kind) ? (
-                            <form action={adminStage2IdentityVerificationAction} className="mt-4 grid gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4 md:grid-cols-2">
+                            <StageReviewForm review="identity" action={adminStage2IdentityVerificationAction} className="mt-4 grid gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4 md:grid-cols-2">
                               <input type="hidden" name="applicationDbId" value={application.id} />
                               <input type="hidden" name="expectedSubmissionId" value={stageTwoSubmission.id} />
                               <input type="hidden" name="uploadedDocumentId" value={document.uploadedDocument.id} />
@@ -1182,7 +1183,7 @@ export default async function AdminApplicationDetail({
                                 <button className="btn btn-primary" name="decision" value="VERIFIED">Verify this identity document</button>
                                 <button className="btn btn-secondary" name="decision" value="NOT_VERIFIED">Record not verified</button>
                               </div>
-                            </form>
+                            </StageReviewForm>
                           ) : null}
                         </article>
                       ) : null,

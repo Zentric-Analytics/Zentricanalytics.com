@@ -22,6 +22,9 @@ export type RecruitmentActionState = { status: "idle" | "success" | "error"; mes
 const success = (message: string): RecruitmentActionState => ({ status: "success", message });
 const failure = (error: unknown): RecruitmentActionState => ({
   status: "error",
+  ...(error instanceof z.ZodError ? { errors: Object.fromEntries(error.issues
+    .filter(issue => issue.path.length)
+    .map(issue => [String(issue.path[0]), issue.message])) } : {}),
   message: error instanceof z.ZodError ? "Review the required fields and try again."
     : error instanceof StageAuthorityError ? "Your current role or recruitment assignment does not allow this action."
     : error instanceof ScreeningOutstandingError ? error.message
@@ -118,7 +121,7 @@ export async function scheduleInterviewWithStateAction(
 ): Promise<RecruitmentActionState> {
   try {
     await scheduleInterviewAction(formData);
-    return success("Interview scheduled and invitations queued.");
+    return success("Interview scheduled. Panel invitations have been queued.");
   } catch (error) {
     return failure(error);
   }
@@ -161,6 +164,9 @@ export async function manageInterviewWithStateAction(
   }
 }
 
+// Treat an empty numeric control as missing, not as the legitimate score zero.
+const scoreInput = z.string().trim().min(1, "Enter a score.").transform(Number).pipe(z.number().min(0).max(100));
+
 export async function feedbackWithStateAction(
   _state: RecruitmentActionState,
   formData: FormData,
@@ -170,7 +176,7 @@ export async function feedbackWithStateAction(
       interviewId: z.string().cuid(),
       applicationId: z.string().cuid(),
       mode: z.enum(["DRAFT", "SUBMIT"]),
-      score: z.coerce.number().min(0).max(100),
+      score: scoreInput,
       recommendation: z.string().trim().min(2).max(160),
       comments: z.string().trim().max(5000).optional(),
     }).parse(Object.fromEntries(formData));
@@ -238,9 +244,14 @@ export async function evaluateAssessmentWithStateAction(
       applicationId: z.string().cuid(),
       expectedVersion: z.coerce.number().int().positive(),
       to: z.enum(["IN_PROGRESS", "COMPLETED", "CANCELLED"]),
-      score: z.coerce.number().min(0).max(100).optional(),
+      score: z.preprocess(value => typeof value === "string" && !value.trim() ? undefined : value,
+        scoreInput.optional()),
       outcome: z.string().trim().max(160).optional(),
       comments: z.string().trim().max(5000).optional(),
+    }).superRefine((data, ctx) => {
+      if (data.to !== "COMPLETED") return;
+      if (data.score === undefined) ctx.addIssue({ code: "custom", path: ["score"], message: "Enter a score from 0 to 100." });
+      if (!data.outcome) ctx.addIssue({ code: "custom", path: ["outcome"], message: "Enter the assessment outcome." });
     }).parse(Object.fromEntries(formData));
     const auth = await requireAuthenticatedUser();
     await prisma.$transaction(async (tx) => {

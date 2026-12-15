@@ -1,0 +1,28 @@
+.form :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: #b33030 !important;
+  outline: 1px solid #b33030;
+  outline-offset: 1px;
+  scroll-margin-block: 6rem;
+}
+
+.form :is(input, select, textarea)[aria-invalid="true"]:focus {
+  outline-width: 2px;
+  outline-offset: 2px;
+}
+
+.form input[type="file"][aria-invalid="true"] + label {
+  border-color: #b33030;
+  outline: 2px solid #b33030;
+}
+
+.form .error {
+  display: block;
+  color: #b42323;
+  font-size: 0.875rem;
+  font-weight: 550;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  grid-column: 1 / -1;
+  flex-basis: 100%;
+  margin-block: 0.375rem 0 !important;
+}

@@ -164,7 +164,7 @@ export const initialApplicationSchema = z
     canWorkMondayFriday: z.enum(yesNoOptions).optional().or(z.literal("")),
     preferredWorkingTime: optionalText(100),
     heardAboutUs: optionalText(160),
-    skills: z.string().min(2, "Enter at least one relevant skill."),
+    skills: z.string().trim().min(2, "Enter at least one relevant skill."),
     portfolioUrl: optionalUrl,
     portfolioAvailable: optionalText(20),
     certificatesAvailable: optionalText(20),
@@ -209,6 +209,7 @@ export const initialApplicationSchema = z
     }),
     signatureName: z
       .string()
+      .trim()
       .min(2, "Type your legal name as your electronic signature."),
     signatureConsent: z.literal("on", {
       error: () => ({ message: "Confirm your electronic signature." }),
@@ -378,10 +379,14 @@ export const stage2PhoneCountrySchema = z.enum(
   { error: () => ({ message: "Select a valid country." }) },
 );
 // Candidate form schemas validate business fields. The stage actions authenticate the HTTP-only cookie.
+const birthDate = z.iso.date("Enter a valid date of birth.")
+  .refine(date => date <= new Date().toISOString().slice(0, 10), "Date of birth cannot be in the future.");
+const optionalIdentityDate = z.iso.date("Enter a valid date.").or(z.literal("")).optional();
+
 export const stage2SubmissionSchema = z
   .object({
     fullLegalName: z.string().trim().min(2, "Enter your full legal name."),
-    dateOfBirth: z.string().trim().min(1, "Enter your date of birth."),
+    dateOfBirth: birthDate,
     gender: z.enum(stage2GenderOptions, {
       error: () => ({ message: "Select a gender option." }),
     }),
@@ -411,13 +416,13 @@ export const stage2SubmissionSchema = z
       .string()
       .trim()
       .min(2, "Enter the primary ID issuing authority."),
-    primaryIdIssueDate: optionalText(40),
-    primaryIdExpiryDate: optionalText(40),
-    secondaryIdType: optionalText(120),
+    primaryIdIssueDate: optionalIdentityDate,
+    primaryIdExpiryDate: optionalIdentityDate,
+    secondaryIdType: z.enum(stage2IdTypeOptions).or(z.literal("")).optional(),
     secondaryIdNumber: optionalText(80),
     secondaryIdIssuingAuthority: optionalText(160),
-    secondaryIdIssueDate: optionalText(40),
-    secondaryIdExpiryDate: optionalText(40),
+    secondaryIdIssueDate: optionalIdentityDate,
+    secondaryIdExpiryDate: optionalIdentityDate,
     emergencyContactName: z
       .string()
       .trim()
@@ -710,8 +715,8 @@ const limited = (label: string, max = 300) => z.string().trim().min(1, `${label}
 const optionalLimited = (max = 1000) => z.string().trim().max(max).optional().or(z.literal(""));
 export const onboardingDocumentKinds = ["additionalDocument"] as const;
 export const stage6CandidateSchema = z.object({
-  fullLegalName: limited("Full legal name", 160), preferredName: optionalLimited(120), dateOfBirth: limited("Date of birth", 40), residentialAddress: limited("Residential address", 500), currentCity: limited("Current city", 120), stateOfResidence: limited("State of residence", 120), nationality: limited("Nationality", 120), phoneNumber: limited("Phone number", 80), email: z.string().trim().email("Enter a valid email address.").max(180),
-  confirmedStartDate: limited("Confirmed start date", 40), preferredStartDateNotes: optionalLimited(500), workModeReadiness: limited("Work mode readiness", 500), equipmentNeeds: limited("Equipment needs", 500), internetPowerReadiness: limited("Internet/power readiness", 500), availabilityForOrientation: limited("Orientation availability", 500), emergencyStartConstraints: optionalLimited(500),
+  fullLegalName: limited("Full legal name", 160), preferredName: optionalLimited(120), dateOfBirth: birthDate, residentialAddress: limited("Residential address", 500), currentCity: limited("Current city", 120), stateOfResidence: limited("State of residence", 120), nationality: limited("Nationality", 120), phoneNumber: limited("Phone number", 80), email: z.string().trim().email("Enter a valid email address.").max(180),
+  confirmedStartDate: z.iso.date("Enter a valid confirmed start date."), preferredStartDateNotes: optionalLimited(500), workModeReadiness: limited("Work mode readiness", 500), equipmentNeeds: limited("Equipment needs", 500), internetPowerReadiness: limited("Internet/power readiness", 500), availabilityForOrientation: limited("Orientation availability", 500), emergencyStartConstraints: optionalLimited(500),
   nextOfKinName: limited("Next of kin name", 160), nextOfKinRelationship: limited("Next of kin relationship", 120), nextOfKinPhone: limited("Next of kin phone", 80), nextOfKinEmail: z.string().trim().email("Enter a valid next-of-kin email, or leave it blank.").max(180).optional().or(z.literal("")), nextOfKinAddress: optionalLimited(500), emergencyContactName: limited("Emergency contact name", 160), emergencyContactRelationship: limited("Emergency contact relationship", 120), emergencyContactPhone: limited("Emergency contact phone", 80), emergencyContactAddress: optionalLimited(500),
   declarationAccuracy: z.literal("on", { error: () => ({ message: "Confirm the accuracy declaration." }) }), employmentAdministrationConsent: z.literal("on", { error: () => ({ message: "Confirm employment administration processing consent." }) }), finalApprovalAcknowledgement: z.literal("on", { error: () => ({ message: "Confirm final approval acknowledgement." }) }), changeNotificationAgreement: z.literal("on", { error: () => ({ message: "Confirm change notification agreement." }) }), electronicSignatureConsent: z.literal("on", { error: () => ({ message: "Confirm electronic signature consent." }) }), signatureName: z.string().trim().min(2, "Type your full legal name as your electronic signature.").max(160),
 });

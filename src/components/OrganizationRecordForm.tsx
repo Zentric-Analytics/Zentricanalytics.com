@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
+import { RecruitmentForm, type RecruitmentValidator } from "./RecruitmentForm";
 import type { OrganizationFormState } from "@/lib/hr/organization/form-result";
 
 export type OrganizationOption = {
@@ -33,9 +34,10 @@ type Props = {
   className: string;
   asOf?: string;
   resetOnSuccess?: boolean;
+  validate?: RecruitmentValidator;
 };
 
-export function OrganizationRecordForm({ action, fields, submitLabel, className, asOf, resetOnSuccess = true }: Props) {
+export function OrganizationRecordForm({ action, fields, submitLabel, className, asOf, validate, resetOnSuccess = true }: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const defaults = () => Object.fromEntries(fields.map(field => [field.name, field.defaultValue ?? ""]));
   const [draft, setDraft] = useState(defaults);
@@ -43,8 +45,8 @@ export function OrganizationRecordForm({ action, fields, submitLabel, className,
   const messageRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
-    if (state.status === "error") messageRef.current?.focus();
-  }, [state]);
+    if (state.status === "error" && !(validate && state.errors)) messageRef.current?.focus();
+  }, [state, validate]);
 
   const date = draft.effectiveFrom || asOf;
   const visible = (field: OrganizationField) => !field.visibleWhen || draft[field.visibleWhen.field] === field.visibleWhen.value;
@@ -76,7 +78,8 @@ export function OrganizationRecordForm({ action, fields, submitLabel, className,
   }
 
   const missing = fields.some(field => visible(field) && field.required && field.options && !visibleOptions(field)?.length);
-  return <form action={formAction} className={className} aria-busy={pending} onSubmit={event => {
+  const Form = validate ? RecruitmentForm : "form";
+  return <Form {...(validate ? { validate, serverErrors: state.errors } : {})} action={formAction} className={className} aria-busy={pending} onSubmit={event => {
     // Dispatch after preventing React's automatic reset of select controls.
     event.preventDefault();
     if (pending || missing) return;
@@ -86,13 +89,13 @@ export function OrganizationRecordForm({ action, fields, submitLabel, className,
     {fields.filter(visible).map(field => {
       const id = prefix + field.name;
       const options = visibleOptions(field);
-      const error = state.errors?.[field.name];
+      const error = validate ? undefined : state.errors?.[field.name];
       const value = draft[field.name] ?? "";
       if (field.type === "hidden") return <input key={field.name} type="hidden" name={field.name} value={field.defaultValue ?? ""} />;
       const empty = options?.length === 0;
       const waitingForParent = field.dependsOn && !draft[field.dependsOn];
       const control = { id, name: field.name, className: "input", value, required: field.required,
-        "aria-invalid": !!error, "aria-describedby": (error || empty) ? id + "-feedback" : undefined };
+        "aria-invalid": validate ? undefined : !!error, "aria-describedby": (error || empty) ? id + "-feedback" : undefined };
       return <div key={field.name}>
         <label htmlFor={id}>{field.label}</label>
         {options ? <select {...control} disabled={pending || (empty && field.required)} onChange={event => change(field, event.target.value)}>
@@ -111,5 +114,5 @@ export function OrganizationRecordForm({ action, fields, submitLabel, className,
     })}
     <button className="btn btn-primary" disabled={pending || missing}>{pending ? "Saving…" : submitLabel}</button>
     {state.message && <p ref={messageRef} className="text-sm" tabIndex={-1} role={state.status === "error" ? "alert" : "status"}>{state.message}</p>}
-  </form>;
+  </Form>;
 }

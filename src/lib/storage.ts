@@ -15,37 +15,17 @@ import {
 import { randomToken } from "./security";
 import { assertPrivateUploadContent } from "./private-upload-validation";
 
-export const DEFAULT_UPLOAD_MAX_BYTES = 20_971_520;
+import { candidateFileError, DEFAULT_UPLOAD_MAX_BYTES } from "./candidate-upload-limits";
+export {
+  DEFAULT_UPLOAD_MAX_BYTES, ALLOWED_CV_MIME_TYPES, ALLOWED_CV_EXTENSIONS,
+  ALLOWED_ID_DOCUMENT_MIME_TYPES, ALLOWED_ID_DOCUMENT_EXTENSIONS,
+} from "./candidate-upload-limits";
+
 const configuredUploadMaxBytes = Number(process.env.UPLOAD_MAX_BYTES);
 export const MAX_CV_BYTES =
   Number.isFinite(configuredUploadMaxBytes) && configuredUploadMaxBytes > 0
     ? configuredUploadMaxBytes
     : DEFAULT_UPLOAD_MAX_BYTES;
-export const ALLOWED_CV_MIME_TYPES = new Set([
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "image/jpeg",
-  "image/pjpeg",
-  "image/jpg",
-  "image/png",
-  "image/x-png",
-  "image/webp",
-]);
-export const ALLOWED_CV_EXTENSIONS = new Set([
-  "pdf",
-  "doc",
-  "docx",
-  "jpg",
-  "jpeg",
-  "png",
-  "webp",
-]);
-const GENERIC_UPLOAD_MIME_TYPES = new Set([
-  "",
-  "application/octet-stream",
-  "binary/octet-stream",
-]);
 export const LOCAL_PRIVATE_PROVIDER = "local-private";
 export const S3_COMPATIBLE_PROVIDER = "s3-compatible";
 export class PrivateUploadStorageConfigurationError extends Error {
@@ -55,21 +35,10 @@ export class PrivateUploadStorageConfigurationError extends Error {
   }
 }
 
-function fileExtension(name: string) {
-  return name.split(".").pop()?.toLowerCase() ?? "";
-}
-
 export function validateCvFile(file: File | null | undefined) {
   if (!file || file.size === 0)
     return "Upload your CV/resume or supporting document.";
-  if (file.size > MAX_CV_BYTES) return "Upload a file that is 20MB or smaller.";
-  const extension = fileExtension(file.name);
-  const extensionAllowed = ALLOWED_CV_EXTENSIONS.has(extension);
-  const mimeAllowed = ALLOWED_CV_MIME_TYPES.has(file.type);
-  const safeFallbackMime = GENERIC_UPLOAD_MIME_TYPES.has(file.type);
-  if (mimeAllowed && extensionAllowed) return null;
-  if (safeFallbackMime && extensionAllowed) return null;
-  return "Upload a PDF, DOC, DOCX, JPG, JPEG, PNG, or WEBP file.";
+  return candidateFileError(file, false, MAX_CV_BYTES);
 }
 
 export function validateOnboardingDocumentFile(file: File | null | undefined) {
@@ -402,33 +371,10 @@ export async function privateUploadConfigurationStatus() {
   };
 }
 
-export const ALLOWED_ID_DOCUMENT_MIME_TYPES = new Set([
-  "application/pdf",
-  "image/jpeg",
-  "image/pjpeg",
-  "image/jpg",
-  "image/png",
-  "image/x-png",
-  "image/webp",
-]);
-export const ALLOWED_ID_DOCUMENT_EXTENSIONS = new Set([
-  "pdf",
-  "jpg",
-  "jpeg",
-  "png",
-  "webp",
-]);
-
 export function validateIdentityDocumentFile(
   file: File | null | undefined,
   requiredMessage: string,
 ) {
   if (!file || file.size === 0) return requiredMessage;
-  if (file.size > MAX_CV_BYTES) return "Upload a file that is 20MB or smaller.";
-  const extension = fileExtension(file.name);
-  const extensionAllowed = ALLOWED_ID_DOCUMENT_EXTENSIONS.has(extension);
-  const mimeAllowed = ALLOWED_ID_DOCUMENT_MIME_TYPES.has(file.type);
-  const safeFallbackMime = GENERIC_UPLOAD_MIME_TYPES.has(file.type);
-  if ((mimeAllowed || safeFallbackMime) && extensionAllowed) return null;
-  return "Upload a PDF, JPG, JPEG, PNG, or WEBP file.";
+  return candidateFileError(file, true, MAX_CV_BYTES);
 }

@@ -39,7 +39,7 @@ export async function OfferAmendmentCard({ organizationId, applicationId, offerI
     </dl>
     {text ? <p className={`whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm ${offerStyles.terms}`}>{text}</p> : null}
     <p>Your currently accepted terms remain in effect unless you accept this amendment. Acceptance restarts the signed agreement and its dependent reviews.</p>
-    {canRespond ? <PortalForm action={submitOfferAmendmentDecision} className={`space-y-3 ${offerStyles.decision}`}>
+    {canRespond ? <PortalForm stage="stage4" action={submitOfferAmendmentDecision} className={`space-y-3 ${offerStyles.decision}`}>
       <input type="hidden" name="amendmentId" value={amendment.id} /><input type="hidden" name="proposedOfferVersionId" value={proposed.id} />
       <input type="hidden" name="expectedVersion" value={amendment.version} />
       <label className="grid gap-1">Optional decision note<textarea className="input" name="candidateDecisionNote" maxLength={1000} /></label>

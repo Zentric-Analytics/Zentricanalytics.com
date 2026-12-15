@@ -1,19 +1,22 @@
 'use client';
 
-import { useRef, useState, type ComponentProps } from 'react';
-import { candidateUploadsTooLarge, CANDIDATE_UPLOAD_MESSAGE } from '@/lib/candidate-upload-limits';
+import { useActionState, type ComponentPropsWithoutRef } from 'react';
+import { RecruitmentForm, type RecruitmentErrors } from '@/components/RecruitmentForm';
+import { candidateFormErrors, type CandidateStep } from '@/lib/candidate-validation';
 
-export function PortalForm({ children, ...props }: ComponentProps<'form'>) {
-  const [error, setError] = useState('');
-  const feedback = useRef<HTMLParagraphElement>(null);
-  return <form {...props} onSubmit={event => {
-    if (candidateUploadsTooLarge(new FormData(event.currentTarget))) {
-      event.preventDefault();
-      setError(CANDIDATE_UPLOAD_MESSAGE);
-      requestAnimationFrame(() => feedback.current?.focus());
-    } else setError('');
-  }}>
-    {error && <p ref={feedback} tabIndex={-1} role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
-    {children}
-  </form>;
+type PortalFormProps = Omit<ComponentPropsWithoutRef<'form'>, 'action'> & {
+  stage?: CandidateStep;
+  action: (data: FormData) => Promise<void | { fieldErrors: RecruitmentErrors }>;
+};
+
+export function PortalForm({ stage, action, ...props }: PortalFormProps) {
+  const [errors, submit] = useActionState(async (_previous: RecruitmentErrors, data: FormData) => {
+    const result = await action(data);
+    return result?.fieldErrors ?? {};
+  }, {});
+
+  // React resets uncontrolled inputs after a returning action. Keep the live form
+  // (including its FileList) on validation failure. Successful actions redirect.
+  return <RecruitmentForm {...props} action={submit} preserveOnReset
+    serverErrors={errors} validate={form => candidateFormErrors(stage, form)} />;
 }

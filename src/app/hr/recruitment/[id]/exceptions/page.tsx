@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { RecruitmentForm } from '@/components/RecruitmentForm';
+import { ReapplicationForm } from './ReapplicationForm';
 import { forbidden, notFound } from 'next/navigation';
 import { requireAuthenticatedUser } from '@/lib/hr/permissions/authorize';
 import { currentIntakePolicy } from '@/lib/hr/recruitment/candidate-intake-policy';
@@ -41,7 +43,7 @@ export default async function RecruitmentExceptionsPage({ params, searchParams }
     {result === 'held' && <p role="alert">The decision could not be recorded. Check current authority, policy, case status and vacancy availability.</p>}
     <section className="space-y-3 rounded-xl border p-4">
       <h2 className="text-xl font-semibold">Reapplication</h2>
-      {eligibleGrant ? <form action={reviewRecruitmentException} className="space-y-3">
+      {eligibleGrant ? <ReapplicationForm policyEnd={policy?.effectiveTo?.toISOString()}>
         <input name="operation" value="GRANT_REAPPLICATION" type="hidden" />
         <input name="applicationId" value={id} type="hidden" />
         <input name="intendedVacancyId" value={vacancy.id} type="hidden" />
@@ -49,7 +51,7 @@ export default async function RecruitmentExceptionsPage({ params, searchParams }
         <label className="block">Reason<textarea name="reason" className="input" minLength={3} maxLength={500} required /></label>
         <label className="block">Expires at (UTC)<input name="expiresAt" className="input" placeholder="2026-12-08T18:00:00Z" required /></label>
         <button className="btn btn-primary" type="submit">Authorize one new application</button>
-      </form> : <p>No applicable reapplication policy or eligible terminal case is available. Retain the previous case and obtain owner-approved policy guidance.</p>}
+      </ReapplicationForm> : <p>No applicable reapplication policy or eligible terminal case is available. Retain the previous case and obtain owner-approved policy guidance.</p>}
       {grants.map(grant => <form action={reviewRecruitmentException} className="rounded-lg border p-3" key={grant.id}>
         <p>{grant.successor ? 'Used' : grant.revokedAt ? 'Revoked' : grant.expiresAt <= new Date() ? 'Expired' : 'Unused'} · expires {grant.expiresAt.toISOString()}</p>
         {policy && !grant.successor && !grant.revokedAt && grant.expiresAt > new Date() && <>
@@ -69,13 +71,13 @@ export default async function RecruitmentExceptionsPage({ params, searchParams }
         {request.kind === 'APPEAL' && request.status === 'PENDING_REVIEW' &&
           request.requestedCaseVersion === application.version && application.currentStageOrder === 1 &&
           status === 'REJECTED' && policy?.appealMode === 'EARLY_REJECTED_STAGE1_ONLY' ? (
-            <form action={reviewRecruitmentException} className="space-y-2">
+            <RecruitmentForm action={reviewRecruitmentException} className="space-y-2">
               <input name="operation" value="REOPEN_APPEAL" type="hidden" />
               <input name="applicationId" value={id} type="hidden" />
               <input name="exceptionId" value={request.id} type="hidden" />
               <label className="block">Decision reason<textarea name="decisionReason" className="input" minLength={3} maxLength={500} required /></label>
               <button className="btn btn-primary" type="submit">Return this case to Stage 1 review</button>
-            </form>
+            </RecruitmentForm>
           ) : request.kind === 'APPEAL' && request.status !== 'APPROVED_REOPEN' ?
             <p>Confirm an applicable approved policy and current case version before deciding.</p> : null}
       </article>)}

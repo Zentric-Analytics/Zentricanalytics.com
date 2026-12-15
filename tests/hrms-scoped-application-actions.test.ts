@@ -42,6 +42,24 @@ describe("scoped application actions", () => {
     const result = await feedbackWithStateAction({ status: "idle" }, form({ applicationId, interviewId: applicationId, mode: "SUBMIT", score: "80", recommendation: "Proceed" }));
     expect(result).toEqual({ status: "error", message: "Not assigned" });
   });
+  it("does not coerce missing scores to zero or persist an incomplete result", async () => {
+    const assessment = await evaluateAssessmentWithStateAction({ status: "idle" }, form({
+      applicationId, assessmentId: applicationId, expectedVersion: "1", to: "COMPLETED", score: " ", outcome: "",
+    }));
+    expect(assessment.errors).toEqual({ score: expect.any(String), outcome: expect.any(String) });
+    const feedback = await feedbackWithStateAction({ status: "idle" }, form({
+      applicationId, interviewId: applicationId, mode: "SUBMIT", score: "", recommendation: "Proceed",
+    }));
+    expect(feedback.errors?.score).toBeTruthy();
+    expect(m.auth).not.toHaveBeenCalled();
+  });
+  it("recognizes an explicit zero assessment score as a result", async () => {
+    m.scope.mockRejectedValue(new Error("Not assigned"));
+    const result = await evaluateAssessmentWithStateAction({ status: "idle" }, form({
+      applicationId, assessmentId: applicationId, expectedVersion: "1", to: "COMPLETED", score: "0", outcome: "Failed",
+    }));
+    expect(result).toEqual({ status: "error", message: "Not assigned" });
+  });
   it("rejects outsider assessment updates", async () => {
     m.scope.mockRejectedValue(new Error("Not assigned"));
     const result = await evaluateAssessmentWithStateAction({ status: "idle" }, form({ applicationId, assessmentId: applicationId, expectedVersion: "1", to: "IN_PROGRESS" }));

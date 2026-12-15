@@ -1,6 +1,8 @@
 'use client';
 
 import { useActionState, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { RecruitmentForm } from '@/components/RecruitmentForm';
+import { candidateFormErrors } from '@/lib/candidate-validation';
 import styles from './application.module.css';
 import { vacancyDeadline } from '../careers/vacancy-deadline';
 import { countryPhoneOptions } from '@/lib/phone';
@@ -76,7 +78,11 @@ export function Stage1ApplicationForm({ vacancy, verifiedApplicant }: {
     const firstInvalidField = Object.keys(state.fieldErrors)[0];
     if (firstInvalidField) {
       requestAnimationFrame(() => {
-        document.querySelector<HTMLElement>(`[name="${CSS.escape(firstInvalidField)}"]`)?.focus();
+        const control = fileInputRef.current?.form?.elements.namedItem(firstInvalidField);
+        if (control instanceof HTMLElement) {
+          control.focus({ preventScroll: true });
+          control.scrollIntoView?.({ block: 'center' });
+        }
       });
     }
   }, [state]);
@@ -97,9 +103,9 @@ export function Stage1ApplicationForm({ vacancy, verifiedApplicant }: {
   const [selectedRole, setSelectedRole] = useState(vacancy ? "Other" : values.role || roleAppliedForOptions[0]);
   const otherRoleIsSelected = selectedRole === 'Other';
 
-  return <form action={formAction} className={styles.form} aria-busy={pending} onSubmit={() => { validateVisibleFileSelection(); }} onChange={(event) => { const name = (event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).name as Stage1Field | undefined; if (name) clearFieldError(name); }}>
+  return <RecruitmentForm validate={form => candidateFormErrors('stage1', form)} action={formAction} className={styles.form} aria-busy={pending} onSubmit={() => { validateVisibleFileSelection(); }} onChange={(event) => { const name = (event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).name as Stage1Field | undefined; if (name) clearFieldError(name); }}>
     <input type="hidden" name="submissionKey" value={submissionKey} />
-    {vacancy ? <><input type="hidden" name="vacancySlug" value={vacancy.publicSlug} /><input type="hidden" name="role" value="Other" /><input type="hidden" name="otherRole" value={vacancy.title} /></> : null}
+    {vacancy ? <><input type="hidden" name="vacancySlug" value={vacancy.publicSlug} /><input type="hidden" name="role" value="Other" /><input type="hidden" name="otherRole" value={vacancy.vacancyNumber} /></> : null}
     <p className="sr-only" aria-live="polite">{pending ? 'Submitting application' : ''}</p>
     {visibleMessage ? <div className="min-w-0 break-words rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800" role="alert">{visibleMessage}</div> : null}
 
@@ -144,5 +150,5 @@ export function Stage1ApplicationForm({ vacancy, verifiedApplicant }: {
     </FormSection>
 
     <div className={styles.submitRow}><p className={styles.submitNote}>Review your details before submitting. We will email your application ID after successful submission.</p><button className={styles.submit} type="submit" disabled={pending}>{pending ? 'Submitting...' : 'Submit stage 1 application'}</button></div>
-  </form>;
+  </RecruitmentForm>;
 }

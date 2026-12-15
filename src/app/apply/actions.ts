@@ -95,7 +95,10 @@ export async function submitStage1Application(_previousState: Stage1FormState, f
         const stage1 = await tx.hiringStage.findFirstOrThrow({ where: { applicationId: application.id, stageOrder: 1 } });
         await tx.hiringStage.update({ where: { id: stage1.id }, data: { submittedAt: new Date(), status: 'Under Review' } });
         const submission = await tx.stageSubmission.create({ data: {
-          stageId: stage1.id, version: 1, status: 'Under Review', payload: data, submittedAt: new Date(),
+          stageId: stage1.id, version: 1, status: 'Under Review', submittedAt: new Date(),
+          // Vacancy titles can exceed the free-text role limit. The form sends
+          // the reference and we record the full title from the locked vacancy.
+          payload: data.role === 'Other' ? { ...data, otherRole: vacancy.title, roleAppliedFor: vacancy.title } : data,
         } });
         const doc = await tx.uploadedDocument.create({ data: {
           applicationId: application.id, kind: 'Stage 1 CV', fileName: file.name,

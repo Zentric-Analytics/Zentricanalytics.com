@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
 import type { screeningProgress } from "@/lib/hr/recruitment/screening-progress";
+import { AmendmentStartFields } from "./OfferDraftForm";
 import { WorkflowActionForm } from "./WorkflowActionForm";
 
 const categories = { START: "Employment start", COMPENSATION: "Base compensation", WORK_MODE: "Work mode", OTHER_TERMS: "Other contract terms" };
@@ -56,7 +57,7 @@ export async function WorkflowExceptions({ applicationId, organizationId, actorU
               {notes.map(note => <option value={note.id} key={note.id}>{note.createdAt.toISOString()} · {note.id}</option>)}
             </select></label>
             <label className="grid gap-1">Decision<select className="input" name="outcome" required><option value="APPROVED">Approve waiver</option><option value="REJECTED">Reject waiver</option></select></label>
-            <label className="grid gap-1">Internal reason<textarea className="input min-h-24" name="reason" maxLength={1000} required /></label>
+            <label className="grid gap-1">Internal reason<textarea className="input min-h-24" name="reason" minLength={3} maxLength={1000} required /></label>
           </WorkflowActionForm> : <p className="text-sm">Use an authorized replacement or obtain the approved waiver policy and supporting case evidence.</p>}
         </div>;
       })}
@@ -73,11 +74,7 @@ export async function WorkflowExceptions({ applicationId, organizationId, actorU
             <input type="hidden" name="applicationId" value={applicationId} />
             <input type="hidden" name="baseOfferVersionId" value={acceptedVersionId!} />
             <input type="hidden" name="category" value={category} />
-            {category === "START" ? <>
-              <label className="grid gap-1">Start type<select className="input" name="startKind"><option value="DATE_ONLY">Date only</option><option value="DATE_TIME">Date and local time</option></select></label>
-              <label className="grid gap-1">New worksite date<input className="input" name="startDate" type="date" required /></label>
-              <label className="grid gap-1">Local time for date-and-time starts<input className="input" name="startTime" type="time" /></label>
-            </> : null}
+            {category === "START" ? <AmendmentStartFields /> : null}
             {category === "COMPENSATION" ? <>
               <label className="grid gap-1">New base pay<input className="input" name="salary" type="number" min="0.01" step="0.01" required /></label>
               <label className="grid gap-1">Currency<input className="input" name="currency" minLength={3} maxLength={3} required /></label>
@@ -85,10 +82,10 @@ export async function WorkflowExceptions({ applicationId, organizationId, actorU
             {category === "WORK_MODE" ? <label className="grid gap-1">New work mode<select className="input" name="workMode">
               <option value="ONSITE">On-site</option><option value="HYBRID">Hybrid</option><option value="REMOTE">Remote</option>
             </select></label> : null}
-            {category === "OTHER_TERMS" ? <label className="grid gap-1">Revised applicant-visible terms<textarea className="input" name="text" maxLength={5000} required /></label> : null}
-            <label className="grid gap-1">Candidate response deadline in UTC<input className="input" name="expiresAt" type="datetime-local" required /></label>
-            <label className="grid gap-1">Candidate-visible summary<textarea className="input" name="candidateSummary" maxLength={1000} required /></label>
-            <label className="grid gap-1">Internal reason<textarea className="input" name="internalReason" maxLength={1000} required /></label>
+            {category === "OTHER_TERMS" ? <label className="grid gap-1">Revised applicant-visible terms<textarea className="input" name="text" minLength={3} maxLength={5000} required /></label> : null}
+            <label className="grid gap-1">Candidate response deadline in UTC<input className="input" name="expiresAt" type="datetime-local" max={policy.expiresAt.toISOString().slice(0, 16)} required /></label>
+            <label className="grid gap-1">Candidate-visible summary<textarea className="input" name="candidateSummary" minLength={3} maxLength={1000} required /></label>
+            <label className="grid gap-1">Internal reason<textarea className="input" name="internalReason" minLength={3} maxLength={1000} required /></label>
           </WorkflowActionForm>
         </details>;
       })}
