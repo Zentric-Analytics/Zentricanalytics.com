@@ -149,30 +149,156 @@ function finalHiringBlockCode(message: string): FinalHiringDiagnosticCode {
 }
 
 export type FinalHiringReadiness =
-  | { status: "READY"; code: "READY"; message: string; snapshot: Awaited<ReturnType<typeof buildFinalHiringSnapshot>> }
-  | { status: "BLOCKED" | "UNAUTHORIZED" | "STALE_OR_CHANGED" | "SYSTEM_FAILURE"; code: FinalHiringDiagnosticCode; message: string; cause?: unknown };
+  | { status: "READY"; code: "READY"; message: string; requirements: FinalHiringRequirement[]; snapshot: Awaited<ReturnType<typeof buildFinalHiringSnapshot>> }
+  | { status: "BLOCKED" | "UNAUTHORIZED" | "STALE_OR_CHANGED" | "SYSTEM_FAILURE"; code: FinalHiringDiagnosticCode; message: string; requirements: FinalHiringRequirement[]; cause?: unknown };
+
+export type FinalHiringRequirement = {
+  key: string;
+  name: string;
+  status: "SATISFIED" | "BLOCKED" | "NOT_EVALUATED";
+  reason: string;
+  workflow: string;
+  resolutionPath?: string;
+  dependsOn?: string[];
+};
+
+function requirement(key: string, name: string, workflow: string, resolutionPath?: string, dependsOn?: string[]): FinalHiringRequirement {
+  return { key, name, status: "SATISFIED", reason: "Verified by the final hiring readiness evaluator.", workflow, ...(resolutionPath ? { resolutionPath } : {}), ...(dependsOn?.length ? { dependsOn } : {}) };
+}
+
+/** Collects independent decision gates for explanation. The final snapshot builder below remains the authority for approval. */
+async function collectFinalHiringRequirements(tx: Tx, scope: Case, actor: Actor | undefined, alreadyConverted: boolean) {
+  const requirements: FinalHiringRequirement[] = [];
+  const add = (item: Omit<FinalHiringRequirement, "status">) => requirements.push({ ...item, status: "BLOCKED" });
+  const app = await tx.jobApplication.findFirst({
+    where: { id: scope.applicationId, organizationId: scope.organizationId, deletedAt: null },
+    include: { stages: { orderBy: { stageOrder: "asc" }, include: {
+      submissions: { orderBy: { version: "desc" }, take: 1 },
+      approvals: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1 },
+    } } },
+  });
+
+  if (!app) {
+    add({ key: "application", name: "Recruitment case", reason: "The scoped application is unavailable or deleted.", workflow: "Recruitment case", resolutionPath: `/hr/recruitment/${scope.applicationId}` });
+    return requirements;
+  }
+
+  const stage8 = app.stages.find(stage => stage.stageOrder === 8);
+  const caseReady = Boolean(app.vacancyId && stage8 && app.currentStageOrder === 8 &&
+    (alreadyConverted ? app.status === "Hired" && stage8.status === "Approved" : app.status === "Final Review" && ["Available", "Correction Requested"].includes(stage8.status)));
+  requirements.push({ ...requirement("application", "Current final-review case", "Recruitment Stage 8", `/hr/recruitment/${app.id}#stage-8`), status: caseReady ? "SATISFIED" : "BLOCKED", reason: caseReady ? "The application and Stage 8 are in a valid final decision state." : "The application, current stage, vacancy, or Stage 8 status is not eligible for this final decision." });
+
+  for (let order = 1; order <= 7; order++) {
+    const stage = app.stages.find(item => item.stageOrder === order);
+    const submission = stage?.submissions[0];
+    const approval = stage?.approvals[0];
+    const complete = Boolean(stage && (stage.status === "Approved" || stage.status === "Completed") &&
+      (order === 4 || (approval?.action === "Approved" && (!submission || approval.reviewedSubmissionId === submission.id))));
+    requirements.push({ ...requirement(`stage-${order}`, `Stage ${order} completion and current decision`, `Recruitment Stage ${order}`, `/hr/recruitment/${app.id}#stage-${order}`), status: complete ? "SATISFIED" : "BLOCKED", reason: complete ? "The stage is complete and its current submission has the required decision." : `Stage ${order} is missing, incomplete, or its latest approval does not match the current submission.` });
+  }
+
+  const authority = actor ? await canAuthorizeFinalHiring(tx, actor).catch(() => false) : true;
+  requirements.push({ ...requirement("final-authority", "Primary administrator authority and MFA", "HR security and authority", "/hr/security"), status: authority ? "SATISFIED" : "BLOCKED", reason: authority ? "The current primary administrator authority and MFA check passed." : "Final hiring requires the current designated primary administrator with MFA." });
+
+  const hold = await tx.hrRecruitmentException.findFirst({ where: { organizationId: scope.organizationId, applicationId: scope.applicationId, kind: "CONTRACT_WITHDRAWAL_REVIEW", status: "HELD_FOR_CONTRACT_REVIEW" }, select: { id: true } });
+  requirements.push({ ...requirement("contract-hold", "Contract review holds", "Contract exceptions", `/hr/recruitment/${app.id}/exceptions`), status: hold ? "BLOCKED" : "SATISFIED", reason: hold ? "A contract withdrawal is held for formal review." : "No active contract withdrawal review hold was found." });
+
+  let amendmentIssue: string | null = null;
+  try { await requireNoIssuedOfferAmendment(tx, scope); }
+  catch (error) { if (error instanceof OfferAmendmentError) amendmentIssue = error.message; else throw error; }
+  requirements.push({ ...requirement("offer-amendment", "Issued offer amendments", "Versioned offer workspace", `/hr/recruitment/${app.id}/tools#offers`), status: amendmentIssue ? "BLOCKED" : "SATISFIED", reason: amendmentIssue ?? "No unresolved issued amendment blocks the current accepted terms." });
+
+  const handover = await tx.hrRecruitmentHandover.findFirst({
+    where: { organizationId: scope.organizationId, applicationId: scope.applicationId,
+      status: { in: alreadyConverted ? ["CONVERTED_TO_PRE_HIRE"] : ["IN_REVIEW", "APPROVED", "PENDING_HR_REVIEW"] } },
+    include: { offerAcceptance: { include: { offer: { include: { acceptedVersion: true, approvals: true } } } } },
+  });
+  const acceptance = handover?.offerAcceptance;
+  const offer = acceptance?.offer;
+  const terms = offer?.acceptedVersion;
+  const offerApproval = offer?.approvals.find(row => row.offerVersionId === terms?.id && row.decision === "APPROVED");
+  const offerReady = Boolean(handover && acceptance && offer && terms && isContractualOffer(terms) && offerApproval &&
+    offer.status === "ACCEPTED" && offer.applicationId === app.id && offer.organizationId === scope.organizationId &&
+    acceptance.applicantId === app.applicantId && acceptance.offerVersionId === terms.id);
+  requirements.push({ ...requirement("accepted-offer", "Exact approved and accepted offer", "Versioned offer workspace", `/hr/recruitment/${app.id}/tools#offers`), status: offerReady ? "SATISFIED" : "BLOCKED", reason: offerReady ? "The current exact offer version is approved, contractual, and accepted by this applicant." : "A current exact offer version with matching approval, contractual terms, and applicant acceptance is required." });
+
+  if (offerReady && terms) {
+    try {
+      await requireApprovedAgreementRevision(tx, { ...scope, offerVersionId: terms.id });
+      requirements.push(requirement("signed-agreement", "Signed agreement revision and approval", "Recruitment Stage 5", `/hr/recruitment/${app.id}#stage-5`));
+    } catch (error) {
+      if (error instanceof AgreementRevisionBlocked) add({ key: "signed-agreement", name: "Signed agreement revision and approval", reason: error.message, workflow: "Recruitment Stage 5", resolutionPath: `/hr/recruitment/${app.id}#stage-5`, dependsOn: ["accepted-offer"] });
+      else throw error;
+    }
+  } else {
+    add({ key: "signed-agreement", name: "Signed agreement revision and approval", reason: "The agreement cannot be checked against the exact accepted offer until that offer is valid.", workflow: "Recruitment Stage 5", resolutionPath: `/hr/recruitment/${app.id}#stage-5`, dependsOn: ["accepted-offer"] });
+  }
+
+  if (app.vacancyId && !alreadyConverted) {
+    const vacancy = await tx.hrVacancy.findFirst({ where: { id: app.vacancyId, organizationId: scope.organizationId }, select: { id: true, numberOfOpenings: true, filledOpenings: true } });
+    if (!vacancy) add({ key: "vacancy-capacity", name: "Vacancy and remaining hiring capacity", reason: "The application’s scoped vacancy is unavailable.", workflow: "Vacancy management", resolutionPath: "/hr/admin/vacancies" });
+    else {
+      const historical = await tx.$queryRaw<{ converted: number }[]>`SELECT count(*)::int AS converted FROM "HrPreHireConversion" c JOIN "JobApplication" a ON a.id = c."applicationId" AND a."organizationId" = c."organizationId" WHERE c."organizationId" = ${scope.organizationId} AND a."vacancyId" = ${vacancy.id}`;
+      const capacity = Math.max(vacancy.filledOpenings, historical[0]?.converted ?? 0) < vacancy.numberOfOpenings;
+      requirements.push({ ...requirement("vacancy-capacity", "Vacancy and remaining hiring capacity", "Vacancy management", "/hr/admin/vacancies"), status: capacity ? "SATISFIED" : "BLOCKED", reason: capacity ? "A vacancy opening remains available." : "The vacancy has no remaining hiring capacity." });
+    }
+  } else if (!alreadyConverted) {
+    add({ key: "vacancy-capacity", name: "Vacancy and remaining hiring capacity", reason: "The application has no linked vacancy, so hiring capacity cannot be verified.", workflow: "Vacancy management", resolutionPath: "/hr/admin/vacancies", dependsOn: ["application"] });
+  } else requirements.push(requirement("vacancy-capacity", "Vacancy capacity", "Completed conversion"));
+
+  if (handover) {
+    const requirementRows = await tx.hrRecruitmentRequirement.findMany({ where: { handoverId: handover.id } });
+    const identityDefinitions = await tx.hrRecruitmentRequirementDefinition.findMany({ where: { organizationId: scope.organizationId, key: { in: ["IDENTITY", "RIGHT_TO_WORK"] } }, select: { id: true, key: true } });
+    for (const key of ["IDENTITY", "RIGHT_TO_WORK"] as const) {
+      const definition = identityDefinitions.find(item => item.key === key);
+      const row = requirementRows.find(item => item.definitionId === definition?.id);
+      const current = Boolean(row && row.status === "VERIFIED" && (!row.expiresAt || row.expiresAt > new Date()));
+      requirements.push({ ...requirement(key.toLowerCase(), key === "IDENTITY" ? "Current Stage 2 identity verification" : "Employment eligibility (RIGHT_TO_WORK)", "HR handover evidence review", `/hr/admin/handovers/${handover.id}`), status: current ? "SATISFIED" : "BLOCKED", reason: current ? "A current verification decision is recorded; final validation also checks the exact current evidence." : key === "IDENTITY" ? "Current Stage 2 identity evidence must be formally verified and carried into the handover." : "A separate current employment-eligibility decision is required; identity verification does not satisfy it." });
+    }
+    try {
+      await requireCurrentHandoverVerification(tx, { organizationId: scope.organizationId, handoverId: handover.id });
+      requirements.push(requirement("handover-evidence", "Current reviewed documents and evidence lineage", "HR handover evidence review", `/hr/admin/handovers/${handover.id}`));
+    } catch (error) {
+      if (error instanceof HandoverEvidenceBlocked) add({ key: "handover-evidence", name: "Current reviewed documents and evidence lineage", reason: error.message, workflow: "HR handover evidence review", resolutionPath: `/hr/admin/handovers/${handover.id}`, dependsOn: ["identity", "right_to_work"] });
+      else throw error;
+    }
+  } else {
+    add({ key: "handover-evidence", name: "HR handover and current evidence", reason: "A valid HR handover is required before final hiring evidence can be checked.", workflow: "HR handover", resolutionPath: `/hr/recruitment/${app.id}`, dependsOn: ["accepted-offer"] });
+  }
+
+  try {
+    await requireCurrentScreeningResolution(tx, scope);
+    requirements.push(requirement("screening", "Interview and assessment resolution", "Recruitment tools", `/hr/recruitment/${app.id}/tools#screening`));
+  } catch (error) {
+    if (error instanceof ScreeningOutstandingError) add({ key: "screening", name: "Interview and assessment resolution", reason: error.message, workflow: "Recruitment tools", resolutionPath: `/hr/recruitment/${app.id}/tools#screening` });
+    else throw error;
+  }
+
+  return requirements;
+}
 
 /** Shared fail-closed evaluator used by both the Stage 8 screen and server decision path. */
 export async function evaluateFinalHiringReadiness(tx: Tx, scope: Case, actor?: Actor, alreadyConverted = false): Promise<FinalHiringReadiness> {
+  let requirements: FinalHiringRequirement[] = [];
   if (actor) {
     try { await requirePrimaryFinalHiringAuthority(tx, actor); }
-    catch (error) {
-      if (error instanceof FinalHiringBlocked) return { status: "UNAUTHORIZED", code: "FINAL_AUTHORITY_REQUIRED", message: "Final hiring requires the designated primary administrator with MFA." };
-      return { status: "SYSTEM_FAILURE", code: "SYSTEM_FAILURE", message: "Final hiring authority could not be checked because of a service error.", cause: error };
-    }
+    catch (error) { if (error instanceof FinalHiringBlocked) return { status: "UNAUTHORIZED", code: "FINAL_AUTHORITY_REQUIRED", message: "Final hiring requires the designated primary administrator with MFA.", requirements: [ { key: "final-authority", name: "Primary administrator authority and MFA", status: "BLOCKED", reason: "Final hiring is restricted to the current designated primary administrator with MFA.", workflow: "HR security and authority", resolutionPath: "/hr/security" } ] }; return { status: "SYSTEM_FAILURE", code: "SYSTEM_FAILURE", message: "Final hiring authority could not be checked because of a service error.", requirements: [{ key: "authority-check", name: "Primary administrator authority and MFA", status: "NOT_EVALUATED", reason: "The authority check failed because of a service error.", workflow: "HR security and authority", resolutionPath: "/hr/security" }], cause: error }; }
   }
   try {
+    requirements = await collectFinalHiringRequirements(tx, scope, actor, alreadyConverted);
+    const blockers = requirements.filter(item => item.status === "BLOCKED");
+    if (blockers.length) return { status: "BLOCKED", code: blockers[0].key === "final-authority" ? "FINAL_AUTHORITY_REQUIRED" : finalHiringBlockCode(blockers[0].reason), message: `${blockers.length} final hiring requirement${blockers.length === 1 ? " remains" : "s remain"} outstanding. Review the list below.`, requirements };
     const snapshot = await buildFinalHiringSnapshot(tx, scope, alreadyConverted);
-    return { status: "READY", code: "READY", message: "All system-verified requirements are satisfied.", snapshot };
+    return { status: "READY", code: "READY", message: "All system-verified requirements are satisfied.", requirements, snapshot };
   } catch (error) {
     if (error instanceof FinalHiringBlocked) {
       const code = error.diagnosticCode === "OTHER_REQUIREMENT" ? finalHiringBlockCode(error.message) : error.diagnosticCode;
-      return { status: code === "STALE_EVIDENCE" ? "STALE_OR_CHANGED" : "BLOCKED", code, message: error.message };
+      return { status: code === "STALE_EVIDENCE" ? "STALE_OR_CHANGED" : "BLOCKED", code, message: error.message, requirements };
     }
     if (error instanceof ScreeningOutstandingError) {
-      return { status: "BLOCKED", code: "SCREENING_UNRESOLVED", message: "Resolve outstanding interviews or assessments before final hiring." };
+      return { status: "BLOCKED", code: "SCREENING_UNRESOLVED", message: "Resolve outstanding interviews or assessments before final hiring.", requirements };
     }
-    return { status: "SYSTEM_FAILURE", code: "SYSTEM_FAILURE", message: "Final hiring requirements could not be checked because of a service error.", cause: error };
+    return { status: "SYSTEM_FAILURE", code: "SYSTEM_FAILURE", message: "Some final hiring requirements could not be evaluated because of a service error. Finalization remains unavailable.", requirements: [...requirements, { key: "system-evaluation", name: "Remaining system readiness checks", status: "NOT_EVALUATED", reason: "A service error interrupted the readiness evaluation. No final approval is permitted until the check succeeds.", workflow: "Service health", resolutionPath: `/hr/recruitment/${scope.applicationId}` }], cause: error };
   }
 }
 

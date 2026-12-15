@@ -96,7 +96,10 @@ function finalStageEvidenceStatus(stage: ApplicationStage | undefined, order: nu
   if (order === 4) return `${stage.status} · offer acceptance is checked separately`;
   const currentSubmission = stage.submissions[0];
   if (!currentSubmission) return `${stage.status} · no submission exists on this legacy stage`;
-  const currentApproval = stage.approvals.some(approval => approval.action === "Approved" && approval.reviewedSubmissionId === currentSubmission.id);
+  const latestApproval = [...stage.approvals].sort((left, right) =>
+    right.createdAt.getTime() - left.createdAt.getTime() || right.id.localeCompare(left.id),
+  )[0];
+  const currentApproval = latestApproval?.action === "Approved" && latestApproval.reviewedSubmissionId === currentSubmission.id;
   return currentApproval ? `${stage.status} · current submission approved` : "STALE · current submission has no matching approval; review the latest submission";
 }
 
@@ -331,7 +334,7 @@ async function Stage8FinalApprovalForm({ applicationId, expectedSubmissionId }: 
   }
   const readiness = await prisma.$transaction(tx => evaluateFinalHiringReadiness(tx, scope, { ...scope, actorUserId: user.id }));
   if (readiness.status === "UNAUTHORIZED") return <p className="mt-3 text-sm">Unauthorized: only the designated primary administrator with MFA can make the final hiring decision.</p>;
-  if (readiness.status === "SYSTEM_FAILURE") return <p className="mt-3 text-sm" role="alert">System error: authorization or final hiring requirements could not be checked. Reload later or ask an administrator to check service health.</p>;
+  if (readiness.status === "SYSTEM_FAILURE") return <section className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm" role="alert"><h3 className="font-semibold text-red-950">Final hiring readiness could not be evaluated</h3><p className="mt-1">{readiness.message} Reload later or ask an administrator to check service health.</p><ul className="mt-3 space-y-2">{readiness.requirements.map(item => <li key={item.key}><strong>{item.name}:</strong> {item.status === "NOT_EVALUATED" ? "Not evaluated" : item.status}. {item.reason}{item.resolutionPath && <> <a className="underline" href={item.resolutionPath}>Open {item.workflow}</a></>}</li>)}</ul></section>;
   const snapshot = readiness.status === "READY" ? readiness.snapshot : null;
   return <>
   <form action={adminStage8Action} className="mt-4 space-y-5 rounded-2xl border border-blue-200 bg-blue-50 p-4">
@@ -339,11 +342,22 @@ async function Stage8FinalApprovalForm({ applicationId, expectedSubmissionId }: 
     <input type="hidden" name="applicationDbId" value={applicationId} />
     <input type="hidden" name="expectedHiringEvidenceDigest" value={snapshot?.evidenceDigest ?? ""} />
     {handover && <p className="text-sm"><a className="underline" href={`/hr/admin/handovers/${handover.id}`}>Review linked eligibility requirements and inspections</a></p>}
-    <p className="text-sm font-semibold text-blue-950" role={readiness.status === "STALE_OR_CHANGED" ? "alert" : undefined} data-readiness-code={readiness.code}>{readiness.message}</p>
+    <section className="rounded-lg border border-blue-200 bg-white p-3 text-sm" aria-labelledby="final-hiring-readiness-title" data-readiness-code={readiness.code}>
+      <h3 id="final-hiring-readiness-title" className="font-semibold text-blue-950">Authoritative final hiring readiness · {readiness.status === "READY" ? "Ready" : "Blocked"}</h3>
+      <p className="mt-1 text-slate-800" role={readiness.status === "READY" ? "status" : "alert"}>{readiness.message}</p>
+      <ul className="mt-3 space-y-2">
+        {readiness.requirements.map(item => <li key={item.key} className="rounded border border-slate-200 p-2">
+          <p><strong>{item.name}:</strong> {item.status === "SATISFIED" ? "Satisfied" : item.status === "NOT_EVALUATED" ? "Not evaluated" : "Outstanding"}</p>
+          <p>{item.reason}</p>
+          {item.dependsOn?.length ? <p className="text-slate-600">Depends on: {item.dependsOn.map(key => readiness.requirements.find(requirement => requirement.key === key)?.name ?? key).join(", ")}.</p> : null}
+          {item.resolutionPath ? <p><a className="underline" href={item.resolutionPath}>Open {item.workflow} resolution</a></p> : <p className="text-slate-600">Resolution: {item.workflow} authority is required; contact the organization’s primary administrator.</p>}
+        </li>)}
+      </ul>
+    </section>
     <label className="block text-sm font-semibold">Optional final HR notes (admin-only)<textarea className="input mt-1 min-h-24" name="finalHrNotes" maxLength={1500} /></label>
     <label className="block text-sm font-semibold">Optional candidate-facing note<textarea className="input mt-1 min-h-20" name="candidateFacingNote" maxLength={1000} /></label>
     <Stage8RejectConfirmation />
-    <div className="flex flex-wrap gap-2"><Stage8ChecklistControls ready={Boolean(snapshot)} /><button className="btn btn-secondary" name="action" value="correction">Request Stage 8 correction</button></div>
+    <div className="flex flex-wrap gap-2"><Stage8ChecklistControls ready={Boolean(snapshot)} readinessMessage={readiness.status === "READY" ? undefined : readiness.message} /><button className="btn btn-secondary" name="action" value="correction">Request Stage 8 correction</button></div>
   </form>
   </>;
 }
@@ -1480,7 +1494,8 @@ export default async function AdminApplicationDetail({
           <ReviewStage order={8} current={application.currentStageOrder === 8} status={stageEight?.status}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="font-bold">Stage 8 Final HR Approval</h2><p className="mt-1 text-sm text-slate-600">Controlled HR gate for employee-file readiness and final hiring completion.</p></div><StatusBadge status={stageEight?.status ?? "Locked"} /></div>
             <section className="mt-4 rounded-2xl border border-indigo-200 bg-indigo-50 p-4">
-              <h3 className="font-bold text-indigo-950">System-verified hiring requirements</h3>
+              <h3 className="font-bold text-indigo-950">Workflow evidence summary</h3>
+              <p className="mt-1 text-xs text-indigo-900">Context for locating records. The authoritative readiness list below determines the final decision; any additional evidence shown here does not override it.</p>
               <div className="mt-3 grid gap-2 text-sm">
                 {[stageOne, stageTwo, stageThree, stageFour, stageFive, stageSix, stageSeven].map((stage, idx) => <p key={idx}><strong>Stage {idx + 1} and current submission:</strong> {finalStageEvidenceStatus(stage, idx + 1)}</p>)}
                 <p><strong>Exact approved and accepted offer version:</strong> {exactAcceptedOfferReady ? "Satisfied" : `Outstanding · current offer status ${governedOffer?.status ?? "missing"}; reconcile approval and candidate acceptance for the same current version in the offer workspace`}</p>
