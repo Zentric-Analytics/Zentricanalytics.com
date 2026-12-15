@@ -28,7 +28,7 @@ export function Stage5DraftForm({ applicationId, agreementRevision, version, val
     <div className="grid gap-4 md:grid-cols-2">
       {text("title", "Agreement title", { required: true, minLength: 2, maxLength: 160 })}
       {text("roleOffered", "Contractual job position", { required: true, minLength: 2, maxLength: 160, readOnly: true })}
-      {text("departmentTeam", inheritedDepartment ? "Inherited department / job position" : "Department / team", { maxLength: 160, readOnly: inheritedDepartment })}
+      {text("departmentTeam", inheritedDepartment ? "Inherited department / job position" : "Department / team", { maxLength: 203, readOnly: inheritedDepartment })}
       {text("reportingManager", "Reporting manager", { maxLength: 160 })}
       {text("workMode", "Work mode", { required: true, minLength: 2, maxLength: 80, readOnly: true })}
       {text("compensationSalary", "Compensation / salary", { required: true, minLength: 2, maxLength: 500, readOnly: true })}

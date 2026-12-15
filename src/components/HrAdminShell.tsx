@@ -17,6 +17,7 @@ const groups: Array<{ label?: string; items: Item[] }> = [
   { items: [{ label: "Dashboard", href: "/hr/admin/dashboard", icon: LayoutDashboard }] },
   { label: "CORE MANAGEMENT", items: [
     { label: "Users", href: "/hr/admin/users", icon: CircleUserRound },
+    { label: "Organization", href: "/hr/admin/organization", icon: Landmark },
   ]},
   { label: "PEOPLE & WORKFORCE", items: [
     { label: "Employees", href: "/hr/admin/employees", icon: Users },

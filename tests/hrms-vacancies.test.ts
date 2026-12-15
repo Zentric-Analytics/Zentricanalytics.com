@@ -48,6 +48,8 @@ describe("governed vacancy input", () => {
   it("requires department and reusable position together while allowing legacy vacancies", () => {
     expect(() => vacancyInput.parse({ ...valid, departmentId: "", jobPositionId: "position" })).toThrow(/Choose both/);
     expect(vacancyInput.parse({ ...valid, departmentId: "", jobPositionId: "" }).title).toBe("Senior Data Engineer");
+    const placementFields = fs.readFileSync(path.join(process.cwd(), "src/app/hr/admin/vacancies/VacancyOrganizationFields.tsx"), "utf8");
+    expect(placementFields).toContain("required={options.length > 0}");
   });
 
   it("rejects invalid date and salary ranges", () => {

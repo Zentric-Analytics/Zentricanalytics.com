@@ -55,9 +55,14 @@ describe("Mission 1 organizational foundation and recruitment corrections", () =
   it("requires a separate accessible rejection confirmation and primary-admin reopening confirmation", () => {
     const rejectDialog = read("src/app/admin/applications/[id]/Stage8RejectConfirmation.tsx");
     const reopenDialog = read("src/app/admin/applications/[id]/Stage8ReopenConfirmation.tsx");
+    const detail = read("src/app/admin/applications/[id]/RecruitmentDetail.tsx");
     expect(rejectDialog).toContain('type="button" onClick={() => setOpen(true)}>Reject at Final Review');
     expect(rejectDialog).toContain('role="alertdialog"');
+    expect(rejectDialog).toContain('type="submit" name="action" value="reject"');
     expect(rejectDialog).toContain("Confirm Rejection");
+    expect(rejectDialog).not.toContain("<form");
+    expect(detail.indexOf('name="finalHrNotes"')).toBeLessThan(detail.indexOf("<Stage8RejectConfirmation />"));
+    expect(detail.indexOf('name="candidateFacingNote"')).toBeLessThan(detail.indexOf("<Stage8RejectConfirmation />"));
     expect(rejectDialog).toContain("trapFocus");
     expect(reopenDialog).toContain('role="alertdialog"');
     expect(reopenDialog).toContain('name="reason"');
@@ -68,6 +73,11 @@ describe("Mission 1 organizational foundation and recruitment corrections", () =
     expect(reopen).toContain("source: 'STAGE8_REOPEN'");
     expect(reopen).not.toContain("hrEmployee.create");
     expect(reopen).not.toContain("hrPreHireConversion.create");
+  });
+
+  it("exposes the new organization directory in primary-admin navigation", () => {
+    expect(read("src/components/HrAdminShell.tsx")).toContain('{ label: "Organization", href: "/hr/admin/organization", icon: Landmark }');
+    expect(read("src/app/hr/admin/layout.tsx")).toContain("primaryAdminLinks");
   });
 
   it("queues the environment-scoped reopening notice and fences stale delivery by application version", () => {

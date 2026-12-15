@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "fs";
 import { adminStage5AgreementAction } from "@/app/admin/applications/actions";
 import { agreementContentDigest } from "@/lib/hr/recruitment/agreement-revisions";
+import { stage5AgreementSchema } from "@/lib/hiring";
 
 const mocks = vi.hoisted(() => ({ prisma: {} as Record<string, unknown>, requireTerms: vi.fn(), enqueue: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -23,6 +24,17 @@ describe("Stage 5 employment agreement workflow source checks", () => {
   const adminPage = readFileSync("src/app/admin/applications/[id]/RecruitmentDetail.tsx", "utf8");
   const portal = readFileSync("src/app/track/portal/page.tsx", "utf8");
   const emails = readFileSync("src/lib/email-templates.ts", "utf8");
+
+  it("accepts the longest inherited department and position label supported by the directory", () => {
+    const parsed = stage5AgreementSchema.safeParse({
+      title: "Employment agreement", version: "1", agreementText: "Synthetic agreement text long enough for validation.",
+      roleOffered: "P".repeat(100), departmentTeam: `${"D".repeat(100)} · ${"P".repeat(100)}`,
+      startDate: "2035-02-20", workMode: "REMOTE", compensationSalary: "100000 NGN", workingHours: "40 hours per week",
+      dutiesAndResponsibilities: "Synthetic duties", confidentialityAndDataProtection: "Protect information", equipmentAndSystemAccess: "Approved equipment",
+    });
+    expect(parsed.success).toBe(true);
+    expect(readFileSync("src/app/admin/applications/[id]/Stage5DraftForm.tsx", "utf8")).toContain("maxLength: 203");
+  });
 
   it("extends EmploymentAgreement safely for Stage 5 persistence", () => {
     for (const field of ["title", "releasedAt", "releasedByAdminEmail", "candidateSubmittedAt", "approvedAt", "updatedAt", "roleSchedule"]) expect(schema).toContain(field);

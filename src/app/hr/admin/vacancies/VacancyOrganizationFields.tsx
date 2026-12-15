@@ -22,7 +22,7 @@ export function VacancyOrganizationFields({ departments, positions }: { departme
 
 function PositionSelect({ options, onSelect }: { options: Position[]; onSelect: (position: Position | null) => void }) {
   const [value, setValue] = useState("");
-  return <select className="input mt-1 w-full" name="jobPositionId" value={value} onChange={event => { setValue(event.target.value); onSelect(options.find(position => position.id === event.target.value) ?? null); }} required>
+  return <select className="input mt-1 w-full" name="jobPositionId" value={value} onChange={event => { setValue(event.target.value); onSelect(options.find(position => position.id === event.target.value) ?? null); }} required={options.length > 0}>
     <option value="">Select an active position</option>{options.map(position => <option key={position.id} value={position.id}>{position.name}</option>)}
   </select>;
 }
