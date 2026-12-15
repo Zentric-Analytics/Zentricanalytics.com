@@ -131,9 +131,21 @@ export function createQueueDispatcher(deps:Dependencies){
     const applicationId=typeof payload.applicationId==='string'?payload.applicationId:'';
     const expectedVersion=Number(payload.applicationVersion);
     const expectedStatus=current.template==='hr-recruitment-final-rejected'?'Rejected':'Final Review';
-    if(!applicationId||!Number.isSafeInteger(expectedVersion))return false;
-    const application=await tx.jobApplication.findFirst({where:{id:applicationId,organizationId:current.organizationId,version:expectedVersion,status:expectedStatus,deletedAt:null},select:{id:true}});
-    if(!application)return false;
+    if(!applicationId||!Number.isSafeInteger(expectedVersion)){
+     // Older final-rejection notices carried only a portal href. Preserve them
+     // only when their recipient maps unambiguously to one active rejected case.
+     const legacyRejection=current.template==='hr-recruitment-final-rejected'&&
+      !Object.hasOwn(payload,'applicationId')&&!Object.hasOwn(payload,'applicationVersion');
+     if(!legacyRejection)return false;
+     const matches=await tx.jobApplication.findMany({where:{organizationId:current.organizationId,status:'Rejected',
+      recruitmentStatus:'REJECTED',currentStageOrder:8,deletedAt:null,applicant:{is:{email:current.recipient}}},
+      select:{id:true},take:2});
+     if(matches.length!==1)return false;
+    }else{
+     const application=await tx.jobApplication.findFirst({where:{id:applicationId,organizationId:current.organizationId,
+      version:expectedVersion,status:expectedStatus,deletedAt:null},select:{id:true}});
+     if(!application)return false;
+    }
    }
    const c=await credential(tx,current,now());return policy(current).decision==='ALLOW'&&(c.credentialState==='NOT_APPLICABLE'||c.credentialState==='VALID');
   });
