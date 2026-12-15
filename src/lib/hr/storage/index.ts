@@ -55,6 +55,14 @@ export type HrObjectStorage = {
   deleteVersion(location: PrivateObjectLocation): Promise<void>;
 };
 
+export class PrivateObjectNotFoundError extends Error {
+  constructor() { super("Private HR object version was not found."); this.name = "PrivateObjectNotFoundError"; }
+}
+
+export class PrivateObjectStorageError extends Error {
+  constructor() { super("Private HR storage operation failed."); this.name = "PrivateObjectStorageError"; }
+}
+
 const LOCAL_PROVIDERS = new Set(["local", "local-private"]);
 
 export function hrStorageProvider() {
@@ -210,8 +218,12 @@ export class S3CompatibleHrStorage implements HrObjectStorage {
   private async safeSend<T>(operation: () => Promise<T>) {
     try {
       return await operation();
-    } catch {
-      throw new Error("Private HR storage operation failed.");
+    } catch (error) {
+      const value = error && typeof error === "object" ? error as { name?: unknown; code?: unknown; $metadata?: { httpStatusCode?: unknown } } : {};
+      if (value.$metadata?.httpStatusCode === 404 || value.name === "NotFound" || value.name === "NoSuchKey" || value.name === "NoSuchVersion" || value.code === "NotFound" || value.code === "NoSuchKey") {
+        throw new PrivateObjectNotFoundError();
+      }
+      throw new PrivateObjectStorageError();
     }
   }
 }

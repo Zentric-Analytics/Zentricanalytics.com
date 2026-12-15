@@ -3,6 +3,10 @@ import type { Prisma } from '@prisma/client';
 
 type TenantApplication = { organizationId: string; applicationId: string };
 
+export class AgreementRevisionBlocked extends Error {
+  constructor(message: string) { super(message); this.name = "AgreementRevisionBlocked"; }
+}
+
 function stableJson(value: Prisma.JsonValue): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
   if (value !== null && typeof value === 'object') {
@@ -62,7 +66,7 @@ export async function requireSignedAgreementRevision(tx: Prisma.TransactionClien
       revision.contentDigest !== agreementContentDigest(input.offerVersionId, revision) ||
       submission.agreementRevisionId !== revision.id ||
       (input.expectedSubmissionId !== undefined && submission.id !== input.expectedSubmissionId)) {
-    throw new Error('An exact signed agreement revision is required. Legacy evidence requires reconciliation.');
+    throw new AgreementRevisionBlocked('An exact signed agreement revision is required. Legacy evidence requires reconciliation.');
   }
   return { agreement, revision, stage, submission };
 }
@@ -74,7 +78,7 @@ export async function requireApprovedAgreementRevision(tx: Prisma.TransactionCli
     select: { id: true },
   });
   if (signed.agreement.status !== 'Approved' || signed.stage.status !== 'Approved' || !decision) {
-    throw new Error('The current immutable agreement and signature need an attributable approval.');
+    throw new AgreementRevisionBlocked('The current immutable agreement and signature need an attributable approval.');
   }
   return { agreementRevisionId: signed.revision.id, submissionId: signed.submission.id, approvalId: decision.id, contentDigest: signed.revision.contentDigest };
 }

@@ -8,6 +8,7 @@ import { requireAuthenticatedUser } from '@/lib/hr/permissions/authorize';
 import { assertRecruitmentStageAccess } from '@/lib/hr/recruitment/stage-access';
 import { StageAuthorityError } from '@/lib/hr/recruitment/stage-authority-error';
 import { StageSubmissionChangedError } from '@/lib/hr/recruitment/stage-submission-guard';
+import { recordStage2IdentityDecision, Stage2IdentityEvidenceBlocked } from '@/lib/hr/recruitment/stage2-identity';
 import { setApplicationDeleted } from '@/lib/hr/recruitment/record-retention';
 import { createApprovedAgreementHandover } from '@/lib/hr/recruitment/offers';
 import { completeReviewedRecruitment } from '@/lib/hr/recruitment/reviewed-completion';
@@ -20,7 +21,7 @@ import { stageDecisionIsRepeat } from '@/lib/workflow';
 import { approveStage1, approveStage2, approveStage3, recordAdminStage1Action, recordAdminStage2Action, recordAdminStage3Action, StageActionError } from '@/lib/workflow';
 import { recordReviewedStageRejection } from '@/lib/hr/recruitment/stage-status';
 import { ScreeningOutstandingError } from '@/lib/hr/recruitment/screening-progress';
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
 import { maskGeneric, sha256 } from '@/lib/security';
 import { releaseStage3Instructions, Stage3InstructionConflict } from '@/lib/hr/recruitment/stage3-instructions';
 import type { Stage3FormState } from '@/lib/hr/recruitment/stage3-form-state';
@@ -79,6 +80,7 @@ function redirectPath(applicationId?: string | null, params = '') { return appli
 
 function stageReviewFailure(applicationId: string, error: unknown) {
   const code = error instanceof ScreeningOutstandingError ? 'screening_outstanding'
+    : error instanceof Stage2IdentityEvidenceBlocked ? 'stage2_identity_required'
     : error instanceof StageActionError && error.code === 'review_not_ready' ? 'review_not_ready'
     : (error as { code?: string })?.code === 'P2034' ? 'stage_submission_changed' : 'action_failed';
   return redirectPath(applicationId, `?error=${code}`);
@@ -279,6 +281,41 @@ export async function adminStage2Action(formData: FormData) {
     }
   } catch (error) { if ((error as Error).message === 'NEXT_REDIRECT') throw error; diagnostics.errorName = error instanceof Error ? error.name : 'UnknownError'; destination = stageReviewFailure(applicationId, error); }
   finally { refreshStageReview(applicationId); logAdminDiagnostics(diagnostics); }
+  redirect(destination);
+}
+
+export async function adminStage2IdentityVerificationAction(formData: FormData) {
+  const applicationId = String(formData.get('applicationDbId') ?? '');
+  let destination = redirectPath(applicationId, '?error=identity_verification_failed');
+  try {
+    const input = z.object({
+      applicationDbId: z.string().cuid(),
+      expectedSubmissionId: z.string().cuid(),
+      uploadedDocumentId: z.string().cuid(),
+      decision: z.enum(['VERIFIED', 'NOT_VERIFIED']),
+      reason: z.string().trim().min(10).max(1000),
+      expiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal('')),
+      noExpiry: z.literal('on').optional(),
+      qualifiedReviewer: z.literal('on').optional(),
+    }).parse(Object.fromEntries(formData.entries()));
+    const auth = await requireAuthenticatedUser();
+    if (auth.user.organizationId === null) throw new StageAuthorityError('A scoped HR organization is required.');
+    await prisma.$transaction((tx) => recordStage2IdentityDecision(tx, {
+      organizationId: auth.user.organizationId, applicationId: input.applicationDbId,
+      actorUserId: auth.user.id, uploadedDocumentId: input.uploadedDocumentId,
+      expectedSubmissionId: input.expectedSubmissionId, decision: input.decision,
+      reason: input.reason, expiryDate: input.expiryDate || undefined,
+      noExpiry: input.noExpiry === 'on', qualifiedReviewer: input.qualifiedReviewer === 'on',
+    }), { isolationLevel: 'Serializable' });
+    destination = redirectPath(applicationId, `?success=${input.decision === 'VERIFIED' ? 'stage2_identity_verified' : 'stage2_identity_not_verified'}`);
+  } catch (error) {
+    if ((error as Error).message === 'NEXT_REDIRECT') throw error;
+    destination = redirectPath(applicationId, error instanceof StageAuthorityError
+      ? '?error=stage2_identity_review_blocked' : '?error=identity_verification_failed');
+  } finally {
+    refreshStageReview(applicationId);
+    revalidatePath(`/hr/admin/handovers`);
+  }
   redirect(destination);
 }
 

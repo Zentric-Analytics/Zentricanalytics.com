@@ -8,6 +8,7 @@ type Props = {
   previewable?: boolean;
   stageOne?: boolean;
   available?: boolean;
+  viewLabel?: string;
 };
 
 function filenameFromDisposition(disposition: string | null, fallback: string) {
@@ -32,6 +33,7 @@ export function AdminDocumentActions({
   previewable = false,
   stageOne = false,
   available = true,
+  viewLabel = "View",
 }: Props) {
   const [busyAction, setBusyAction] = useState<"view" | "download" | null>(
     null,
@@ -100,7 +102,7 @@ export function AdminDocumentActions({
             onClick={() => handleDocument("view")}
             disabled={busyAction !== null || !available}
           >
-            {busyAction === "view" ? "Preparing..." : "View"}
+            {busyAction === "view" ? "Preparing..." : viewLabel}
           </button>
         ) : null}
         <button

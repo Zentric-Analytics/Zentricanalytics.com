@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
-import { requireCurrentDocumentInspection } from "./document-inspection";
+import { DocumentInspectionBlocked, requireCurrentDocumentInspection } from "./document-inspection";
+import { currentStage2IdentityVerification } from "./stage2-identity";
 
 export class HandoverEvidenceBlocked extends Error {}
 type Scope = { organizationId: string; handoverId: string };
@@ -45,6 +46,10 @@ export async function prepareRequirementVerification(tx: Prisma.TransactionClien
 }
 
 export async function requireCurrentHandoverVerification(tx: Prisma.TransactionClient, scope: Scope, now = new Date()) {
+  const handover = await tx.hrRecruitmentHandover.findFirst({
+    where: { id: scope.handoverId, organizationId: scope.organizationId }, select: { applicationId: true },
+  });
+  if (!handover) throw new HandoverEvidenceBlocked("The scoped HR handover is unavailable.");
   const definitions = await tx.hrRecruitmentRequirementDefinition.findMany({
     where: { organizationId: scope.organizationId, key: { in: [...eligibilityRequirementKeys] } },
   });
@@ -55,8 +60,18 @@ export async function requireCurrentHandoverVerification(tx: Prisma.TransactionC
     where: { handoverId: scope.handoverId, reviewScope: "HR", replacedById: null,
       handover: { organizationId: scope.organizationId } },
   });
+  const stage2Identity = await currentStage2IdentityVerification(tx,
+    { organizationId: scope.organizationId, applicationId: handover.applicationId }, { checkAvailability: true });
+  const reviewedDocuments = reviewRows.length ? await tx.uploadedDocument.findMany({
+    where: { id: { in: reviewRows.map(review => review.uploadedDocumentId) } }, select: { id: true, kind: true },
+  }) : [];
   const currentReviews = new Map<string, string>();
   for (const review of reviewRows) {
+    const reviewedDocument = reviewedDocuments.find(document => document.id === review.uploadedDocumentId);
+    if (stage2Identity.verification?.documentId === review.uploadedDocumentId &&
+        reviewedDocument && ["Stage 2 Primary ID Document", "Stage 2 Secondary ID Document"].includes(reviewedDocument.kind)) {
+      continue;
+    }
     if (review.status !== "VERIFIED" || !review.inspectionId || !review.reviewedById) {
       throw new HandoverEvidenceBlocked("An exact HR document review remains unresolved.");
     }
@@ -66,14 +81,39 @@ export async function requireCurrentHandoverVerification(tx: Prisma.TransactionC
         inspectionId: review.inspectionId, actorUserId: review.reviewedById,
       });
       currentReviews.set(proof.inspection.id, proof.inspection.actorUserId);
-    } catch {
-      throw new HandoverEvidenceBlocked("The exact reviewed document is no longer current.");
+    } catch (error) {
+      if (error instanceof DocumentInspectionBlocked) throw new HandoverEvidenceBlocked("The exact reviewed document is no longer current.");
+      throw error;
     }
   }
   const decisionIds: string[] = [];
   for (const key of eligibilityRequirementKeys) {
     const definition = definitions.find((candidate) => candidate.key === key);
     const requirement = requirements.find((row) => row.definitionId === definition?.id);
+    if (key === "IDENTITY") {
+      if (!requirement || requirement.status !== "VERIFIED" || (requirement.expiresAt && requirement.expiresAt <= now)) {
+        throw new HandoverEvidenceBlocked("Current Stage 2 identity verification is unresolved or expired.");
+      }
+      const verification = stage2Identity.verification;
+      const evidence = requirement.evidence && typeof requirement.evidence === "object" && !Array.isArray(requirement.evidence)
+        ? requirement.evidence as Record<string, unknown> : {};
+      if (!verification || evidence.verificationEventId !== verification.verificationEventId ||
+          evidence.stageSubmissionId !== stage2Identity.stageSubmissionId ||
+          requirement.evaluatedById !== verification.reviewedByUserId ||
+          (requirement.expiresAt?.toISOString() ?? null) !== (verification.expiresAt?.toISOString() ?? null)) {
+        throw new HandoverEvidenceBlocked("Current Stage 2 identity verification evidence is unresolved, stale, or unavailable.");
+      }
+      decisionIds.push(verification.verificationEventId!);
+      const identityInspectionId = (await tx.hrAuditEvent.findFirst({
+        where: { id: verification.verificationEventId, organizationId: scope.organizationId,
+          entityType: "JobApplication", entityId: handover.applicationId, action: "hr.recruitment.stage2_identity_verification_decided" },
+        select: { newValues: true },
+      }));
+      const inspectionEventId = identityInspectionId?.newValues && typeof identityInspectionId.newValues === "object" && !Array.isArray(identityInspectionId.newValues)
+        ? (identityInspectionId.newValues as Record<string, unknown>).inspectionEventId : null;
+      if (typeof inspectionEventId === "string") currentReviews.set(inspectionEventId, verification.reviewedByUserId ?? "");
+      continue;
+    }
     if (!requirement || requirement.status !== "VERIFIED" || (requirement.expiresAt && requirement.expiresAt <= now)) {
       throw new HandoverEvidenceBlocked("A mandatory eligibility requirement is unresolved or expired.");
     }

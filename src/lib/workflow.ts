@@ -6,6 +6,7 @@ import { recordReviewedStageRejection, syncApprovedRecruitmentStage } from './hr
 import type { StageOneCorrection } from './hr/recruitment/candidate-corrections';
 import { hasStage3InstructionResponse } from './candidate-submission';
 import { enqueueHrEmail } from './hr/notifications/outbox';
+import { requireCurrentStage2IdentityVerification } from './hr/recruitment/stage2-identity';
 
 export class StageActionError extends Error {
   constructor(public code: 'missing_application' | 'missing_stage' | 'action_failed' | 'review_not_ready', message: string) { super(message); this.name = 'StageActionError'; }
@@ -120,6 +121,8 @@ export async function approveStage2(applicationId: string, adminEmail: string, n
     const alreadyApproved = stageDecisionIsRepeat(app, stage2, true);
     if (alreadyApproved) return { alreadyApproved, stage2Found: true, stage3Found: true, previousStage2Status: stage2.status };
     if (!['Under Review', 'Submitted'].includes(stage2.status)) throw new StageActionError('review_not_ready', 'The current candidate submission is not ready for review.');
+    if (!app.organizationId) throw new StageActionError('missing_application', 'The recruitment organization is unavailable.');
+    await requireCurrentStage2IdentityVerification(tx, { organizationId: app.organizationId, applicationId });
     await syncApprovedRecruitmentStage(tx, app, 2, adminEmail);
     if (!alreadyApproved) await tx.hiringStage.update({ where: { id: stage2.id }, data: { status: 'Approved', approvedAt: new Date() } });
     if (stage3.status === 'Locked') await tx.hiringStage.update({ where: { id: stage3.id }, data: { status: 'Available', unlockedAt: stage3.unlockedAt ?? new Date() } });

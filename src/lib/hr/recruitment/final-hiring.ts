@@ -3,16 +3,25 @@ import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { stage8ChecklistKeys } from "@/lib/hiring";
 import { canAuthorizeFinalHiring } from "../permissions/primary-admin";
-import { requireApprovedAgreementRevision } from "./agreement-revisions";
+import { AgreementRevisionBlocked, requireApprovedAgreementRevision } from "./agreement-revisions";
 import { OfferAmendmentError, requireNoIssuedOfferAmendment } from "./offer-amendments";
-import { requireCurrentScreeningResolution } from "./screening-progress";
+import { requireCurrentScreeningResolution, ScreeningOutstandingError } from "./screening-progress";
 import { HandoverEvidenceBlocked, requireCurrentHandoverVerification } from "./verification-evidence";
 
 type Case = { organizationId: string; applicationId: string };
 type Actor = Case & { actorUserId: string };
 type Tx = Prisma.TransactionClient;
 
-export class FinalHiringBlocked extends Error {}
+export type FinalHiringDiagnosticCode = "READY" | "FINAL_AUTHORITY_REQUIRED" | "IDENTITY_VERIFICATION_REQUIRED" |
+  "EMPLOYMENT_ELIGIBILITY_REQUIRED" | "STAGES_INCOMPLETE" | "OFFER_REQUIRED" | "AGREEMENT_REQUIRED" |
+  "SCREENING_UNRESOLVED" | "CONTRACT_REVIEW_REQUIRED" | "VACANCY_UNAVAILABLE" | "STALE_EVIDENCE" | "OTHER_REQUIREMENT" | "SYSTEM_FAILURE";
+
+export class FinalHiringBlocked extends Error {
+  constructor(message: string, public readonly diagnosticCode: FinalHiringDiagnosticCode = "OTHER_REQUIREMENT") {
+    super(message);
+    this.name = "FinalHiringBlocked";
+  }
+}
 
 export async function lockFinalHiringCase(tx: Tx, scope: Case) {
   const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "JobApplication"
@@ -26,7 +35,7 @@ export async function requirePrimaryFinalHiringAuthority(tx: Tx, actor: Actor) {
   }
 }
 
-export async function finalHiringSnapshot(tx: Tx, scope: Case, alreadyConverted = false) {
+async function buildFinalHiringSnapshot(tx: Tx, scope: Case, alreadyConverted = false) {
   const contractualHold = await tx.hrRecruitmentException.findFirst({
     where: { organizationId: scope.organizationId, applicationId: scope.applicationId,
       kind: "CONTRACT_WITHDRAWAL_REVIEW", status: "HELD_FOR_CONTRACT_REVIEW" },
@@ -53,6 +62,20 @@ export async function finalHiringSnapshot(tx: Tx, scope: Case, alreadyConverted 
       (alreadyConverted ? stage8.status !== "Approved" : !["Available", "Correction Requested"].includes(stage8.status))) {
     throw new FinalHiringBlocked("The current case is not available for the requested final hiring decision.");
   }
+  if (!alreadyConverted) {
+    const vacancy = await tx.hrVacancy.findFirst({
+      where: { id: application.vacancyId, organizationId: scope.organizationId },
+      select: { id: true, numberOfOpenings: true, filledOpenings: true },
+    });
+    if (!vacancy) throw new FinalHiringBlocked("The scoped vacancy is unavailable.", "VACANCY_UNAVAILABLE");
+    const historical = await tx.$queryRaw<{ converted: number }[]>`SELECT count(*)::int AS converted
+      FROM "HrPreHireConversion" c JOIN "JobApplication" a
+        ON a.id = c."applicationId" AND a."organizationId" = c."organizationId"
+      WHERE c."organizationId" = ${scope.organizationId} AND a."vacancyId" = ${vacancy.id}`;
+    if (Math.max(vacancy.filledOpenings, historical[0]?.converted ?? 0) >= vacancy.numberOfOpenings) {
+      throw new FinalHiringBlocked("The vacancy has no remaining hiring capacity.", "VACANCY_UNAVAILABLE");
+    }
+  }
   const priorStages = application.stages.filter(({ stageOrder }) => stageOrder >= 1 && stageOrder <= 7);
   if (new Set(priorStages.map(({ stageOrder }) => stageOrder)).size !== 7 ||
       priorStages.some(({ status }) => status !== "Approved" && status !== "Completed")) {
@@ -72,7 +95,13 @@ export async function finalHiringSnapshot(tx: Tx, scope: Case, alreadyConverted 
       acceptance.applicantId !== application.applicantId || acceptance.offerVersionId !== terms.id) {
     throw new FinalHiringBlocked("Current exact approved and accepted offer terms are required.");
   }
-  const agreement = await requireApprovedAgreementRevision(tx, { ...scope, offerVersionId: terms.id });
+  let agreement: Awaited<ReturnType<typeof requireApprovedAgreementRevision>>;
+  try {
+    agreement = await requireApprovedAgreementRevision(tx, { ...scope, offerVersionId: terms.id });
+  } catch (error) {
+    if (error instanceof AgreementRevisionBlocked) throw new FinalHiringBlocked(error.message, "AGREEMENT_REQUIRED");
+    throw error;
+  }
   const priorEvidence = priorStages.map((stage) => {
     const approval = stage.approvals[0];
     const submission = stage.submissions[0];
@@ -102,6 +131,56 @@ export async function finalHiringSnapshot(tx: Tx, scope: Case, alreadyConverted 
     terms, stage8, evidence,
     evidenceDigest: createHash("sha256").update(JSON.stringify(evidence)).digest("hex"),
   };
+}
+
+function finalHiringBlockCode(message: string): FinalHiringDiagnosticCode {
+  const text = message.toLowerCase();
+  if (text.includes("primary administrator") || text.includes("mfa")) return "FINAL_AUTHORITY_REQUIRED";
+  if (text.includes("stage 2 identity") || text.includes("identity document")) return "IDENTITY_VERIFICATION_REQUIRED";
+  if (text.includes("eligibility requirement") || text.includes("right to work")) return "EMPLOYMENT_ELIGIBILITY_REQUIRED";
+  if (text.includes("stages 1 through 7") || text.includes("prior stage")) return "STAGES_INCOMPLETE";
+  if (text.includes("offer")) return "OFFER_REQUIRED";
+  if (text.includes("agreement")) return "AGREEMENT_REQUIRED";
+  if (text.includes("screening") || text.includes("assessment")) return "SCREENING_UNRESOLVED";
+  if (text.includes("contract review") || text.includes("amendment")) return "CONTRACT_REVIEW_REQUIRED";
+  if (text.includes("vacancy") || text.includes("position")) return "VACANCY_UNAVAILABLE";
+  if (text.includes("changed") || text.includes("stale") || text.includes("no longer current") || text.includes("expired")) return "STALE_EVIDENCE";
+  return "OTHER_REQUIREMENT";
+}
+
+export type FinalHiringReadiness =
+  | { status: "READY"; code: "READY"; message: string; snapshot: Awaited<ReturnType<typeof buildFinalHiringSnapshot>> }
+  | { status: "BLOCKED" | "UNAUTHORIZED" | "STALE_OR_CHANGED" | "SYSTEM_FAILURE"; code: FinalHiringDiagnosticCode; message: string; cause?: unknown };
+
+/** Shared fail-closed evaluator used by both the Stage 8 screen and server decision path. */
+export async function evaluateFinalHiringReadiness(tx: Tx, scope: Case, actor?: Actor, alreadyConverted = false): Promise<FinalHiringReadiness> {
+  if (actor) {
+    try { await requirePrimaryFinalHiringAuthority(tx, actor); }
+    catch (error) {
+      if (error instanceof FinalHiringBlocked) return { status: "UNAUTHORIZED", code: "FINAL_AUTHORITY_REQUIRED", message: "Final hiring requires the designated primary administrator with MFA." };
+      return { status: "SYSTEM_FAILURE", code: "SYSTEM_FAILURE", message: "Final hiring authority could not be checked because of a service error.", cause: error };
+    }
+  }
+  try {
+    const snapshot = await buildFinalHiringSnapshot(tx, scope, alreadyConverted);
+    return { status: "READY", code: "READY", message: "All system-verified requirements are satisfied.", snapshot };
+  } catch (error) {
+    if (error instanceof FinalHiringBlocked) {
+      const code = error.diagnosticCode === "OTHER_REQUIREMENT" ? finalHiringBlockCode(error.message) : error.diagnosticCode;
+      return { status: code === "STALE_EVIDENCE" ? "STALE_OR_CHANGED" : "BLOCKED", code, message: error.message };
+    }
+    if (error instanceof ScreeningOutstandingError) {
+      return { status: "BLOCKED", code: "SCREENING_UNRESOLVED", message: "Resolve outstanding interviews or assessments before final hiring." };
+    }
+    return { status: "SYSTEM_FAILURE", code: "SYSTEM_FAILURE", message: "Final hiring requirements could not be checked because of a service error.", cause: error };
+  }
+}
+
+export async function finalHiringSnapshot(tx: Tx, scope: Case, alreadyConverted = false) {
+  const readiness = await evaluateFinalHiringReadiness(tx, scope, undefined, alreadyConverted);
+  if (readiness.status === "READY") return readiness.snapshot;
+  if (readiness.status === "SYSTEM_FAILURE") throw readiness.cause;
+  throw new FinalHiringBlocked(readiness.message, readiness.code);
 }
 
 export async function recordPrimaryHiringDecision(tx: Tx, actor: Actor, checklistSubmissionId: string,
