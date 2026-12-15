@@ -299,6 +299,7 @@ it('continues one public application through signed recruitment stages and enfor
       provider: 'aws-s3', storageKey: `quarantine/applicants/${run}.pdf`, storageBucket: 'synthetic-bucket',
       storageVersionId: `version-${run}`, storageEtag: 'synthetic-etag', checksum,
     } });
+    managedStorage.objects.set(stored.storageKey, { bytes, versionId: stored.storageVersionId!, eTag: stored.storageEtag!, checksum, bucket: stored.storageBucket! });
     const event = { id: `event-${run}`, account: '123456789012', region: 'us-east-2', source: 'aws.guardduty',
       'detail-type': 'GuardDuty Malware Protection Object Scan Result', detail: { schemaVersion: '1.0', scanStatus: 'COMPLETED',
         resourceType: 'S3_OBJECT', s3ObjectDetails: { bucketName: stored.storageBucket, objectKey: stored.storageKey,
@@ -372,6 +373,7 @@ it('continues one public application through signed recruitment stages and enfor
     const rawToken = new URL(sentInvitations[0].match(/https:\/\/[^\s]+\/redeem#token=[^\s]+/)![0])
       .hash.slice('#token='.length);
     vi.unstubAllEnvs();
+    vi.stubEnv('OBJECT_STORAGE_PROVIDER', 'aws-s3');
     vi.stubGlobal('fetch', vi.fn(() => { throw new Error('Unexpected external network access'); }));
     const password = 'Synthetic employee password only';
     const invite = form({ password, confirmPassword: password });
