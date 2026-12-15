@@ -140,6 +140,23 @@ function syntheticQueue(result: EmailSendResult) {
   return { send, process: dispatcher.processItem };
 }
 
+it.each(["interview", "assessment"])("keeps an independent shortlisted %s available before Stage 3", async activity => {
+  const { app, scope, stage, owner, candidateNotices } = await stage3Fixture();
+  await prisma.jobApplication.update({ where: { id: app.id }, data: { currentStageOrder: 2, status: "Under Review" } });
+  await prisma.hiringStage.update({ where: { id: stage.id }, data: { status: "Locked" } });
+  await prisma.hiringStage.updateMany({ where: { applicationId: app.id, stageOrder: 2 }, data: { status: "Under Review" } });
+  const item = activity === "interview"
+    ? await prisma.$transaction(tx => scheduleInterview(tx, {
+        ...scope, title: "Independent interview", startsAt: new Date("2032-01-02T12:00Z"),
+        endsAt: new Date("2032-01-02T13:00Z"), timeZone: "UTC", participantUserIds: [owner.id],
+      }))
+    : await prisma.$transaction(tx => createAssessment(tx, {
+        ...scope, assessmentType: "Independent assessment", instructions: "Answer the question securely.", evaluatorId: owner.id,
+      }));
+  expect(item.awaitingStage3Release).toBe(false);
+  expect(await candidateNotices()).toMatchObject([{ template: activity === "interview" ? "hr-interview-invitation" : "hr-assessment-assigned" }]);
+});
+
 it("publishes a prepared interview with one combined email and retains later rescheduling, cancellation and invitation notices", async () => {
   const { scope, app, owner, applicant, save, release, terms, candidateNotices } = await stage3Fixture();
   const { organizationId } = scope;

@@ -10,7 +10,7 @@ type Scope = { applicationId: string; organizationId: string };
 export async function shouldAwaitStage3Release(tx: Prisma.TransactionClient, scope: Scope, hasPublishedActivity: boolean) {
   if (hasPublishedActivity) return false;
   const stage = await tx.hiringStage.findFirst({
-    where: { applicationId: scope.applicationId, stageOrder: 3, application: { organizationId: scope.organizationId } },
+    where: { applicationId: scope.applicationId, stageOrder: 3, application: { organizationId: scope.organizationId, currentStageOrder: 3 } },
     select: { metadata: true },
   });
   return Boolean(stage && !parseStage3Metadata(stage.metadata).releasedAt);
