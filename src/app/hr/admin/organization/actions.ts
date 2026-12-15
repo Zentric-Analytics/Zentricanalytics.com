@@ -7,6 +7,7 @@ import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
 import { hasCurrentPrimaryAdminAuthority } from "@/lib/hr/permissions/primary-admin";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
+import { isValidJobPositionName } from "@/lib/hr/organization/position-name";
 
 const route = "/hr/admin/organization";
 function normalized(value: string) {
@@ -79,6 +80,7 @@ export async function createJobPositionAction(formData: FormData) {
   const departmentId = clean(formData.get("departmentId"), 100), name = clean(formData.get("name"), 100), description = clean(formData.get("description"), 500);
   const key = normalized(name);
   if (!departmentId || !key) fail("position_fields_required");
+  if (!isValidJobPositionName(name)) fail("position_name_too_short");
   try {
     await prisma.$transaction(async tx => {
       await recheckPrimary(tx, auth.user.organizationId, auth.user.id);
@@ -97,6 +99,7 @@ export async function updateJobPositionAction(formData: FormData) {
   const name = clean(formData.get("name"), 100), description = clean(formData.get("description"), 500);
   const key = normalized(name), active = formData.get("active") === "on";
   if (!id || !departmentId || !key) fail("position_fields_required");
+  if (!isValidJobPositionName(name)) fail("position_name_too_short");
   try {
     await prisma.$transaction(async tx => {
       await recheckPrimary(tx, auth.user.organizationId, auth.user.id);
