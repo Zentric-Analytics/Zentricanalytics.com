@@ -6,6 +6,7 @@ import { recordReviewedStageRejection, syncApprovedRecruitmentStage } from './hr
 import { stageTwoCorrectionSchema, type StageOneCorrection } from './hr/recruitment/candidate-corrections';
 import { stage2CorrectionSubject } from './email-templates';
 import { hasStage3InstructionResponse } from './candidate-submission';
+import { requireCurrentScreeningResolution } from './hr/recruitment/screening-progress';
 import { enqueueHrEmail } from './hr/notifications/outbox';
 import { requireCurrentStage2IdentityVerification } from './hr/recruitment/stage2-identity';
 
@@ -181,13 +182,17 @@ export async function approveStage3(applicationId: string, adminEmail: string, n
     const app = await tx.jobApplication.findUnique({ where: { id: applicationId } });
     if (!app || app.deletedAt) throw new StageActionError('missing_application', 'Application not found.');
     const [stage3, stage4] = await Promise.all([
-      tx.hiringStage.findFirst({ where: { applicationId, stageOrder: 3 } }),
+      tx.hiringStage.findFirst({ where: { applicationId, stageOrder: 3 }, include: { stage3Draft: { select: { stageId: true } } } }),
       tx.hiringStage.findFirst({ where: { applicationId, stageOrder: 4 } }),
     ]);
     if (!stage3 || !stage4) throw new StageActionError('missing_stage', 'Required stage row is missing.');
     const alreadyApproved = stageDecisionIsRepeat(app, stage3, true);
     if (alreadyApproved) return { alreadyApproved, stage3Found: true, stage4Found: true, previousStage3Status: stage3.status };
     const screening = parseStage3Metadata(stage3.metadata);
+    if (stage3.stage3Draft && !screening.releasedAt) {
+      const waivers = app.organizationId && await requireCurrentScreeningResolution(tx, { applicationId, organizationId: app.organizationId });
+      if (!waivers?.length) throw new StageActionError('review_not_ready', 'Release the saved Stage 3 draft before approval.');
+    }
     if (stage3.status === 'Correction Requested' || ((screening.requiresCandidateResponse || screening.requiresUpload) &&
       (!['Under Review', 'Submitted'].includes(stage3.status) || !await hasStage3InstructionResponse(tx, stage3.id)))) {
       throw new StageActionError('review_not_ready', 'The required screening response is not ready for review.');

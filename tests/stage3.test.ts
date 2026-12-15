@@ -65,7 +65,7 @@ describe("Stage 3 screening/interview/assessment source checks", () => {
     expect(detail).toContain("Stage 3 Screening / Interview / Assessment");
     const form = readFileSync("src/app/admin/applications/[id]/Stage3InstructionForm.tsx", "utf8");
     for (const label of ["Screening setup", "Interview details", "Assessment requirements", "Candidate instructions",
-      "Release/update Stage 3 instructions"]) expect(form).toContain(label);
+      "Save Stage 3 Draft", "Edit Draft", "Release to Candidate"]) expect(form).toContain(label);
     expect(detail).toContain("Stage3InstructionForm");
     expect(detail).toContain("Candidate response");
     expect(detail).toContain("Uploaded Stage 3 files");

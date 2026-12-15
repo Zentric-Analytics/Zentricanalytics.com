@@ -23,12 +23,12 @@ import { recordReviewedStageRejection } from '@/lib/hr/recruitment/stage-status'
 import { ScreeningOutstandingError } from '@/lib/hr/recruitment/screening-progress';
 import { z, ZodError } from 'zod';
 import { maskGeneric, sha256 } from '@/lib/security';
-import { releaseStage3Instructions, Stage3InstructionConflict } from '@/lib/hr/recruitment/stage3-instructions';
-import type { Stage3FormState } from '@/lib/hr/recruitment/stage3-form-state';
+import { releaseStage3Instructions, saveStage3Draft, Stage3InstructionConflict } from '@/lib/hr/recruitment/stage3-instructions';
+import { parseStage3DraftForm, type Stage3FormState } from '@/lib/hr/recruitment/stage3-form-state';
 import { sendAndRecordEmail } from '@/lib/email';
 import { prisma } from '@/lib/prisma';
 import { deletePrivateUpload } from '@/lib/storage';
-import { stage3InstructionSchema, stage5AgreementSchema, toStage5RoleSchedule, stage6AdminDecisionSchema, stage7AdminDecisionSchema, stage8AdminFinalDecisionSchema, stage8ChecklistKeys, toStage8ChecklistPayload } from '@/lib/hiring';
+import { stage5AgreementSchema, toStage5RoleSchedule, stage6AdminDecisionSchema, stage7AdminDecisionSchema, stage8AdminFinalDecisionSchema, stage8ChecklistKeys, toStage8ChecklistPayload } from '@/lib/hiring';
 import { stage2RejectedEmail, stage3CorrectionRequestedEmail, stage3RejectedEmail, stage4UnlockedEmail, stage6CorrectionRequestedEmail, stage6RejectedEmail, stage7UnlockedEmail, stage7CorrectionRequestedEmail, stage7RejectedEmail, stage8UnlockedEmail } from '../../../lib/email-templates';
 
 function logAdminDiagnostics(diagnostics: Record<string, unknown>) { console.info('adminStageActionDiagnostics', diagnostics); }
@@ -332,10 +332,11 @@ export async function adminStage2IdentityVerificationAction(formData: FormData) 
 
 export async function adminStage3InstructionAction(_previous: Stage3FormState, formData: FormData): Promise<Stage3FormState> {
   const applicationId = String(formData.get('applicationDbId') ?? '');
+  const action = formData.get('action');
   const diagnostics: Record<string, unknown> = {
     stage3InstructionActionRequested: true,
     applicationIdHash: applicationId ? maskGeneric(sha256(applicationId)).slice(0, 12) : null,
-    requestedOperation: 'release_or_update', adminAuthenticated: false, authorization: 'not_checked',
+    requestedOperation: action === 'save' || action === 'release' ? action : 'invalid', adminAuthenticated: false, authorization: 'not_checked',
     validation: 'not_checked', metadataSaved: false, persistence: 'not_attempted',
     emailAttempted: false, emailStatus: 'not_attempted',
   };
@@ -352,31 +353,37 @@ export async function adminStage3InstructionAction(_previous: Stage3FormState, f
     }
     diagnostics.adminAuthenticated = true;
 
-    const parsed = stage3InstructionSchema.safeParse({
-      ...Object.fromEntries(formData),
-      interviewMode: formData.get('interviewMode') ?? 'Not applicable',
-      requiresCandidateResponse: formData.get('requiresCandidateResponse') === 'on',
-      requiresUpload: formData.get('requiresUpload') === 'on',
-    });
-    if (!parsed.success) {
-      diagnostics.validation = 'invalid';
-      diagnostics.invalidFields = parsed.error.issues.map(issue => ({ field: String(issue.path[0]), code: issue.code }));
-      const errors: Record<string, string> = {};
-      for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
-      return { status: 'error', message: 'Correct the highlighted Stage 3 fields and submit again.', errors };
-    }
-    diagnostics.validation = 'valid';
-
-    const result = await prisma.$transaction(tx => releaseStage3Instructions(tx, {
+    const scope = {
       applicationId, organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorEmail: auth.user.email,
-    }, parsed.data, String(formData.get('expectedRevision') ?? '')));
+    };
+    const expected = {
+      expectedRevision: String(formData.get('expectedRevision') ?? ''),
+      expectedDraftRevision: String(formData.get('expectedDraftRevision') ?? ''),
+    };
+    if (action === 'save') {
+      const parsed = parseStage3DraftForm(formData);
+      if (!parsed.success) {
+        diagnostics.validation = 'invalid';
+        diagnostics.invalidFields = Object.keys(parsed.errors);
+        return { status: 'error', message: 'Correct the highlighted Stage 3 fields and save again.', errors: parsed.errors };
+      }
+      diagnostics.validation = 'valid';
+      const draft = await prisma.$transaction(tx => saveStage3Draft(tx, scope, expected, parsed.data));
+      diagnostics.authorization = 'allowed';
+      diagnostics.persistence = 'draft_saved';
+      refreshStageReview(applicationId);
+      return { status: 'success', message: 'Stage 3 draft saved. The candidate has not been notified.', draft };
+    }
+    if (action !== 'release' || !expected.expectedDraftRevision) {
+      return { status: 'error', message: 'Save and review a Stage 3 draft before releasing it.' };
+    }
+
+    // Only the persisted draft can be released. Never accept posted replacement content.
+    const result = await prisma.$transaction(tx => releaseStage3Instructions(tx, scope, expected));
+    diagnostics.validation = 'valid';
     diagnostics.authorization = 'allowed';
     diagnostics.persistence = result.operation;
-    diagnostics.metadataSaved = result.operation !== 'unchanged';
-    if (result.operation === 'unchanged') {
-      return { status: 'success', message: 'These Stage 3 instructions are already saved.', revision: result.metadata.updatedAt ?? result.metadata.releasedAt };
-    }
-
+    diagnostics.metadataSaved = true;
     diagnostics.emailStatus = result.notificationQueued ? 'queued' : 'not_queued';
     refreshStageReview(applicationId);
     revalidatePath('/track/portal');
@@ -391,15 +398,16 @@ export async function adminStage3InstructionAction(_previous: Stage3FormState, f
     const code = (error as { code?: string })?.code;
     if (error instanceof StageAuthorityError || code === 'P2025') {
       diagnostics.authorization = 'denied';
-      return { status: 'error', message: 'You no longer have access to release instructions for this application.' };
+      return { status: 'error', message: 'You no longer have access to manage Stage 3 instructions for this application.' };
     }
     if (error instanceof Stage3InstructionConflict) {
       diagnostics.authorization = 'allowed';
       diagnostics.persistence = error.code;
       return {
         status: 'error', message: error.code === 'closed' ? 'Stage 3 is no longer open for instruction edits.'
+          : error.code === 'unchanged' ? 'These instructions are already published. Make a change before saving a new draft.'
           : error.code === 'response_exists' ? 'A candidate response is already on file. Request a Stage 3 correction before adding a new response or upload requirement.'
-            : 'The released instructions changed. Open this application in a new tab and compare the latest instructions before retrying.',
+            : 'The draft or published instructions changed. Reload the application and review the current version before retrying.',
       };
     }
     diagnostics.failureCode = code === 'P2034' ? 'write_conflict' : 'action_failed';
@@ -421,7 +429,10 @@ export async function adminStage3Action(formData: FormData) {
   if (app.deletedAt) redirect(redirectPath(applicationId, '?error=restore_before_stage_action'));
   try {
     if (action === 'approve') {
-      const result = await approveStage3(applicationId, adminSession.email, notes, (tx) => recheckStageActor(tx, applicationId, adminSession));
+      const result = await approveStage3(applicationId, adminSession.email, notes, async (tx) => {
+        await lockStageDecision(tx, applicationId, adminSession.organizationId);
+        return recheckStageActor(tx, applicationId, adminSession);
+      });
       const email = result.alreadyApproved ? { attempted: false, status: 'not_required' } : await safeSendEmail({ applicationId, template: 'stage-4-unlocked', ...stage4UnlockedEmail({ applicationId: app.applicationId }) });
       destination = redirectPath(applicationId, `?success=${result.alreadyApproved ? 'stage3_already_approved' : 'stage3_approved'}${result.alreadyApproved || email.status === 'sent' ? '' : '&warning=email_failed'}`);
     } else if (['correction','reject'].includes(action)) {

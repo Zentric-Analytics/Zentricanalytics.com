@@ -196,6 +196,18 @@ model HiringStage {
   metadata      Json?
   submissions   StageSubmission[]
   approvals     StageApproval[]
+  stage3Draft   Stage3InstructionDraft?
+}
+
+// Kept separate from HiringStage.metadata, the candidate-facing release.
+model Stage3InstructionDraft {
+  stageId         String      @id
+  stage           HiringStage @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  version         Int
+  baseRevision    String
+  instructions    Json
+  updatedByUserId String
+  updatedAt       DateTime    @updatedAt
 }
 
 model StageSubmission {

@@ -43,9 +43,10 @@ import {
   adminStage7Action,
   adminStage8Action,
 } from "../actions";
+import { Stage3DraftSummary, Stage3InstructionForm } from "./Stage3InstructionForm";
+import { stage3DraftSummary } from "@/lib/hr/recruitment/stage3-instructions";
 import { loadStageNoticeHistory } from "@/lib/hr/notifications/recruitment-stage-notice";
 import { Stage2SubmissionHistory } from "./Stage2SubmissionHistory";
-import { Stage3InstructionForm } from "./Stage3InstructionForm";
 import { AdminDocumentActions } from "./AdminDocumentActions";
 import { Stage8RejectConfirmation } from "./Stage8RejectConfirmation";
 import { Stage8ReopenConfirmation } from "./Stage8ReopenConfirmation";
@@ -310,7 +311,8 @@ async function StageActionForm({
           <input name="correctionFields" type="checkbox" value={field} /> {stageOneCorrectionLabels[field]}
         </label>)}
       </fieldset>}
-      {availability === "screening-outstanding" ? <p className="w-full text-sm text-slate-700">Complete outstanding screening, replace cancelled activities, or obtain an approved waiver before approval.</p> :
+      {availability === "draft-pending" ? <p className="w-full text-sm text-slate-700">Release the saved Stage 3 draft before approval.</p> :
+        availability === "screening-outstanding" ? <p className="w-full text-sm text-slate-700">Complete outstanding screening, replace cancelled activities, or obtain an approved waiver before approval.</p> :
         <button className="btn btn-primary" name="action" value="approve">Approve {stage}</button>}
       <button className="btn btn-secondary" name="action" value="correction">
         Request correction
@@ -661,8 +663,15 @@ export default async function AdminApplicationDetail({
   }));
   const screeningOutstanding = Boolean(screening && (screening.interviewPending || screening.assessmentPending ||
     screening.interviewReplacements.length || screening.assessmentReplacements.length));
+  const canReadScreeningDraft = canManageScreening || (application.organizationId === adminSession.organizationId &&
+    auth.roles.some(role => role === "ADMIN" || role === "HR_ADMIN"));
+  const screeningDraftRow = stageThree && isCurrentRecruitmentStage(application, 3) && canReadScreeningDraft
+    ? await prisma.stage3InstructionDraft.findUnique({ where: { stageId: stageThree.id } }) : null;
+  const screeningDraft = screeningDraftRow && stage3DraftSummary(screeningDraftRow);
   const availability = (stage: number, status: string | undefined, submitted: boolean) => stageReviewAvailability({
     application, stage, status, submitted, screeningOutstanding,
+    screeningDraftPending: Boolean(screeningDraft && !stageThreeMetadata.releasedAt &&
+      !screening?.waivers.some(waiver => waiver.status === "WAIVED")),
     screeningNeedsSubmission: stageThreeMetadata?.requiresCandidateResponse || stageThreeMetadata?.requiresUpload,
   });
   const toolsUrl = `/hr/recruitment/${application.id}/tools`;
@@ -1234,7 +1243,10 @@ export default async function AdminApplicationDetail({
               <p className="mt-3 text-sm font-semibold text-red-700">
                 Restore this application before taking Stage 3 actions.
               </p>
-            ) : !isCurrentRecruitmentStage(application, 3) || !canManageScreening ? <p className="mt-3 text-sm">Read-only screening history.</p> : ["Approved", "Completed", "Rejected"].includes(stageThree.status) ? (
+            ) : !isCurrentRecruitmentStage(application, 3) || !canManageScreening ? (
+              <div className="mt-3">{screeningDraft ? <Stage3DraftSummary draft={screeningDraft} /> :
+                <p className="text-sm">Read-only screening history.</p>}</div>
+            ) : ["Approved", "Completed", "Rejected"].includes(stageThree.status) ? (
               <p className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700">
                 Stage 3 is {stageThree.status.toLowerCase()}; setup editing is
                 closed for this stage.
@@ -1245,7 +1257,7 @@ export default async function AdminApplicationDetail({
                 will appear when this stage becomes available.
               </p>
             ) : (
-              <Stage3InstructionForm applicationId={application.id} saved={stageThreeMetadata} />
+              <Stage3InstructionForm applicationId={application.id} saved={stageThreeMetadata} draft={screeningDraft} />
             )}
             <div className="mt-5 grid gap-4 lg:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
