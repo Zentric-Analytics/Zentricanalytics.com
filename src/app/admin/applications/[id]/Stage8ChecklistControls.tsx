@@ -56,7 +56,15 @@ export function Stage8ChecklistControls({ ready }: { ready: boolean }) {
         <div className="mt-3 space-y-2">{names.map((name) => {
           const declaration = declarations.find(([key]) => key === name)!;
           return <label className="flex gap-2 text-sm font-semibold text-slate-700" key={name}>
-            <input name={name} type="checkbox" checked={Boolean(checked[name])} onChange={(event) => setChecked((current) => ({ ...current, [name]: event.currentTarget.checked }))} />
+            <input
+              name={name}
+              type="checkbox"
+              checked={Boolean(checked[name])}
+              onChange={(event) => {
+                const isChecked = event.currentTarget.checked;
+                setChecked((current) => ({ ...current, [name]: isChecked }));
+              }}
+            />
             {declaration[1]}
           </label>;
         })}</div>
