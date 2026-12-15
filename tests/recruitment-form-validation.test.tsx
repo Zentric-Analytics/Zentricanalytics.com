@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { RecruitmentForm } from '@/components/RecruitmentForm';
 import { PortalForm } from '@/app/track/portal/PortalForm';
@@ -82,6 +83,42 @@ it('Stage 1 highlights all missing fields and keeps the application, selections 
   expect(field('phoneNational').getAttribute('aria-invalid')).not.toBe('true');
   fireEvent.change(field('role'), { target: { value: 'Data Analyst' } });
   expect(field('otherRole')).toBeNull();
+});
+
+it('Stage 1 keeps nondefault selections and declarations after a rejected upload and clears feedback on replacement', async () => {
+  const user = userEvent.setup({ applyAccept: false });
+  vi.mocked(submitStage1Application).mockImplementationOnce(async (_, data) => ({
+    ok: false, message: 'Please select a valid document and submit again.',
+    fieldErrors: { cv: 'The file does not match its extension.' },
+    values: Object.fromEntries(Array.from(data, ([name, value]) => [name, String(value)])),
+  }));
+  const { getByText, queryByText, container } = render(<Stage1ApplicationForm vacancy={{
+    title: 'Analyst', vacancyNumber: 'VAC-01', publicSlug: 'analyst', applicationDeadline: null,
+  }} />);
+  const values = {
+    firstName: 'Ada', lastName: 'Test', email: 'ada@example.invalid', residentialAddress: 'Test City',
+    phoneCountryIso: 'GB', phoneNational: '7700900123', workMode: 'Hybrid', experienceLevel: 'Experienced',
+    employmentType: 'Part-time', skills: 'SQL', message: 'I would like to apply.', signatureName: 'Ada Test',
+  };
+  for (const [name, value] of Object.entries(values)) fireEvent.change(field(name), { target: { value } });
+  const declarations = ['declarationAccuracy', 'signatureConsent', 'privacyConsent'];
+  for (const name of declarations) fireEvent.click(field(name));
+  await user.upload(field('cv'), new File(['invalid'], 'invalid.pdf', { type: 'application/pdf' }));
+  const submit = container.querySelector('button[type=submit]')!;
+  fireEvent.click(submit);
+  await waitFor(() => expect(getByText(/does not match/)).toBeTruthy());
+  await waitFor(() => expect(document.activeElement).toBe(field('cv')));
+  expect(submitStage1Application).toHaveBeenCalledOnce();
+  expect(error('cv')).toBe('The file does not match its extension. Please reselect your CV/resume before submitting again.');
+  expect(field('cv').files).toHaveLength(0);
+  for (const [name, value] of Object.entries(values)) expect(field(name).value, name).toBe(value);
+  for (const name of declarations) expect(field(name).checked, name).toBe(true);
+  fireEvent.click(submit);
+  expect(submitStage1Application).toHaveBeenCalledOnce();
+  await user.upload(field('cv'), new File(['replacement'], 'new.pdf', { type: 'application/pdf' }));
+  expect(field('cv').getAttribute('aria-invalid')).not.toBe('true');
+  expect(field('cv').getAttribute('aria-describedby')).toBeNull();
+  expect(queryByText(/does not match|reselect/)).toBeNull();
 });
 
 it('keeps long published titles out of the hidden free-text role input', () => {
