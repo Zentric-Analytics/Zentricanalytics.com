@@ -2,7 +2,7 @@ import { createQueueDispatcher } from "./dispatch-engine";
 import { evaluateRuntimeEmailPolicy, evaluateRecruitmentEmailPolicy, inspectStagingEmailConfiguration } from "../../email-runtime-policy.mjs";
 import { prisma } from "../../prisma";
 import { resolveEmailSender } from "../../email-senders";
-import { applicationReceivedEmail } from "../../email-templates";
+import { stage2CorrectionRequestedEmail, applicationReceivedEmail, stage3ReleaseEmail } from "../../email-templates";
 import { queuedRecruitmentTemplates, contextualRecruitmentTemplates, recruitmentScopeField, recruitmentScopeVersion } from "./recruitment-email-scope.mjs";
 import { sendHiringEmail } from "../../email";
 import { unsealHrCredential } from "../auth/crypto";
@@ -138,6 +138,12 @@ export function hrEmailContent(template: string, payload: unknown, applicationBa
   if (template === "hr-password-reset-complete") {
     const href = secureHrEmailLink({ href: "/hr/login" }, baseUrl);
     return brandedHrEmail("Your Zentric HR password was changed", `${greeting}Your HR password was successfully changed and all existing HR sessions were signed out.\n\nIf you did not make this change, contact Zentric Analytics HR or Security immediately.`, { label: "Sign In to Zentric HR", href });
+  }
+  if (template === "stage-2-correction-requested") {
+    return stage2CorrectionRequestedEmail(secureHrEmailLink({ href: "/track" }, baseUrl));
+  }
+  if (template === "stage-2-approved-stage-3-available" || template === "stage-3-instructions-available") {
+    return stage3ReleaseEmail(template, secureHrEmailLink({ href: "/track" }, baseUrl));
   }
   if (template === "application-received") {
     const reference = (payload as { applicationReference?: unknown } | null)?.applicationReference;

@@ -65,6 +65,27 @@ it('rejects forged versions and generic release, and preserves sensitive control
   expect((await f.scan()).status).toBe(200); expect((await f.get()).status).toBe(403); expect(storage.getAuthorized).not.toHaveBeenCalled();
   authority.sensitive = true; expect((await f.get()).status).toBe(200);
 });
+it('restricts superseded Stage 2 documents to sensitive readers, preserving current-document access on reuse', async () => {
+  const f = await fixture('Stage 2 Primary ID Document');
+  expect((await f.scan()).status).toBe(200);
+  const stage = await prisma.hiringStage.create({ data: {
+    applicationId: f.app.id, stageKey: 'identity', stageOrder: 2, title: 'Stage 2', status: 'Under Review',
+  } });
+  const submission = { stageId: stage.id, payload: {}, status: 'Under Review' };
+  await prisma.stageSubmission.create({ data: { ...submission, version: 1,
+    documents: { create: { uploadedDocumentId: f.doc.id } },
+  } });
+  expect((await f.get()).status).toBe(200);
+  const corrected = await prisma.stageSubmission.create({ data: { ...submission, version: 2 } });
+  storage.getAuthorized.mockClear();
+  expect((await f.get()).status).toBe(403);
+  expect(storage.getAuthorized).not.toHaveBeenCalled();
+  authority.sensitive = true;
+  expect((await f.get()).status).toBe(200);
+  await prisma.applicantDocument.create({ data: { submissionId: corrected.id, uploadedDocumentId: f.doc.id } });
+  authority.sensitive = false;
+  expect((await f.get()).status).toBe(200);
+});
 it('rejects NULL-bypass clean certification at the database boundary', async () => {
   const f = await fixture();
   await expect(prisma.uploadedDocument.update({ where: { id: f.doc.id }, data: { scanStatus: 'CLEAN', scanCompletedAt: new Date(), releasedAt: new Date() } })).rejects.toThrow();

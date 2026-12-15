@@ -4,6 +4,8 @@ import type { Prisma } from "@prisma/client";
 import { PrivateUploadContentError } from "@/lib/private-upload-validation";
 import { invalidateDocumentVerification } from "@/lib/hr/recruitment/verification-evidence";
 import { notifyRecruitmentStageSubmitted } from "@/lib/hr/recruitment/stage-notifications";
+import { stage2CorrectionUploads, Stage2CorrectionChanged, Stage2DocumentChanged, stage2DocumentKinds } from "@/lib/hr/recruitment/stage2-corrections";
+import { isCurrentRecruitmentStage } from "@/lib/hr/recruitment/stage-review";
 import { readAgreementCorrection, readStageOneCorrection } from "@/lib/hr/recruitment/candidate-corrections";
 import { agreementContentDigest, requireAgreementOffer } from "@/lib/hr/recruitment/agreement-revisions";
 import { findIntakeReviewer, verifyIntakeReviewer } from "@/lib/hr/recruitment/vacancy-intake";
@@ -462,52 +464,27 @@ export async function requestCandidateException(formData: FormData) {
 
 export async function submitStage2(formData: FormData) {
   const session = await candidateSessionToken();
-  if (candidateUploadsTooLarge(formData)) redirect(portalUrl({ stage: "2", error: "uploads_too_large" }));
+  if (!session) redirect("/track?verified=0");
   const parsed = stage2SubmissionSchema.safeParse(
     Object.fromEntries(formData.entries()),
   );
-  const primaryIdFile =
-    formData.get("primaryIdDocument") instanceof File
-      ? (formData.get("primaryIdDocument") as File)
-      : null;
-  const secondaryIdFile =
-    formData.get("secondaryIdDocument") instanceof File
-      ? (formData.get("secondaryIdDocument") as File)
-      : null;
-  const photoFile =
-    formData.get("passportPhoto") instanceof File
-      ? (formData.get("passportPhoto") as File)
-      : null;
-  const secondaryUploadProvided = Boolean(
-    secondaryIdFile && secondaryIdFile.size > 0,
-  );
-  const secondaryType = String(formData.get("secondaryIdType") ?? "").trim();
-  const secondaryNumber = String(
-    formData.get("secondaryIdNumber") ?? "",
-  ).trim();
-  const fileErrors = [
-    validateIdentityDocumentFile(
-      primaryIdFile,
-      "Upload your primary ID document.",
-    ),
-    secondaryUploadProvided
-      ? validateIdentityDocumentFile(
-          secondaryIdFile,
-          "Upload a valid secondary ID document.",
-        )
-      : null,
-    photoFile && photoFile.size > 0
-      ? validateIdentityDocumentFile(
-          photoFile,
-          "Upload a valid passport/profile photo.",
-        )
-      : null,
-    secondaryUploadProvided && (!secondaryType || !secondaryNumber)
-      ? "Enter secondary ID type and number for the uploaded secondary document."
-      : null,
-  ].filter(Boolean);
-  if (!parsed.success || fileErrors.length)
-    redirect(portalUrl({ stage: "2", error: "stage2_validation" }));
+  const files: { field: keyof typeof stage2DocumentKinds; file: File; kind: string }[] = [];
+  const fieldErrors = candidateValidationErrors("stage2", formData);
+  for (const field of Object.keys(stage2DocumentKinds) as (keyof typeof stage2DocumentKinds)[]) {
+    const file = formData.get(field);
+    if (file instanceof File && file.size > 0) {
+      const error = validateIdentityDocumentFile(file, "Choose a valid file.");
+      if (error) fieldErrors[field] = error;
+      files.push({ field, file, kind: stage2DocumentKinds[field] });
+    } else if (field === "primaryIdDocument" && formData.get("reusePrimaryIdDocument") !== "on") {
+      fieldErrors[field] = "Upload your primary ID document.";
+    }
+  }
+  if (parsed.success && (files.some(item => item.field === "secondaryIdDocument") || formData.get("reuseSecondaryIdDocument") === "on")) {
+    if (!parsed.data.secondaryIdType) fieldErrors.secondaryIdType = "Select the secondary ID type.";
+    if (!parsed.data.secondaryIdNumber) fieldErrors.secondaryIdNumber = "Enter the secondary ID number.";
+  }
+  if (!parsed.success || Object.keys(fieldErrors).length || candidateUploadsTooLarge(formData)) return { fieldErrors };
 
   const access = await prisma.applicationAccessCode.findFirst({
     where: {
@@ -524,6 +501,7 @@ export async function submitStage2(formData: FormData) {
   if (!stage2 || stage1?.status !== "Approved" || stage2.status === "Locked")
     redirect(portalUrl({ stage: "2", error: "stage2_locked" }));
   if (
+    !isCurrentRecruitmentStage(application, 2) ||
     !["Available", "In Progress", "Correction Requested"].includes(
       stage2.status,
     )
@@ -531,21 +509,16 @@ export async function submitStage2(formData: FormData) {
     redirect(portalUrl({ stage: "2", error: "stage2_not_open" }));
 
   const saved: Array<{ file: File; kind: string } & Awaited<ReturnType<typeof savePrivateUpload>>> = [];
+  let uploadField: keyof typeof stage2DocumentKinds | undefined;
   try {
-    for (const item of [
-      { file: primaryIdFile!, kind: "Stage 2 Primary ID Document" },
-      ...(secondaryIdFile && secondaryIdFile.size > 0
-        ? [{ file: secondaryIdFile, kind: "Stage 2 Secondary ID Document" }]
-        : []),
-      ...(photoFile && photoFile.size > 0
-        ? [{ file: photoFile, kind: "Stage 2 Passport/Profile Photo" }]
-        : []),
-    ]) {
+    for (const item of files) {
+      uploadField = item.field;
       const stored = await savePrivateUpload(item.file, application.id);
       saved.push({ ...item, ...stored });
     }
     await prisma.$transaction(async (tx) => {
-      await lockCandidateStage(tx, { applicationId: application.id, stageId: stage2.id, stageOrder: 2, session });
+      const current = await lockCandidateStage(tx, { applicationId: application.id, stageId: stage2.id, stageOrder: 2, session });
+      const reused = await stage2CorrectionUploads(tx, application.id, current, formData, saved.map(item => item.kind));
       const version = await nextSubmissionVersion(tx, stage2.id);
       const submission = await tx.stageSubmission.create({
         data: {
@@ -575,6 +548,9 @@ export async function submitStage2(formData: FormData) {
           },
         });
       }
+      for (const uploadedDocumentId of reused) {
+        await tx.applicantDocument.create({ data: { submissionId: submission.id, uploadedDocumentId, status: "Submitted" } });
+      }
       await tx.electronicSignature.create({
         data: {
           submissionId: submission.id,
@@ -599,7 +575,7 @@ export async function submitStage2(formData: FormData) {
           actorType: "applicant",
           actorRef: "masked-email",
           action: "Applicant submitted Stage 2",
-          metadata: { documentsUploaded: saved.length },
+          metadata: { documentsUploaded: saved.length, documentsReused: reused.length, submissionId: submission.id },
         },
       });
       await notifyRecruitmentStageSubmitted(tx, { applicationId: application.id, stage: 2, submissionId: submission.id });
@@ -608,6 +584,13 @@ export async function submitStage2(formData: FormData) {
     await Promise.all(
       saved.map((item) => deletePrivateUpload(item.storageKey, item.provider, item)),
     );
+    if (error instanceof PrivateUploadContentError && uploadField) {
+      return { fieldErrors: { [uploadField]: "Choose a valid file that matches its extension." } };
+    }
+    if (error instanceof Stage2CorrectionChanged) redirect(portalUrl({ stage: "2", error: "stage2_correction_changed" }));
+    if (error instanceof Stage2DocumentChanged) {
+      return { fieldErrors: { [error.field]: "This previous file is unavailable. Please select a replacement." } };
+    }
     console.info("stage2SubmissionFailure", {
       applicationFound: true,
       stage2Found: true,

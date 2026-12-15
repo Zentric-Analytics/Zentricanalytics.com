@@ -20,6 +20,11 @@ export function readStageOneCorrection(metadata: unknown) {
   return value.success ? value.data.stageOneCorrection : null;
 }
 
+export const stageTwoCorrectionSchema = z.object({
+  submissionId: z.string().min(1),
+  instructions: z.string().trim().min(10).max(1000),
+});
+
 export function readAgreementCorrection(metadata: unknown) {
   const value = z.object({ agreementCorrection: z.object({
     agreementRevisionId: z.string().min(1), submissionId: z.string().min(1), instructions: z.string(),

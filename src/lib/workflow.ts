@@ -3,7 +3,8 @@ import { prisma } from './prisma';
 import { stages, generateApplicationId, parseStage3Metadata } from './hiring';
 import { isCurrentRecruitmentStage } from './hr/recruitment/stage-review';
 import { recordReviewedStageRejection, syncApprovedRecruitmentStage } from './hr/recruitment/stage-status';
-import type { StageOneCorrection } from './hr/recruitment/candidate-corrections';
+import { stageTwoCorrectionSchema, type StageOneCorrection } from './hr/recruitment/candidate-corrections';
+import { stage2CorrectionSubject } from './email-templates';
 import { hasStage3InstructionResponse } from './candidate-submission';
 import { enqueueHrEmail } from './hr/notifications/outbox';
 import { requireCurrentStage2IdentityVerification } from './hr/recruitment/stage2-identity';
@@ -134,10 +135,11 @@ export async function approveStage2(applicationId: string, adminEmail: string, n
   }, { isolationLevel: 'Serializable' });
 }
 
-export async function recordAdminStage2Action(applicationId: string, action: 'Rejected' | 'Correction Requested', adminEmail: string, notes?: string, authorize?: (tx: Prisma.TransactionClient) => Promise<unknown>) {
+export async function recordAdminStage2Action(applicationId: string, action: 'Rejected' | 'Correction Requested', adminEmail: string, notes?: string, authorize?: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  review?: { submissionId: string | null; instructions?: FormDataEntryValue | null }) {
   return prisma.$transaction(async (tx) => {
     await authorize?.(tx);
-    const app = await tx.jobApplication.findUnique({ where: { id: applicationId } });
+    const app = await tx.jobApplication.findUnique({ where: { id: applicationId }, include: { applicant: { select: { email: true } } } });
     if (!app || app.deletedAt) throw new StageActionError('missing_application', 'Application not found.');
     const stage2 = await tx.hiringStage.findFirst({ where: { applicationId, stageOrder: 2 } });
     if (!stage2) throw new StageActionError('missing_stage', 'Stage 2 row is missing.');
@@ -145,13 +147,31 @@ export async function recordAdminStage2Action(applicationId: string, action: 'Re
     if (alreadySameStatus) return { alreadySameStatus, stage2Found: true, previousStage2Status: stage2.status };
     stageDecisionIsRepeat(app, stage2, false);
     if (!['Under Review', 'Submitted'].includes(stage2.status)) throw new StageActionError('review_not_ready', 'The current candidate submission is not ready for review.');
-    if (!alreadySameStatus) await tx.hiringStage.update({ where: { id: stage2.id }, data: { status: action } });
+    const reviewed = await tx.stageSubmission.findFirst({
+      where: { stageId: stage2.id }, orderBy: { version: 'desc' }, select: { id: true },
+    });
+    if (!reviewed || review?.submissionId !== reviewed.id || !app.organizationId) {
+      throw new StageActionError('review_not_ready', 'Reload and review the current Stage 2 submission.');
+    }
+    const correction = action === 'Correction Requested' ? stageTwoCorrectionSchema.parse(review) : null;
+    await tx.hiringStage.update({ where: { id: stage2.id }, data: { status: action } });
     await tx.jobApplication.update({ where: { id: applicationId }, data: { status: action === 'Rejected' ? 'Rejected' : 'Candidate Information Required',
       recruitmentStatus: action === 'Rejected' && app.recruitmentStatus ? 'REJECTED' : undefined, version: { increment: 1 }, } });
-    if (!alreadySameStatus) await tx.stageApproval.create({ data: { stageId: stage2.id, action, adminEmail, notes } });
+    await tx.stageApproval.create({ data: {
+      stageId: stage2.id, action, adminEmail, notes, reviewedSubmissionId: reviewed.id,
+      candidateFacingNote: correction?.instructions,
+    } });
+    const notification = correction ? await enqueueHrEmail(tx, {
+      organizationId: app.organizationId, recipient: app.applicant.email,
+      template: 'stage-2-correction-requested', subject: stage2CorrectionSubject,
+      payload: { applicationId, submissionId: reviewed.id },
+      idempotencyKey: `stage-2-correction:${applicationId}:${reviewed.id}`,
+    }) : null;
     if (action === 'Rejected') await recordReviewedStageRejection(tx, app, 2, adminEmail);
-    await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminEmail, action: action === 'Rejected' ? 'Admin rejected Stage 2' : 'Admin requested Stage 2 correction', metadata: { alreadySameStatus } } });
-    return { alreadySameStatus, stage2Found: true, previousStage2Status: stage2.status };
+    await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminEmail, action: action === 'Rejected' ? 'Admin rejected Stage 2' : 'Admin requested Stage 2 correction', metadata: {
+      reviewedSubmissionId: reviewed.id, ...(correction && { notification: notification?.id ?? 'suppressed' }),
+    } } });
+    return { alreadySameStatus, stage2Found: true, previousStage2Status: stage2.status, notificationQueued: Boolean(notification) };
   });
 }
 

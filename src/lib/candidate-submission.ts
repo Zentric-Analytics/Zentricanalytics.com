@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { isCurrentRecruitmentStage } from './hr/recruitment/stage-review';
 import { sha256 } from './security';
 
 /** Lock in the same order as HR decisions: application, then stage. */
@@ -14,6 +15,7 @@ export async function lockCandidateStage(tx: Prisma.TransactionClient, input: {
   const app = access?.application;
   const stage = app?.stages.find(item => item.id === input.stageId);
   if (!app || !stage || app.currentStageOrder > input.stageOrder ||
+      (input.stageOrder === 2 && !isCurrentRecruitmentStage(app, 2)) ||
       ['Hired', 'Rejected', 'Withdrawn'].includes(app.status) || app.recruitmentStatus === 'WITHDRAWN' ||
       !(['Available', 'In Progress', 'Correction Requested'].includes(stage.status) ||
         (input.stageOrder === 3 && input.allowStage3Review && ['Submitted', 'Under Review'].includes(stage.status)))) {

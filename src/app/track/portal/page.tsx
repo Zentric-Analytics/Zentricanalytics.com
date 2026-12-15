@@ -7,6 +7,8 @@ import { PortalSubmitButton } from "./PortalSubmitButton";
 import { isActionableStageStatus, isReviewStageStatus, isCompletedStageStatus, isRejectedStageStatus, isComplete, isCandidateActionable, isSelectable } from "@/lib/candidate-portal-state";
 import { PortalHiringProcess, PortalProgress } from "./PortalProgress";
 import { Stage2Form } from "./Stage2Form";
+import { loadStage2Correction } from "@/lib/hr/recruitment/stage2-corrections";
+import { isCurrentRecruitmentStage } from "@/lib/hr/recruitment/stage-review";
 import formStyles from "./portal-forms.module.css";
 import type { Prisma } from "@prisma/client";
 
@@ -180,6 +182,10 @@ export default async function Portal({
   const agreement = application.employmentAgreement;
   const revision = agreement?.activeRevision;
   const roleSchedule = parseStage5RoleSchedule(revision?.roleSchedule ?? agreement?.roleSchedule);
+  const stageTwoEditable = selectedStage?.order === 2 && selectedStageIsActionable &&
+    isCurrentRecruitmentStage(application, 2) && portalStages[0]?.stage?.status === "Approved";
+  const stageTwoCorrection = stageTwoEditable && selectedStageStatus === "Correction Requested" && selectedStage.stage
+    ? await loadStage2Correction(prisma, application.id, selectedStage.stage.id) : null;
   const stageOne = portalStages[0]?.stage;
   const stageOneCorrection = readStageOneCorrection(stageOne?.metadata);
   const latestStageOne = stageOne?.submissions[0];
@@ -542,9 +548,11 @@ export default async function Portal({
                 <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">
                   Stage 2 unlocks after Stage 1 approval.
                 </p>
-              ) : selectedStageIsActionable ? (
-                <Stage2Form email={application.applicant.email} />
-
+              ) : stageTwoEditable && (selectedStageStatus !== "Correction Requested" || stageTwoCorrection) ? (
+                <Stage2Form key={stageTwoCorrection?.view.submissionId ?? "initial"}
+                  email={application.applicant.email} correction={stageTwoCorrection?.view} />
+              ) : selectedStageStatus === "Correction Requested" ? (
+                <p className="mt-5 rounded-xl border p-4">Contact the recruitment team to review the current correction request.</p>
               ) : selectedStageIsReview ? (
                 <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
                   Stage 2 submitted and under review.

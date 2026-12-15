@@ -29,7 +29,7 @@ import { sendAndRecordEmail } from '@/lib/email';
 import { prisma } from '@/lib/prisma';
 import { deletePrivateUpload } from '@/lib/storage';
 import { stage3InstructionSchema, stage5AgreementSchema, toStage5RoleSchedule, stage6AdminDecisionSchema, stage7AdminDecisionSchema, stage8AdminFinalDecisionSchema, stage8ChecklistKeys, toStage8ChecklistPayload } from '@/lib/hiring';
-import { stage2CorrectionRequestedEmail, stage2RejectedEmail, stage3CorrectionRequestedEmail, stage3InstructionsAvailableEmail, stage3RejectedEmail, stage3UnlockedEmail, stage4UnlockedEmail, stage6CorrectionRequestedEmail, stage6RejectedEmail, stage7UnlockedEmail, stage7CorrectionRequestedEmail, stage7RejectedEmail, stage8UnlockedEmail } from '../../../lib/email-templates';
+import { stage2RejectedEmail, stage3CorrectionRequestedEmail, stage3InstructionsAvailableEmail, stage3RejectedEmail, stage3UnlockedEmail, stage4UnlockedEmail, stage6CorrectionRequestedEmail, stage6RejectedEmail, stage7UnlockedEmail, stage7CorrectionRequestedEmail, stage7RejectedEmail, stage8UnlockedEmail } from '../../../lib/email-templates';
 
 function logAdminDiagnostics(diagnostics: Record<string, unknown>) { console.info('adminStageActionDiagnostics', diagnostics); }
 async function stageActor(applicationId: string, stage: number, expectedSubmissionId?: FormDataEntryValue | null) {
@@ -272,14 +272,26 @@ export async function adminStage2Action(formData: FormData) {
         diagnostics.emailAttempted = email.attempted; diagnostics.emailStatus = email.status;
         destination = redirectPath(applicationId, `?success=${result.alreadyApproved ? 'stage2_already_approved' : 'stage2_approved'}${result.alreadyApproved || email.status === 'sent' ? '' : '&warning=email_failed'}`);
       } else {
-        const result = await recordAdminStage2Action(applicationId, action === 'reject' ? 'Rejected' : 'Correction Requested', adminSession.email, notes, async (tx) => { await lockStageDecision(tx, applicationId, adminSession.organizationId); return recheckStageActor(tx, applicationId, adminSession); });
+        const result = await recordAdminStage2Action(applicationId, action === 'reject' ? 'Rejected' : 'Correction Requested',
+          adminSession.email, notes, async (tx) => {
+            await lockStageDecision(tx, applicationId, adminSession.organizationId);
+            return recheckStageActor(tx, applicationId, adminSession);
+          }, { submissionId: adminSession.expectedSubmissionId ?? null, instructions: formData.get('candidateInstructions') });
         diagnostics.transactionSucceeded = true;
-        const email = result.alreadySameStatus ? { attempted: false, status: 'not_required' } : await safeSendEmail({ applicationId, template: action === 'reject' ? 'stage-2-rejected' : 'stage-2-correction-requested', ...(action === 'reject' ? stage2RejectedEmail({ applicationId: app.applicationId }) : stage2CorrectionRequestedEmail({ applicationId: app.applicationId })) });
+        const email = result.alreadySameStatus ? { attempted: false, status: 'not_required' }
+          : action === 'correction' ? { attempted: false, status: result.notificationQueued ? 'queued' : 'suppressed' }
+          : await safeSendEmail({ applicationId, template: 'stage-2-rejected', ...stage2RejectedEmail({ applicationId: app.applicationId }) });
         diagnostics.emailAttempted = email.attempted; diagnostics.emailStatus = email.status;
-        destination = redirectPath(applicationId, `?success=${result.alreadySameStatus ? 'decision_already_recorded' : action === 'reject' ? 'stage2_rejected' : 'stage2_correction'}${result.alreadySameStatus || email.status === 'sent' ? '' : '&warning=email_failed'}`);
+        const warning = result.alreadySameStatus || ['sent', 'queued'].includes(email.status) ? '' : '&warning=email_failed';
+        destination = redirectPath(applicationId, `?success=${result.alreadySameStatus ? 'decision_already_recorded' : action === 'reject' ? 'stage2_rejected' : 'stage2_correction'}${warning}`);
       }
     }
-  } catch (error) { if ((error as Error).message === 'NEXT_REDIRECT') throw error; diagnostics.errorName = error instanceof Error ? error.name : 'UnknownError'; destination = stageReviewFailure(applicationId, error); }
+  } catch (error) {
+    if ((error as Error).message === 'NEXT_REDIRECT') throw error;
+    diagnostics.errorName = error instanceof Error ? error.name : 'UnknownError';
+    destination = error instanceof ZodError && action === 'correction'
+      ? redirectPath(applicationId, '?error=stage2_correction_validation') : stageReviewFailure(applicationId, error);
+  }
   finally { refreshStageReview(applicationId); logAdminDiagnostics(diagnostics); }
   redirect(destination);
 }

@@ -43,6 +43,8 @@ import {
   adminStage7Action,
   adminStage8Action,
 } from "../actions";
+import { loadStageNoticeHistory } from "@/lib/hr/notifications/recruitment-stage-notice";
+import { Stage2SubmissionHistory } from "./Stage2SubmissionHistory";
 import { Stage3InstructionForm } from "./Stage3InstructionForm";
 import { AdminDocumentActions } from "./AdminDocumentActions";
 import { Stage8RejectConfirmation } from "./Stage8RejectConfirmation";
@@ -297,8 +299,10 @@ async function StageActionForm({
       <label className="block w-full text-sm font-semibold">Private notes (optional)
         <textarea className="input mt-1" name="notes" maxLength={500} />
       </label>
-      {(stage === 'Stage 1' || stage === 'Stage 5') && <label className="block w-full text-sm font-semibold">Candidate instructions for a correction
-        <textarea className="input mt-1" name="candidateInstructions" maxLength={500} />
+      {['Stage 1', 'Stage 2', 'Stage 5'].includes(stage) && <label className="block w-full text-sm font-semibold">
+        {stage === 'Stage 2' ? 'Reason for correction (visible to the candidate)' : 'Candidate instructions for a correction'}
+        {stage === 'Stage 2' && <span className="mt-1 block text-sm font-normal text-slate-600">Required only when requesting a correction. Describe what to change in 10–1,000 characters. Keep private notes and ID numbers out of this message.</span>}
+        <textarea className="input mt-1" name="candidateInstructions" maxLength={stage === 'Stage 2' ? 1000 : 500} />
       </label>}
       {stage === 'Stage 1' && <fieldset className="w-full space-y-1">
         <legend className="text-sm font-semibold">Fields to correct</legend>
@@ -382,7 +386,9 @@ function actionBanner(params: Record<string, string | undefined>) {
   if (params.success === "stage2_already_approved")
     messages.push("Stage 2 is already approved.");
   if (params.success === "stage2_correction")
-    messages.push("Stage 2 correction was requested.");
+    messages.push(params.warning === "email_failed" ? "Stage 2 correction was requested." : "Stage 2 correction was requested and the candidate notification was queued.");
+  if (params.error === "stage2_correction_validation")
+    messages.push("Enter a candidate-facing reason for correction between 10 and 1,000 characters.");
   if (params.success === "stage2_rejected")
     messages.push("Stage 2 was rejected.");
   if (params.success === "stage2_identity_verified")
@@ -505,6 +511,9 @@ export default async function AdminApplicationDetail({
     notFound();
   }
   const sensitiveVisible = await canReadRecruitmentSensitive(application.id);
+  const stageNotices = application.organizationId === adminSession.organizationId
+    ? await loadStageNoticeHistory(prisma, { organizationId: adminSession.organizationId, applicationId: application.id })
+    : [];
   if (!sensitiveVisible) {
     for (const stage of application.stages) {
       if (stage.stageOrder >= 6) { stage.submissions = []; stage.approvals = []; }
@@ -1009,7 +1018,7 @@ export default async function AdminApplicationDetail({
 
         <ReviewStage order={2} current={application.currentStageOrder === 2} status={stageTwo?.status}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-            <h2 className="font-bold">Stage 2 identity verification</h2>
+            <h2 className="font-bold">Stage 2 identity verification{stageTwoSubmission && ` · Version ${stageTwoSubmission.version} (latest)`}</h2>
             <StatusBadge status={stageTwo?.status ?? "Locked"} />
           </div>
           {stageTwoSubmission ? (
@@ -1196,6 +1205,7 @@ export default async function AdminApplicationDetail({
               No Stage 2 submission found.
             </p>
           )}
+          {stageTwo && sensitiveVisible && <Stage2SubmissionHistory stage={stageTwo} />}
           <h3 className="mt-5 font-semibold">Stage 2 admin actions</h3>
           {application.deletedAt ? (
             <p className="mt-3 text-sm font-semibold text-red-700">
@@ -1602,16 +1612,18 @@ export default async function AdminApplicationDetail({
 
         <details className="card mt-6 p-5">
           <summary className="cursor-pointer font-bold">Email history</summary>
-          {application.emails.length > 0 ? (
-            application.emails.map((email: EmailNotification) => (
-              <p key={email.id}>
-                {formatDateTime(email.createdAt)} · {email.template} ·{" "}
-                {email.status} · {email.toEmail}
-              </p>
-            ))
-          ) : (
-            <p>No email history found.</p>
-          )}
+          {stageNotices.map(notice => (
+            <p key={notice.id} className="mt-2 text-sm">
+              {formatDateTime(notice.createdAt)} · {notice.title} · {notice.outcome}
+            </p>
+          ))}
+          {application.emails.map((email: EmailNotification) => (
+            <p key={email.id}>
+              {formatDateTime(email.createdAt)} · {email.template} ·{" "}
+              {email.status} · {email.toEmail}
+            </p>
+          ))}
+          {!stageNotices.length && !application.emails.length && <p>No email history found.</p>}
         </details>
 
         <details className="card mt-6 p-5">
