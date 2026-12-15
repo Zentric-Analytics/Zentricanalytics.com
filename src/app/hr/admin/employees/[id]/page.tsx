@@ -25,6 +25,8 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
   const employee = await prisma.hrEmployee.findFirst({
     where: { id, organizationId: auth.user.organizationId },
     include: {
+      department: true,
+      jobPosition: true,
       addresses: true,
       emergencyContacts: true,
       identifiers: true,
@@ -68,6 +70,8 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
           <Row label="Phone">{employee.phone}</Row>
           <Row label="Hire date (UTC)">{storedUtcDate(employee.hireDate)}</Row>
           <Row label="Start date (UTC)">{storedUtcDate(employee.startDate)}</Row>
+          <Row label="Department">{employee.department?.name}</Row>
+          <Row label="Job position">{employee.jobPosition?.name}</Row>
           <Row label="Work mode">{employee.workMode}</Row>
           <Row label="Status">{employee.employmentStatus}</Row>
           <Row label="Recruitment link">{employee.recruitmentApplicationId ? <a className="underline" href={`/hr/recruitment/${employee.recruitmentApplicationId}`}>Open complete application and stage history</a> : "Direct employee record"}</Row>

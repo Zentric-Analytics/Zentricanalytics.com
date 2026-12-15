@@ -1,4 +1,5 @@
 'use server';
+import { randomUUID } from 'node:crypto';
 import { nextSubmissionVersion } from '@/lib/candidate-submission';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -424,24 +425,105 @@ export async function adminOfferAction(formData: FormData) {
   redirect(redirectPath(applicationId, '?success=offer_withdrawn'));
 }
 
+export type Stage5DraftFormState = {
+  status: 'idle' | 'error' | 'saved';
+  values?: Record<string, string>;
+  fieldErrors?: Record<string, string>;
+  message?: string;
+};
+
+const stage5DraftFields = ['title', 'agreementText', 'roleOffered', 'departmentTeam', 'reportingManager', 'startDate', 'workMode',
+  'compensationSalary', 'probationPeriod', 'workingHours', 'dutiesAndResponsibilities', 'confidentialityAndDataProtection',
+  'equipmentAndSystemAccess', 'specialConditions', 'agreementExpiryDate'] as const;
+
+export async function saveStage5DraftFormAction(_previous: Stage5DraftFormState, formData: FormData): Promise<Stage5DraftFormState> {
+  const applicationId = String(formData.get('applicationDbId') ?? '');
+  const values = Object.fromEntries(stage5DraftFields.map(key => [key, String(formData.get(key) ?? '')]));
+  const adminSession = await stageActor(applicationId, 5);
+  if (!adminSession) redirect('/admin/login');
+  const parsed = stage5AgreementSchema.safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) {
+      const field = String(issue.path[0] ?? 'form');
+      if (!fieldErrors[field]) fieldErrors[field] = issue.message;
+    }
+    return { status: 'error', message: 'Correct the highlighted fields. Your entered information is still here.', fieldErrors, values };
+  }
+  try {
+    await prisma.$transaction(async tx => {
+      await lockStageDecision(tx, applicationId, adminSession.organizationId);
+      await recheckStageActor(tx, applicationId, adminSession);
+      const app = await tx.jobApplication.findFirstOrThrow({ where: { id: applicationId, organizationId: adminSession.organizationId, deletedAt: null } });
+      const stage5 = await tx.hiringStage.findFirst({ where: { applicationId, stageOrder: 5 } });
+      if (app.currentStageOrder !== 5 || !stage5 || !['Available', 'Correction Requested'].includes(stage5.status)) throw new Error('stage5_state_changed');
+      const current = await tx.employmentAgreement.findUnique({ where: { applicationId } });
+      const expectedAgreement = String(formData.get('expectedAgreementRevision') ?? '');
+      if ((current?.updatedAt.toISOString() ?? '') !== expectedAgreement ||
+          (current && (current.candidateSubmittedAt || ['Released', 'Submitted', 'Correction Requested', 'Approved', 'Rejected'].includes(current.status)))) {
+        throw new Error('stage5_draft_stale');
+      }
+      const terms = await requireAgreementOffer(tx, { organizationId: adminSession.organizationId, applicationId });
+      const parsedSchedule = toStage5RoleSchedule(parsed.data);
+      const roleSchedule = { ...parsedSchedule,
+        ...(terms.departmentNameSnapshot ? { departmentTeam: `${terms.departmentNameSnapshot} · ${terms.jobPositionNameSnapshot ?? terms.positionTitle}` } : {}),
+      };
+      if (roleSchedule.startDate !== (terms.startLocalDate ?? terms.startDate?.toISOString().slice(0, 10))) throw new Error('stage5_offer_start_mismatch');
+      if (roleSchedule.roleOffered !== terms.positionTitle) throw new Error('stage5_offer_role_mismatch');
+      if (roleSchedule.compensationSalary !== `${terms.salary.toString()} ${terms.currency}`) throw new Error('stage5_offer_compensation_mismatch');
+      if (roleSchedule.workMode !== terms.workMode) throw new Error('stage5_offer_workmode_mismatch');
+      const content = { title: parsed.data.title, agreementText: parsed.data.agreementText, roleSchedule };
+      const digest = agreementContentDigest(terms.id, content);
+      const draftVersion = (current?.draftVersion ?? 0) + 1;
+      const agreement = await tx.employmentAgreement.upsert({
+        where: { applicationId },
+        create: { applicationId, ...content, status: 'Draft', draftVersion, draftDigest: digest, draftAcceptedOfferVersionId: terms.id },
+        update: { ...content, status: 'Draft', draftVersion, draftDigest: digest, draftAcceptedOfferVersionId: terms.id },
+        include: { activeRevision: true },
+      });
+      await tx.hiringStage.update({ where: { id: stage5.id }, data: { status: 'Available', unlockedAt: stage5.unlockedAt ?? new Date() } });
+      await tx.jobApplication.update({ where: { id: applicationId }, data: { status: 'Agreement Pending', currentStageOrder: 5, version: { increment: 1 } } });
+      await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminSession.email, action: 'Admin saved Stage 5 agreement draft',
+        metadata: { draftVersion: agreement.draftVersion, draftDigest: agreement.draftDigest, acceptedOfferVersionId: terms.id } } });
+    }, { isolationLevel: 'Serializable' });
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    const message = (error as Error).message;
+    const fieldErrors: Record<string, string> | undefined = message === 'stage5_offer_role_mismatch' ? { roleOffered: 'The job position must match the accepted offer.' }
+      : message === 'stage5_offer_start_mismatch' || message.includes('reconciled employment start') ? { startDate: 'The start date must match the accepted offer.' }
+      : message === 'stage5_offer_compensation_mismatch' ? { compensationSalary: 'Compensation must match the accepted offer.' }
+      : message === 'stage5_offer_workmode_mismatch' ? { workMode: 'Work mode must match the accepted offer.' }
+      : message.includes('current approved offer') ? { form: 'An approved offer accepted by this candidate is required before saving.' }
+      : undefined;
+    return { status: 'error', message: fieldErrors ? 'The accepted offer does not match these agreement terms.'
+      : code === 'P2034' ? 'The draft changed during saving. Reload and review the current saved values.'
+      : 'The draft could not be saved because the Stage 5 state changed. Reload and review the current application.', fieldErrors, values };
+  }
+  refreshStageReview(applicationId);
+  return { status: 'saved' };
+}
+
 export async function adminStage5AgreementAction(formData: FormData) {
   const applicationId = String(formData.get('applicationDbId') ?? '');
   const action = String(formData.get('action') ?? 'draft');
+  const releasing = action === 'release';
   let destination = redirectPath(applicationId, '?error=action_failed');
   const adminSession = await stageActor(applicationId, 5);
   if (!adminSession) redirect('/admin/login');
   try {
     if (!['draft', 'release'].includes(action)) redirect(redirectPath(applicationId, '?error=invalid_action'));
+    const parsed = releasing ? null : stage5AgreementSchema.safeParse(Object.fromEntries(formData.entries()));
+    if (parsed && !parsed.success) redirect(redirectPath(applicationId, '?error=stage5_validation'));
     const app = await prisma.jobApplication.findUnique({ where: { id: applicationId }, include: { applicant: true, stages: true, offer: true, employmentAgreement: true } });
     const stage5 = app?.stages.find((s) => s.stageOrder === 5);
     if (!app) redirect(redirectPath(null, '?error=action_failed'));
     if (app.deletedAt) redirect(redirectPath(applicationId, '?error=restore_before_stage_action'));
     if (!stage5) redirect(redirectPath(applicationId, '?error=missing_stage'));
+    if (app.currentStageOrder !== 5 || !['Available', 'Correction Requested'].includes(stage5.status)) {
+      redirect(redirectPath(applicationId, '?error=stage5_stale'));
+    }
     if (app.offer?.status !== 'Accepted') redirect(redirectPath(applicationId, '?error=stage5_offer_required'));
-    if (app.employmentAgreement && ['Approved','Rejected'].includes(app.employmentAgreement.status)) redirect(redirectPath(applicationId, '?error=invalid_action'));
-    const parsed = stage5AgreementSchema.safeParse(Object.fromEntries(formData.entries()));
-    if (!parsed.success) redirect(redirectPath(applicationId, '?error=stage5_validation'));
-    const releasing = action === 'release';
+    if (app.employmentAgreement && ['Released','Approved','Rejected','Submitted','Correction Requested'].includes(app.employmentAgreement.status)) redirect(redirectPath(applicationId, '?error=invalid_action'));
     await prisma.$transaction(async (tx) => {
       await lockStageDecision(tx, applicationId, adminSession.organizationId);
       await recheckStageActor(tx, applicationId, adminSession);
@@ -449,25 +531,45 @@ export async function adminStage5AgreementAction(formData: FormData) {
       const current = await tx.employmentAgreement.findUnique({ where: { applicationId }, include: { activeRevision: true } });
       const expectedAgreement = String(formData.get('expectedAgreementRevision') ?? '');
       if ((current?.updatedAt.toISOString() ?? '') !== expectedAgreement ||
-          (current && (current.candidateSubmittedAt || ['Submitted', 'Correction Requested', 'Approved', 'Rejected'].includes(current.status)))) {
+          (current && (current.candidateSubmittedAt || ['Released', 'Submitted', 'Correction Requested', 'Approved', 'Rejected'].includes(current.status)))) {
         throw new Error('The agreement changed or has signed evidence. Reload or use the governed correction process.');
       }
       const terms = await requireAgreementOffer(tx, { organizationId: adminSession.organizationId, applicationId });
-      const roleSchedule = toStage5RoleSchedule(parsed.data);
-      if (roleSchedule.startDate !== (terms.startLocalDate ?? terms.startDate?.toISOString().slice(0, 10)) ||
-          roleSchedule.roleOffered !== terms.positionTitle || roleSchedule.compensationSalary !== `${terms.salary.toString()} ${terms.currency}` ||
-          roleSchedule.workMode !== terms.workMode) throw new Error('The agreement must preserve the accepted offer terms.');
-      const content = { title: parsed.data.title, agreementText: parsed.data.agreementText, roleSchedule };
-      const digest = agreementContentDigest(terms.id, content);
-      if (releasing && current?.status === 'Released' && current.activeRevision?.contentDigest === digest) return;
-      const agreement = await tx.employmentAgreement.upsert({
-        where: { applicationId },
-        create: { applicationId, ...content },
-        update: { ...content, status: 'Draft' },
-      });
-      const latestRelease = releasing ? await tx.employmentAgreementRevision.findFirst({
+      let agreement = current;
+      let content: { title: string; agreementText: string; roleSchedule: ReturnType<typeof toStage5RoleSchedule> };
+      let digest: string;
+      if (releasing) {
+        const expectedDraftVersion = Number(formData.get('expectedDraftVersion'));
+        const expectedDraftDigest = String(formData.get('expectedDraftDigest') ?? '');
+        if (!current || current.status !== 'Draft' || !current.draftDigest ||
+            current.draftVersion !== expectedDraftVersion || current.draftDigest !== expectedDraftDigest ||
+            current.draftAcceptedOfferVersionId !== terms.id) {
+          throw new Error('The saved agreement draft changed or no longer matches the accepted offer.');
+        }
+        content = { title: current.title, agreementText: current.agreementText,
+          roleSchedule: current.roleSchedule as ReturnType<typeof toStage5RoleSchedule> };
+        digest = agreementContentDigest(terms.id, content);
+        if (digest !== current.draftDigest) throw new Error('The saved agreement draft failed its integrity check.');
+      } else {
+        const form = parsed!.data;
+        const roleSchedule = toStage5RoleSchedule(form);
+        if (roleSchedule.startDate !== (terms.startLocalDate ?? terms.startDate?.toISOString().slice(0, 10)) ||
+            roleSchedule.roleOffered !== terms.positionTitle || roleSchedule.compensationSalary !== `${terms.salary.toString()} ${terms.currency}` ||
+            roleSchedule.workMode !== terms.workMode) throw new Error('The agreement must preserve the accepted offer terms.');
+        content = { title: form.title, agreementText: form.agreementText, roleSchedule };
+        digest = agreementContentDigest(terms.id, content);
+        const draftVersion = (current?.draftVersion ?? 0) + 1;
+        agreement = await tx.employmentAgreement.upsert({
+          where: { applicationId },
+          create: { applicationId, ...content, status: 'Draft', draftVersion, draftDigest: digest, draftAcceptedOfferVersionId: terms.id },
+          update: { ...content, status: 'Draft', draftVersion, draftDigest: digest, draftAcceptedOfferVersionId: terms.id },
+          include: { activeRevision: true },
+        });
+      }
+      if (!agreement) throw new Error('A valid saved agreement draft is required before release.');
+      const latestRelease = await tx.employmentAgreementRevision.findFirst({
         where: { agreementId: agreement.id }, orderBy: { version: 'desc' }, select: { version: true },
-      }) : null;
+      });
       const revision = releasing ? await tx.employmentAgreementRevision.create({
         data: {
           agreementId: agreement.id, acceptedOfferVersionId: terms.id,
@@ -483,7 +585,8 @@ export async function adminStage5AgreementAction(formData: FormData) {
       await tx.jobApplication.update({ where: { id: applicationId }, data: { status: 'Agreement Pending', currentStageOrder: 5, version: { increment: 1 } } });
       await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminSession.email,
         action: revision ? 'Admin released Stage 5 agreement' : 'Admin saved Stage 5 agreement draft',
-        metadata: { agreementRevisionId: revision?.id ?? null, agreementVersion: revision?.version ?? null } } });
+        metadata: { agreementRevisionId: revision?.id ?? null, agreementVersion: revision?.version ?? null,
+          draftVersion: agreement.draftVersion, draftDigest: agreement.draftDigest } } });
       if (revision) await enqueueHrEmail(tx, { organizationId: adminSession.organizationId, recipient: app.applicant.email,
         template: 'stage-5-agreement-released', subject: 'Your employment agreement is ready for review',
         payload: { applicationReference: app.applicationReference ?? app.applicationId, href: '/track' },
@@ -724,6 +827,10 @@ export async function adminStage8Action(formData: FormData) {
         if (!hrOrganization) throw new FinalHiringBlocked('The scoped hiring organization is unavailable.');
         {
           failurePhase = 'create_linked_employee';
+          const acceptedPlacement = await tx.hrRecruitmentOffer.findFirst({
+            where: { organizationId: reviewer.organizationId, applicationId, status: 'ACCEPTED' },
+            select: { acceptedVersion: { select: { departmentId: true, jobPositionId: true } } },
+          });
           const nameParts = app.applicant.fullName.trim().split(/\s+/);
           const existingEmployee = await tx.hrEmployee.findUnique({ where: { recruitmentApplicationId: app.id } });
           const year = new Date().getUTCFullYear();
@@ -736,6 +843,8 @@ export async function adminStage8Action(formData: FormData) {
           const employee = existingEmployee ?? await tx.hrEmployee.create({
             data: {
               organizationId: hrOrganization.id,
+              departmentId: acceptedPlacement?.acceptedVersion?.departmentId ?? null,
+              jobPositionId: acceptedPlacement?.acceptedVersion?.jobPositionId ?? null,
               recruitmentApplicationId: app.id,
               employeeNumber: generatedEmployeeNumber,
               legalFirstName: app.applicant.firstName || nameParts[0] || 'Pending',
@@ -768,6 +877,10 @@ export async function adminStage8Action(formData: FormData) {
         decisionId = decision.id;
         await tx.jobApplication.update({ where: { id: applicationId }, data: { status: 'Rejected', recruitmentStatus: 'REJECTED', currentStageOrder: 8, version: { increment: 1 } } });
         await tx.hrApplicationReviewTask.updateMany({ where: { organizationId: reviewer.organizationId, applicationId, status: { in: ['OPEN', 'WAITING_ON_CANDIDATE'] } }, data: { status: 'CANCELLED', completedAt: new Date() } });
+        await tx.hrApplicationStageHistory.create({ data: { organizationId: reviewer.organizationId, applicationId,
+          previousState: app.recruitmentStatus ?? app.status, newState: 'REJECTED', actorId: adminSession.id, actorType: 'PRIMARY_ADMIN',
+          reason: 'Rejected at Stage 8 final review', source: 'STAGE8_FINAL_DECISION', correlationId: decision.id,
+          metadata: { stageOrder: 8, decisionId: decision.id, applicationVersion: app.version + 1 } } });
         await tx.auditLog.create({ data: { applicationId, actorType: 'admin', actorRef: adminSession.email, action: 'Admin rejected Stage 8', metadata: { notesPresent: Boolean(finalHrNotes), candidateFacingNotePresent: Boolean(candidateFacingNote) } } });
       }
       const notice = action === 'finalize' ? { template: 'hr-recruitment-finalized', title: 'Final hiring review complete' }
@@ -775,7 +888,8 @@ export async function adminStage8Action(formData: FormData) {
           : { template: 'hr-recruitment-final-rejected', title: 'An update on your application' };
       await enqueueHrEmail(tx, {
         organizationId: reviewer.organizationId, recipient: app.applicant.email, template: notice.template,
-        subject: notice.title, payload: { href: '/track' }, idempotencyKey: `final-recruitment-decision:${decisionId}`,
+        subject: notice.title, payload: { href: '/track', applicationId, applicationVersion: app.version + 1 },
+        idempotencyKey: `final-recruitment-decision:${decisionId}`, recruitmentContext: true,
       });
     }, { isolationLevel: 'Serializable' });
     destination = redirectPath(applicationId, `?success=${action === 'finalize' ? 'stage8_finalized' : action === 'correction' ? 'stage8_correction' : 'stage8_rejected'}`);
@@ -799,4 +913,70 @@ export async function adminStage8Action(formData: FormData) {
   }
   refreshStageReview(applicationId);
   redirect(destination);
+}
+
+export async function adminStage8ReopenAction(formData: FormData) {
+  const applicationId = String(formData.get('applicationDbId') ?? '');
+  const reason = String(formData.get('reason') ?? '').trim().replace(/\s+/g, ' ').slice(0, 1000);
+  if (!applicationId || reason.length < 10) redirect(redirectPath(applicationId, '?error=stage8_reopen_reason'));
+  const auth = await requireAuthenticatedUser();
+  try {
+    const correlationId = randomUUID();
+    await prisma.$transaction(async tx => {
+      const scope = { organizationId: auth.user.organizationId, applicationId, actorUserId: auth.user.id };
+      await lockFinalHiringCase(tx, scope);
+      await requirePrimaryFinalHiringAuthority(tx, scope);
+      const app = await tx.jobApplication.findFirstOrThrow({ where: { id: applicationId, organizationId: auth.user.organizationId, deletedAt: null },
+        include: { applicant: true, stages: { where: { stageOrder: 8 }, select: { id: true, status: true } }, hrEmployee: true } });
+      const stage8 = app.stages[0];
+      if (!stage8 || app.status !== 'Rejected' || app.recruitmentStatus !== 'REJECTED' || app.currentStageOrder !== 8 ||
+          stage8.status !== 'Rejected' || app.hrEmployee || ['WITHDRAWN', 'HIRED'].includes(app.recruitmentStatus ?? '')) {
+        throw new FinalHiringBlocked('Only an active, rejected Stage 8 application can be reopened.');
+      }
+      const [conversion, vacancy, activeConflict] = await Promise.all([
+        tx.hrPreHireConversion.findFirst({ where: { applicationId, organizationId: auth.user.organizationId }, select: { id: true } }),
+        app.vacancyId ? tx.hrVacancy.findFirst({ where: { id: app.vacancyId, organizationId: auth.user.organizationId }, select: { id: true, status: true, filledOpenings: true, numberOfOpenings: true, applicationLimit: true, hiringTeamId: true, applicationDeadline: true } }) : null,
+        tx.jobApplication.findFirst({ where: { organizationId: auth.user.organizationId, applicantId: app.applicantId, id: { not: app.id }, deletedAt: null,
+          status: { notIn: ['Rejected', 'Withdrawn', 'Hired'] } }, select: { id: true } }),
+      ]);
+      if (conversion || !vacancy || vacancy.status !== 'OPEN' || vacancy.filledOpenings >= vacancy.numberOfOpenings ||
+          (vacancy.applicationDeadline && vacancy.applicationDeadline <= new Date()) || activeConflict) {
+        throw new FinalHiringBlocked('The application has a conversion, a conflicting active application, or its vacancy is no longer available.');
+      }
+      const nextVersion = app.version + 1;
+      const stageUpdate = await tx.hiringStage.updateMany({ where: { id: stage8.id, applicationId, status: 'Rejected' },
+        data: { status: 'Available', unlockedAt: new Date() } });
+      if (stageUpdate.count !== 1) throw new FinalHiringBlocked('Stage 8 changed before reopening. Reload and retry.');
+      const appUpdate = await tx.jobApplication.updateMany({ where: { id: app.id, organizationId: auth.user.organizationId,
+        version: app.version, status: 'Rejected', currentStageOrder: 8, deletedAt: null }, data: {
+        status: 'Final Review', recruitmentStatus: 'FINAL_REVIEW', currentStageOrder: 8, version: { increment: 1 },
+      } });
+      if (appUpdate.count !== 1) throw new FinalHiringBlocked('The application changed before reopening. Reload and retry.');
+      const decision = await tx.stageApproval.create({ data: { stageId: stage8.id, action: 'Reopened', adminEmail: auth.user.email,
+        notes: reason } });
+      await tx.hrApplicationReviewTask.create({ data: { organizationId: auth.user.organizationId, applicationId,
+        hiringTeamId: vacancy.hiringTeamId, ownerUserId: auth.user.id,
+        idempotencyKey: `stage8-reopen:${applicationId}:${nextVersion}` } });
+      await tx.hrApplicationStageHistory.create({ data: { organizationId: auth.user.organizationId, applicationId,
+        previousState: 'REJECTED', newState: 'FINAL_REVIEW', actorId: auth.user.id, actorType: 'PRIMARY_ADMIN',
+        reason, source: 'STAGE8_REOPEN', correlationId, metadata: { stageOrder: 8, decisionId: decision.id, previousVersion: app.version, newVersion: nextVersion } } });
+      await tx.hrAuditEvent.create({ data: { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: 'PRIMARY_ADMIN',
+        entityType: 'JobApplication', entityId: applicationId, action: 'hr.recruitment.stage8.reopened',
+        previousValues: { status: app.status, recruitmentStatus: app.recruitmentStatus, currentStageOrder: app.currentStageOrder, version: app.version },
+        newValues: { status: 'Final Review', recruitmentStatus: 'FINAL_REVIEW', currentStageOrder: 8, version: nextVersion, decisionId: decision.id },
+        reason, correlationId } });
+      const position = await tx.hrRecruitmentOffer.findFirst({ where: { applicationId, organizationId: auth.user.organizationId, status: 'ACCEPTED' },
+        select: { acceptedVersion: true } });
+      await enqueueHrEmail(tx, { organizationId: auth.user.organizationId, recipient: app.applicant.email,
+        template: 'hr-application-reopened', subject: 'Application Reopened – Zentric Analytics', recruitmentContext: true,
+        payload: { href: '/track', applicationId, applicationVersion: nextVersion,
+          candidateFirstName: app.applicant.firstName, positionTitle: position?.acceptedVersion?.jobPositionNameSnapshot ?? position?.acceptedVersion?.positionTitle ?? app.roleAppliedFor },
+        idempotencyKey: `stage8-reopened:${applicationId}:${nextVersion}` });
+    }, { isolationLevel: 'Serializable' });
+  } catch (error) {
+    if ((error as { code?: string }).code === 'NEXT_REDIRECT') throw error;
+    redirect(redirectPath(applicationId, error instanceof FinalHiringBlocked ? '?error=stage8_reopen_blocked' : '?error=stage8_reopen_failed'));
+  }
+  revalidatePath(`/admin/applications/${applicationId}`);
+  redirect(redirectPath(applicationId, '?success=stage8_reopened'));
 }

@@ -79,13 +79,23 @@ export async function createOffer(
   }
   if (!application.vacancyId) throw new OfferInputError("applicationId", "Link the application to an advertised vacancy before drafting the offer.");
   await requireCurrentOfferPermission(tx, input, "offer.create");
-  await tx.hrVacancy.findFirstOrThrow({
-    where: { id: application.vacancyId, organizationId: input.organizationId }, select: { id: true },
+  const vacancy = await tx.hrVacancy.findFirstOrThrow({
+    where: { id: application.vacancyId, organizationId: input.organizationId },
+    include: { department: true, jobPosition: true },
   });
+  if (vacancy.jobPosition && draft.positionTitle.trim() !== vacancy.jobPosition.name) {
+    throw new OfferInputError("positionTitle", "The contractual job position must match the position selected for this vacancy.");
+  }
   const { start, expiresAt, timezone, ...terms } = draft;
   const now = new Date();
   const versionTerms = {
-    ...terms, ...resolveContractualEmploymentStart(start, timezone),
+    ...terms,
+    positionTitle: vacancy.jobPosition?.name ?? terms.positionTitle,
+    departmentId: vacancy.departmentId,
+    departmentNameSnapshot: vacancy.department?.name ?? null,
+    jobPositionId: vacancy.jobPositionId,
+    jobPositionNameSnapshot: vacancy.jobPosition?.name ?? null,
+    ...resolveContractualEmploymentStart(start, timezone),
     expiresAt: resolveOfferExpiry(expiresAt, timezone, now),
     allowances: terms.allowances as Prisma.InputJsonValue,
     benefits: terms.benefits as Prisma.InputJsonValue,
@@ -98,6 +108,7 @@ export async function createOffer(
   const version = await tx.hrRecruitmentOfferVersion.create({
     data: {
       offerId: offer.id,
+      organizationId: input.organizationId,
       version: nextVersion,
       ...versionTerms,
       createdById: input.actorUserId,

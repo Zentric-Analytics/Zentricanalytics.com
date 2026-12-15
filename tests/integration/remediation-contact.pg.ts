@@ -9,7 +9,7 @@ import type { EmailEvent, EmailSendResult } from '../../src/lib/email';
 beforeEach(() => {
   const url = new URL(process.env.DATABASE_URL!);
   expect([process.env.APP_ENV, url.hostname, url.port]).toEqual(['test', '127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final']).toContain(url.pathname);
+  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214']).toContain(url.pathname);
 });
 afterAll(async () => { await prisma.$disconnect(); });
 const input = { fullName: 'Synthetic Enquirer', workEmail: 'synthetic@example.test', serviceNeed: 'Software Engineering', projectBudget: 'Not sure yet', message: 'Synthetic project enquiry for isolated acceptance.' };

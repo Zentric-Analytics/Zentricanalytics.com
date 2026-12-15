@@ -6,17 +6,20 @@ import { VacancyCreateForm } from "./VacancyCreateForm";
 import { VacancyTransitionForm, VacancyHrFallbackForm } from "./VacancyTransitionForm";
 import { Ban, BriefcaseBusiness, Clock3, Send } from "lucide-react";
 import { publicVacancyAvailability } from "@/lib/hr/recruitment/vacancy-intake";
+import { VacancyOrganizationFields } from "./VacancyOrganizationFields";
 
 export default async function VacanciesPage() {
   const auth = await requirePermission("vacancy.view");
   const now = new Date();
-  const [vacancies, users] = await Promise.all([
+  const [vacancies, users, departments, positions] = await Promise.all([
     prisma.hrVacancy.findMany({
       where: { organizationId: auth.user.organizationId },
-      include: { hiringTeam: { include: { members: { where: { status: "ACTIVE", user: { status: "ACTIVE" } }, include: { user: true } } } }, responsibleHrTeam: true, responsibleHrUser: true, vacancyOwner: true, delegations: { where: { endedAt: null }, include: { delegateUser: true } } },
+      include: { hiringTeam: { include: { members: { where: { status: "ACTIVE", user: { status: "ACTIVE" } }, include: { user: true } } } }, responsibleHrTeam: true, responsibleHrUser: true, vacancyOwner: true, department: true, jobPosition: true, delegations: { where: { endedAt: null }, include: { delegateUser: true } } },
       orderBy: { updatedAt: "desc" },
     }),
     prisma.hrUser.findMany({ where: { organizationId: auth.user.organizationId, status: "ACTIVE" }, include: { roles: { where: { revokedAt: null }, include: { role: true } } }, orderBy: { email: "asc" } }),
+    prisma.hrDepartment.findMany({ where: { organizationId: auth.user.organizationId, active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    prisma.hrJobPosition.findMany({ where: { organizationId: auth.user.organizationId, active: true, department: { active: true } }, select: { id: true, departmentId: true, name: true }, orderBy: { name: "asc" } }),
   ]);
   const publicAvailability = new Map(await Promise.all(vacancies.filter(v => v.publishedAt).map(async vacancy => [vacancy.id, await publicVacancyAvailability(prisma, vacancy, now)] as const)));
   const published = vacancies.filter(vacancy => vacancy.status === "OPEN" && vacancy.careersVisible).length;
@@ -31,7 +34,7 @@ export default async function VacanciesPage() {
 
     {auth.permissions.has("vacancy.create") ? <VacancyCreateForm>
       <h2 className="text-xl font-bold md:col-span-2">Create vacancy</h2>
-      <input className="input" name="title" placeholder="Job title" required />
+      <VacancyOrganizationFields departments={departments} positions={positions} />
       <select className="input" name="responsibleHrUserId" required><option value="">Responsible HR person</option>{users.filter(item => item.roles.some(({ role }) => ["ADMIN", "HR_ADMIN"].includes(role.key))).map((item) => <option value={item.id} key={item.id}>{item.email}</option>)}</select>
       <input type="hidden" name="vacancyOwnerId" value={auth.user.id} />
       <select className="input" name="hiringManagerId"><option value="">Hiring manager (optional)</option>{users.map((item) => <option value={item.id} key={item.id}>{item.email}</option>)}</select>
@@ -56,6 +59,7 @@ export default async function VacanciesPage() {
           <div><p className="text-sm font-semibold text-teal-700">{vacancy.vacancyNumber}</p><h2 className="text-xl font-bold">{vacancy.title}</h2><p className="text-sm text-slate-600">{vacancy.hiringTeam ? vacancy.hiringTeam.name + " · " : ""}Owner {vacancy.vacancyOwner.email}</p></div>
           <p className="font-bold">{vacancy.status} · v{vacancy.version}</p>
         </div>
+          {vacancy.department && vacancy.jobPosition ? <p className="mt-2 text-sm font-medium text-slate-700">{vacancy.department.name} · {vacancy.jobPosition.name}</p> : <p className="mt-2 text-xs text-amber-700">Legacy vacancy: organizational placement has not been classified.</p>}
         <p className="mt-3 text-sm text-slate-700">{vacancy.description}</p>
         <p>Responsible HR: {vacancy.responsibleHrUser?.email ?? "Not assigned — legacy record requires assignment"}</p>
         {vacancy.hiringTeamId && <p>Stage 1 HR fallback: {vacancy.intakeHrFallbackEnabled ? "Enabled when no eligible team reviewer exists" : "Not enabled"}</p>}

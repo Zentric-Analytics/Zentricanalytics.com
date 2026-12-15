@@ -17,7 +17,9 @@ const optionalDateInput = z.preprocess(
 );
 
 export const vacancyInput = z.object({
-  title: z.string().trim().min(2).max(160),
+  title: z.string().trim().max(160).optional().default(""),
+  departmentId: z.string().trim().optional().or(z.literal("")).transform(value => value || undefined),
+  jobPositionId: z.string().trim().optional().or(z.literal("")).transform(value => value || undefined),
   responsibleHrUserId: z.string().cuid(),
   hiringManagerId: z.string().cuid().optional().or(z.literal("")).transform((value) => value || undefined),
   employmentType: z.enum(["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN", "TEMPORARY"]),
@@ -40,6 +42,10 @@ export const vacancyInput = z.object({
   currency: z.string().trim().length(3).transform((value) => value.toUpperCase()).default("NGN"),
   publicSalary: z.coerce.boolean().default(false),
 }).superRefine((input, context) => {
+  if (Boolean(input.departmentId) !== Boolean(input.jobPositionId)) {
+    context.addIssue({ code: "custom", path: [input.jobPositionId ? "departmentId" : "jobPositionId"], message: "Choose both an active department and a job position, or leave both blank for a legacy vacancy." });
+  }
+  if (!input.title && !input.jobPositionId) context.addIssue({ code: "custom", path: ["title"], message: "Enter a public vacancy title or choose a job position to use as the default." });
   if (input.applicationDeadline && input.opensAt && input.applicationDeadline <= input.opensAt) {
     context.addIssue({ code: "custom", path: ["applicationDeadline"], message: "Application deadline must be after the opening date." });
   }
@@ -66,10 +72,20 @@ export async function createVacancy(
   if (input.hiringManagerId) {
     await tx.hrUser.findFirstOrThrow({ where: { id: input.hiringManagerId, organizationId: input.organizationId, status: "ACTIVE" } });
   }
+  let placement: { departmentId: string; jobPositionId: string; positionName: string } | null = null;
+  if (input.jobPositionId && input.departmentId) {
+    const position = await tx.hrJobPosition.findFirst({ where: { id: input.jobPositionId, departmentId: input.departmentId,
+      organizationId: input.organizationId, active: true, department: { active: true } }, select: { id: true, departmentId: true, name: true } });
+    if (!position) throw new Error("The selected position is inactive or does not belong to the selected department.");
+    placement = { departmentId: position.departmentId, jobPositionId: position.id, positionName: position.name };
+  }
+  const vacancyTitle = input.title || placement?.positionName;
+  if (!vacancyTitle) throw new Error("A public vacancy title is required.");
   const vacancyNumber = await nextRecruitmentPublicNumber(tx, "VACANCY");
-  const publicSlug = `${input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${vacancyNumber.toLowerCase()}`;
+  const publicSlug = `${vacancyTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${vacancyNumber.toLowerCase()}`;
   const vacancy = await tx.hrVacancy.create({ data: {
-    organizationId: input.organizationId, vacancyNumber, publicSlug, title: input.title,
+    organizationId: input.organizationId, vacancyNumber, publicSlug, title: vacancyTitle,
+    departmentId: placement?.departmentId, jobPositionId: placement?.jobPositionId,
     responsibleHrUserId: input.responsibleHrUserId,
     vacancyOwnerId: owner.id, hiringManagerId: input.hiringManagerId, employmentType: input.employmentType,
     workMode: input.workMode, numberOfOpenings: input.numberOfOpenings, applicationLimit: input.applicationLimit,
@@ -87,7 +103,8 @@ export async function createVacancy(
   await appendHrAudit(tx, {
     organizationId: input.organizationId, actorUserId: input.actorUserId, actorRole: input.actorRole,
     entityType: "HrVacancy", entityId: vacancy.id, action: "hr.recruitment.vacancy.created",
-    newValues: { vacancyNumber, title: input.title, status: "DRAFT" }, reason: "Vacancy created", correlationId,
+    newValues: { vacancyNumber, title: vacancyTitle, departmentId: placement?.departmentId ?? null,
+      jobPositionId: placement?.jobPositionId ?? null, status: "DRAFT" }, reason: "Vacancy created", correlationId,
   });
   return vacancy;
 }

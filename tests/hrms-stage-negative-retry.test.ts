@@ -11,6 +11,10 @@ vi.mock('@/lib/hr/notifications/outbox', () => ({ enqueueHrEmail: mocks.queue })
 vi.mock('@/lib/hr/recruitment/agreement-revisions', () => ({
   requireAgreementOffer: vi.fn().mockResolvedValue({ id: 'approved-offer' }), requireSignedAgreementRevision: mocks.signed,
 }));
+vi.mock('@/lib/hr/recruitment/final-hiring', async (original) => ({
+  ...await original<typeof import('@/lib/hr/recruitment/final-hiring')>(),
+  requirePrimaryFinalHiringAuthority: vi.fn().mockResolvedValue(undefined),
+}));
 import { adminStage1Action, adminStage2Action, adminStage3Action, adminStage5Action, adminStage6Action, adminStage7Action, adminStage8Action } from '@/app/admin/applications/actions';
 
 describe('negative decision retries preserve the first result', () => {
@@ -35,6 +39,7 @@ describe('negative decision retries preserve the first result', () => {
         stageSubmission: { findFirst: vi.fn().mockResolvedValue(submission) },
         hrApplicationReviewTask: { updateMany: vi.fn() }, hrPreHireConversion: { findFirst: vi.fn().mockResolvedValue(null) },
         employmentAgreement: { update: vi.fn() },
+        hrApplicationStageHistory: { create: vi.fn().mockResolvedValue({ id: 'history' }) }, hrAuditEvent: { create: vi.fn().mockResolvedValue({ id: 'hr-audit' }) },
         stageApproval: { create: approval }, auditLog: { create: vi.fn().mockResolvedValue({}) },
       };
       Object.assign(mocks.prisma, { $transaction: async (run: (client: typeof tx) => Promise<unknown>) => run(tx), jobApplication: { findUnique: async () => app } });

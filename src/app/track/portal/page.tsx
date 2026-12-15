@@ -358,6 +358,7 @@ export default async function Portal({
             </header>}
             {governedOffer?.activeVersion && ["ISSUED", "ACCEPTED", "DECLINED"].includes(governedOffer.status) ? <section className={`card mb-5 p-5 sm:p-6 ${offerStyles.governed}`} aria-labelledby="governed-offer-title">
               <p className={`text-xs font-bold uppercase tracking-widest text-accent ${offerStyles.offerVersion}`}>Governed employment offer · exact version {governedOffer.activeVersion.version}</p>
+              {governedOffer.activeVersion.departmentNameSnapshot || governedOffer.activeVersion.jobPositionNameSnapshot ? <p className="mt-2 text-sm font-semibold">{governedOffer.activeVersion.departmentNameSnapshot ?? "Department not specified"} · {governedOffer.activeVersion.jobPositionNameSnapshot ?? governedOffer.activeVersion.positionTitle}</p> : null}
               <h2 id="governed-offer-title" className={`mt-2 text-2xl font-bold ${offerStyles.roleTitle}`}>{governedOffer.activeVersion.positionTitle}</h2>
               <div className={`mt-4 grid gap-3 text-sm sm:grid-cols-2 ${offerStyles.facts}`}>
                 <p><strong>Compensation:</strong> {governedOffer.activeVersion.currency} {governedOffer.activeVersion.salary.toString()} {governedOffer.activeVersion.payFrequency}</p>

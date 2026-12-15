@@ -324,6 +324,9 @@ model EmploymentAgreement {
   applicationId        String         @unique
   application          JobApplication @relation(fields: [applicationId], references: [id])
   version              Int            @default(1)
+  draftVersion         Int            @default(0)
+  draftDigest          String?
+  draftAcceptedOfferVersionId String?
   title                String         @default("Employment Agreement + Role Schedule")
   agreementText        String
   roleSchedule         Json
@@ -604,6 +607,51 @@ model HrOrganization {
   recruitmentFallbackQueues   HrRecruitmentFallbackQueue[]
   vacancies                   HrVacancy[]
   vacancyNumberSequences      HrVacancyNumberSequence[]
+  departments                 HrDepartment[]
+  jobPositions                HrJobPosition[]
+}
+
+model HrDepartment {
+  id             String         @id @default(cuid())
+  organizationId String
+  name           String
+  normalizedName String
+  description    String?
+  active         Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  organization   HrOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  positions      HrJobPosition[]
+  vacancies      HrVacancy[]
+  employees      HrEmployee[]
+  offerVersions  HrRecruitmentOfferVersion[]
+
+  @@unique([organizationId, normalizedName])
+  @@unique([id, organizationId])
+  @@index([organizationId, active, name])
+}
+
+model HrJobPosition {
+  id             String         @id @default(cuid())
+  organizationId String
+  departmentId   String
+  name           String
+  normalizedName String
+  description    String?
+  active         Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  organization   HrOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  department     HrDepartment   @relation(fields: [departmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  vacancies      HrVacancy[]
+  employees      HrEmployee[]
+  offerVersions  HrRecruitmentOfferVersion[]
+
+  @@unique([departmentId, normalizedName])
+  @@unique([id, organizationId])
+  @@unique([id, organizationId, departmentId])
+  @@index([organizationId, active, name])
+  @@index([departmentId, active, name])
 }
 
 model HrUser {
@@ -808,6 +856,8 @@ model HrEmployee {
   recruitmentActivationAttempts HrRecruitmentActivationAttempt[]
   id                           String                        @id @default(cuid())
   organizationId               String
+  departmentId                 String?
+  jobPositionId                String?
   recruitmentApplicationId     String?                       @unique
   userId                       String?                       @unique
   employeeNumber               String
@@ -832,6 +882,8 @@ model HrEmployee {
   createdAt                    DateTime                      @default(now())
   updatedAt                    DateTime                      @updatedAt
   organization                 HrOrganization                @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  department                   HrDepartment?                 @relation(fields: [departmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  jobPosition                  HrJobPosition?                @relation(fields: [jobPositionId, organizationId, departmentId], references: [id, organizationId, departmentId], onDelete: Restrict)
   recruitmentApplication       JobApplication?               @relation(fields: [recruitmentApplicationId], references: [id], onDelete: SetNull)
   user                         HrUser?                       @relation(fields: [userId], references: [id], onDelete: SetNull)
   addresses                    HrEmployeeAddress[]
@@ -1256,6 +1308,8 @@ model HrRecruitmentFallbackQueue {
 model HrVacancy {
   id                      String              @id @default(cuid())
   organizationId          String
+  departmentId            String?
+  jobPositionId           String?
   vacancyNumber           String              @unique
   publicSlug              String              @unique
   title                   String
@@ -1297,6 +1351,8 @@ model HrVacancy {
   createdAt               DateTime            @default(now())
   updatedAt               DateTime            @updatedAt
   organization            HrOrganization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  department              HrDepartment?       @relation(fields: [departmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  jobPosition             HrJobPosition?      @relation(fields: [jobPositionId, organizationId, departmentId], references: [id, organizationId, departmentId], onDelete: Restrict)
   hiringTeam              HrHiringTeam?        @relation("VacancyHiringTeam", fields: [hiringTeamId], references: [id], onDelete: Restrict)
   responsibleHrTeam       HrHiringTeam?        @relation("VacancyResponsibleHrTeam", fields: [responsibleHrTeamId], references: [id], onDelete: Restrict)
   vacancyOwner            HrUser              @relation("VacancyOwner", fields: [vacancyOwnerId], references: [id], onDelete: Restrict)
@@ -1632,14 +1688,20 @@ model HrRecruitmentOffer {
   acceptances       HrRecruitmentOfferAcceptance[]
   decline           HrRecruitmentOfferDecline?
 
+  @@unique([id, organizationId])
   @@index([organizationId, status, updatedAt])
 }
 
 model HrRecruitmentOfferVersion {
   id               String              @id @default(cuid())
   offerId          String
+  organizationId   String
   version          Int
   positionTitle    String
+  departmentId     String?
+  departmentNameSnapshot String?
+  jobPositionId    String?
+  jobPositionNameSnapshot String?
   employerName     String?
   workplaceCountry String?
   employmentType   String
@@ -1661,11 +1723,17 @@ model HrRecruitmentOfferVersion {
   terms            Json
   createdById      String
   createdAt        DateTime            @default(now())
-  offer            HrRecruitmentOffer  @relation("OfferVersions", fields: [offerId], references: [id], onDelete: Cascade)
+  offer            HrRecruitmentOffer  @relation("OfferVersions", fields: [offerId, organizationId], references: [id, organizationId], onDelete: Cascade)
   activeForOffer   HrRecruitmentOffer? @relation("ActiveOfferVersion")
   acceptedForOffer HrRecruitmentOffer? @relation("AcceptedOfferVersion")
+  department       HrDepartment? @relation(fields: [departmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  jobPosition      HrJobPosition? @relation(fields: [jobPositionId, organizationId, departmentId], references: [id, organizationId, departmentId], onDelete: Restrict)
 
   @@unique([offerId, version])
+  @@unique([id, organizationId])
+  @@index([departmentId])
+  @@index([jobPositionId])
+  @@index([organizationId, departmentId])
   @@index([offerId, createdAt])
 }
 
