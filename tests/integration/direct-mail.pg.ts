@@ -6,7 +6,7 @@ import { sendAndRecordEmail } from '../../src/lib/email';
 function assertIsolatedTarget() {
   const target = new URL(process.env.DATABASE_URL ?? 'postgresql://missing/missing');
   expect([target.hostname, target.port]).toEqual(['127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final']).toContain(target.pathname);
+  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214']).toContain(target.pathname);
 }
 
 beforeEach(() => {

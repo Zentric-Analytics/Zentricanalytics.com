@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "fs";
 import { adminStage5AgreementAction } from "@/app/admin/applications/actions";
+import { agreementContentDigest } from "@/lib/hr/recruitment/agreement-revisions";
+import { stage5AgreementSchema } from "@/lib/hiring";
 
 const mocks = vi.hoisted(() => ({ prisma: {} as Record<string, unknown>, requireTerms: vi.fn(), enqueue: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -22,6 +24,17 @@ describe("Stage 5 employment agreement workflow source checks", () => {
   const adminPage = readFileSync("src/app/admin/applications/[id]/RecruitmentDetail.tsx", "utf8");
   const portal = readFileSync("src/app/track/portal/page.tsx", "utf8");
   const emails = readFileSync("src/lib/email-templates.ts", "utf8");
+
+  it("accepts the longest inherited department and position label supported by the directory", () => {
+    const parsed = stage5AgreementSchema.safeParse({
+      title: "Employment agreement", version: "1", agreementText: "Synthetic agreement text long enough for validation.",
+      roleOffered: "P".repeat(100), departmentTeam: `${"D".repeat(100)} · ${"P".repeat(100)}`,
+      startDate: "2035-02-20", workMode: "REMOTE", compensationSalary: "100000 NGN", workingHours: "40 hours per week",
+      dutiesAndResponsibilities: "Synthetic duties", confidentialityAndDataProtection: "Protect information", equipmentAndSystemAccess: "Approved equipment",
+    });
+    expect(parsed.success).toBe(true);
+    expect(readFileSync("src/app/admin/applications/[id]/Stage5DraftForm.tsx", "utf8")).toContain("maxLength: 203");
+  });
 
   it("extends EmploymentAgreement safely for Stage 5 persistence", () => {
     for (const field of ["title", "releasedAt", "releasedByAdminEmail", "candidateSubmittedAt", "approvedAt", "updatedAt", "roleSchedule"]) expect(schema).toContain(field);
@@ -64,7 +77,13 @@ describe("governed agreement release history", () => {
     { prior: null, legacyVersion: 5, releasedAt: new Date("2026-12-06"), next: 6 },
   ])("allocates immutable v$next with no active revision", async ({ prior, legacyVersion, releasedAt, next }) => {
     const updatedAt = new Date("2026-12-07T10:55:00Z");
-    const current = { id: "agreement", updatedAt, status: "Draft", activeRevision: null, version: legacyVersion, releasedAt };
+    const roleSchedule = { roleOffered: "Analyst", departmentTeam: "", reportingManager: "", startDate: "2026-12-08", workMode: "HYBRID",
+      compensationSalary: "53000 USD", probationPeriod: "", workingHours: "40 hours", dutiesAndResponsibilities: "Synthetic duties",
+      confidentialityAndDataProtection: "Protect information", equipmentAndSystemAccess: "Approved equipment", specialConditions: "", agreementExpiryDate: "" };
+    const content = { title: "Employment agreement", agreementText: "Current approved employment terms for the synthetic role.", roleSchedule };
+    const digest = agreementContentDigest("accepted-offer-v2", content);
+    const current = { id: "agreement", updatedAt, status: "Draft", activeRevision: null, version: legacyVersion, releasedAt,
+      ...content, draftVersion: 1, draftDigest: digest, draftAcceptedOfferVersionId: "accepted-offer-v2" };
     const stage = { id: "stage-five", stageOrder: 5, status: "Available" };
     const app = { id: "case", currentStageOrder: 5, status: "Agreement Pending", applicationId: "synthetic-case",
       applicant: { email: "applicant@example.invalid" }, stages: [stage], offer: { status: "Accepted" }, employmentAgreement: current };
@@ -81,10 +100,7 @@ describe("governed agreement release history", () => {
     mocks.requireTerms.mockResolvedValue({ id: "accepted-offer-v2", positionTitle: "Analyst", startLocalDate: "2026-12-08", salary: 53000, currency: "USD", workMode: "HYBRID" });
     const form = new FormData();
     const inputs = { applicationDbId: "case", action: "release", expectedAgreementRevision: updatedAt.toISOString(),
-      title: "Employment agreement", version: String(legacyVersion), agreementText: "Current approved employment terms for the synthetic role.",
-      roleOffered: "Analyst", startDate: "2026-12-08", workMode: "HYBRID", compensationSalary: "53000 USD",
-      workingHours: "40 hours", dutiesAndResponsibilities: "Synthetic duties", confidentialityAndDataProtection: "Protect information",
-      equipmentAndSystemAccess: "Approved equipment" };
+      expectedDraftVersion: "1", expectedDraftDigest: digest, agreementText: "Unsaved browser change must never be released.", title: "Untrusted request title" };
     for (const [name, value] of Object.entries(inputs)) form.set(name, value);
 
     await expect(adminStage5AgreementAction(form)).rejects.toMatchObject({ target: "/hr/recruitment/case?success=stage5_released" });
@@ -94,6 +110,7 @@ describe("governed agreement release history", () => {
     expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(tx.employmentAgreementRevision.findFirst.mock.invocationCallOrder[0]);
     expect(tx.employmentAgreementRevision.create).toHaveBeenCalledExactlyOnceWith({ data: expect.objectContaining({
       agreementId: "agreement", acceptedOfferVersionId: "accepted-offer-v2", version: next,
+      title: content.title, agreementText: content.agreementText, roleSchedule: content.roleSchedule, contentDigest: digest,
     }) });
     expect(tx.employmentAgreement.update).toHaveBeenCalledWith({ where: { id: "agreement" },
       data: expect.objectContaining({ activeRevisionId: "renewed", version: next }) });

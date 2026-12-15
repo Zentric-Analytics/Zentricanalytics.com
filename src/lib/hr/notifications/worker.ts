@@ -19,7 +19,7 @@ export function safeWorkerError(value: unknown) {
   return secrets.reduce((safe, secret) => safe.replaceAll(secret, "[redacted]"), message).replace(/Bearer\s+\S+/gi, "Bearer [redacted]").slice(0, 500);
 }
 
-type HrEmailPayload = { credentialEnvelope?: unknown; href?: unknown; recipientName?: unknown } | null;
+type HrEmailPayload = { credentialEnvelope?: unknown; href?: unknown; recipientName?: unknown; applicationId?: unknown; applicationVersion?: unknown; candidateFirstName?: unknown; positionTitle?: unknown } | null;
 type HrEmailContent = { body: string; html: string };
 
 type NotificationTemplate = {
@@ -33,6 +33,7 @@ const notificationTemplates: Record<string, NotificationTemplate> = {
   "hr-legacy-onboarding-ready": { title: "HR handover requires review", body: "An approved employment agreement is ready for onboarding review.", ctaLabel: "Review Application", defaultHref: "/hr/recruitment" },
   "hr-recruitment-stage-submitted": { title: "Applicant stage ready for review", body: "A candidate has submitted a recruitment stage. Review the submission in your assigned recruitment workspace.", ctaLabel: "Review Submission", defaultHref: "/hr/recruitment" },
   "hr-application-rejected": { title: "Application update", body: "Thank you for your interest. Your application will not proceed further for this vacancy. You can review your application status through the applicant portal.", ctaLabel: "View Application", defaultHref: "/track" },
+  "hr-application-reopened": { title: "Application Reopened – Zentric Analytics", body: "Your application has been returned to the active recruitment process for further consideration. Please visit your candidate portal to review your updated application status and complete any outstanding requirements, where applicable.", ctaLabel: "Review your application", defaultHref: "/track" },
   "application-rejected": { title: "Application update", body: "Sign in to view the decision on your application.", ctaLabel: "View application", defaultHref: "/track" },
   "correction-requested": { title: "Application correction requested", body: "Sign in to read the instructions and submit corrections to the same application.", ctaLabel: "Review instructions", defaultHref: "/track" },
   "hr-application-withdrawn": { title: "Application withdrawn", body: "Your application has been withdrawn. Sign in to view the current record.", ctaLabel: "View application", defaultHref: "/track" },
@@ -111,6 +112,14 @@ export function hrEmailContent(template: string, payload: unknown, applicationBa
   if (template === "hr-offer-issued") {
     const href = secureHrEmailLink(emailPayload, baseUrl);
     return brandedHrEmail("Your employment offer is ready", `${greeting}Your employment offer is ready for review.\n\nReview the exact approved offer and accept or decline it securely.`, { label: "Review & Accept Offer", href });
+  }
+
+  if (template === "hr-application-reopened") {
+    const firstName = typeof emailPayload?.candidateFirstName === "string" ? emailPayload.candidateFirstName.trim().slice(0, 100) : "Candidate";
+    const positionTitle = typeof emailPayload?.positionTitle === "string" ? emailPayload.positionTitle.trim().slice(0, 160) : "the advertised position";
+    const href = secureHrEmailLink(emailPayload, baseUrl);
+    const body = `Dear ${firstName},\n\nFollowing a further review of your application, we are pleased to inform you that your application for the position of ${positionTitle} at Zentric Analytics has been reconsidered and reopened.\n\nYour application has been returned to the active recruitment process for further consideration.\n\nPlease visit your candidate portal to review your updated application status and complete any outstanding requirements, where applicable.\n\nWe appreciate your patience and continued interest in joining Zentric Analytics.\n\nKind regards,\n\nHuman Resources Team\nZentric Analytics LTD`;
+    return brandedHrEmail("Application Reopened – Zentric Analytics", body, { label: "Review your application", href });
   }
 
   if (template === "hr-handover-created") {

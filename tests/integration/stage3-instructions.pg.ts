@@ -7,7 +7,7 @@ import { approveStage3 } from "@/lib/workflow";
 
 beforeAll(async () => {
   const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid/invalid");
-  if (url.hostname !== "127.0.0.1" || (url.pathname !== "/stage3_remediation" && !(url.port === "55439" && url.pathname === "/zentric_purge_acceptance_final"))) throw new Error("Requires the disposable Stage 3 database.");
+  if (url.hostname !== "127.0.0.1" || (url.pathname !== "/stage3_remediation" && !(url.port === "55439" && (url.pathname === "/zentric_purge_acceptance_final" || url.pathname === "/zentric_final_release_acceptance_20261214")))) throw new Error("Requires the disposable Stage 3 database.");
   const [database] = await prisma.$queryRaw<{ name: string }[]>`SELECT current_database() AS name`;
   if (database.name !== url.pathname.slice(1)) throw new Error("Unexpected PostgreSQL database.");
 });

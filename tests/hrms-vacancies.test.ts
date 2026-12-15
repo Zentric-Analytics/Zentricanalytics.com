@@ -27,6 +27,7 @@ describe("governed vacancy input", () => {
   it("normalizes structured public fields", () => {
     const result = vacancyInput.parse({
       ...valid,
+      departmentId: "",
       opensAt: "",
       applicationDeadline: "",
       scheduledPublishAt: "",
@@ -39,9 +40,16 @@ describe("governed vacancy input", () => {
   });
 
   it("treats optional blank salary fields as absent rather than zero", () => {
-    const value = vacancyInput.parse({ ...valid, salaryMinimum: "100", salaryMaximum: "" });
+    const value = vacancyInput.parse({ ...valid, departmentId: "", salaryMinimum: "100", salaryMaximum: "" });
     expect(value.salaryMinimum).toBe(100);
     expect(value.salaryMaximum).toBeUndefined();
+  });
+
+  it("requires department and reusable position together while allowing legacy vacancies", () => {
+    expect(() => vacancyInput.parse({ ...valid, departmentId: "", jobPositionId: "position" })).toThrow(/Choose both/);
+    expect(vacancyInput.parse({ ...valid, departmentId: "", jobPositionId: "" }).title).toBe("Senior Data Engineer");
+    const placementFields = fs.readFileSync(path.join(process.cwd(), "src/app/hr/admin/vacancies/VacancyOrganizationFields.tsx"), "utf8");
+    expect(placementFields).toContain("required={options.length > 0}");
   });
 
   it("rejects invalid date and salary ranges", () => {

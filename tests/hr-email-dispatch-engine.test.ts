@@ -15,7 +15,7 @@ function setup(runtime?: Record<string, string | undefined>){
   create:vi.fn(async({data}:{data:Record<string,unknown>})=>{if(key==='journal'&&state.journal.some(r=>r.outboxId===data.outboxId&&r.transitionVersion===data.transitionVersion))throw Error('unique journal version');const row={id:'synthetic_'+(++sequence),...data};state[key].push(row);return structuredClone(row);}),
   updateMany:vi.fn(async({where,data}:{where:Record<string,unknown>;data:Record<string,unknown>})=>{if(key==='attempts')throw Error('Email delivery attempts are immutable');let count=0;for(const r of state[key])if(matches(r,where)){for(const[k,v]of Object.entries(data)){if(v&&typeof v==='object'&&'increment'in v)r[k]=typeof r[k]==='bigint'?(r[k] as bigint)+BigInt((v as {increment:number}).increment):(r[k] as number)+(v as {increment:number}).increment;else r[k]=v;}count++;}return {count};}),
  };}
- const tx={hrEmailOutbox:table('rows'),hrEmailDispatchEvent:table('journal'),hrEmailDeliveryAttempt:table('attempts'),hrAuditEvent:table('audit'),hrAccountInvitation:{findFirst:vi.fn(async()=>null)},hrPasswordResetChallenge:{findFirst:vi.fn(async()=>null)}};
+ const tx={hrEmailOutbox:table('rows'),hrEmailDispatchEvent:table('journal'),hrEmailDeliveryAttempt:table('attempts'),hrAuditEvent:table('audit'),jobApplication:{findFirst:vi.fn(async()=>({id:'synthetic_application'})),findMany:vi.fn(async()=>[] as {id:string}[])},hrAccountInvitation:{findFirst:vi.fn(async()=>null)},hrPasswordResetChallenge:{findFirst:vi.fn(async()=>null)}};
  const client={...tx,$transaction:async(fn:(t:typeof tx)=>Promise<unknown>)=>{let release!:()=>void;const next=new Promise<void>(r=>release=r),previous=tail;tail=next;await previous;const saved=structuredClone(state);try{return await fn(tx);}catch(e){Object.assign(state,saved);throw e;}finally{release();}}};
  let decision:'ALLOW'|'HOLD'|'CONFIGURATION_BLOCKED'|'INVALID_RECIPIENT'|'SIMULATED'='ALLOW';
  const send=vi.fn(async(_event: Parameters<typeof import("../src/lib/email").sendHiringEmail>[0], _recruitment: boolean):Promise<EmailSendResult>=>({provider:'resend',status:'sent',invoked:true,providerMessageId:'synthetic_acceptance'}));
@@ -104,4 +104,33 @@ it('dispatches newly scoped recruitment while historical and unrelated jobs stay
  expect(historical).toMatchObject({status:'PENDING',attemptCount:0});
  expect(unrelated).toMatchObject({status:'PENDING',attemptCount:0});
  expect(uncertain.status).toBe('HELD');
+});
+
+describe('legacy Stage 8 rejection outbox compatibility',()=>{
+ it('preserves an older queued rejection only when its recipient maps to one active rejected Stage 8 case',async()=>{
+  const f=setup();
+  const row=f.row({template:'hr-recruitment-final-rejected',recipient:'candidate@example.test',payload:{href:'/track'}});
+  f.tx.jobApplication.findMany.mockResolvedValue([{id:'synthetic_rejected_application'}]);
+  await f.engine.processBatch();
+  expect(row.status).toBe('DELIVERED');
+  expect(f.send).toHaveBeenCalledTimes(1);
+ });
+ it('holds legacy rejection notices for reopened, deleted, or ambiguous cases',async()=>{
+  for(const matches of [[],[{id:'case_a'},{id:'case_b'}]]){
+   const f=setup();
+   const row=f.row({template:'hr-recruitment-final-rejected',recipient:'candidate@example.test',payload:{href:'/track'}});
+   f.tx.jobApplication.findMany.mockResolvedValue(matches);
+   await f.engine.processBatch();
+   expect(row.status).toBe('HELD');
+   expect(f.send).not.toHaveBeenCalled();
+  }
+ });
+ it('does not apply the legacy fallback to reopening notices',async()=>{
+  const f=setup();
+  const row=f.row({template:'hr-application-reopened',payload:{href:'/track'}});
+  await f.engine.processBatch();
+  expect(row.status).toBe('HELD');
+  expect(f.tx.jobApplication.findMany).not.toHaveBeenCalled();
+  expect(f.send).not.toHaveBeenCalled();
+ });
 });

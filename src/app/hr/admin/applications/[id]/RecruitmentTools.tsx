@@ -58,7 +58,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
   const [vacancy, history, interviews, assessments, answers, offer, audits] = await Promise.all([
     application.vacancyId ? prisma.hrVacancy.findFirst({
       where: { id: application.vacancyId, organizationId },
-      include: { hiringTeam: true, responsibleHrUser: { select: { email: true } } },
+      include: { hiringTeam: true, responsibleHrUser: { select: { email: true } }, department: true, jobPosition: true },
     }) : null,
     prisma.hrApplicationStageHistory.findMany({ where: { applicationId: application.id }, orderBy: { createdAt: "desc" } }),
     prisma.hrInterview.findMany({ where: { applicationId: application.id }, include: { participants: true, feedback: true }, orderBy: { startsAt: "desc" } }),
@@ -96,7 +96,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
   const draftFields: OrganizationField[] = [
     { name: "applicationId", label: "", type: "hidden", defaultValue: application.id },
     { name: "expectedApplicationVersion", label: "", type: "hidden", defaultValue: String(application.version) },
-    { name: "positionTitle", label: "Offer title", required: true, maxLength: 160, defaultValue: application.roleAppliedFor },
+    { name: "positionTitle", label: "Contractual job position", required: true, maxLength: 160, defaultValue: vacancy?.jobPosition?.name ?? application.roleAppliedFor },
     { name: "employmentType", label: "Employment type", required: true, defaultValue: vacancy?.employmentType ?? "FULL_TIME", options: ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN", "TEMPORARY"].map(value => ({ value, label: label(value) })) },
     { name: "salary", label: "Salary", type: "number", min: "0.01", step: "0.01", required: true },
     { name: "currency", label: "Currency", required: true, defaultValue: vacancy?.currency ?? "NGN", maxLength: 3 },

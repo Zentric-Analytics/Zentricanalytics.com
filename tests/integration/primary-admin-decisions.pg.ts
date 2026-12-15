@@ -7,7 +7,7 @@ import { approveOffer, createOffer, rejectOfferApproval } from "@/lib/hr/recruit
 
 beforeAll(async () => {
   const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid/invalid");
-  if (process.env.APP_ENV !== "staging" || url.hostname !== "127.0.0.1" || (url.pathname !== "/offer_remediation" && !(url.port === "55439" && url.pathname === "/zentric_purge_acceptance_final"))) {
+  if (process.env.APP_ENV !== "staging" || url.hostname !== "127.0.0.1" || (url.pathname !== "/offer_remediation" && !(url.port === "55439" && (url.pathname === "/zentric_purge_acceptance_final" || url.pathname === "/zentric_final_release_acceptance_20261214")))) {
     throw new Error("Requires the dedicated loopback offer_remediation database and staging-mode MFA.");
   }
   const [database] = await prisma.$queryRaw<{ name: string }[]>`SELECT current_database() AS name`;
@@ -68,7 +68,7 @@ it("keeps ordinary authors from deciding their active offer version even as vaca
     organizationId, applicationId: application.id, createdById: actorUserId, updatedById: actorUserId, status: "PENDING_APPROVAL",
   } });
   const version = await prisma.hrRecruitmentOfferVersion.create({ data: {
-    offerId: offer.id, version: 1, createdById: actorUserId, positionTitle: vacancy.title,
+    offerId: offer.id, organizationId, version: 1, createdById: actorUserId, positionTitle: vacancy.title,
     employerName: "Synthetic employer", location: "Lagos, Nigeria", workplaceCountry: "NG", employmentType: "FULL_TIME", salary: "100.25", currency: "NGN", payFrequency: "MONTHLY",
     workMode: "REMOTE", startKind: "DATE_ONLY", startLocalDate: "2099-02-01", startTimezone: "Africa/Lagos", expiresAt: new Date("2099-01-01"), contractType: "PERMANENT",
     allowances: {}, benefits: {}, terms: { text: "Synthetic" },

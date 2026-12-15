@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { PrismaClient } from "@prisma/client";
 import { assertStagingOnlineMigrations, verifyStagingMigrationCompatibility } from "../scripts/hr-staging-migration-preflight.mjs";
 import { verifyStagingRecruitmentHistory } from "../scripts/hr-recruitment-release.mjs";
@@ -111,4 +113,13 @@ it("admits completed ledgers and only checksum-pinned rolling-compatible pending
   expect(() => assertStagingOnlineMigrations(pending)).toThrow("requires a separate compatibility approval or migration operation");
   expect(() => assertStagingOnlineMigrations(pending, { [pending[0].name]: "b".repeat(64) })).toThrow();
   expect(() => assertStagingOnlineMigrations(pending, { [pending[0].name]: pending[0].checksum })).not.toThrow();
+});
+
+it("admits the exact additive organizational and recruitment migration by its reviewed file digest", () => {
+  const name = "20261214120000_hr_organizational_foundation_and_stage8_reopen";
+  const sql = readFileSync(`prisma/migrations/${name}/migration.sql`);
+  const checksum = createHash("sha256").update(sql).digest("hex");
+  expect(checksum).toBe("33b97d0f9c58af48238e6b44ac80868b80ac396b44535f876e86e2347161d8e3");
+  expect(() => assertStagingOnlineMigrations([{ name, checksum }])).not.toThrow();
+  expect(() => assertStagingOnlineMigrations([{ name, checksum: "0".repeat(64) }])).toThrow("requires a separate compatibility approval");
 });

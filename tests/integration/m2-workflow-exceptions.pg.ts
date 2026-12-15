@@ -142,7 +142,7 @@ it("leaves the accepted contract unchanged on decline and amends only once under
   await prisma.jobApplication.update({ where: { id: applicationId }, data: { status: "Final Review", recruitmentStatus: "OFFER_ACCEPTED", currentStageOrder: 8 } });
   const offer = await prisma.hrRecruitmentOffer.create({ data: { ...scope, status: "ACCEPTED", createdById: hr.id, updatedById: owner.id } });
   const base = await prisma.hrRecruitmentOfferVersion.create({ data: {
-    offerId: offer.id, version: 1, positionTitle: "Fictional position", employerName: "Fictional employer", location: "Fictional worksite", workplaceCountry: "US",
+    offerId: offer.id, organizationId, version: 1, positionTitle: "Fictional position", employerName: "Fictional employer", location: "Fictional worksite", workplaceCountry: "US",
     employmentType: "FULL_TIME", salary: 1000, currency: "USD", payFrequency: "MONTHLY", allowances: {}, benefits: {},
     workMode: "REMOTE", startDate: new Date("2026-12-08T08:00:00.000Z"), startKind: "DATE_TIME", startLocalTime: "08:00", startLocalDate: "2026-12-08",
     startTimezone: "UTC",

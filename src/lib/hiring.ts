@@ -669,7 +669,7 @@ export const stage5AgreementSchema = z.object({
   version: z.coerce.number().int().positive("Version must be a positive whole number."),
   agreementText: z.string().trim().min(20, "Enter the employment agreement text.").max(50000),
   roleOffered: z.string().trim().min(2, "Enter the offered role.").max(160),
-  departmentTeam: optionalText(160),
+  departmentTeam: optionalText(203),
   reportingManager: optionalText(160),
   startDate: parseableDateString("Start date"),
   workMode: z.string().trim().min(2, "Enter the work mode.").max(80),

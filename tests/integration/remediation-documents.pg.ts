@@ -14,7 +14,7 @@ afterEach(() => { requestState.cookies.clear(); vi.unstubAllEnvs(); });
 it('enforces authenticated scanner, pending/quarantine denial, clean release, access audit and employee permission denial', async () => {
   const url = new URL(process.env.DATABASE_URL!);
   expect([process.env.APP_ENV, url.hostname, url.port]).toEqual(['test', '127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final']).toContain(url.pathname);
+  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214']).toContain(url.pathname);
   const run = crypto.randomUUID(), secret = 'synthetic-scanner-'.repeat(5);
   vi.stubEnv('HR_LOCAL_STORAGE_ROOT', path.resolve('../remediation/ZA-PRODUCTION-REMEDIATION-AND-FINALIZATION/document-fixture', run));
   vi.stubEnv('OBJECT_STORAGE_PROVIDER', 'local-private'); vi.stubEnv('DOCUMENT_SCANNER_SECRET', secret);

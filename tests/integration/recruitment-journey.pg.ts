@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import { submitStage1Application } from '@/app/apply/actions';
 import { initialStage1FormState } from '@/app/apply/form-state';
 import { requestAccessCode, verifyAccessCode, submitStage2, submitStage3, submitStage5, submitStage6, submitStage7 } from '@/app/track/actions';
-import { adminStage1Action, adminStage2Action, adminStage3Action, adminStage3InstructionAction, adminStage5AgreementAction, adminStage5Action, adminStage6Action, adminStage7Action, adminStage8Action } from '@/app/admin/applications/actions';
+import { adminStage1Action, adminStage2Action, adminStage3Action, adminStage3InstructionAction, adminStage5AgreementAction, adminStage5Action, adminStage6Action, adminStage7Action, adminStage8Action, saveStage5DraftFormAction } from '@/app/admin/applications/actions';
 import { stage2IdTypeOptions, stage8ChecklistKeys } from '@/lib/hiring';
 import { createVacancy, transitionVacancy, vacancyInput } from '@/lib/hr/recruitment/vacancies';
 import { createOffer, approveOffer, issueOffer, acceptOffer, submitOfferForApproval } from '@/lib/hr/recruitment/offers';
@@ -83,7 +83,7 @@ async function expectRedirect(result: Promise<unknown>, url: string) {
 it('continues one public application through signed recruitment stages and enforces the final hiring gate', async () => {
   const target = new URL(process.env.DATABASE_URL ?? 'postgresql://missing/missing');
   expect([process.env.APP_ENV, target.hostname, target.port]).toEqual(['test', '127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final']).toContain(target.pathname);
+  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214']).toContain(target.pathname);
   vi.stubGlobal('fetch', vi.fn(() => { throw new Error('Unexpected external network access'); }));
   const uploadRoot = await mkdtemp(join(tmpdir(), 'zentric-journey-documents-'));
   vi.stubEnv('PRIVATE_UPLOAD_ROOT', uploadRoot);
@@ -120,8 +120,13 @@ it('continues one public application through signed recruitment stages and enfor
     }
     const actor = { organizationId: org.id, actorUserId: hr.id };
     const reason = 'Synthetic recruitment review';
+    const department = await prisma.hrDepartment.create({ data: { organizationId: org.id,
+      name: `Synthetic Software Engineering ${run}`, normalizedName: `synthetic software engineering ${run}` } });
+    const jobPosition = await prisma.hrJobPosition.create({ data: { organizationId: org.id, departmentId: department.id,
+      name: `Software Developer ${run}`, normalizedName: `software developer ${run}` } });
     const vacancy = await transact(tx => createVacancy(tx, { ...actor, actorUserId: approver.id, ...vacancyInput.parse({
-      title: 'Synthetic software developer', responsibleHrUserId: hr.id, employmentType: 'FULL_TIME', workMode: 'REMOTE', numberOfOpenings: 2,
+      title: 'Junior Software Developer', departmentId: department.id, jobPositionId: jobPosition.id,
+      responsibleHrUserId: hr.id, employmentType: 'FULL_TIME', workMode: 'REMOTE', numberOfOpenings: 2,
       description: 'Synthetic test of public intake and candidate authentication on PostgreSQL.', responsibilities: '', minimumQualifications: '',
       preferredQualifications: '', requiredDocuments: '', screeningQuestions: '',
     }) }));
@@ -182,12 +187,14 @@ it('continues one public application through signed recruitment stages and enfor
     const startDate = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
     const beforeOffer = await prisma.jobApplication.findUniqueOrThrow({ where: { id: application.id } });
     const { offer, version } = await transact(tx => createOffer(tx, {
-      ...actor, applicationId: application.id, expectedApplicationVersion: beforeOffer.version, positionTitle: vacancy.title,
+      ...actor, applicationId: application.id, expectedApplicationVersion: beforeOffer.version, positionTitle: jobPosition.name,
       employerName: org.name, workplaceCountry: 'NG', timezone: 'Africa/Lagos', location: 'Remote in Nigeria', employmentType: 'FULL_TIME',
       salary: '100000', currency: 'NGN', payFrequency: 'MONTHLY', workMode: 'REMOTE', start: { kind: 'DATE_ONLY', date: startDate },
       contractType: 'PERMANENT', expiresAt: new Date(Date.now() + 7 * 86_400_000),
     }));
-    expect(version).toMatchObject({ startLocalDate: startDate, startKind: "DATE_ONLY", startDate: null });
+    expect(version).toMatchObject({ startLocalDate: startDate, startKind: "DATE_ONLY", startDate: null,
+      organizationId: org.id, departmentId: department.id, departmentNameSnapshot: department.name,
+      jobPositionId: jobPosition.id, jobPositionNameSnapshot: jobPosition.name, positionTitle: jobPosition.name });
     const offerActor = { ...actor, offerId: offer.id };
     await transact(tx => submitOfferForApproval(tx, { ...offerActor, reason, expectedVersion: offer.version }));
     await expect(transact(tx => approveOffer(tx, offerActor))).rejects.toThrow('Enter a reason for the primary administrator decision.');
@@ -198,12 +205,19 @@ it('continues one public application through signed recruitment stages and enfor
     })));
     const [first, second] = await Promise.all([accept(), accept()]);
     expect(first.id).toBe(second.id);
-    await expectRedirect(adminStage5AgreementAction(form({
-      applicationDbId: application.id, action: 'release', title: 'Synthetic agreement', version: '1',
-      roleOffered: vacancy.title, startDate, workMode: 'REMOTE', compensationSalary: '100000 NGN',
+    const draftResult = await saveStage5DraftFormAction({ status: 'idle' }, form({
+      applicationDbId: application.id, title: 'Synthetic agreement', version: '1',
+      roleOffered: version.positionTitle, startDate, workMode: 'REMOTE', compensationSalary: '100000 NGN',
       agreementText: 'Synthetic agreement text for the integration test only.', workingHours: 'Synthetic schedule',
       dutiesAndResponsibilities: 'Synthetic responsibilities', confidentialityAndDataProtection: 'Synthetic confidentiality',
       equipmentAndSystemAccess: 'Synthetic equipment',
+    }));
+    expect(draftResult, JSON.stringify(draftResult)).toMatchObject({ status: 'saved' });
+    const savedDraft = await prisma.employmentAgreement.findUniqueOrThrow({ where: { applicationId: application.id } });
+    await expectRedirect(adminStage5AgreementAction(form({
+      applicationDbId: application.id, action: 'release', expectedAgreementRevision: savedDraft.updatedAt.toISOString(),
+      expectedDraftVersion: String(savedDraft.draftVersion), expectedDraftDigest: savedDraft.draftDigest!,
+      agreementText: 'An unsaved browser edit must not replace the persisted draft.',
     })), 'stage5_released');
     const agreement = await prisma.employmentAgreement.findUniqueOrThrow({ where: { applicationId: application.id } });
     await expectRedirect(submitStage5(form({
@@ -291,7 +305,7 @@ it('continues one public application through signed recruitment stages and enfor
     await expectRedirect(adminStage8Action(final), 'stage8_finalized');
     await expectRedirect(adminStage8Action(final), 'already_approved');
     const employee = await prisma.hrEmployee.findUniqueOrThrow({ where: { recruitmentApplicationId: application.id } });
-    expect(employee.employmentStatus).toBe('PRE_HIRE');
+    expect(employee).toMatchObject({ employmentStatus: 'PRE_HIRE', departmentId: department.id, jobPositionId: jobPosition.id });
     const conversion = await prisma.hrPreHireConversion.findUniqueOrThrow({ where: { employeeId: employee.id }, include: { finalHrApproval: true } });
     expect(conversion).toMatchObject({ finalHrApproval: { kind: 'PRIMARY', actorUserId: hr.id } });
     expect(await prisma.hrVacancy.findUniqueOrThrow({ where: { id: vacancy.id } })).toMatchObject({ filledOpenings: 1 });
@@ -375,7 +389,7 @@ it('continues one public application through signed recruitment stages and enfor
 it('rejects foreign role, permission and employee links while preserving valid same-tenant access', async () => {
   const target = new URL(process.env.DATABASE_URL ?? 'postgresql://missing/missing');
   expect([process.env.APP_ENV, target.hostname, target.port]).toEqual(['test', '127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final']).toContain(target.pathname);
+  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214']).toContain(target.pathname);
   const run = crypto.randomUUID();
   const a = await prisma.hrOrganization.create({ data: { slug: `tenant-a-${run}`, name: 'Synthetic tenant A' } });
   const b = await prisma.hrOrganization.create({ data: { slug: `tenant-b-${run}`, name: 'Synthetic tenant B' } });
@@ -406,7 +420,7 @@ it('rejects foreign role, permission and employee links while preserving valid s
 it('allocates unique public references concurrently across the global uniqueness boundary', async () => {
   const target = new URL(process.env.DATABASE_URL ?? 'postgresql://missing/missing');
   expect([process.env.APP_ENV, target.hostname, target.port]).toEqual(['test', '127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final']).toContain(target.pathname);
+  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214']).toContain(target.pathname);
   for (const kind of ['APPLICANT', 'APPLICATION', 'VACANCY'] as const) {
     const references = await Promise.all(Array.from({ length: 8 }, () => prisma.$transaction(tx => nextRecruitmentPublicNumber(tx, kind, new Date('2098-01-01T00:00:00Z')), { isolationLevel: 'ReadCommitted' })));
     expect(new Set(references).size).toBe(8);

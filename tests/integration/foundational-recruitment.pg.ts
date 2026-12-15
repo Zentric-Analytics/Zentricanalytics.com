@@ -15,7 +15,7 @@ const run = <T>(work: (tx: Prisma.TransactionClient) => Promise<T>) =>
 beforeAll(async () => {
   const target = new URL(process.env.DATABASE_URL ?? "postgresql://missing/missing");
   expect([process.env.APP_ENV, target.hostname]).toEqual(["test", "127.0.0.1"]);
-  expect(["55451:/zentric_removal_acceptance", "55439:/zentric_purge_acceptance_final"]).toContain(`${target.port}:${target.pathname}`);
+  expect(["55451:/zentric_removal_acceptance", "55439:/zentric_purge_acceptance_final", "55439:/zentric_final_release_acceptance_20261214"]).toContain(`${target.port}:${target.pathname}`);
   const [identity] = await prisma.$queryRaw<{ name: string }[]>`SELECT current_database() AS name`;
   expect(identity.name).toBe(target.pathname.slice(1));
 });
@@ -36,16 +36,39 @@ it("runs named-reviewer vacancy publishing, offer issuance and exact candidate a
   const [reviewer, publisher, outsider] = await Promise.all([addUser("reviewer"), addUser("publisher", true), addUser("outsider")]);
   for (const user of [reviewer, publisher]) await prisma.hrUserRole.create({ data: { roleId: role.id, userId: user.id } });
 
+  const department = await prisma.hrDepartment.create({ data: { organizationId, name: "Software Engineering", normalizedName: "software engineering" } });
+  const position = await prisma.hrJobPosition.create({ data: { organizationId, departmentId: department.id, name: "Software Engineer", normalizedName: "software engineer" } });
+  const alternateDepartment = await prisma.hrDepartment.create({ data: { organizationId, name: "Product Design", normalizedName: "product design" } });
+  const alternatePosition = await prisma.hrJobPosition.create({ data: { organizationId, departmentId: alternateDepartment.id, name: "Product Designer", normalizedName: "product designer" } });
   const reason = "Synthetic permission and evidence test";
   const draft = await run(tx => createVacancy(tx, {
     ...vacancyInput.parse({
-      title: "Synthetic software engineer", responsibleHrUserId: reviewer.id,
+      title: "Junior Software Engineer", departmentId: department.id, jobPositionId: position.id, responsibleHrUserId: reviewer.id,
       employmentType: "FULL_TIME", workMode: "REMOTE", numberOfOpenings: 1,
       description: "Synthetic opening to verify the actual PostgreSQL transactional recruitment operations.",
       responsibilities: "", minimumQualifications: "", preferredQualifications: "", requiredDocuments: "", screeningQuestions: "",
     }), organizationId, actorUserId: reviewer.id,
   }));
-  expect(draft).toMatchObject({ hiringTeamId: null, responsibleHrTeamId: null, responsibleHrUserId: reviewer.id });
+  expect(draft).toMatchObject({ title: "Junior Software Engineer", departmentId: department.id, jobPositionId: position.id,
+    hiringTeamId: null, responsibleHrTeamId: null, responsibleHrUserId: reviewer.id });
+  const positionDefaultedVacancy = await run(tx => createVacancy(tx, {
+    ...vacancyInput.parse({ title: "", departmentId: department.id, jobPositionId: position.id, responsibleHrUserId: reviewer.id,
+      employmentType: "FULL_TIME", workMode: "REMOTE", numberOfOpenings: 1,
+      description: "Another synthetic opening verifies that a reusable position can serve multiple vacancies.",
+      responsibilities: "", minimumQualifications: "", preferredQualifications: "", requiredDocuments: "", screeningQuestions: "" }),
+    organizationId, actorUserId: reviewer.id,
+  }));
+  expect(positionDefaultedVacancy).toMatchObject({ title: position.name, departmentId: department.id, jobPositionId: position.id });
+  await expect(run(tx => createVacancy(tx, { ...vacancyInput.parse({ title: "Mismatched classification", departmentId: department.id,
+    jobPositionId: alternatePosition.id, responsibleHrUserId: reviewer.id, employmentType: "FULL_TIME", workMode: "REMOTE", numberOfOpenings: 1,
+    description: "Synthetic invalid placement must not cross departments.", responsibilities: "", minimumQualifications: "", preferredQualifications: "", requiredDocuments: "", screeningQuestions: "" }),
+    organizationId, actorUserId: reviewer.id }))).rejects.toThrow("does not belong to the selected department");
+  await prisma.hrJobPosition.update({ where: { id: position.id }, data: { active: false } });
+  await expect(run(tx => createVacancy(tx, { ...vacancyInput.parse({ title: "Inactive position", departmentId: department.id,
+    jobPositionId: position.id, responsibleHrUserId: reviewer.id, employmentType: "FULL_TIME", workMode: "REMOTE", numberOfOpenings: 1,
+    description: "Synthetic inactive placement must not be used for recruitment.", responsibilities: "", minimumQualifications: "", preferredQualifications: "", requiredDocuments: "", screeningQuestions: "" }),
+    organizationId, actorUserId: reviewer.id }))).rejects.toThrow("inactive");
+  await prisma.hrJobPosition.update({ where: { id: position.id }, data: { active: true } });
   const change = (to: "PENDING_APPROVAL" | "APPROVED" | "OPEN", expectedVersion: number, actorUserId: string) =>
     run(tx => transitionVacancy(tx, { vacancyId: draft.id, organizationId, actorUserId, expectedVersion, reason, to }));
   await change("PENDING_APPROVAL", 1, reviewer.id);
@@ -70,12 +93,14 @@ it("runs named-reviewer vacancy publishing, offer issuance and exact candidate a
   await expect(run(tx => assertRecruitmentStageAccess(tx, { ...scope, actorUserId: outsider.id, stage: 3 }))).rejects.toThrow("eligible HR reviewer");
   const { offer, version } = await run(tx => createOffer(tx, {
     ...scope, actorUserId: reviewer.id, expectedApplicationVersion: application.version,
-    positionTitle: draft.title, employerName: org.name, workplaceCountry: "NG", timezone: "Africa/Lagos",
+    positionTitle: position.name, employerName: org.name, workplaceCountry: "NG", timezone: "Africa/Lagos",
     location: "Remote in Nigeria", employmentType: "FULL_TIME", salary: "110000.25", currency: "NGN",
     payFrequency: "MONTHLY", workMode: "REMOTE", start: { kind: "DATE_ONLY", date: "2035-02-20" },
     contractType: "PERMANENT", expiresAt: new Date(Date.now() + 86_400_000), terms: { text: "Synthetic Offer terms" },
   }));
-  expect(version).toMatchObject({ startDate: null, startLocalDate: "2035-02-20", startKind: "DATE_ONLY" });
+  expect(version).toMatchObject({ startDate: null, startLocalDate: "2035-02-20", startKind: "DATE_ONLY",
+    organizationId, departmentId: department.id, departmentNameSnapshot: department.name,
+    jobPositionId: position.id, jobPositionNameSnapshot: position.name, positionTitle: position.name });
   expect(contractualStartReached(version, new Date("2035-02-19T22:59:00Z"))).toBe(false);
   expect(contractualStartReached(version, new Date("2035-02-19T23:00:00Z"))).toBe(true);
   const offerScope = { organizationId, offerId: offer.id };

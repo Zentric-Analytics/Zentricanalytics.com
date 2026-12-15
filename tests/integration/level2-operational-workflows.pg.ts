@@ -14,7 +14,7 @@ import { suspendHrUserAction, reactivateHrUserAction } from '../../src/app/hr/ad
 beforeEach(async () => {
   state.cookies.clear(); const u = new URL(process.env.DATABASE_URL!);
   expect([process.env.APP_ENV, u.hostname, u.port]).toEqual(['test', '127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final']).toContain(u.pathname);
+  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214']).toContain(u.pathname);
   const [r] = await prisma.$queryRawUnsafe<Array<{ directory: string }>>("SELECT current_setting('data_directory') AS directory");
   expect(path.resolve(r.directory)).toBe(path.resolve(process.env.LOCAL_TEST_POSTGRES_DATA_DIR ?? '../level2/ZA-LEVEL2-PRODUCTION-ACCEPTANCE-AND-RELEASE-READINESS/pg-data'));
 });

@@ -10,6 +10,7 @@ export const queuedRecruitmentTemplates = Object.freeze([
   "application-received", "application-rejected", "correction-requested", "stage-2-unlocked",
   "stage-5-agreement-released", "stage-5-correction-requested", "stage-5-rejected", "stage-6-unlocked",
   "hr-application-confirmation", "hr-application-rejected", "hr-application-withdrawn",
+  "hr-application-reopened",
   "hr-new-application", "hr-recruitment-stage-submitted", "hr-interview-invitation", "hr-interview-reminder",
   "hr-interview-rescheduled", "hr-interview-cancelled", "hr-assessment-assigned", "hr-assessment-cancelled",
   "hr-offer-issued", "hr-offer-reminder", "hr-offer-accepted", "hr-offer-declined", "hr-offer-approval-rejected",

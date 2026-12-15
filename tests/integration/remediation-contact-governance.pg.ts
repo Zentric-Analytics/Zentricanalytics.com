@@ -12,7 +12,7 @@ import { handleContactEnquiry, requestContactDecision, approveContactDecision, r
 beforeEach(() => {
   const url = new URL(process.env.DATABASE_URL!);
   expect([process.env.APP_ENV, url.hostname, url.port]).toEqual(['test', '127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final']).toContain(url.pathname);
+  expect(['/za_mission_20261130', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214']).toContain(url.pathname);
   state.cookies.clear(); vi.stubEnv('CONTACT_RETENTION_DELETE_ENABLED', 'false');
 });
 afterEach(() => { state.cookies.clear(); vi.unstubAllEnvs(); });
