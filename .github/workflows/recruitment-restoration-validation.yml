@@ -24,7 +24,11 @@ jobs:
         run: yarn install --frozen-lockfile
       - name: Typecheck
         run: yarn tsc --noEmit
-      - name: Recruitment tests
-        run: yarn vitest run tests/hrms-vacancy-publication-gates.test.ts tests/hrms-vacancies.test.ts tests/hrms-recruitment-lifecycle.test.ts tests/hrms-recruitment-stage-access.test.ts tests/hrms-reviewed-staging-intake.test.ts
+      - name: Lint
+        run: yarn lint
+      - name: Recruitment and migration-gate tests
+        run: yarn vitest run tests/hrms-vacancy-publication-gates.test.ts tests/hrms-vacancies.test.ts tests/hrms-recruitment-lifecycle.test.ts tests/hrms-recruitment-stage-access.test.ts tests/hrms-reviewed-staging-intake.test.ts tests/hrms-staging-migration-preflight.test.ts
+      - name: Verify release source and migration manifest
+        run: node scripts/hr-release-provenance.mjs
       - name: Build
         run: yarn build
