@@ -19,6 +19,8 @@ import { evaluateFinalHiringReadiness } from "@/lib/hr/recruitment/final-hiring"
 import { currentStage2IdentityVerification } from "@/lib/hr/recruitment/stage2-identity";
 import { assertRecruitmentStageAccess } from "@/lib/hr/recruitment/stage-access";
 import { StageAuthorityError } from "@/lib/hr/recruitment/stage-authority-error";
+import { stage2IdentityInspectionReadiness } from "@/lib/hr/recruitment/stage2-identity";
+import { documentInspectionIssueMessage, type DocumentInspectionIssue } from "@/lib/hr/recruitment/document-inspection-readiness";
 import {
   privateUploadConfigurationStatus,
   privateUploadDiagnostic,
@@ -432,6 +434,10 @@ function actionBanner(params: Record<string, string | undefined>) {
   if (params.error === "stage6_verification_required") messages.push("Stage 6 approval is blocked until current Stage 2 identity and separate employment eligibility evidence are verified. Open the linked HR handover and Stage 2 review below.");
   if (params.error === "stage7_verification_required") messages.push("Stage 7 approval is blocked because a required identity or employment eligibility verification is missing, expired, superseded, or unavailable. Resolve it in the linked HR handover and Stage 2 review below.");
   if (params.error === "stage2_identity_review_blocked") messages.push("The identity review could not be saved. Confirm your assigned review access, inspect the exact current document, and provide a verification reason.");
+  if (params.error?.startsWith("stage2_inspection_")) {
+    const issue = params.error.slice("stage2_inspection_".length).toUpperCase() as DocumentInspectionIssue;
+    messages.push(documentInspectionIssueMessage(issue));
+  }
   if (params.error === "identity_verification_failed") messages.push("The identity review could not be saved because the service encountered an unexpected error. No final hiring decision was made.");
   if (params.error === "stage1_correction_validation") messages.push("Select at least one field and enter instructions for the candidate.");
   if (params.error === "stage5_validation") messages.push("Complete the required agreement and role schedule fields.");
@@ -610,6 +616,15 @@ export default async function AdminApplicationDetail({
       if (!(error instanceof StageAuthorityError)) throw error;
     }
   }
+  const stage2InspectionReadiness = await Promise.all(stageTwoDocuments.filter((item: ApplicantDocument) => item.uploadedDocument && ["Stage 2 Primary ID Document", "Stage 2 Secondary ID Document"].includes(item.uploadedDocument.kind)).map(async (item: ApplicantDocument) => {
+    if (!stageTwoSubmission || !adminSession.organizationId) return [item.uploadedDocument!.id, { status: "CURRENT_SUBMISSION_REQUIRED" as const, message: "A current Stage 2 submission is required." }] as const;
+    const result = await prisma.$transaction((tx) => stage2IdentityInspectionReadiness(tx, {
+      organizationId: adminSession.organizationId!, applicationId: application.id, actorUserId: adminSession.id,
+      uploadedDocumentId: item.uploadedDocument!.id, expectedSubmissionId: stageTwoSubmission.id,
+    }, { checkAvailability: true }));
+    return [item.uploadedDocument!.id, result] as const;
+  }));
+  const stage2InspectionByDocument = new Map(stage2InspectionReadiness);
   const stageFour = application.stages.find(
     (stage: ApplicationStage) => stage.stageOrder === 4,
   );
@@ -1176,7 +1191,7 @@ export default async function AdminApplicationDetail({
                               ) : null}
                             </div>
                             <AdminDocumentActions
-                              url={`/api/admin/applications/${application.id}/uploads/${document.uploadedDocument.id}${canReviewStage2Identity && stageTwoSubmission && ["Stage 2 Primary ID Document", "Stage 2 Secondary ID Document"].includes(document.uploadedDocument.kind) ? `?identityInspectionSubmissionId=${encodeURIComponent(stageTwoSubmission.id)}` : ""}`}
+                              url={`/api/admin/applications/${application.id}/uploads/${document.uploadedDocument.id}${canReviewStage2Identity && stageTwoSubmission && stage2InspectionByDocument.get(document.uploadedDocument.id)?.status === "READY" ? `?identityInspectionSubmissionId=${encodeURIComponent(stageTwoSubmission.id)}` : ""}`}
                               filename={document.uploadedDocument.fileName}
                               previewable={
                                 privateFileAvailable &&
@@ -1188,10 +1203,10 @@ export default async function AdminApplicationDetail({
                                 ].includes(document.uploadedDocument.mimeType)
                               }
                               available={privateFileAvailable}
-                              viewLabel={canReviewStage2Identity && ["Stage 2 Primary ID Document", "Stage 2 Secondary ID Document"].includes(document.uploadedDocument.kind) ? "Inspect exact identity file" : "View"}
+                              viewLabel={canReviewStage2Identity && stage2InspectionByDocument.get(document.uploadedDocument.id)?.status === "READY" ? "Inspect exact identity file" : "View"}
                             />
                           </div>
-                          {canReviewStage2Identity && stageTwoSubmission && ["Stage 2 Primary ID Document", "Stage 2 Secondary ID Document"].includes(document.uploadedDocument.kind) ? (
+                          {canReviewStage2Identity && stageTwoSubmission && ["Stage 2 Primary ID Document", "Stage 2 Secondary ID Document"].includes(document.uploadedDocument.kind) && stage2InspectionByDocument.get(document.uploadedDocument.id)?.status === "READY" ? (
                             <StageReviewForm review="identity" action={adminStage2IdentityVerificationAction} className="mt-4 grid gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4 md:grid-cols-2">
                               <input type="hidden" name="applicationDbId" value={application.id} />
                               <input type="hidden" name="expectedSubmissionId" value={stageTwoSubmission.id} />
@@ -1206,7 +1221,7 @@ export default async function AdminApplicationDetail({
                                 <button className="btn btn-secondary" name="decision" value="NOT_VERIFIED">Record not verified</button>
                               </div>
                             </StageReviewForm>
-                          ) : null}
+                          ) : canReviewStage2Identity && ["Stage 2 Primary ID Document", "Stage 2 Secondary ID Document"].includes(document.uploadedDocument.kind) && stage2InspectionByDocument.get(document.uploadedDocument.id)?.status !== "READY" ? <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">{documentInspectionIssueMessage((stage2InspectionByDocument.get(document.uploadedDocument.id)?.status ?? "SYSTEM_FAILURE") as DocumentInspectionIssue)}</p> : null}
                         </article>
                       ) : null,
                   )}

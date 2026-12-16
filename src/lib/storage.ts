@@ -222,6 +222,7 @@ export async function readPrivateUpload(
 }
 
 export type ApplicantUploadCustody = {
+  restricted?: boolean;
   storageBucket?: string | null; storageVersionId?: string | null; storageEtag?: string | null;
   checksum?: string | null; scanStatus?: string; scanCompletedAt?: Date | null;
   scanProvider?: string | null; providerScanEventId?: string | null; providerScanStatus?: string | null; releasedAt?: Date | null;
@@ -234,24 +235,34 @@ export function applicantObjectLocation(upload: ApplicantUploadCustody & { provi
 
 /** Checks the exact immutable applicant file version and custody metadata without downloading its contents. */
 export async function privateUploadVersionDiagnostic(storageKey: string, provider: string, custody: ApplicantUploadCustody, expectedSizeBytes?: number) {
-  if (provider !== "aws-s3" || provider !== hrStorageProvider() || custody.scanStatus !== "CLEAN" ||
-      custody.scanProvider !== "aws-guardduty-s3" || custody.providerScanStatus !== "NO_THREATS_FOUND" ||
-      !custody.releasedAt || !custody.scanCompletedAt) return { fileExists: false };
+  if (provider !== "aws-s3" || provider !== hrStorageProvider() || !custody.restricted ||
+      !custody.storageBucket || !storageKey.startsWith("quarantine/applicants/") ||
+      !custody.storageVersionId || custody.storageVersionId === "null" || !custody.storageEtag || !custody.checksum) {
+    return { fileExists: false, issue: "STORAGE_CUSTODY_INCOMPLETE" as const };
+  }
+  if (custody.scanStatus !== "CLEAN" || custody.scanProvider !== "aws-guardduty-s3" ||
+      custody.providerScanStatus !== "NO_THREATS_FOUND" || !custody.releasedAt || !custody.scanCompletedAt ||
+      !custody.providerScanEventId) {
+    const rejected = custody.scanStatus === "QUARANTINED" || custody.scanStatus === "FAILED" ||
+      custody.providerScanStatus === "THREATS_FOUND";
+    return { fileExists: false, issue: rejected ? "SECURITY_SCAN_BLOCKED" as const : "SECURITY_SCAN_PENDING" as const };
+  }
   let location: PrivateObjectLocation;
   try {
     location = applicantObjectLocation({ ...custody, provider, storageKey });
   } catch (error) {
-    if (error instanceof ApplicantDocumentBlockedError) return { fileExists: false };
+    if (error instanceof ApplicantDocumentBlockedError) return { fileExists: false, issue: "STORAGE_CUSTODY_INCOMPLETE" as const };
     throw error;
   }
   try {
     const metadata = await hrObjectStorage().headVersion(location);
-    return { fileExists: metadata.versionId === location.versionId && metadata.eTag === location.eTag &&
+    const matches = metadata.versionId === location.versionId && metadata.eTag === location.eTag &&
       metadata.checksum === location.checksum && metadata.scanStatus === "NO_THREATS_FOUND" &&
-      (expectedSizeBytes === undefined || metadata.sizeBytes === expectedSizeBytes) };
+      (expectedSizeBytes === undefined || metadata.sizeBytes === expectedSizeBytes);
+    return matches ? { fileExists: true } : { fileExists: false, issue: "DOCUMENT_VERSION_CHANGED" as const };
   } catch (error) {
     if (error instanceof PrivateObjectNotFoundError || (error && typeof error === "object" && "code" in error && error.code === "ENOENT")) {
-      return { fileExists: false };
+      return { fileExists: false, issue: "DOCUMENT_UNAVAILABLE" as const };
     }
     if (error instanceof PrivateObjectStorageError) throw error;
     throw error;

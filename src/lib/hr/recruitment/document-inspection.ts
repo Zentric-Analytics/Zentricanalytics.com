@@ -1,9 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
 import { assertRecruitmentStageAccess } from "./stage-access";
+import { privateUploadVersionDiagnostic } from "@/lib/storage";
+import { RecruitmentDocumentInspectionError, type DocumentInspectionIssue, documentInspectionIssueMessage } from "./document-inspection-readiness";
 
 export class DocumentInspectionBlocked extends Error {
-  constructor(message: string) { super(message); this.name = "DocumentInspectionBlocked"; }
+  constructor(message: string, readonly issue: DocumentInspectionIssue = "DOCUMENT_NOT_CURRENT") { super(message); this.name = "DocumentInspectionBlocked"; }
 }
 
 type InspectionScope = {
@@ -31,7 +33,11 @@ export async function currentReleasedApplicantDocument(tx: Prisma.TransactionCli
       document.scanStatus !== "CLEAN" || document.scanProvider !== "aws-guardduty-s3" ||
       document.providerScanStatus !== "NO_THREATS_FOUND" || !document.providerScanEventId ||
       !document.releasedAt || !document.scanCompletedAt) {
-    throw new DocumentInspectionBlocked("An exact managed clean document version is required.");
+    const issue: DocumentInspectionIssue = document.scanStatus === "QUARANTINED" || document.scanStatus === "FAILED" || document.providerScanStatus === "THREATS_FOUND"
+      ? "SECURITY_SCAN_BLOCKED"
+      : document.scanStatus !== "CLEAN" || !document.releasedAt || !document.scanCompletedAt
+        ? "SECURITY_SCAN_PENDING" : "STORAGE_CUSTODY_INCOMPLETE";
+    throw new DocumentInspectionBlocked(documentInspectionIssueMessage(issue), issue);
   }
   const reviews = await tx.hrRecruitmentDocumentReview.findMany({
     where: { handoverId: handover.id, uploadedDocumentId: document.id, reviewScope: "HR" },
@@ -39,7 +45,7 @@ export async function currentReleasedApplicantDocument(tx: Prisma.TransactionCli
   if (reviews.some((review) => review.replacedById) ||
       (reviews.length && !reviews.some((review) => review.documentVersion === input.documentVersion)) ||
       (!reviews.length && input.documentVersion !== 1)) {
-    throw new DocumentInspectionBlocked("The reviewed document version is no longer current.");
+    throw new DocumentInspectionBlocked(documentInspectionIssueMessage("DOCUMENT_VERSION_CHANGED"), "DOCUMENT_VERSION_CHANGED");
   }
   const links = document.applicantDocuments.map(({ submission }) => submission);
   if (links.length) {
@@ -49,7 +55,7 @@ export async function currentReleasedApplicantDocument(tx: Prisma.TransactionCli
       select: { id: true },
     });
     if (!latest.some(({ id }) => links.some((link) => link.id === id))) {
-      throw new DocumentInspectionBlocked("The reviewed document is from a superseded submission.");
+      throw new DocumentInspectionBlocked(documentInspectionIssueMessage("DOCUMENT_NOT_CURRENT"), "DOCUMENT_NOT_CURRENT");
     }
   }
   return { handover, document, storageVersionId: document.storageVersionId, checksum: document.checksum };
@@ -64,7 +70,22 @@ async function assertInspectionActor(tx: Prisma.TransactionClient, input: Inspec
     } },
     select: { id: true },
   });
-  if (!permission) throw new DocumentInspectionBlocked("Document verification permission is required.");
+  if (!permission) throw new DocumentInspectionBlocked(documentInspectionIssueMessage("REVIEW_AUTHORIZATION_REQUIRED"), "REVIEW_AUTHORIZATION_REQUIRED");
+}
+
+export type ApplicantDocumentInspectionReadiness = { status: "READY"; message: string } | { status: DocumentInspectionIssue; message: string };
+
+export async function applicantDocumentInspectionReadiness(tx: Prisma.TransactionClient, input: InspectionActor): Promise<ApplicantDocumentInspectionReadiness> {
+  try {
+    const current = await currentReleasedApplicantDocument(tx, input);
+    await assertInspectionActor(tx, input, current.handover.applicationId);
+    const available = await privateUploadVersionDiagnostic(current.document.storageKey, current.document.provider, current.document, current.document.sizeBytes);
+    if (!available.fileExists) throw new DocumentInspectionBlocked(documentInspectionIssueMessage(available.issue ?? "DOCUMENT_UNAVAILABLE"), available.issue ?? "DOCUMENT_UNAVAILABLE");
+    return { status: "READY", message: "The exact current released file is available for assigned HR inspection." };
+  } catch (error) {
+    const issue = error instanceof DocumentInspectionBlocked ? error.issue : error instanceof RecruitmentDocumentInspectionError ? error.issue : error instanceof Error && error.name === "StageAuthorityError" ? "REVIEW_AUTHORIZATION_REQUIRED" : "SYSTEM_FAILURE";
+    return { status: issue, message: documentInspectionIssueMessage(issue) };
+  }
 }
 
 /** Called only after the protected upload route reads and validates the exact object bytes. */
@@ -74,7 +95,7 @@ export async function recordApplicantDocumentRead(tx: Prisma.TransactionClient, 
   const current = await currentReleasedApplicantDocument(tx, input);
   await assertInspectionActor(tx, input, current.handover.applicationId);
   if (current.storageVersionId !== read.storageVersionId || current.checksum !== read.checksum) {
-    throw new DocumentInspectionBlocked("The downloaded object does not match current custody.");
+    throw new DocumentInspectionBlocked(documentInspectionIssueMessage("DOCUMENT_VERSION_CHANGED"), "DOCUMENT_VERSION_CHANGED");
   }
   const { organizationId, handoverId, uploadedDocumentId, documentVersion, actorUserId } = input;
   return tx.hrRecruitmentDocumentInspection.upsert({

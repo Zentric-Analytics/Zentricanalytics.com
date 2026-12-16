@@ -9,6 +9,7 @@ import { assertRecruitmentStageAccess } from '@/lib/hr/recruitment/stage-access'
 import { StageAuthorityError } from '@/lib/hr/recruitment/stage-authority-error';
 import { StageSubmissionChangedError } from '@/lib/hr/recruitment/stage-submission-guard';
 import { recordStage2IdentityDecision, Stage2IdentityEvidenceBlocked } from '@/lib/hr/recruitment/stage2-identity';
+import { RecruitmentDocumentInspectionError } from '@/lib/hr/recruitment/document-inspection-readiness';
 import { setApplicationDeleted } from '@/lib/hr/recruitment/record-retention';
 import { createApprovedAgreementHandover } from '@/lib/hr/recruitment/offers';
 import { completeReviewedRecruitment } from '@/lib/hr/recruitment/reviewed-completion';
@@ -322,8 +323,9 @@ export async function adminStage2IdentityVerificationAction(formData: FormData) 
     destination = redirectPath(applicationId, `?success=${input.decision === 'VERIFIED' ? 'stage2_identity_verified' : 'stage2_identity_not_verified'}`);
   } catch (error) {
     if ((error as Error).message === 'NEXT_REDIRECT') throw error;
-    destination = redirectPath(applicationId, error instanceof StageAuthorityError
-      ? '?error=stage2_identity_review_blocked' : '?error=identity_verification_failed');
+    destination = redirectPath(applicationId, error instanceof RecruitmentDocumentInspectionError
+      ? `?error=stage2_inspection_${error.issue.toLowerCase()}`
+      : error instanceof StageAuthorityError ? '?error=stage2_identity_review_blocked' : '?error=identity_verification_failed');
   } finally {
     refreshStageReview(applicationId);
     revalidatePath(`/hr/admin/handovers`);

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { requireRecruitmentRead, canReadRecruitmentSensitive } from "@/lib/hr/recruitment/stage-access";
-import { DocumentInspectionBlocked, recordApplicantDocumentRead } from "@/lib/hr/recruitment/document-inspection";
-import { recordStage2IdentityInspection } from "@/lib/hr/recruitment/stage2-identity";
+import { applicantDocumentInspectionReadiness, DocumentInspectionBlocked, recordApplicantDocumentRead } from "@/lib/hr/recruitment/document-inspection";
+import { recordStage2IdentityInspection, stage2IdentityInspectionReadiness } from "@/lib/hr/recruitment/stage2-identity";
 import { StageAuthorityError } from "@/lib/hr/recruitment/stage-authority-error";
+import { documentInspectionIssueStatus, type DocumentInspectionIssue, RecruitmentDocumentInspectionError } from "@/lib/hr/recruitment/document-inspection-readiness";
 import { prisma } from "@/lib/prisma";
 import {
   privateUploadDiagnostic,
@@ -32,6 +33,7 @@ type Diagnostic = {
   inlineRequested: boolean;
   privateUploadReadSucceeded: boolean;
   responseStatus: number;
+  issueCode?: string;
   errorName?: string;
 };
 
@@ -44,8 +46,9 @@ function safeResponse(
   status: number,
   diagnostic: Diagnostic,
   errorName?: string,
+  issueCode?: string,
 ) {
-  logDiagnostic({ ...diagnostic, responseStatus: status, errorName });
+  logDiagnostic({ ...diagnostic, responseStatus: status, errorName, issueCode });
   return new NextResponse(message, { status, headers: NO_STORE });
 }
 
@@ -108,6 +111,36 @@ export async function GET(
     return safeResponse('Sensitive onboarding documents require assigned HR or sensitive-document permission.', 403, diagnostic);
   }
 
+  if (stage2IdentitySubmissionId) {
+    let readiness;
+    try {
+      readiness = await prisma.$transaction((tx) => stage2IdentityInspectionReadiness(tx, {
+        organizationId: adminSession.organizationId, applicationId, actorUserId: adminSession.id,
+        uploadedDocumentId: document.id, expectedSubmissionId: stage2IdentitySubmissionId,
+      }, { checkAvailability: true }));
+    } catch {
+      return safeResponse("The document verification service could not complete this check. No inspection was recorded.", 500, diagnostic, "DocumentInspectionReadinessError", "SYSTEM_FAILURE");
+    }
+    if (readiness.status !== "READY") {
+      const issue = readiness.status as DocumentInspectionIssue;
+      return safeResponse(readiness.message, documentInspectionIssueStatus(issue), diagnostic, undefined, issue);
+    }
+  }
+
+  const inspectionHandoverId = request.nextUrl.searchParams.get("inspectionHandoverId");
+  const handoverVersion = Number(request.nextUrl.searchParams.get("documentVersion"));
+  if (inspectionHandoverId) {
+    if (!Number.isSafeInteger(handoverVersion) || handoverVersion < 1) return safeResponse("Invalid inspection version", 400, diagnostic);
+    const readiness = await prisma.$transaction((tx) => applicantDocumentInspectionReadiness(tx, {
+      organizationId: adminSession.organizationId, handoverId: inspectionHandoverId,
+      uploadedDocumentId: document.id, documentVersion: handoverVersion, actorUserId: adminSession.id,
+    }));
+    if (readiness.status !== "READY") {
+      const issue = readiness.status as DocumentInspectionIssue;
+      return safeResponse(readiness.message, documentInspectionIssueStatus(issue), diagnostic, undefined, issue);
+    }
+  }
+
   diagnostic.provider = document.provider;
   diagnostic.storageKeyPresent = Boolean(document.storageKey);
   if (!document.provider || !document.storageKey) {
@@ -130,7 +163,7 @@ export async function GET(
   } catch (error) {
     if (error instanceof ApplicantDocumentBlockedError) {
       await prisma.auditLog.create({ data: { applicationId, actorType: "admin", actorRef: adminSession.email, action: "Applicant document download blocked", metadata: { documentId: document.id, reason: "QUARANTINE_OR_SCAN_VERIFICATION" } } });
-      return safeResponse("Document remains quarantined until its malware scan is verified.", 423, diagnostic, error.name);
+      return safeResponse("The file remains quarantined until the managed malware scan releases the exact version.", 423, diagnostic, error.name, "SECURITY_SCAN_PENDING");
     }
     const errorName = error instanceof Error ? error.name : "Error";
     const storageStatus = await privateUploadDiagnostic(document.storageKey, document.provider);
@@ -160,7 +193,6 @@ export async function GET(
     );
   }
 
-  const inspectionHandoverId = request.nextUrl.searchParams.get("inspectionHandoverId");
   if (stage2IdentitySubmissionId) {
     try {
       await prisma.$transaction((tx) => recordStage2IdentityInspection(tx, {
@@ -170,24 +202,31 @@ export async function GET(
       }), { isolationLevel: "Serializable" });
     } catch (error) {
       const conflict = error as { code?: string };
-      const status = conflict.code === "P2034" ? 409 : error instanceof StageAuthorityError ? 403 : 500;
-      const message = status === 409 ? "The identity record changed. Reload and inspect the current version."
-        : status === 403 ? "Current authorized HR review is required to inspect this identity document."
-          : "The document inspection could not be recorded because of a service error.";
-      return safeResponse(message, status, diagnostic, error instanceof Error ? error.name : "IdentityInspectionError");
+      if (error instanceof RecruitmentDocumentInspectionError) {
+        return safeResponse(error.message, documentInspectionIssueStatus(error.issue), diagnostic, error.name, error.issue);
+      }
+      if (conflict.code === "P2034") {
+        return safeResponse("The application changed while the file was being reviewed. Reload and inspect the current version.", 409, diagnostic, "ConcurrentApplicationChange", "SUBMISSION_CHANGED");
+      }
+      const issue = error instanceof StageAuthorityError ? "REVIEW_AUTHORIZATION_REQUIRED" : "SYSTEM_FAILURE";
+      return safeResponse(
+        issue === "REVIEW_AUTHORIZATION_REQUIRED"
+          ? "Your current role or recruitment assignment does not authorize this review."
+          : "The document verification service encountered an unexpected error. No inspection was recorded.",
+        documentInspectionIssueStatus(issue), diagnostic, error instanceof Error ? error.name : "IdentityInspectionError", issue,
+      );
     }
   }
   if (inspectionHandoverId) {
-    const version = Number(request.nextUrl.searchParams.get("documentVersion"));
-    if (!Number.isSafeInteger(version) || version < 1) return safeResponse("Invalid inspection version", 400, diagnostic);
     try {
       await prisma.$transaction((tx) => recordApplicantDocumentRead(tx, {
         organizationId: adminSession.organizationId, handoverId: inspectionHandoverId,
-        uploadedDocumentId: document.id, documentVersion: version, actorUserId: adminSession.id,
+        uploadedDocumentId: document.id, documentVersion: handoverVersion, actorUserId: adminSession.id,
       }, document), { isolationLevel: "Serializable" });
     } catch (error) {
-      const status = error instanceof DocumentInspectionBlocked || error instanceof StageAuthorityError ? 403 : 500;
-      return safeResponse(status === 403 ? "Current assigned reviewer access is required to open this version for inspection." : "The document inspection could not be recorded because of a service error.", status, diagnostic, error instanceof Error ? error.name : "DocumentInspectionError");
+      if (error instanceof DocumentInspectionBlocked) return safeResponse(error.message, documentInspectionIssueStatus(error.issue), diagnostic, error.name, error.issue);
+      const issue = error instanceof StageAuthorityError ? "REVIEW_AUTHORIZATION_REQUIRED" : "SYSTEM_FAILURE";
+      return safeResponse(issue === "REVIEW_AUTHORIZATION_REQUIRED" ? "Your current role or HR assignment does not authorize this inspection." : "The document inspection could not be recorded because of a service error.", documentInspectionIssueStatus(issue), diagnostic, error instanceof Error ? error.name : "DocumentInspectionError", issue);
     }
   }
 
