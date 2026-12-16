@@ -143,6 +143,6 @@ export async function requireCurrentDocumentInspection(tx: Prisma.TransactionCli
       confirmedAt: { not: null }, storageVersionId: current.storageVersionId, checksum: current.checksum,
     },
   });
-  if (!inspection) throw new DocumentInspectionBlocked("Current exact-version inspection is required.");
+  if (!inspection) throw new DocumentInspectionBlocked(documentInspectionIssueMessage("INSPECTION_REQUIRED"), "INSPECTION_REQUIRED");
   return { inspection, document: current.document };
 }
