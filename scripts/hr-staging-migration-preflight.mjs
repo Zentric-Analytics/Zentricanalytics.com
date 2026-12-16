@@ -52,6 +52,8 @@ export function verifyStagingMigrationCompatibility(prisma) {
 const reviewedOnlineMigrations = Object.freeze({
   "20261212160000_contractual_offer_start": "0d24647f2eccf5637ee740372ae7aa9a68e3d36c013a721f9ae9fd18015ab127",
   "20261214120000_hr_organizational_foundation_and_stage8_reopen": "33b97d0f9c58af48238e6b44ac80868b80ac396b44535f876e86e2347161d8e3",
+  "20261215100000_stage3_activity_publication": "f16633bda91fe4bf18f8beed0077fc1d17cb5fbb97bca544149f815aba941a2a",
+  "20261215100000_stage3_instruction_draft": "d32f4bb410601006bf2ddc9ba683aa1548cfa411fe4006a96edf15ec0503640c",
 });
 
 export function assertStagingOnlineMigrations(pending, reviewed = reviewedOnlineMigrations) {
