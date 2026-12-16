@@ -3,6 +3,7 @@ import { appendHrAudit } from "@/lib/hr/audit";
 import { privateUploadVersionDiagnostic } from "@/lib/storage";
 import { assertRecruitmentStageAccess } from "./stage-access";
 import { StageAuthorityError } from "./stage-authority-error";
+import { documentInspectionIssueMessage, type DocumentInspectionIssue, RecruitmentDocumentInspectionError } from "./document-inspection-readiness";
 import { resolveStage2IdentityExpiry } from "./stage2-identity-expiry";
 
 export { resolveStage2IdentityExpiry };
@@ -96,6 +97,21 @@ function managedCleanDocument(document: Stage2Document) {
     Boolean(document.releasedAt) && Boolean(document.scanCompletedAt);
 }
 
+function custodyIssue(document: Stage2Document): DocumentInspectionIssue | null {
+  if (document.provider !== "aws-s3" || !document.restricted || !document.storageBucket ||
+      !document.storageKey.startsWith("quarantine/applicants/") || !document.storageVersionId ||
+      document.storageVersionId === "null" || !document.storageEtag || !document.checksum) {
+    return "STORAGE_CUSTODY_INCOMPLETE";
+  }
+  if (document.scanStatus !== "CLEAN" || document.scanProvider !== "aws-guardduty-s3" ||
+      document.providerScanStatus !== "NO_THREATS_FOUND" || !document.providerScanEventId) {
+    return ["QUARANTINED", "FAILED"].includes(document.scanStatus) ||
+      document.providerScanStatus === "THREATS_FOUND" ? "SECURITY_SCAN_BLOCKED" : "SECURITY_SCAN_PENDING";
+  }
+  if (!document.releasedAt || !document.scanCompletedAt) return "SECURITY_SCAN_PENDING";
+  return null;
+}
+
 function fingerprint(document: Stage2Document) {
   return {
     applicantId: document.applicantId,
@@ -178,16 +194,58 @@ async function assertReviewer(tx: Tx, input: Scope & { actorUserId: string }) {
 
 async function currentDocument(tx: Tx, scope: Scope & { uploadedDocumentId: string; expectedSubmissionId?: string }) {
   const { stage, submission, documents } = await latestStage2Documents(tx, scope);
-  if (!stage || !submission) throw new StageAuthorityError("The current Stage 2 submission is unavailable.");
+  if (!stage || !submission) throw new RecruitmentDocumentInspectionError("CURRENT_SUBMISSION_REQUIRED");
   if (scope.expectedSubmissionId && scope.expectedSubmissionId !== submission.id) {
-    throw new StageAuthorityError("The Stage 2 submission changed. Reload before reviewing this document.");
+    throw new RecruitmentDocumentInspectionError("SUBMISSION_CHANGED");
   }
   const document = documents.find((item) => item.documentId === scope.uploadedDocumentId);
-  if (!document || !documentIsIdentityEvidence(document) || document.documentLinkStatus !== "Submitted") {
-    throw new StageAuthorityError("Choose an identity document attached to the current Stage 2 submission.");
-  }
-  if (!managedCleanDocument(document)) throw new StageAuthorityError("The exact identity document is not released with current clean storage custody.");
+  if (!document || !documentIsIdentityEvidence(document)) throw new RecruitmentDocumentInspectionError("DOCUMENT_NOT_CURRENT");
+  if (document.documentLinkStatus !== "Submitted") throw new RecruitmentDocumentInspectionError("DOCUMENT_NOT_SUBMITTED");
+  const issue = custodyIssue(document);
+  if (issue) throw new RecruitmentDocumentInspectionError(issue);
   return document;
+}
+
+export type Stage2IdentityInspectionReadiness =
+  | { status: "READY"; message: string }
+  | { status: DocumentInspectionIssue; message: string };
+
+export async function stage2IdentityInspectionReadiness(tx: Tx, input: Scope & {
+  actorUserId: string; uploadedDocumentId: string; expectedSubmissionId: string;
+  storageVersionId?: string | null; checksum?: string | null;
+}, options: { checkAvailability?: boolean } = {}): Promise<Stage2IdentityInspectionReadiness> {
+  try {
+    await assertReviewer(tx, input);
+    const document = await currentDocument(tx, input);
+    if (input.storageVersionId !== undefined && input.storageVersionId !== document.storageVersionId ||
+        input.checksum !== undefined && input.checksum !== document.checksum) {
+      throw new RecruitmentDocumentInspectionError("DOCUMENT_VERSION_CHANGED");
+    }
+    if (options.checkAvailability) {
+      const available = await privateUploadVersionDiagnostic(document.storageKey, document.provider, document, document.sizeBytes);
+      if (!available.fileExists) {
+        throw new RecruitmentDocumentInspectionError(available.issue ?? "DOCUMENT_UNAVAILABLE");
+      }
+    }
+    return { status: "READY", message: "The exact current identity file is ready for authorized inspection." };
+  } catch (error) {
+    if (error instanceof RecruitmentDocumentInspectionError) {
+      return { status: error.issue, message: documentInspectionIssueMessage(error.issue) };
+    }
+    if (error instanceof StageAuthorityError) {
+      return { status: "REVIEW_AUTHORIZATION_REQUIRED", message: documentInspectionIssueMessage("REVIEW_AUTHORIZATION_REQUIRED") };
+    }
+    return { status: "SYSTEM_FAILURE", message: documentInspectionIssueMessage("SYSTEM_FAILURE") };
+  }
+}
+
+async function requireStage2IdentityInspectionReady(tx: Tx, input: Scope & {
+  actorUserId: string; uploadedDocumentId: string; expectedSubmissionId: string;
+  storageVersionId?: string | null; checksum?: string | null;
+}) {
+  const readiness = await stage2IdentityInspectionReadiness(tx, input);
+  if (readiness.status !== "READY") throw new RecruitmentDocumentInspectionError(readiness.status);
+  return currentDocument(tx, input);
 }
 
 export async function recordStage2IdentityInspection(tx: Tx, input: Scope & {
@@ -195,11 +253,7 @@ export async function recordStage2IdentityInspection(tx: Tx, input: Scope & {
   storageVersionId?: string | null; checksum?: string | null;
 }) {
   await tx.$queryRaw`SELECT id FROM "JobApplication" WHERE id = ${input.applicationId} AND "organizationId" = ${input.organizationId} FOR UPDATE`;
-  await assertReviewer(tx, input);
-  const document = await currentDocument(tx, input);
-  if (input.storageVersionId !== document.storageVersionId || input.checksum !== document.checksum) {
-    throw new StageAuthorityError("The opened document does not match the current Stage 2 file version.");
-  }
+  const document = await requireStage2IdentityInspectionReady(tx, input);
   return appendHrAudit(tx, {
     organizationId: input.organizationId, actorUserId: input.actorUserId, entityType: "JobApplication",
     entityId: input.applicationId, action: stage2IdentityInspectionAction,
@@ -213,8 +267,7 @@ export async function recordStage2IdentityDecision(tx: Tx, input: Scope & {
   reason: string; expiryDate?: string; noExpiry: boolean; qualifiedReviewer: boolean;
 }) {
   await tx.$queryRaw`SELECT id FROM "JobApplication" WHERE id = ${input.applicationId} AND "organizationId" = ${input.organizationId} FOR UPDATE`;
-  await assertReviewer(tx, input);
-  const document = await currentDocument(tx, input);
+  const document = await requireStage2IdentityInspectionReady(tx, input);
   if (!input.qualifiedReviewer || input.reason.trim().length < 10) {
     throw new StageAuthorityError("Confirm reviewer qualification and record a case-specific reason of at least 10 characters.");
   }
