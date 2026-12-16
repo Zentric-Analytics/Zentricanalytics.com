@@ -713,7 +713,7 @@ export function toStage5SubmissionPayload(data: Stage5CandidateSubmissionInput, 
 
 const limited = (label: string, max = 300) => z.string().trim().min(1, `${label} is required.`).max(max, `${label} is too long.`);
 const optionalLimited = (max = 1000) => z.string().trim().max(max).optional().or(z.literal(""));
-export const onboardingDocumentKinds = ["additionalDocument"] as const;
+export const onboardingDocumentKinds = ["additionalDocument", "employmentEligibilityDocument"] as const;
 export const stage6CandidateSchema = z.object({
   fullLegalName: limited("Full legal name", 160), preferredName: optionalLimited(120), dateOfBirth: birthDate, residentialAddress: limited("Residential address", 500), currentCity: limited("Current city", 120), stateOfResidence: limited("State of residence", 120), nationality: limited("Nationality", 120), phoneNumber: limited("Phone number", 80), email: z.string().trim().email("Enter a valid email address.").max(180),
   confirmedStartDate: z.iso.date("Enter a valid confirmed start date."), preferredStartDateNotes: optionalLimited(500), workModeReadiness: limited("Work mode readiness", 500), equipmentNeeds: limited("Equipment needs", 500), internetPowerReadiness: limited("Internet/power readiness", 500), availabilityForOrientation: limited("Orientation availability", 500), emergencyStartConstraints: optionalLimited(500),

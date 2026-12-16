@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ prisma: {} as Record<string, unknown>, send: vi.fn(), outbox: vi.fn(), signed: vi.fn() }));
+const mocks = vi.hoisted(() => ({ prisma: {} as Record<string, unknown>, send: vi.fn(), outbox: vi.fn(), signed: vi.fn(), handoverVerify: vi.fn() }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect: () => { throw new Error('NEXT_REDIRECT'); } }));
 vi.mock('@/lib/hr/permissions/authorize', () => ({ requireAuthenticatedUser: async () => ({ user: { id: 'hr', email: 'hr@example.test', organizationId: 'org' } }) }));
@@ -11,6 +11,10 @@ vi.mock('@/lib/hr/notifications/outbox', () => ({ enqueueHrEmail: mocks.outbox }
 vi.mock('@/lib/hr/recruitment/agreement-revisions', () => ({
   requireAgreementOffer: vi.fn().mockResolvedValue({ id: 'accepted-offer-version' }),
   requireSignedAgreementRevision: mocks.signed,
+}));
+vi.mock('@/lib/hr/recruitment/verification-evidence', () => ({
+  HandoverEvidenceBlocked: class HandoverEvidenceBlocked extends Error {},
+  requireApplicationHandoverVerification: mocks.handoverVerify,
 }));
 import { adminStage5Action, adminStage6Action, adminStage7Action } from '@/app/admin/applications/actions';
 
@@ -27,6 +31,7 @@ describe('simultaneous stage approval preserves first successful decision', () =
       mocks.send.mockReset().mockResolvedValue({ status: 'sent' });
       mocks.outbox.mockClear();
       mocks.signed.mockClear();
+      mocks.handoverVerify.mockReset().mockResolvedValue(undefined);
       let reads = 0;
       let release!: () => void;
       const bothRead = new Promise<void>(resolve => { release = resolve; });
@@ -77,6 +82,12 @@ describe('simultaneous stage approval preserves first successful decision', () =
       expect(reads).toBe(2);
       expect(locks).toBe(2);
       expect.soft(approval).toHaveBeenCalledTimes(1);
+      if ((order === 6 || order === 7) && decision === 'approve') {
+        expect(mocks.handoverVerify).toHaveBeenCalledOnce();
+        expect(mocks.handoverVerify).toHaveBeenCalledWith(expect.anything(), { organizationId: 'org', applicationId: 'app' });
+      } else {
+        expect(mocks.handoverVerify).not.toHaveBeenCalled();
+      }
       if (order === 5) {
         expect(mocks.signed).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
           organizationId: 'org', applicationId: 'app', offerVersionId: 'accepted-offer-version', expectedSubmissionId: submission.id,

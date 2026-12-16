@@ -263,7 +263,7 @@ describe("administrative recruitment forms", () => {
     </HandoverActionForm>);
     fill("to", "VERIFIED");
     fill("reason", "Short");
-    fill("evidenceExpiryUtc", "invalid");
+    fill("evidenceExpiryUtc", "2000-01-01");
     click(/Update/);
     for (const name of ["documentReviewId", "qualifiedReviewer", "reason", "evidenceExpiryUtc"]) {
       expect(error(name)).toBeTruthy();

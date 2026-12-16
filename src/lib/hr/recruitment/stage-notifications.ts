@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { enqueueHrEmail } from "../notifications/outbox";
 
 /** Route submission notices without including submitted documents or form data. */
-export async function notifyRecruitmentStageSubmitted(tx: Prisma.TransactionClient, input: { applicationId: string; stage: 2 | 3 | 5 | 6 | 7; submissionId: string }) {
+export async function notifyRecruitmentStageSubmitted(tx: Prisma.TransactionClient, input: { applicationId: string; stage: 2 | 3 | 5 | 6 | 7; submissionId: string; eventKey?: string }) {
   const app = await tx.jobApplication.findUniqueOrThrow({ where: { id: input.applicationId } });
   if (!app.organizationId) return 0; // Unmapped historical applications require administrative reconciliation.
   if (!app.vacancyId || app.deletedAt) throw new Error("A current vacancy link is required for submission routing.");
@@ -22,6 +22,6 @@ export async function notifyRecruitmentStageSubmitted(tx: Prisma.TransactionClie
   }
   const unique = [...new Map(recipients.map(person => [person.id, person])).values()];
   if (!unique.length) throw new Error("No active reviewer is available for this submission.");
-  for (const person of unique) await enqueueHrEmail(tx, { organizationId: app.organizationId, recipient: person.email, template: "hr-recruitment-stage-submitted", subject: `Application stage ${input.stage} is ready for review`, payload: { applicationId: app.id, stage: input.stage, href: `/hr/recruitment/${app.id}` }, idempotencyKey: `stage-submitted:${input.submissionId}:${person.id}` });
+  for (const person of unique) await enqueueHrEmail(tx, { organizationId: app.organizationId, recipient: person.email, template: "hr-recruitment-stage-submitted", subject: `Application stage ${input.stage} is ready for review`, payload: { applicationId: app.id, stage: input.stage, href: `/hr/recruitment/${app.id}` }, idempotencyKey: `stage-submitted:${input.eventKey ?? input.submissionId}:${person.id}` });
   return unique.length;
 }

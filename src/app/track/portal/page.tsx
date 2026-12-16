@@ -24,7 +24,7 @@ import {
   toStageStatus,
   parseStage5RoleSchedule,
 } from "@/lib/hiring";
-import { requestCandidateException, signOutCandidate, submitGovernedDocumentReplacement, submitOfferDecision, submitStage3, submitStage5, submitStage6, submitStage7, submitStageOneCorrection, withdrawCandidateApplication } from "../actions";
+import { requestCandidateException, signOutCandidate, submitGovernedDocumentReplacement, submitHistoricalEligibilityEvidence, submitHistoricalIdentityEvidence, submitOfferDecision, submitStage3, submitStage5, submitStage6, submitStage7, submitStageOneCorrection, withdrawCandidateApplication } from "../actions";
 import { prisma } from "@/lib/prisma";
 import { sha256 } from "@/lib/security";
 import { loadCandidateInterviews } from "@/lib/hr/recruitment/candidate-interviews";
@@ -33,6 +33,7 @@ import { candidateAssessmentSelect, assessmentResponse } from "@/lib/hr/recruitm
 import { AssessmentResponseForm } from "./AssessmentResponseForm";
 import { readAgreementCorrection, readStageOneCorrection, stageOneCorrectionLabels } from "@/lib/hr/recruitment/candidate-corrections";
 import { formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
+import { currentStage2IdentityVerification } from "@/lib/hr/recruitment/stage2-identity";
 import { OfferAmendmentCard } from "./OfferAmendmentCard";
 import offerStyles from "./portal-offer.module.css";
 import { APPLICATION_STATUSES, recruitmentTransitionMaps } from "@/lib/hr/recruitment/states";
@@ -285,8 +286,41 @@ export default async function Portal({
   });
   const governedHandover = await prisma.hrRecruitmentHandover.findFirst({
     where: { applicationId: application.id, organizationId: application.organizationId ?? undefined },
-    include: { documentReviews: true },
+    include: { documentReviews: true, requirements: true },
   });
+  const handoverDefinitions = governedHandover ? await prisma.hrRecruitmentRequirementDefinition.findMany({
+    where: { organizationId: application.organizationId ?? undefined, key: { in: ["IDENTITY", "RIGHT_TO_WORK"] } },
+  }) : [];
+  const eligibilityRequirement = governedHandover?.requirements.find((row) => handoverDefinitions.find((definition) => definition.id === row.definitionId)?.key === "RIGHT_TO_WORK");
+  const recoveryWindowOpen = [6, 7, 8].includes(application.currentStageOrder) && !withdrawn &&
+    !["Hired", "Rejected", "Withdrawn"].includes(application.status) && !["HIRED", "REJECTED", "WITHDRAWN"].includes(application.recruitmentStatus ?? "");
+  let stage2Identity: Awaited<ReturnType<typeof currentStage2IdentityVerification>> | null = null;
+  let stage2IdentitySystemFailure = false;
+  if (recoveryWindowOpen && application.organizationId) {
+    try {
+      stage2Identity = await prisma.$transaction((tx) => currentStage2IdentityVerification(tx,
+        { organizationId: application.organizationId!, applicationId: application.id }, { checkAvailability: true }));
+    } catch (error) {
+      stage2IdentitySystemFailure = true;
+      console.info("candidateIdentityStatusUnavailable", { errorName: error instanceof Error ? error.name : "UnknownError" });
+    }
+  }
+  const needsIdentityRecovery = recoveryWindowOpen && Boolean(stage2Identity?.stageSubmissionId) && stage2Identity?.status !== "VERIFIED";
+  const eligibilityExpired = Boolean(eligibilityRequirement?.status === "VERIFIED" && eligibilityRequirement.expiresAt && eligibilityRequirement.expiresAt <= new Date());
+  const needsEligibilityRecovery = recoveryWindowOpen && Boolean(eligibilityRequirement) &&
+    (eligibilityRequirement!.status !== "VERIFIED" || eligibilityExpired);
+  const eligibilityEvidence = eligibilityRequirement?.evidence && typeof eligibilityRequirement.evidence === "object" && !Array.isArray(eligibilityRequirement.evidence)
+    ? eligibilityRequirement.evidence as Record<string, unknown> : {};
+  const candidateEligibilityInstructions = typeof eligibilityEvidence.candidateInstructions === "string" && eligibilityEvidence.candidateInstructions.trim()
+    ? eligibilityEvidence.candidateInstructions : "HR has not provided case-specific instructions yet. Contact the hiring team before submitting a document.";
+  const identityStatusLabel: Record<string, string> = {
+    VERIFIED: "Verified against the current Stage 2 document",
+    NOT_VERIFIED: "HR recorded that the document did not verify identity",
+    NOT_REVIEWED: "Awaiting authorized HR identity review",
+    STALE: "The prior decision no longer matches the current document",
+    EXPIRED: "The identity verification has expired",
+    UNAVAILABLE: "The exact current document is unavailable for verification",
+  };
   const replacementRequests = governedHandover?.documentReviews.filter((review) => review.status === "REPLACEMENT_REQUESTED") ?? [];
   const governedLifecycleActive = Boolean(governedOffer?.activeVersion && ["ISSUED", "DECLINED"].includes(governedOffer.status));
   const withdrawalStatus = APPLICATION_STATUSES.find(status => status === application.recruitmentStatus);
@@ -336,6 +370,16 @@ export default async function Portal({
         <PortalFeedback error={error} success={success} />
         {!governedLifecycleActive && <a href="#portal-progress-title" className={`mb-4 inline-flex min-h-11 items-center text-sm font-semibold text-brand underline lg:hidden ${styles.legacyJump}`}>Choose another stage</a>}
         <form action={signOutCandidate} className={`mb-4 flex justify-end ${styles.signOut}`}><PortalSubmitButton className="btn btn-secondary">Sign out</PortalSubmitButton></form>
+        {recoveryWindowOpen && <section className="card mb-5 space-y-4 p-5" aria-labelledby="verification-recovery-title">
+          <div><h2 id="verification-recovery-title" className="text-xl font-bold">Verification requirements</h2><p className="mt-1 text-sm text-slate-600">These checks can be resolved without restarting completed recruitment stages. Identity and employment eligibility are separate decisions.</p></div>
+          <article className="rounded-xl border p-4"><h3 className="font-semibold">Identity verification · {stage2IdentitySystemFailure ? "Could not check current evidence status" : identityStatusLabel[stage2Identity?.status ?? "NOT_REVIEWED"]}</h3>
+            {stage2IdentitySystemFailure ? <p className="mt-2 text-sm text-amber-800">The service could not check the current file and storage version. Contact HR to review the record; do not upload another copy until availability is restored.</p> : needsIdentityRecovery ? <PortalForm action={submitHistoricalIdentityEvidence} className="mt-3 space-y-3"><p className="text-sm text-slate-600">Upload a current government identity document for an authorized HR reviewer to inspect in Stage 2. Uploading does not verify identity or change your completed stages.</p><label className="block text-sm font-semibold">Current primary identity document<input className="input mt-1" name="identityDocument" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required /></label><PortalSubmitButton className="btn btn-primary">Submit identity document for HR review</PortalSubmitButton></PortalForm> : stage2Identity?.status === "VERIFIED" ? <p className="mt-2 text-sm text-slate-600">Your current Stage 2 verification is valid.</p> : <p className="mt-2 text-sm text-amber-800">The existing Stage 2 submission is not available for self-service correction. Contact HR to reconcile the record.</p>}
+          </article>
+          {eligibilityRequirement ? <article className="rounded-xl border p-4"><h3 className="font-semibold">Employment eligibility · {eligibilityExpired ? "Verification expired" : eligibilityRequirement.status === "VERIFIED" ? "Verified" : eligibilityRequirement.status === "SUBMITTED" ? "Submitted and awaiting HR review" : eligibilityRequirement.status === "UNDER_REVIEW" ? "Under HR review" : eligibilityRequirement.status === "REJECTED" ? "HR requested correction" : eligibilityRequirement.status === "PENDING_SUBMISSION" ? "Evidence requested" : "Not yet verified"}</h3>
+            {needsEligibilityRecovery ? <><p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{candidateEligibilityInstructions}</p><p className="mt-2 text-sm text-slate-600">Use the evidence requested by HR. Identity documents or nationality alone do not establish employment eligibility. If HR has not given case-specific instructions, contact the hiring team first.</p>
+              {eligibilityRequirement.status === "PENDING_SUBMISSION" || eligibilityRequirement.status === "REJECTED" || eligibilityExpired ? <PortalForm action={submitHistoricalEligibilityEvidence} className="mt-3 space-y-3"><label className="block text-sm font-semibold">Employment eligibility evidence<input className="input mt-1" name="eligibilityDocument" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" required /></label><PortalSubmitButton className="btn btn-primary">Submit evidence for HR review</PortalSubmitButton></PortalForm> : <p className="mt-2 text-sm font-semibold text-amber-800">Wait for HR review or a specific correction request before uploading another version.</p>}</> : <p className="mt-2 text-sm text-slate-600">This verification remains current through {eligibilityRequirement.expiresAt?.toLocaleDateString() ?? "no recorded expiry"}.</p>}
+          </article> : <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">Employment eligibility review is not configured for this application yet. Contact HR; no legal or jurisdiction-specific requirement is inferred by the portal.</p>}
+        </section>}
         {canWithdraw && <details className={`card mb-5 p-4 ${styles.accountAction}`}><summary className="cursor-pointer text-sm font-semibold">Withdraw my application</summary>
           <PortalForm action={withdrawCandidateApplication} className="mt-3 space-y-3">
             <input type="hidden" name="expectedVersion" value={application.version} />
@@ -831,7 +875,7 @@ export default async function Portal({
                     ["Employment readiness", [["confirmedStartDate","Confirmed start date", roleSchedule.startDate ?? "", "date"],["preferredStartDateNotes","Preferred start-date notes (optional)", "", "textarea"],["workModeReadiness","Work mode readiness", "", "textarea"],["equipmentNeeds","Equipment needs", "", "textarea"],["internetPowerReadiness","Internet/power readiness", "", "textarea"],["availabilityForOrientation","Availability for orientation", "", "textarea"],["emergencyStartConstraints","Emergency start constraints (optional)", "", "textarea"]]],
                     ["Next of kin / emergency contact", [["nextOfKinName","Next of kin name", "", "text"],["nextOfKinRelationship","Next of kin relationship", "", "text"],["nextOfKinPhone","Next of kin phone", "", "tel"],["nextOfKinEmail","Next of kin email (optional)", "", "email"],["nextOfKinAddress","Next of kin address (optional)", "", "textarea"],["emergencyContactName","Emergency contact name", "", "text"],["emergencyContactRelationship","Emergency contact relationship", "", "text"],["emergencyContactPhone","Emergency contact phone", "", "tel"],["emergencyContactAddress","Emergency contact address (optional)", "", "textarea"]]],
                   ].map(([title, fields]) => <section className={`rounded-2xl border border-slate-200 p-4 ${formStyles.section}`} key={title as string}><h3 className={`font-bold text-ink ${formStyles.heading}`}>{title as string}</h3><div className={`mt-4 grid gap-4 md:grid-cols-2 ${formStyles.fields}`}>{(fields as string[][]).map(([name,label,defaultValue,type]) => <label className="block text-sm font-semibold" key={name}>{label}{type === "textarea" ? <textarea className="input mt-1 min-h-24" name={name} defaultValue={defaultValue} required={!label.includes("optional")} /> : <input className="input mt-1" name={name} type={type} defaultValue={defaultValue} required={!label.includes("optional")} />}</label>)}</div></section>)}
-                  <section className={`rounded-2xl border border-slate-200 p-4 ${formStyles.section}`}><h3 className={`font-bold text-ink ${formStyles.heading} ${formStyles.headingWithHint}`}>Uploads</h3><p className={`mt-2 text-sm text-slate-600 ${formStyles.hint}`}>Maximum 20 MB per file and 24 MB combined.</p><div className={`mt-4 grid gap-4 md:grid-cols-3 ${formStyles.fields}`}>{[["additionalDocument","Additional onboarding document (optional)"]].map(([name,label]) => <label className="block text-sm font-semibold" key={name}>{label}<input className="input mt-1" name={name} type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" /></label>)}</div></section>
+                  <section className={`rounded-2xl border border-slate-200 p-4 ${formStyles.section}`}><h3 className={`font-bold text-ink ${formStyles.heading} ${formStyles.headingWithHint}`}>Uploads</h3><p className={`mt-2 text-sm text-slate-600 ${formStyles.hint}`}>Maximum 20 MB per file and 24 MB combined. HR may request evidence for employment eligibility; do not assume nationality or an identity document determines eligibility.</p>{eligibilityRequirement && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{candidateEligibilityInstructions}</p>}<div className={`mt-4 grid gap-4 md:grid-cols-3 ${formStyles.fields}`}><label className="block text-sm font-semibold">Additional onboarding document (optional)<input className="input mt-1" name="additionalDocument" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" /></label><label className="block text-sm font-semibold">Employment eligibility evidence (only if requested by HR)<input className="input mt-1" name="employmentEligibilityDocument" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" /></label></div></section>
                   <section className={`space-y-3 rounded-2xl border border-slate-200 p-4 ${formStyles.section}`}><h3 className={`font-bold text-ink ${formStyles.heading}`}>Declarations and e-signature</h3>{[["declarationAccuracy","I confirm the information is accurate."],["employmentAdministrationConsent","I consent to Zentric Analytics LTD processing this information for employment administration."],["finalApprovalAcknowledgement","I understand onboarding remains subject to policy acknowledgements and final HR approval."],["changeNotificationAgreement","I agree to notify HR if onboarding information changes."],["electronicSignatureConsent","I consent to sign electronically."]].map(([name,label]) => <label className="flex gap-2 text-sm font-semibold" key={name}><input name={name} type="checkbox" required /> {label}</label>)}<label className="block text-sm font-semibold">Type full legal name as electronic signature<input className="input mt-1" name="signatureName" required /></label></section>
                   <PortalSubmitButton className="btn btn-primary" type="submit">Submit onboarding for HR review</PortalSubmitButton>
                 </PortalForm>

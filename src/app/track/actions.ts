@@ -310,6 +310,8 @@ function portalUrl(params: Record<string, string>) {
   return `/track/portal?${search.toString()}`;
 }
 
+class CandidateEvidenceBlocked extends Error {}
+
 export async function submitStageOneCorrection(formData: FormData) {
   const session = await candidateSessionToken();
   if (!session) redirect("/track?verified=0");
@@ -968,7 +970,12 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
   if (!review) redirect(portalUrl({ error: "replacement_not_open" }));
   const previous = await prisma.uploadedDocument.findFirstOrThrow({
     where: { id: review.uploadedDocumentId, applicationId: access.application.id },
+    include: { applicantDocuments: { include: { submission: { select: { stageId: true } } } } },
   });
+  if (previous.kind.startsWith("Stage 2 ")) {
+    const identityFileError = validateIdentityDocumentFile(file, "Choose a valid identity document.");
+    if (identityFileError) return { fieldErrors: { replacementFile: identityFileError } };
+  }
   let saved: Awaited<ReturnType<typeof savePrivateUpload>> | undefined;
   try {
     const stored = await savePrivateUpload(file, access.application.applicationId);
@@ -979,7 +986,7 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
         applicationId: access.application.id, verifiedSessionTokenHash: sha256(session),
         sessionExpiresAt: { gt: new Date() }, application: { deletedAt: null },
       } });
-      if (!liveAccess) throw new Error("Candidate session expired.");
+      if (!liveAccess) throw new CandidateEvidenceBlocked("Your secure session expired. Sign in again and resubmit the document.");
       const replacement = await tx.uploadedDocument.create({
         data: {
           applicationId: access.application.id,
@@ -990,6 +997,13 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
           ...applicantUploadMetadata(stored),
         },
       });
+      const priorLink = previous.applicantDocuments[0];
+      const linkedStage = priorLink ? await tx.hiringStage.findFirst({ where: { id: priorLink.submission.stageId, applicationId: access.application.id } }) :
+        await tx.hiringStage.findFirst({ where: { applicationId: access.application.id, stageOrder: previous.kind.startsWith("Stage 2 ") ? 2 : 6 } });
+      const currentSubmission = linkedStage ? await tx.stageSubmission.findFirst({ where: { stageId: linkedStage.id }, orderBy: [{ version: "desc" }, { createdAt: "desc" }] }) : null;
+      if (!currentSubmission) throw new Error("The current recruitment submission for this document is unavailable.");
+      await tx.applicantDocument.updateMany({ where: { uploadedDocumentId: previous.id, status: "Submitted" }, data: { status: "Superseded" } });
+      await tx.applicantDocument.create({ data: { submissionId: currentSubmission.id, uploadedDocumentId: replacement.id, status: "Submitted" } });
       const claimed = await tx.hrRecruitmentDocumentReview.updateMany({
         where: { id: review.id, status: "REPLACEMENT_REQUESTED", replacedById: null },
         data: { replacedById: replacement.id },
@@ -1008,6 +1022,13 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
           status: "PENDING",
         },
       });
+      if (previous.kind === "Stage 6 Employment Eligibility Evidence") {
+        const definition = await tx.hrRecruitmentRequirementDefinition.findFirst({ where: { organizationId: verificationOrganizationId, key: "RIGHT_TO_WORK" } });
+        const requirement = definition && await tx.hrRecruitmentRequirement.findUnique({ where: { handoverId_definitionId: { handoverId: review.handoverId, definitionId: definition.id } } });
+        if (requirement && requirement.status !== "VERIFIED") {
+          await tx.hrRecruitmentRequirement.updateMany({ where: { id: requirement.id, version: requirement.version }, data: { status: "SUBMITTED", evaluatedAt: new Date(), evaluatedById: null, evidence: { candidateInstructions: "Replacement evidence submitted; awaiting HR review." }, version: { increment: 1 } } });
+        }
+      }
       await tx.hrAuditEvent.create({
         data: {
           organizationId: access.application.organizationId!,
@@ -1019,6 +1040,12 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
           correlationId: randomToken(16),
         },
       });
+      if (currentSubmission.stageId) {
+        const stage = await tx.hiringStage.findUniqueOrThrow({ where: { id: currentSubmission.stageId }, select: { stageOrder: true } });
+        if (stage.stageOrder === 2 || stage.stageOrder === 6) {
+          await notifyRecruitmentStageSubmitted(tx, { applicationId: access.application.id, stage: stage.stageOrder, submissionId: currentSubmission.id, eventKey: `replacement:${replacement.id}` });
+        }
+      }
     });
   } catch (error) {
     if (saved) await deletePrivateUpload(saved.storageKey, saved.provider, saved);
@@ -1087,12 +1114,13 @@ export async function submitStage6(formData: FormData) {
   const parsed = stage6CandidateSchema.safeParse(Object.fromEntries(formData.entries()));
   const fileInputs = [
     ["additionalDocument", "Stage 6 Additional Onboarding Document"],
+    ["employmentEligibilityDocument", "Stage 6 Employment Eligibility Evidence"],
   ] as const;
   const uploads = fileInputs.map(([field, kind]) => ({ field, kind, file: formData.get(field) instanceof File ? (formData.get(field) as File) : null })).filter((item) => item.file && item.file.size > 0);
-  const fileErrors = uploads.map((item) => validateOnboardingDocumentFile(item.file)).filter(Boolean);
-  if (!parsed.success || fileErrors.length) {
+  const invalidUpload = uploads.find((item) => validateOnboardingDocumentFile(item.file));
+  if (!parsed.success || invalidUpload) {
     const fieldErrors = candidateValidationErrors("stage6", formData);
-    if (fileErrors[0]) fieldErrors.additionalDocument = fileErrors[0];
+    if (invalidUpload) fieldErrors[String(invalidUpload.field)] = validateOnboardingDocumentFile(invalidUpload.file) ?? "Choose a supported file.";
     return { fieldErrors };
   }
   const h = await headers();
@@ -1119,6 +1147,19 @@ export async function submitStage6(formData: FormData) {
       for (const item of saved) {
         const uploaded = await tx.uploadedDocument.create({ data: { applicationId: application.id, kind: item.kind, fileName: item.file.name, mimeType: item.file.type || "application/octet-stream", sizeBytes: item.file.size, ...applicantUploadMetadata(item) } });
         await tx.applicantDocument.create({ data: { submissionId: submission.id, uploadedDocumentId: uploaded.id, status: "Submitted" } });
+        if (item.kind === "Stage 6 Employment Eligibility Evidence") {
+          const handover = await tx.hrRecruitmentHandover.findFirst({ where: { applicationId: application.id, organizationId: application.organizationId ?? undefined } });
+          if (!handover || !application.organizationId) throw new Error("The HR eligibility review is not available yet.");
+          const definition = await tx.hrRecruitmentRequirementDefinition.findFirst({ where: { organizationId: application.organizationId, key: "RIGHT_TO_WORK", active: true } });
+          if (!definition) throw new Error("The HR eligibility requirement is not configured.");
+          const requirement = await tx.hrRecruitmentRequirement.findUnique({ where: { handoverId_definitionId: { handoverId: handover.id, definitionId: definition.id } } });
+          const requirementExpired = requirement?.status === "VERIFIED" && Boolean(requirement.expiresAt && requirement.expiresAt <= new Date());
+          if (!requirement || !(requirement.status === "PENDING_SUBMISSION" || requirement.status === "REJECTED" || requirementExpired)) throw new Error("HR must request evidence or correct an expired requirement before another version can be submitted.");
+          await tx.hrRecruitmentDocumentReview.create({ data: { handoverId: handover.id, uploadedDocumentId: uploaded.id, documentVersion: 1, reviewScope: "HR", status: "PENDING" } });
+          const changed = await tx.hrRecruitmentRequirement.updateMany({ where: { id: requirement.id, version: requirement.version }, data: { status: "SUBMITTED", evaluatedAt: new Date(), evaluatedById: null, expiresAt: null, evidence: { candidateInstructions: "Your submitted document is awaiting HR review." }, version: { increment: 1 } } });
+          if (changed.count !== 1) throw new Error("The eligibility requirement changed during submission.");
+          await tx.hrAuditEvent.create({ data: { organizationId: application.organizationId, entityType: "HrRecruitmentRequirement", entityId: requirement.id, action: "hr.recruitment.requirement.candidate_evidence_submitted", newValues: { status: "SUBMITTED", uploadedDocumentId: uploaded.id }, reason: "Candidate submitted employment eligibility evidence with the Stage 6 onboarding submission.", correlationId: randomToken(16) } });
+        }
       }
       await tx.electronicSignature.create({ data: { submissionId: submission.id, typedName: parsed.data.signatureName, confirmed: true, ipHash: sha256(h.get("x-forwarded-for") ?? "unknown"), userAgent: (h.get("user-agent") ?? "unknown").slice(0, 500) } });
       await tx.hiringStage.update({ where: { id: stage6.id }, data: { status: "Under Review", submittedAt: new Date() } });
@@ -1134,6 +1175,114 @@ export async function submitStage6(formData: FormData) {
     redirect(portalUrl({ stage: "6", error: "stage6_submit_failed" }));
   }
   redirect(portalUrl({ stage: "6", success: "stage6_submitted" }));
+}
+
+/** Adds a current Stage 2 identity document to the existing Stage 2 submission
+ * for candidates who have progressed beyond Stage 2. No stage or approval is rewritten. */
+export async function submitHistoricalIdentityEvidence(formData: FormData) {
+  const { currentStage2IdentityVerification } = await import("@/lib/hr/recruitment/stage2-identity");
+  const session = await candidateSessionToken();
+  if (!session) redirect("/track?verified=0");
+  if (candidateUploadsTooLarge(formData)) return { fieldErrors: { identityDocument: CANDIDATE_UPLOAD_MESSAGE } };
+  const file = formData.get("identityDocument");
+  if (!(file instanceof File) || !file.size) return { fieldErrors: { identityDocument: "Choose a current identity document." } };
+  const error = validateIdentityDocumentFile(file, "Choose a valid identity document.");
+  if (error) return { fieldErrors: { identityDocument: error } };
+  const access = await prisma.applicationAccessCode.findFirst({
+    where: { verifiedSessionTokenHash: sha256(session), sessionExpiresAt: { gt: new Date() }, application: { deletedAt: null } },
+    include: { application: { include: { stages: true } } },
+  });
+  if (!access) redirect("/track?verified=0");
+  const app = access.application;
+  const stage2 = app.stages.find((stage) => stage.stageOrder === 2);
+  const stage1 = app.stages.find((stage) => stage.stageOrder === 1);
+  if (!app.organizationId || !stage2 || stage1?.status !== "Approved" || ![6, 7, 8].includes(app.currentStageOrder) ||
+      ["Hired", "Rejected", "Withdrawn"].includes(app.status) || ["HIRED", "REJECTED", "WITHDRAWN"].includes(app.recruitmentStatus ?? "")) {
+    redirect(portalUrl({ error: "identity_recovery_unavailable" }));
+  }
+  let saved: Awaited<ReturnType<typeof savePrivateUpload>> | undefined;
+  try {
+    saved = await savePrivateUpload(file, app.applicationId);
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "JobApplication" WHERE id = ${app.id} AND "organizationId" = ${app.organizationId} FOR UPDATE`;
+      const liveAccess = await tx.applicationAccessCode.findFirst({ where: { applicationId: app.id, verifiedSessionTokenHash: sha256(session), sessionExpiresAt: { gt: new Date() }, application: { deletedAt: null } } });
+      if (!liveAccess) throw new CandidateEvidenceBlocked("Your secure session expired. Sign in again and resubmit the document.");
+      const liveApp = await tx.jobApplication.findFirstOrThrow({ where: { id: app.id, organizationId: app.organizationId, deletedAt: null, currentStageOrder: { in: [6, 7, 8] } }, include: { stages: { where: { stageOrder: { in: [1, 2] } } } } });
+      if (["Hired", "Rejected", "Withdrawn"].includes(liveApp.status) || ["HIRED", "REJECTED", "WITHDRAWN"].includes(liveApp.recruitmentStatus ?? "") || liveApp.stages.find((stage) => stage.stageOrder === 1)?.status !== "Approved") throw new CandidateEvidenceBlocked("Identity recovery is no longer available for this application. Contact HR to reconcile the record.");
+      const latest = await tx.stageSubmission.findFirst({ where: { stageId: stage2.id }, orderBy: [{ version: "desc" }, { createdAt: "desc" }], include: { documents: true } });
+      if (!latest || !liveApp.stages.some((stage) => stage.id === stage2.id)) throw new CandidateEvidenceBlocked("The current Stage 2 record is unavailable. Contact HR to reconcile the record.");
+      const identity = await currentStage2IdentityVerification(tx, { organizationId: app.organizationId!, applicationId: app.id }, { checkAvailability: true });
+      if (identity.stageSubmissionId !== latest.id) throw new CandidateEvidenceBlocked("The current Stage 2 submission changed. Reload and contact HR if correction is still needed.");
+      if (identity.status === "VERIFIED") throw new CandidateEvidenceBlocked("Current Stage 2 identity verification is already valid. Contact HR if you believe it needs correction.");
+      await tx.applicantDocument.updateMany({ where: { submissionId: latest.id, status: "Submitted", uploadedDocument: { kind: "Stage 2 Primary ID Document" } }, data: { status: "Superseded" } });
+      const uploaded = await tx.uploadedDocument.create({ data: { applicationId: app.id, kind: "Stage 2 Primary ID Document", fileName: file.name, mimeType: file.type || "application/octet-stream", sizeBytes: file.size, ...applicantUploadMetadata(saved!) } });
+      await tx.applicantDocument.create({ data: { submissionId: latest.id, uploadedDocumentId: uploaded.id, status: "Submitted" } });
+      await tx.auditLog.create({ data: { applicationId: app.id, actorType: "applicant", actorRef: "masked-email", action: "Applicant submitted historical Stage 2 identity evidence", metadata: { submissionId: latest.id, documentKind: "Stage 2 Primary ID Document" } } });
+      await tx.hrAuditEvent.create({ data: { organizationId: app.organizationId!, entityType: "JobApplication", entityId: app.id, action: "hr.recruitment.stage2_identity_evidence_submitted_by_candidate", newValues: { stageSubmissionId: latest.id, documentKind: "Stage 2 Primary ID Document" }, reason: "Candidate submitted a current Stage 2 identity document through the authenticated portal for historical verification review.", correlationId: randomToken(16) } });
+      await notifyRecruitmentStageSubmitted(tx, { applicationId: app.id, stage: 2, submissionId: latest.id, eventKey: `identity-evidence:${latest.id}` });
+    }, { isolationLevel: "Serializable" });
+  } catch (cause) {
+    if (saved) await deletePrivateUpload(saved.storageKey, saved.provider, saved);
+    console.info("candidateHistoricalIdentityEvidenceFailure", { errorName: cause instanceof Error ? cause.name : "UnknownError" });
+    return { fieldErrors: { identityDocument: cause instanceof CandidateEvidenceBlocked ? cause.message : "The identity document could not be submitted. Refresh and contact HR if the problem continues." } };
+  }
+  redirect(portalUrl({ success: "identity_evidence_submitted" }));
+}
+
+/** Adds employment eligibility evidence to the latest Stage 6 submission while
+ * preserving the candidate's completed stage and approval history. */
+export async function submitHistoricalEligibilityEvidence(formData: FormData) {
+  const session = await candidateSessionToken();
+  if (!session) redirect("/track?verified=0");
+  if (candidateUploadsTooLarge(formData)) return { fieldErrors: { eligibilityDocument: CANDIDATE_UPLOAD_MESSAGE } };
+  const file = formData.get("eligibilityDocument");
+  if (!(file instanceof File) || !file.size) return { fieldErrors: { eligibilityDocument: "Choose the evidence HR requested." } };
+  const error = validateOnboardingDocumentFile(file);
+  if (error) return { fieldErrors: { eligibilityDocument: error } };
+  const access = await prisma.applicationAccessCode.findFirst({ where: { verifiedSessionTokenHash: sha256(session), sessionExpiresAt: { gt: new Date() }, application: { deletedAt: null } }, include: { application: { include: { stages: true } } } });
+  if (!access) redirect("/track?verified=0");
+  const app = access.application;
+  const stage5 = app.stages.find((stage) => stage.stageOrder === 5);
+  const stage6 = app.stages.find((stage) => stage.stageOrder === 6);
+  if (!app.organizationId || stage5?.status !== "Approved" || !stage6 || ![6, 7, 8].includes(app.currentStageOrder) || ["Hired", "Rejected", "Withdrawn"].includes(app.status) || ["HIRED", "REJECTED", "WITHDRAWN"].includes(app.recruitmentStatus ?? "")) redirect(portalUrl({ error: "eligibility_recovery_unavailable" }));
+  const handover = await prisma.hrRecruitmentHandover.findFirst({ where: { applicationId: app.id, organizationId: app.organizationId }, include: { requirements: true } });
+  const definition = await prisma.hrRecruitmentRequirementDefinition.findFirst({ where: { organizationId: app.organizationId, key: "RIGHT_TO_WORK", active: true } });
+  const requirement = handover && definition ? handover.requirements.find((item) => item.definitionId === definition.id) : undefined;
+  if (!handover || !requirement) redirect(portalUrl({ error: "eligibility_recovery_unavailable" }));
+  const requirementExpired = requirement.status === "VERIFIED" && Boolean(requirement.expiresAt && requirement.expiresAt <= new Date());
+  if (requirement.status === "VERIFIED" && !requirementExpired) redirect(portalUrl({ error: "eligibility_recovery_not_requested" }));
+  if (!(requirement.status === "PENDING_SUBMISSION" || requirement.status === "REJECTED" || requirementExpired)) redirect(portalUrl({ error: "eligibility_recovery_not_requested" }));
+  let saved: Awaited<ReturnType<typeof savePrivateUpload>> | undefined;
+  try {
+    saved = await savePrivateUpload(file, app.applicationId);
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "JobApplication" WHERE id = ${app.id} AND "organizationId" = ${app.organizationId} FOR UPDATE`;
+      const liveAccess = await tx.applicationAccessCode.findFirst({ where: { applicationId: app.id, verifiedSessionTokenHash: sha256(session), sessionExpiresAt: { gt: new Date() }, application: { deletedAt: null } } });
+      if (!liveAccess) throw new CandidateEvidenceBlocked("Your secure session expired. Sign in again and resubmit the evidence.");
+      const liveApp = await tx.jobApplication.findFirstOrThrow({ where: { id: app.id, organizationId: app.organizationId, deletedAt: null, currentStageOrder: { in: [6, 7, 8] }, stages: { some: { stageOrder: 5, status: "Approved" } } } });
+      if (["Hired", "Rejected", "Withdrawn"].includes(liveApp.status) || ["HIRED", "REJECTED", "WITHDRAWN"].includes(liveApp.recruitmentStatus ?? "")) throw new CandidateEvidenceBlocked("Eligibility recovery is no longer available for this application.");
+      const latest = await tx.stageSubmission.findFirst({ where: { stageId: stage6.id }, orderBy: [{ version: "desc" }, { createdAt: "desc" }] });
+      if (!latest || liveApp.currentStageOrder < 6) throw new CandidateEvidenceBlocked("The current onboarding submission is unavailable. Contact HR to reconcile the record.");
+      const currentRequirement = await tx.hrRecruitmentRequirement.findFirst({ where: { id: requirement.id, handoverId: handover.id, version: requirement.version } });
+      const currentRequirementExpired = currentRequirement?.status === "VERIFIED" && Boolean(currentRequirement.expiresAt && currentRequirement.expiresAt <= new Date());
+      if (!currentRequirement || !(currentRequirement.status === "PENDING_SUBMISSION" || currentRequirement.status === "REJECTED" || currentRequirementExpired)) throw new CandidateEvidenceBlocked("HR must request evidence or correct an expired requirement before a new version can be submitted.");
+      const previousReviews = await tx.hrRecruitmentDocumentReview.findMany({ where: { handoverId: handover.id, reviewScope: "HR", status: "REPLACEMENT_REQUESTED", replacedById: null } });
+      if (previousReviews.length) throw new CandidateEvidenceBlocked("Use the replacement form attached to HR's document correction request.");
+      const uploaded = await tx.uploadedDocument.create({ data: { applicationId: app.id, kind: "Stage 6 Employment Eligibility Evidence", fileName: file.name, mimeType: file.type || "application/octet-stream", sizeBytes: file.size, ...applicantUploadMetadata(saved!) } });
+      await tx.applicantDocument.create({ data: { submissionId: latest.id, uploadedDocumentId: uploaded.id, status: "Submitted" } });
+      await tx.hrRecruitmentDocumentReview.create({ data: { handoverId: handover.id, uploadedDocumentId: uploaded.id, documentVersion: 1, reviewScope: "HR", status: "PENDING" } });
+      const updated = await tx.hrRecruitmentRequirement.updateMany({ where: { id: requirement.id, version: requirement.version }, data: { status: "SUBMITTED", evaluatedAt: new Date(), evaluatedById: null, expiresAt: null, evidence: { candidateInstructions: "Evidence submitted; awaiting HR review." }, version: { increment: 1 } } });
+      if (updated.count !== 1) throw new Error("The eligibility request changed. Reload the portal and try again.");
+      await tx.auditLog.create({ data: { applicationId: app.id, actorType: "applicant", actorRef: "masked-email", action: "Applicant submitted historical employment eligibility evidence", metadata: { stageSubmissionId: latest.id, handoverId: handover.id } } });
+      await tx.hrAuditEvent.create({ data: { organizationId: app.organizationId!, entityType: "HrRecruitmentRequirement", entityId: requirement.id, action: "hr.recruitment.requirement.candidate_evidence_submitted", newValues: { status: "SUBMITTED", uploadedDocumentId: uploaded.id }, reason: "Candidate submitted case-specific employment eligibility evidence through the authenticated portal for HR review.", correlationId: randomToken(16) } });
+      await notifyRecruitmentStageSubmitted(tx, { applicationId: app.id, stage: 6, submissionId: latest.id, eventKey: `eligibility-evidence:${uploaded.id}` });
+    }, { isolationLevel: "Serializable" });
+  } catch (cause) {
+    if (saved) await deletePrivateUpload(saved.storageKey, saved.provider, saved);
+    console.info("candidateHistoricalEligibilityEvidenceFailure", { errorName: cause instanceof Error ? cause.name : "UnknownError" });
+    return { fieldErrors: { eligibilityDocument: cause instanceof CandidateEvidenceBlocked ? cause.message : "The evidence could not be submitted. Refresh and contact HR if the problem continues." } };
+  }
+  redirect(portalUrl({ success: "eligibility_evidence_submitted" }));
 }
 
 

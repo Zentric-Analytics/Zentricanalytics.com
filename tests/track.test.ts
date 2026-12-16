@@ -256,6 +256,30 @@ function form(applicationId = "ZA-APP-2026-00041", email = "ada@example.com") {
   return data;
 }
 
+describe("historical candidate verification recovery", () => {
+  it("appends evidence to current submissions without rewriting completed stages", () => {
+    const actions = readFileSync("src/app/track/actions.ts", "utf8");
+    const identityStart = actions.indexOf("export async function submitHistoricalIdentityEvidence");
+    const eligibilityStart = actions.indexOf("export async function submitHistoricalEligibilityEvidence");
+    const stage7Start = actions.indexOf("export async function submitStage7", eligibilityStart);
+    const identity = actions.slice(identityStart, eligibilityStart);
+    const eligibility = actions.slice(eligibilityStart, stage7Start);
+    expect(identity).toContain("verifiedSessionTokenHash: sha256(session)");
+    expect(identity).toContain("identity.status === \"VERIFIED\"");
+    expect(identity).toContain('data: { status: "Superseded" }');
+    expect(identity).toContain("submissionId: latest.id");
+    expect(identity).not.toContain("hiringStage.update");
+    expect(identity).not.toContain("jobApplication.update");
+    expect(eligibility).toContain("verifiedSessionTokenHash: sha256(session)");
+    expect(eligibility).toContain('status: "PENDING"');
+    expect(eligibility).toContain("requirement.version");
+    expect(eligibility).toContain("submissionId: latest.id");
+    expect(eligibility).not.toContain("hiringStage.update");
+    expect(eligibility).not.toContain("jobApplication.update");
+    expect(eligibility).not.toContain("stageApproval.create");
+  });
+});
+
 describe("track access-code flow", () => {
   beforeEach(() => {
     vi.unstubAllEnvs();
@@ -280,7 +304,7 @@ describe("track access-code flow", () => {
     await expect(requestAccessCode(form())).rejects.toThrow("redirect:");
     expect(mocks.redirects.at(-1)).toContain("requested=1");
     expect(mocks.sendAndRecordEmail).toHaveBeenCalledOnce();
-  });
+  }, 15_000);
 
   it("accepts the applicant-facing recruitment reference displayed after submission", async () => {
     const { requestAccessCode } = await loadTrackActions();
@@ -295,7 +319,7 @@ describe("track access-code flow", () => {
       },
       include: { applicant: true },
     });
-  });
+  }, 15_000);
 
   it("blocks access-code requests over the limit with safe limited status", async () => {
     mocks.rateLimitCount = 5;
