@@ -326,6 +326,7 @@ export async function adminStage2IdentityVerificationAction(formData: FormData) 
     if ((error as Error).message === 'NEXT_REDIRECT') throw error;
     destination = redirectPath(applicationId, error instanceof RecruitmentDocumentInspectionError
       ? `?error=stage2_inspection_${error.issue.toLowerCase()}`
+      : error instanceof StageSubmissionChangedError ? '?error=stage2_inspection_submission_changed'
       : error instanceof StageAuthorityError ? '?error=stage2_identity_review_blocked' : '?error=identity_verification_failed');
   } finally {
     refreshStageReview(applicationId);
