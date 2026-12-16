@@ -1,5 +1,9 @@
 'use client';
 
+import applicationStyles from '../../apply/application.module.css';
+import formStyles from '../portal/portal-forms.module.css';
+import offerStyles from '../portal/portal-offer.module.css';
+
 import Link from 'next/link';
 import { useFormStatus } from 'react-dom';
 import { verifyAccessCode } from '../actions';
@@ -22,25 +26,25 @@ function SubmitButton() {
 
 export function VerifyCodeForm({ applicationId, email, requested, verifiedFailed }: VerifyCodeFormProps) {
   return (
-    <div className="mx-auto max-w-xl">
-      <form action={verifyAccessCode} className="card space-y-6 border border-slate-200 p-5 shadow-sm sm:p-7" aria-labelledby="track-verify-heading">
-        <div className="space-y-3">
-          <p className="text-base font-bold uppercase tracking-[0.18em] text-accent">Verification</p>
-          <h2 id="track-verify-heading" className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+    <div className={applicationStyles.formColumn}>
+      <form action={verifyAccessCode} className={`space-y-6 ${formStyles.controls}`} aria-labelledby="track-verify-heading">
+        <header className={applicationStyles.intro}>
+          <p className={applicationStyles.stageLabel}>Verification</p>
+          <h1 id="track-verify-heading">
             Enter your passcode
-          </h2>
-          <p className="text-sm leading-6 text-slate-600">Enter the latest code sent to your email.</p>
-        </div>
+          </h1>
+          <p className={applicationStyles.introText}>Enter the latest code sent to your email.</p>
+        </header>
 
         {requested ? (
-          <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 text-teal-900" role="status">
+          <div className={`${offerStyles.status} ${offerStyles.complete}`} role="status">
             <p className="font-semibold">If the details match Zentric Analytics records, a code was sent.</p>
             <p className="mt-1 text-sm">Use the latest email code to continue.</p>
           </div>
         ) : null}
 
         {verifiedFailed ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-red-800" role="alert">
+          <div className={`${offerStyles.status} ${offerStyles.declined}`} role="alert">
             <p className="font-semibold">The code is invalid or expired.</p>
             <p className="mt-1 text-sm">Check the latest code or request a new one.</p>
           </div>

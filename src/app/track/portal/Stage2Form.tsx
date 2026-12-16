@@ -5,9 +5,10 @@ import { countryPhoneOptions } from '@/lib/phone';
 import { PortalForm } from './PortalForm';
 import { Stage2SubmitButton } from './Stage2SubmitButton';
 import formStyles from './portal-forms.module.css';
+import offerStyles from './portal-offer.module.css';
 
 function RequiredMark() {
-  return <span aria-hidden="true" className={`${formStyles.desktopOnly} ${formStyles.requiredMark}`} />;
+  return <span aria-hidden="true" className={`${formStyles.requiredMark}`} />;
 }
 
 export function Stage2Form({ email, correction }: { email: string; correction?: Stage2Correction }) {
@@ -16,25 +17,22 @@ export function Stage2Form({ email, correction }: { email: string; correction?: 
 <PortalForm
   stage="stage2"
   action={submitStage2}
-  className={`mt-6 space-y-5 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}
+  className={`${formStyles.form} ${formStyles.controls}`}
 >
 
   {correction && <>
     <input type="hidden" name="expectedCorrectionSubmissionId" value={correction.submissionId} />
-    <section aria-labelledby="stage2-correction-heading" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+    <section aria-labelledby="stage2-correction-heading" className={`space-y-2 ${offerStyles.status} ${offerStyles.attention}`}>
       <p className="font-bold">Correction Requested</p>
       <h3 id="stage2-correction-heading" className="font-semibold">Reason for correction</h3>
       <p className="whitespace-pre-wrap break-words">{correction.instructions || "No instructions were recorded for this submission. Contact the recruitment team for guidance."}</p>
       <p>Review your previous details, re-enter your ID numbers for privacy and sign again before resubmitting.</p>
     </section>
   </>}
-  <h3 className={`text-lg font-bold text-ink ${formStyles.legacyOnly}`}>
-    Candidate Information / Identity Verification
-  </h3>
-  <div className={`grid gap-4 md:grid-cols-2 ${formStyles.stageTwoGrid}`}>
-    <section className={`${formStyles.mobileContents} ${formStyles.section}`}>
-      <h3 hidden className={`${formStyles.desktopOnly} ${formStyles.heading}`}>Personal details</h3>
-      <div className={`${formStyles.mobileContents} ${formStyles.fields}`}>
+  <div className={`${formStyles.stageTwoGrid}`}>
+    <section className={`${formStyles.section}`}>
+      <h3 className={`${formStyles.heading}`}>Personal details</h3>
+      <div className={`${formStyles.fields}`}>
         <label className="block text-sm font-semibold">
           Full legal name<RequiredMark />
           <input
@@ -143,7 +141,7 @@ export function Stage2Form({ email, correction }: { email: string; correction?: 
         </label>
       </div>
     </section>
-    <section className={`rounded-2xl border border-slate-200 bg-slate-50 p-4 md:col-span-2 ${formStyles.section}`}>
+    <section className={`${formStyles.section}`}>
       <div className="mb-4">
         <h3 className={`font-bold text-ink ${formStyles.heading} ${formStyles.headingWithHint}`}>
           Primary ID{" "}
@@ -222,7 +220,7 @@ export function Stage2Form({ email, correction }: { email: string; correction?: 
         </label>
       </div>
     </section>
-    <section className={`rounded-2xl border border-slate-200 p-4 md:col-span-2 ${formStyles.section}`}>
+    <section className={`${formStyles.section}`}>
       <h3 className={`font-bold text-ink ${formStyles.heading}`}>
         Secondary ID{" "}
         <span className="font-normal text-slate-500">
@@ -315,9 +313,9 @@ export function Stage2Form({ email, correction }: { email: string; correction?: 
         accept=".jpg,.jpeg,.png,.webp"
       />
     </label>
-    <section className={`${formStyles.mobileContents} ${formStyles.section}`}>
-      <h3 hidden className={`${formStyles.desktopOnly} ${formStyles.heading}`}>Emergency contact</h3>
-      <div className={`${formStyles.mobileContents} ${formStyles.fields}`}>
+    <section className={`${formStyles.section}`}>
+      <h3 className={`${formStyles.heading}`}>Emergency contact</h3>
+      <div className={`${formStyles.fields}`}>
         <label className="block text-sm font-semibold">
           Emergency contact name<RequiredMark />
           <input
@@ -370,7 +368,7 @@ export function Stage2Form({ email, correction }: { email: string; correction?: 
       </div>
     </section>
   </div>
-  <h3 hidden className={`${formStyles.desktopOnly} ${formStyles.heading} ${formStyles.declarationHeading}`}>Declaration and electronic signature</h3>
+  <h3 className={`${formStyles.heading} ${formStyles.declarationHeading}`}>Declaration and electronic signature</h3>
   <label className="flex gap-2 text-sm font-semibold">
     <input
       name="declarationAccuracy"

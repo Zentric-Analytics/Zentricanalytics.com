@@ -1,23 +1,26 @@
 import React from 'react';
+import { readFileSync, existsSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { stages } from '@/lib/hiring';
-import { stageCardActionLabel } from '@/lib/candidate-portal-state';
 import { PortalFeedback } from '@/app/track/portal/PortalFeedback';
 import { candidateUploadsTooLarge, CANDIDATE_TOTAL_UPLOAD_BYTES } from '@/lib/candidate-upload-limits';
 
-const mocks = vi.hoisted(() => ({ access: vi.fn(), offer: vi.fn(), token: vi.fn() }));
+const mocks = vi.hoisted(() => ({ access: vi.fn(), offer: vi.fn(), token: vi.fn(), stage2Correction: vi.fn() }));
 vi.mock('@/lib/prisma', () => ({ prisma: {
   applicationAccessCode: { findFirst: mocks.access }, hrRecruitmentOffer: { findUnique: mocks.offer },
   hrRecruitmentHandover: { findFirst: async () => null }, hrAssessment: { findMany: async () => [] },
+  stageApproval: { findFirst: async () => null },
 } }));
+vi.mock('@/lib/hr/recruitment/stage2-corrections', () => ({ loadStage2Correction: mocks.stage2Correction }));
 vi.mock('@/lib/candidate-session', () => ({ candidateSessionToken: mocks.token }));
 vi.mock('@/lib/hr/recruitment/candidate-interviews', () => ({ loadCandidateInterviews: async () => [] }));
-vi.mock('@/app/track/actions', () => ({ submitStage2: vi.fn(), submitStage3: vi.fn(), submitStage5: vi.fn(), submitStage6: vi.fn(), submitStage7: vi.fn(), submitOfferDecision: vi.fn(), submitGovernedDocumentReplacement: vi.fn(), signOutCandidate: vi.fn() }));
+vi.mock('@/app/track/actions', () => ({ submitStage2: vi.fn(), submitStage3: vi.fn(), submitStage5: vi.fn(), submitStage6: vi.fn(), submitStage7: vi.fn(), submitOfferDecision: vi.fn(), submitGovernedDocumentReplacement: vi.fn(), signOutCandidate: vi.fn(), submitStageOneCorrection: vi.fn(), requestCandidateException: vi.fn(), withdrawCandidateApplication: vi.fn(), requestAccessCode: vi.fn(), verifyAccessCode: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect: (url: string) => { throw new Error(`redirect:${url}`); } }));
-vi.mock('@/components/PageShell', () => ({ PageShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
-vi.mock('@/components/Section', () => ({ Section: ({ children }: { children: React.ReactNode }) => <section>{children}</section> }));
+
 import Portal from '@/app/track/portal/page';
+import Track from '@/app/track/page';
+import TrackVerify from '@/app/track/verify/page';
 const application = (order = 2) => ({ id: 'app', applicationId: 'SYNTHETIC-001', organizationId: null,
   applicant: { fullName: 'Synthetic Candidate', email: 'candidate@example.invalid' }, roleAppliedFor: 'Engineer',
   currentStageOrder: order, status: 'Candidate Information Required', offer: null, employmentAgreement: null, documents: [],
@@ -26,15 +29,17 @@ const application = (order = 2) => ({ id: 'app', applicationId: 'SYNTHETIC-001',
 });
 beforeEach(() => {
   vi.clearAllMocks(); mocks.token.mockResolvedValue('secret-cookie-token');
-  mocks.access.mockResolvedValue({ application: application() }); mocks.offer.mockResolvedValue(null);
+  mocks.access.mockResolvedValue({ application: application() }); mocks.offer.mockResolvedValue(null); mocks.stage2Correction.mockResolvedValue(null);
 });
 async function render(params: { stage?: string; error?: string; success?: string; session?: string } = {}) {
   return renderToStaticMarkup(await Portal({ searchParams: Promise.resolve(params) }));
 }
-it('renders the actionable workspace before progress and never emits session credentials', async () => {
+it('renders a single Stage 1-style workspace and never emits session credentials', async () => {
   const html = await render();
-  expect(html.indexOf('id="selected-stage-title"')).toBeLessThan(html.indexOf('id="portal-progress-title"'));
-  expect(html).toContain('role="progressbar"'); expect(html).toContain('aria-valuenow="13"');
+  expect(html).toContain('data-recruitment-layout="stage"');
+  expect(html).toContain('1 of 8 completed');
+  expect(html).not.toContain('id="portal-progress-title"');
+  expect(html).not.toContain('Choose another stage');
   expect(html).toContain('name="fullLegalName"'); expect(html).toContain('Submit Stage 2');
   expect(html).not.toContain('secret-cookie-token'); expect(html).not.toContain('name="session"'); expect(html).not.toContain('?session=');
   expect(html).toContain('/track/portal?stage=1#selected-stage-title');
@@ -64,9 +69,10 @@ it('shows Stage 2 approval and the Stage 3 preparation notice until instructions
 });
 it('keeps rejected stages selectable and labels their action truthfully', async () => {
   const app = application(); app.stages[2].status = 'Rejected'; mocks.access.mockResolvedValue({ application: app });
-  expect(await render()).toContain('View decision');
-  expect(stageCardActionLabel('Rejected', false)).toBe('View decision');
-  expect(stageCardActionLabel('Locked', false)).toBe('Locked');
+  const html = await render();
+  expect(html).toContain('Rejected');
+  expect(html).toContain('/track/portal?stage=3#selected-stage-title');
+  expect(html).not.toContain('/track/portal?stage=4#selected-stage-title');
 });
 it('uses the existing stage access rules in the hiring process', async () => {
   const html = await render();
@@ -74,9 +80,9 @@ it('uses the existing stage access rules in the hiring process', async () => {
   expect(html).toContain('/track/portal?stage=1#selected-stage-title');
   expect(html).toContain('/track/portal?stage=2#selected-stage-title');
   expect(html).not.toContain('/track/portal?stage=3#selected-stage-title');
-  expect(await render({ stage: '1' })).not.toContain('The hiring process · 8 stages');
+  expect(await render({ stage: '1' })).toContain('The hiring process · 8 stages');
 });
-it('renders the phone stage description without changing which stage can be opened', async () => {
+it('renders the stage description without changing which stage can be opened', async () => {
   const html = await render({ stage: '3' });
   expect(html).toContain(stages[1].applicantAction);
   expect(html).toContain('Required fields');
@@ -85,6 +91,8 @@ it('renders the phone stage description without changing which stage can be open
 it('shows expiry recovery without querying candidate data when cookie is missing', async () => {
   mocks.token.mockResolvedValue(''); const html = await render();
   expect(html).toContain('Request passcode'); expect(mocks.access).not.toHaveBeenCalled();
+  expect(html).toContain('Back to Careers');
+  expect(html).toContain('data-recruitment-layout="stage"');
 });
 it('strips legacy query tokens instead of accepting or rendering them', async () => {
   await expect(render({ session: 'legacy-secret' })).rejects.toThrow('redirect:/track/portal');
@@ -117,4 +125,98 @@ it('accepts the combined limit and rejects two individually valid oversized uplo
   expect(candidateUploadsTooLarge(form)).toBe(false);
   form.set('three', new File(['x'], 'three.pdf')); expect(candidateUploadsTooLarge(form)).toBe(true);
   expect(CANDIDATE_TOTAL_UPLOAD_BYTES).toBeLessThan(25 * 1024 * 1024);
+});
+
+it.each([1, 2, 3, 4, 5, 6, 7, 8])('uses the approved candidate shell for stage %i in actionable, review, completed, rejected and correction states', async order => {
+  for (const status of ['Available', 'Submitted', 'Under Review', 'Approved', 'Completed', 'Rejected', 'Correction Requested']) {
+    const app = application(order);
+    app.stages[order - 1].status = status;
+    mocks.access.mockResolvedValue({ application: app });
+    const html = await render({ stage: String(order) });
+    expect(html).toContain('data-recruitment-layout="stage"');
+    expect(html).toContain('Back to Careers');
+    expect(html).toContain('The hiring process · 8 stages');
+    expect(html).toContain(`Stage ${order} of 8`);
+    expect(html).not.toContain('id="portal-progress-title"');
+    expect(html).not.toContain('Stage workspace');
+  }
+});
+
+it('keeps a directly requested locked final approval read-only', async () => {
+  const html = await render({ stage: '8' });
+  expect(html).toContain('Stage 8 of 8');
+  expect(html).toContain('Final HR approval unlocks after policy and access acknowledgements are approved.');
+  expect(html).not.toContain('Submit onboarding for HR review');
+});
+
+it('removes the legacy UI source and never gates the candidate styles on viewport height or orientation', () => {
+  const root = 'src/app/track/portal/';
+  expect(existsSync(root + 'PortalProgress.tsx')).toBe(false);
+  expect(existsSync(root + 'Stage1DownloadButton.tsx')).toBe(false);
+  for (const file of ['portal-layout.module.css', 'portal-forms.module.css', 'portal-offer.module.css']) {
+    const css = readFileSync(root + file, 'utf8');
+    expect(css).not.toMatch(/min-height:\s*500px|orientation:\s*portrait|legacyOnly|legacyChrome|desktopOnly|legacyPendingCopy/);
+  }
+});
+it('retains the Stage 1 correction form, private upload and signature controls', async () => {
+  const app = application(1);
+  Object.assign(app.stages[0], { status: 'Correction Requested', metadata: { stageOneCorrection: {
+    submissionId: 's1', instructions: 'Update your resume and skills.', fields: ['cv', 'skills'],
+  } }, submissions: [{ id: 's1', payload: { skills: 'Synthetic skill' } }] });
+  mocks.access.mockResolvedValue({ application: app });
+  const html = await render();
+  expect(html).toContain('Update your resume and skills.');
+  expect(html).toContain('name="expectedSubmissionId"');
+  expect(html).toContain('name="cv"');
+  expect(html).toContain('name="signatureName"');
+  expect(html).toContain('Submit corrections');
+});
+it.each([[6, 'Submit onboarding for HR review'], [7, 'Submit acknowledgements for HR review']] as const)(
+  'keeps Stage %i actionable and its electronic signature intact', async (order, button) => {
+    mocks.access.mockResolvedValue({ application: application(order) });
+    const html = await render({ stage: String(order) });
+    expect(html).toContain(button);
+    expect(html).toContain('name="signatureName"');
+    expect(html).toContain('name="electronicSignatureConsent"');
+  }
+);
+
+it('keeps secure access and verification separate in the same approved candidate shell', async () => {
+  const access = renderToStaticMarkup(await Track({ searchParams: Promise.resolve({ limited: '1', error: '1' }) }));
+  expect(access).toContain('data-recruitment-layout="stage"');
+  expect(access).toContain('Please wait before requesting another code.');
+  expect(access).toContain('name="applicationId"');
+  expect(access).toContain('name="email"');
+  expect(access).not.toContain('name="code"');
+  const verify = renderToStaticMarkup(await TrackVerify({ searchParams: Promise.resolve({ requested: '1', verified: '0' }) }));
+  expect(verify).toContain('data-recruitment-layout="stage"');
+  expect(verify).toContain('The code is invalid or expired.');
+  expect(verify).toContain('name="code"');
+  expect(verify).toContain('Request a new code');
+});
+
+it('preserves a Stage 2 correction with existing document reuse and fresh signature', async () => {
+  const app = application(2); app.stages[1].status = 'Correction Requested';
+  mocks.access.mockResolvedValue({ application: app });
+  mocks.stage2Correction.mockResolvedValue({ view: { submissionId: 's2', instructions: 'Update the identity document.',
+    values: { fullLegalName: 'Synthetic Candidate' }, reusePrimary: true, reusePhoto: true, reuseSecondary: true }, reusable: {} });
+  const html = await render();
+  expect(html).toContain('Update the identity document.');
+  expect(html).toContain('name="expectedCorrectionSubmissionId"');
+  expect(html).toContain('name="reusePrimaryIdDocument"');
+  expect(html).toContain('name="signatureName"');
+});
+it('shows released Stage 5 agreement terms and exact-revision signature form', async () => {
+  const app = application(5);
+  Object.assign(app, { employmentAgreement: { status: 'Released', activeRevision: {
+    id: 'r1', version: 1, title: 'Synthetic agreement', releasedAt: new Date('2030-01-01'),
+    agreementText: 'Synthetic agreement terms', roleSchedule: { roleOffered: 'Engineer' },
+  } } });
+  mocks.access.mockResolvedValue({ application: app });
+  const html = await render();
+  expect(html).toContain('Synthetic agreement terms');
+  expect(html).toContain('Role schedule');
+  expect(html).toContain('name="expectedAgreementRevisionId"');
+  expect(html).toContain('name="signatureName"');
+  expect(html).toContain('Submit signed agreement');
 });

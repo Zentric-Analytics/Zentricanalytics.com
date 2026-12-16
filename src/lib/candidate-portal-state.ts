@@ -40,14 +40,3 @@ export function isSelectable(status: StageStatus) {
     "Rejected",
   ].includes(status);
 }
-
-export function stageCardActionLabel(status: StageStatus, selected: boolean) {
-  if (selected) return "Selected";
-  if (isCandidateActionable(status))
-    return status === "Available" ? "Open form" : "Continue";
-  if (isReviewStageStatus(status)) return "Under review";
-  if (isCompletedStageStatus(status)) return "Completed";
-  if (isRejectedStageStatus(status)) return "View decision";
-  return "Locked";
-}
-

@@ -1,3 +1,5 @@
+import styles from './portal-offer.module.css';
+
 const errors: Record<string, string> = {
   amendment_validation: 'Review the exact proposal and confirm your decision before submitting.',
   amendment_held: 'This amendment cannot proceed now. Your existing accepted terms remain in effect.',
@@ -43,5 +45,5 @@ export function portalErrorMessage(code: string) {
 export function PortalFeedback({ error, success }: { error?: string; success?: string }) {
   const message = error ? portalErrorMessage(error) : success ? successes[success] : undefined;
   if (!message) return null;
-  return <p role={error ? 'alert' : 'status'} className={`mb-4 rounded-xl border p-4 text-sm ${error ? 'border-red-200 bg-red-50 text-red-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>{message}</p>;
+  return <p role={error ? 'alert' : 'status'} className={`mb-4 ${styles.status} ${error ? styles.declined : styles.complete}`}>{message}</p>;
 }

@@ -5,7 +5,7 @@ import { PortalFeedback } from "./PortalFeedback";
 import { PortalForm } from "./PortalForm";
 import { PortalSubmitButton } from "./PortalSubmitButton";
 import { isActionableStageStatus, isReviewStageStatus, isCompletedStageStatus, isRejectedStageStatus, isComplete, isCandidateActionable, isSelectable } from "@/lib/candidate-portal-state";
-import { PortalHiringProcess, PortalProgress } from "./PortalProgress";
+import { PortalHiringProcess } from "./PortalHiringProcess";
 import { Stage2Form } from "./Stage2Form";
 import { loadStage2Correction } from "@/lib/hr/recruitment/stage2-corrections";
 import { isCurrentRecruitmentStage } from "@/lib/hr/recruitment/stage-review";
@@ -13,9 +13,7 @@ import formStyles from "./portal-forms.module.css";
 import type { Prisma } from "@prisma/client";
 
 import { PageShell } from "@/components/PageShell";
-import { Section } from "@/components/Section";
-import { SiteFooter } from "@/components/SiteFooter";
-import { SiteHeader } from "@/components/SiteHeader";
+import { CandidateHeader, CandidateFooter } from "../../careers/CandidateLayout";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
   parseStage3Metadata,
@@ -104,22 +102,21 @@ export default async function Portal({
 
   if (!access) {
     return (
-      <PageShell>
-        <Section eyebrow="Candidate portal" title="Session expired">
-          <div className="card max-w-2xl p-5 sm:p-6">
-            <h2 className="text-xl font-bold text-ink">
-              Open your portal again
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              Your secure session has expired. Request a new passcode to
-              continue.
-            </p>
-            <Link className="btn btn-primary mt-5" href="/track">
-              Request passcode
-            </Link>
-          </div>
-        </Section>
-      </PageShell>
+      <div className={styles.shell} data-recruitment-layout="stage">
+        <PageShell header={<CandidateHeader />} footer={<CandidateFooter>Candidate application · Secure tracking</CandidateFooter>}>
+          <section className={styles.access}>
+            <header className={applicationStyles.intro}>
+              <p className={applicationStyles.stageLabel}>Candidate portal</p>
+              <h1>Session expired</h1>
+              <p className={applicationStyles.introText}>Your secure session has expired. Request a new passcode to continue.</p>
+            </header>
+            <div className={formStyles.section}>
+              <h2 className={formStyles.heading}>Open your portal again</h2>
+              <Link className="btn btn-primary" href="/track">Request passcode</Link>
+            </div>
+          </section>
+        </PageShell>
+      </div>
     );
   }
 
@@ -143,9 +140,6 @@ export default async function Portal({
   const completedStageCount = portalStages.filter((stage) =>
     isComplete(stage.status),
   ).length;
-  const progressPercent = Math.round(
-    (completedStageCount / stageDefs.length) * 100,
-  );
   const currentStage =
     portalStages.find((stage) => stage.isCurrent) ?? portalStages[0];
   const requestedStageOrder = Number(stageParam);
@@ -211,21 +205,15 @@ export default async function Portal({
   const progressStages = portalStages.map(stage => ({ ...stage, preparing: stage.order === 3 && preparingScreening }));
   const releasedStage3Instructions = stage3Metadata.releasedAt ? <>
     <div className={formStyles.screeningHeader}>
-      <p className={`text-xs font-semibold uppercase tracking-[0.2em] text-brand ${formStyles.legacyOnly}`}>
-        Stage 3 workspace
-      </p>
       <h3 className={`mt-2 text-lg font-bold text-ink ${formStyles.heading}`}>
-        {stage3Metadata.title ?? <>
-          <span className={formStyles.legacyOnly}>Screening / Interview / Assessment</span>
-          <span hidden className={formStyles.desktopOnly}>Screening instructions</span>
-        </>}
+        {stage3Metadata.title ?? "Screening instructions"}
       </h3>
       <p className="mt-1 text-sm text-slate-600">
         Screening type:{" "}
         {stage3Metadata.screeningType ?? "Screening"}
       </p>
     </div>
-    <div className={`space-y-3 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700 ${formStyles.screeningInstructions}`}>
+    <div className={`space-y-3 ${formStyles.screeningInstructions}`}>
       <p className="whitespace-pre-wrap">
         <strong>Candidate instructions:</strong>{" "}
         {stage3Metadata.instructions}
@@ -307,43 +295,26 @@ export default async function Portal({
       : governedHandover?.status === "CONVERTED_TO_PRE_HIRE"
         ? "Transferred to employee onboarding"
         : "Offer accepted — employment agreement is next";
-  const stageLayout = governedLifecycleActive || (selectedStage?.order ?? 1) > 1;
   const offerStage = stageDefs[3];
 
-  const portal = (
-    <PageShell
-      header={stageLayout ? <>
-        <div className={styles.legacyChrome}><SiteHeader /></div>
-        <header className={`${applicationStyles.masthead} ${styles.portalMasthead}`}>
-          <div className={applicationStyles.mastheadInner}>
-            <div className={applicationStyles.brandArea}>
-              <Link href="/" className={applicationStyles.wordmark}>Zentric <span>Analytics</span></Link>
-              <span className={applicationStyles.careersLabel}>Careers</span>
-            </div>
-            <Link href="/careers" className={applicationStyles.back}>← <span>Back to careers</span></Link>
-          </div>
-        </header>
-      </> : undefined}
-      footer={stageLayout ? <>
-        <div className={styles.legacyChrome}><SiteFooter /></div>
-        <footer className={`${applicationStyles.footer} ${styles.portalFooter}`}>
-          <span>Zentric Analytics</span>
-          <span>Candidate application · {governedLifecycleActive ? offerStage.title : selectedStage?.title}</span>
-        </footer>
-      </> : undefined}
-    >
-      <Section eyebrow="Candidate portal" title="Track your application" className={stageLayout ? styles.portal : undefined}>
+  return (
+    <div className={styles.shell} data-recruitment-layout="stage">
+      <PageShell
+        header={<CandidateHeader />}
+        footer={<CandidateFooter>Candidate application · {governedLifecycleActive ? offerStage.title : selectedStage?.title}</CandidateFooter>}
+      >
+        <section className={styles.portal}>
+        <h1 className="sr-only">Track your application</h1>
         <PortalFeedback error={error} success={success} />
-        {!governedLifecycleActive && <a href="#portal-progress-title" className={`mb-4 inline-flex min-h-11 items-center text-sm font-semibold text-brand underline lg:hidden ${styles.legacyJump}`}>Choose another stage</a>}
         <form action={signOutCandidate} className={`mb-4 flex justify-end ${styles.signOut}`}><PortalSubmitButton className="btn btn-secondary">Sign out</PortalSubmitButton></form>
-        {canWithdraw && <details className={`card mb-5 p-4 ${styles.accountAction}`}><summary className="cursor-pointer text-sm font-semibold">Withdraw my application</summary>
+        {canWithdraw && <details className={`mb-5 ${styles.accountAction}`}><summary className="cursor-pointer text-sm font-semibold">Withdraw my application</summary>
           <PortalForm action={withdrawCandidateApplication} className="mt-3 space-y-3">
             <input type="hidden" name="expectedVersion" value={application.version} />
             <label className="flex gap-2"><input type="checkbox" name="confirmation" required /> I confirm I want to withdraw this application.</label>
             <PortalSubmitButton className="btn btn-secondary">Confirm withdrawal</PortalSubmitButton>
           </PortalForm>
         </details>}
-        {!canWithdraw && exceptionKind && <section className={`card mb-5 space-y-3 p-4 ${styles.accountAction}`}>
+        {!canWithdraw && exceptionKind && <section className={`mb-5 space-y-3 ${styles.accountAction}`}>
           <h2 className="text-base font-semibold">{exceptionKind === 'APPEAL' ? 'Request review of this decision' : 'Request contract withdrawal review'}</h2>
           {exception ? <p>{exceptionKind === 'CONTRACT_WITHDRAWAL_REVIEW'
             ? 'Your request is on hold for formal review. The accepted terms in your record remain unchanged.'
@@ -358,15 +329,15 @@ export default async function Portal({
             </PortalForm>}
         </section>}
         <div className={governedLifecycleActive ? styles.governedWorkspace : styles.governedHistory}>
-          {governedLifecycleActive && <PortalHiringProcess portalStages={portalStages} selectedStageOrder={currentStage?.order} mobileSelectedStageOrder={offerStage.order} readOnly />}
+          {governedLifecycleActive && <PortalHiringProcess portalStages={portalStages} selectedStageOrder={offerStage.order} readOnly />}
           <div className={styles.governedContent}>
             {governedLifecycleActive && <header className={styles.governedIntro}>
-              <p className={`${applicationStyles.stageLabel} ${styles.stageLabel}`}>Stage {offerStage.order} of {stageDefs.length}</p>
+              <p className={applicationStyles.stageLabel}>Stage {offerStage.order} of {stageDefs.length}</p>
               <h2 className={styles.stageTitle}>{offerStage.title}</h2>
-              <p className={`${applicationStyles.introText} ${styles.mobileDescription}`}>{offerStage.applicantAction}</p>
-              <p className={`${applicationStyles.requiredNote} ${styles.mobileRequired}`}><span aria-hidden="true">*</span> Required fields</p>
+              <p className={`${applicationStyles.introText} ${styles.stageDescription}`}>{offerStage.applicantAction}</p>
+              <p className={`${applicationStyles.requiredNote} ${styles.requiredNote}`}><span aria-hidden="true">*</span> Required fields</p>
             </header>}
-            {governedOffer?.activeVersion && ["ISSUED", "ACCEPTED", "DECLINED"].includes(governedOffer.status) ? <section className={`card mb-5 p-5 sm:p-6 ${offerStyles.governed}`} aria-labelledby="governed-offer-title">
+            {governedOffer?.activeVersion && ["ISSUED", "ACCEPTED", "DECLINED"].includes(governedOffer.status) ? <section className={`${offerStyles.governed}`} aria-labelledby="governed-offer-title">
               <p className={`text-xs font-bold uppercase tracking-widest text-accent ${offerStyles.offerVersion}`}>Governed employment offer · exact version {governedOffer.activeVersion.version}</p>
               {governedOffer.activeVersion.departmentNameSnapshot || governedOffer.activeVersion.jobPositionNameSnapshot ? <p className="mt-2 text-sm font-semibold">{governedOffer.activeVersion.departmentNameSnapshot ?? "Department not specified"} · {governedOffer.activeVersion.jobPositionNameSnapshot ?? governedOffer.activeVersion.positionTitle}</p> : null}
               <h2 id="governed-offer-title" className={`mt-2 text-2xl font-bold ${offerStyles.roleTitle}`}>{governedOffer.activeVersion.positionTitle}</h2>
@@ -378,7 +349,7 @@ export default async function Portal({
                 <p><strong>Work arrangement:</strong> {governedOffer.activeVersion.workMode}</p>
                 <p><strong>Expires:</strong> {formatDate(governedOffer.activeVersion.expiresAt)}</p>
               </div>
-              <div className={`mt-4 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm ${offerStyles.terms}`}>{String((governedOffer.activeVersion.terms as { text?: string } | null)?.text ?? "Review the employment terms supplied by HR.")}</div>
+              <div className={`mt-4 whitespace-pre-wrap ${offerStyles.terms}`}>{String((governedOffer.activeVersion.terms as { text?: string } | null)?.text ?? "Review the employment terms supplied by HR.")}</div>
               {governedOffer.status === "ISSUED" && !withdrawn ? <PortalForm stage="stage4" action={submitOfferDecision} className={`mt-4 space-y-3 ${offerStyles.decision}`}>
 
                 <input type="hidden" name="offerVersionId" value={governedOffer.activeVersion.id} />
@@ -386,23 +357,23 @@ export default async function Portal({
                 <textarea className="input" id="governed-offer-note" name="candidateDecisionNote" placeholder="Optional decision note" aria-label="Optional decision note" />
                 <label className={`flex gap-2 text-sm font-semibold ${offerStyles.confirmation}`}><input name="confirmation" type="checkbox" required /> <span>I confirm this decision applies to exact offer version {governedOffer.activeVersion.version}.<span aria-hidden="true" className={offerStyles.requiredMark}>*</span></span></label>
                 <div className={`flex gap-3 ${offerStyles.actions}`}><PortalSubmitButton className="btn btn-primary" name="decision" value="accept">Accept exact offer</PortalSubmitButton><PortalSubmitButton className="btn btn-secondary" name="decision" value="decline">Decline offer</PortalSubmitButton></div>
-              </PortalForm> : <p className={`mt-4 font-semibold ${offerStyles.status}`}>{governedOffer.status === "ACCEPTED" ? "This exact offer version has been accepted." : withdrawn ? "This application has been withdrawn." : "This offer has been declined."}</p>}
+              </PortalForm> : <p className={`${offerStyles.status}`}>{governedOffer.status === "ACCEPTED" ? "This exact offer version has been accepted." : withdrawn ? "This application has been withdrawn." : "This offer has been declined."}</p>}
             </section> : null}
             {!withdrawn && application.status !== "Hired" && application.organizationId && governedOffer?.acceptedVersionId ?
               <OfferAmendmentCard organizationId={application.organizationId} applicationId={application.id} offerId={governedOffer.id} acceptedVersionId={governedOffer.acceptedVersionId} /> : null}
-            {!withdrawn && replacementRequests.length ? <section className={`card mb-5 p-5 sm:p-6 ${styles.accountAction}`} aria-labelledby="replacement-title">
+            {!withdrawn && replacementRequests.length ? <section className={`mb-5 ${styles.accountAction}`} aria-labelledby="replacement-title">
               <h2 id="replacement-title" className="text-xl font-bold">Document replacement requested</h2>
               <p className="mt-2 text-sm text-slate-600">Upload a new private version for each requested document. Earlier versions remain preserved for audit history.</p>
               <div className="mt-4 space-y-4">{replacementRequests.map((review) => {
                 const document = application.documents.find((item) => item.id === review.uploadedDocumentId);
-                return <article className="rounded-2xl border p-4" key={review.id}><strong>{document?.kind ?? "Requested document"}</strong><p className="mt-1 text-sm text-slate-600">{review.reason ?? "HR requested a replacement."}</p>{review.replacedById ? <p className="mt-3 font-semibold text-emerald-700">Replacement submitted and awaiting exact-version review.</p> : <PortalForm action={submitGovernedDocumentReplacement} className="mt-3 space-y-3"><input type="hidden" name="reviewId" value={review.id} /><input className="input" name="replacementFile" type="file" required /><PortalSubmitButton className="btn btn-primary">Submit private replacement</PortalSubmitButton></PortalForm>}</article>;
+                return <article className={formStyles.record} key={review.id}><strong>{document?.kind ?? "Requested document"}</strong><p className="mt-1 text-sm text-slate-600">{review.reason ?? "HR requested a replacement."}</p>{review.replacedById ? <p className="mt-3 font-semibold text-emerald-700">Replacement submitted and awaiting exact-version review.</p> : <PortalForm action={submitGovernedDocumentReplacement} className="mt-3 space-y-3"><input type="hidden" name="reviewId" value={review.id} /><input className="input" name="replacementFile" type="file" required /><PortalSubmitButton className="btn btn-primary">Submit private replacement</PortalSubmitButton></PortalForm>}</article>;
               })}</div>
             </section> : null}
-            {governedLifecycleActive && <section className={`card p-5 sm:p-6 ${styles.governedOverview}`} aria-labelledby="governed-lifecycle-title">
+            {governedLifecycleActive && <section className={`${styles.governedOverview}`} aria-labelledby="governed-lifecycle-title">
               <p className={`text-xs font-bold uppercase tracking-widest text-accent ${styles.referenceLabel}`}>Application ID</p>
               <h2 id="governed-lifecycle-title" className={`mt-2 break-all text-2xl font-bold tracking-tight text-ink sm:text-3xl ${styles.referenceNumber}`}>{application.applicationId}</h2>
               <p className="mt-2 text-sm text-slate-600">{application.applicant.fullName} · {application.roleAppliedFor}</p>
-              <div className={`mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 ${styles.governedStatus}`}>
+              <div className={styles.governedStatus}>
                 <p className="text-xs font-bold uppercase tracking-widest text-slate-500">Governed lifecycle status</p>
                 <p className="mt-2 text-base font-bold text-ink">{governedLifecycleStep}</p>
                 <p className="mt-2 text-sm text-slate-600">The governed recruitment record above is authoritative. Your offer decision is shown here. After acceptance, the remaining agreement and onboarding steps appear below.</p>
@@ -410,13 +381,13 @@ export default async function Portal({
             </section>}
           </div>
         </div>
-        {!governedLifecycleActive && <div className={`grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)] lg:items-start ${styles.workspace}`}>
-          {stageLayout && <PortalHiringProcess portalStages={progressStages} selectedStageOrder={selectedStage?.order} />}
+        {!governedLifecycleActive && <div className={`${styles.workspace}`}>
+          <PortalHiringProcess portalStages={progressStages} selectedStageOrder={selectedStage?.order} />
           <section
-            className={`card overflow-hidden p-0 lg:col-start-1 lg:row-start-1 ${styles.overview}`}
+            className={`${styles.overview}`}
             aria-labelledby="portal-overview-title"
           >
-            <div className={`border-b border-slate-100 bg-white p-5 sm:p-6 ${styles.reference}`}>
+            <div className={`${styles.reference}`}>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <p className={`text-base font-bold uppercase tracking-[0.18em] text-accent ${styles.referenceLabel}`}>
@@ -437,8 +408,8 @@ export default async function Portal({
               </div>
             </div>
 
-            <div className={`grid gap-4 p-5 sm:p-6 md:grid-cols-3 ${styles.overviewFacts}`}>
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div className={`${styles.overviewFacts}`}>
+              <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
                   Current step
                 </p>
@@ -446,15 +417,15 @@ export default async function Portal({
                   {currentStage?.title ?? "Not available"}
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
-                  Progress
+                  Application progress
                 </p>
                 <p className="mt-2 text-base font-bold text-ink">
                   {completedStageCount} of {stageDefs.length} completed
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
                   Last signed
                 </p>
@@ -464,58 +435,38 @@ export default async function Portal({
               </div>
             </div>
 
-            <div className={`px-5 pb-5 sm:px-6 sm:pb-6 ${styles.progressBar}`}>
-              <div
-                className="h-2 overflow-hidden rounded-full bg-slate-100"
-                role="progressbar"
-                aria-label="Application progress"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progressPercent}
-                aria-valuetext={`${completedStageCount} of ${stageDefs.length} stages completed`}
-              >
-                <div
-                  className="h-full rounded-full bg-brand"
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
-            </div>
           </section>
 
 
           <section
-            className={`card p-5 sm:p-6 lg:col-start-1 lg:row-start-2 ${styles.stagePanel}`}
+            className={`${styles.stagePanel}`}
             aria-labelledby="selected-stage-title"
           >
             <div className={`flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between ${styles.stageIntro}`}>
               <div>
-                <p className={`text-base font-bold uppercase tracking-[0.18em] text-accent ${styles.legacyStageLabel}`}>
-                  Stage workspace
-                </p>
-                {stageLayout && <p className={`${applicationStyles.stageLabel} ${styles.stageLabel}`}>Stage {selectedStage?.order} of {stageDefs.length}</p>}
+                <p className={applicationStyles.stageLabel}>Stage {selectedStage?.order} of {stageDefs.length}</p>
                 <h2
                   id="selected-stage-title"
                   tabIndex={-1}
                   className={`mt-2 text-2xl font-bold tracking-tight text-ink ${styles.stageTitle}`}
                 >
-                  <span className={styles.legacyStageLabel}>Stage {selectedStage?.order ?? currentStage?.order}:{" "}</span>
                   {selectedStage?.title ??
                     currentStage?.title ??
                     "Application stage"}
                 </h2>
-                {stageLayout && !selectedScreeningPending && <>
-                  <p className={`${applicationStyles.introText} ${styles.mobileDescription}`}>{selectedStage?.applicantAction}</p>
-                  <p className={`${applicationStyles.requiredNote} ${styles.mobileRequired}`}><span aria-hidden="true">*</span> Required fields</p>
+                {!selectedScreeningPending && <>
+                  <p className={`${applicationStyles.introText} ${styles.stageDescription}`}>{selectedStage?.applicantAction}</p>
+                  <p className={`${applicationStyles.requiredNote} ${styles.requiredNote}`}><span aria-hidden="true">*</span> Required fields</p>
                 </>}
               </div>
               <StatusBadge status={selectedScreeningPending ? "Preparing" : selectedStageStatus} />
             </div>
 
-            {withdrawn ? <p className="mt-5 rounded-xl border p-4 font-semibold">This application has been withdrawn. You can view its history.</p> : selectedStage?.order === 1 ? (
+            {withdrawn ? <p className={`${offerStyles.status}`}>This application has been withdrawn. You can view its history.</p> : selectedStage?.order === 1 ? (
               selectedStageStatus === "Correction Requested" && stageOneCorrection && latestStageOne?.id === stageOneCorrection.submissionId ? (
-                <PortalForm stage="stage1Correction" action={submitStageOneCorrection} className="mt-5 space-y-4 rounded-xl border p-4">
+                <PortalForm stage="stage1Correction" action={submitStageOneCorrection} className={`${formStyles.form} ${formStyles.controls}`}>
                   <input type="hidden" name="expectedSubmissionId" value={stageOneCorrection.submissionId} />
-                  <p className="whitespace-pre-wrap font-semibold">{stageOneCorrection.instructions}</p>
+                  <p className={`whitespace-pre-wrap ${offerStyles.status} ${offerStyles.attention}`}>{stageOneCorrection.instructions}</p>
                   {stageOneCorrection.fields.map(field => <label className="block text-sm font-semibold" key={field}>
                     {stageOneCorrectionLabels[field]}
                     {field === 'cv' ? <input className="input mt-1" type="file" name={field} required />
@@ -527,42 +478,42 @@ export default async function Portal({
                   <PortalSubmitButton className="btn btn-primary">Submit corrections</PortalSubmitButton>
                 </PortalForm>
               ) : selectedStageStatus === "Correction Requested" ? (
-                <p className="mt-5 rounded-xl border p-4">Contact the hiring team for current correction instructions.</p>
+                <p className={`${offerStyles.status}`}>Contact the hiring team for current correction instructions.</p>
               ) : selectedStageIsReview ? (
-                <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+                <p className={`${offerStyles.status} ${offerStyles.attention}`}>
                   Your initial application is under review. The next step will
                   appear here after admin approval.
                 </p>
               ) : selectedStageIsComplete ? (
-                <p className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
+                <p className={`${offerStyles.status} ${offerStyles.complete}`}>
                   Initial application completed. Select the next available stage
                   to continue.
                 </p>
               ) : selectedStageIsLocked ? (
-                <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">
+                <p className={`${offerStyles.status}`}>
                   Stage 1 is not available yet.
                 </p>
               ) : (
-                <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700">
+                <p className={`${offerStyles.status}`}>
                   Complete your initial application from the application page.
                 </p>
               )
             ) : selectedStage?.order === 2 ? (
               selectedStageIsLocked ? (
-                <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">
+                <p className={`${offerStyles.status}`}>
                   Stage 2 unlocks after Stage 1 approval.
                 </p>
               ) : stageTwoEditable && (selectedStageStatus !== "Correction Requested" || stageTwoCorrection) ? (
                 <Stage2Form key={stageTwoCorrection?.view.submissionId ?? "initial"}
                   email={application.applicant.email} correction={stageTwoCorrection?.view} />
               ) : selectedStageStatus === "Correction Requested" ? (
-                <p className="mt-5 rounded-xl border p-4">Contact the recruitment team to review the current correction request.</p>
+                <p className={`${offerStyles.status}`}>Contact the recruitment team to review the current correction request.</p>
               ) : selectedStageIsReview ? (
-                <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+                <p className={`${offerStyles.status} ${offerStyles.attention}`}>
                   Stage 2 submitted and under review.
                 </p>
               ) : (
-                <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">
+                <p className={`${offerStyles.status}`}>
                   Stage 2 is {selectedStageStatus}.
                 </p>
               )
@@ -576,7 +527,7 @@ export default async function Portal({
                   const open = ['PENDING', 'IN_PROGRESS'].includes(assessment.status) && application.currentStageOrder === 3 &&
                     !selectedStageIsComplete && !selectedStageIsRejected;
                   const overdue = Boolean(assessment.dueAt && assessment.dueAt.getTime() < Date.now());
-                  return <article className={`rounded-2xl border p-4 text-sm space-y-3 ${formStyles.record}`} key={assessment.id}>
+                  return <article className={`text-sm space-y-3 ${formStyles.record}`} key={assessment.id}>
                     <h4 className="font-bold">{assessment.assessmentType}</h4>
                     <p>Status: {assessment.status.replaceAll('_', ' ')}</p>
                     <p className="whitespace-pre-wrap">{assessment.instructions}</p>
@@ -589,7 +540,7 @@ export default async function Portal({
               </section>}
               {
               selectedStageIsLocked ? (
-                <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">
+                <p className={`${offerStyles.status}`}>
                   Stage 3 unlocks after Stage 2 approval.
                 </p>
               ) : stage3Metadata.releasedAt && (selectedStageIsActionable ||
@@ -597,11 +548,11 @@ export default async function Portal({
                   !portalStages[2]?.stage?.submissions.some(item => isStage3InstructionResponse(item.payload)))) ? (
                 <PortalForm
                   stage="stage3" action={submitStage3}
-                  className={`mt-6 space-y-5 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}
+                  className={`${formStyles.form} ${formStyles.controls}`}
                 >
 
                   {releasedStage3Instructions}
-                  <h3 hidden className={`${formStyles.desktopOnly} ${formStyles.heading} ${formStyles.declarationHeading}`}>Your response</h3>
+                  <h3 className={`${formStyles.heading} ${formStyles.declarationHeading}`}>Your response</h3>
                   <label className="block text-sm font-semibold">
                     Availability / confirmation{" "}
                     {stage3Metadata.requiresCandidateResponse ? (
@@ -650,7 +601,7 @@ export default async function Portal({
                   </PortalSubmitButton>
                 </PortalForm>
               ) : selectedStageIsActionable ? (
-                <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700">
+                <p className={`${offerStyles.status}`}>
                   {candidateInterviews.length || candidateAssessments.length
                     ? "Your screening activities are shown above. Any additional instructions will appear here when released."
                     : "Your screening information is being prepared. Screening details will be shared here when they are ready. No action is needed yet."}
@@ -658,20 +609,20 @@ export default async function Portal({
               ) : selectedStageIsReview ? (
                 <>
                   {releasedStage3Instructions && <div className="mt-5 space-y-3">{releasedStage3Instructions}</div>}
-                  <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+                  <p className={`${offerStyles.status} ${offerStyles.attention}`}>
                     Stage 3 submitted and under review.
                   </p>
                 </>
               ) : selectedStageIsComplete ? (
-                <p className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
+                <p className={`${offerStyles.status} ${offerStyles.complete}`}>
                   Stage 3 is complete and approved.
                 </p>
               ) : selectedStageIsRejected ? (
-                <p className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">
+                <p className={`${offerStyles.status} ${offerStyles.declined}`}>
                   Stage 3 was rejected.
                 </p>
               ) : (
-                <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">
+                <p className={`${offerStyles.status}`}>
                   Stage 3 is locked.
                 </p>
               )
@@ -679,28 +630,28 @@ export default async function Portal({
               </>
             ) : selectedStage?.order === 4 ? (
               selectedStageIsLocked ? (
-                <p className={`mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600 ${offerStyles.status}`}>
+                <p className={`${offerStyles.status}`}>
                   Offer stage unlocks after screening approval.
                 </p>
               ) : offer?.status === "Accepted" ? (
-                <p className={`mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 ${offerStyles.status} ${offerStyles.complete}`}>
+                <p className={`${offerStyles.status} ${offerStyles.complete}`}>
                   Offer accepted. Stage 5 is available when the employment
                   agreement is released.
                 </p>
               ) : offer?.status === "Declined" ? (
-                <p className={`mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800 ${offerStyles.status} ${offerStyles.declined}`}>
+                <p className={`${offerStyles.status} ${offerStyles.declined}`}>
                   Offer declined. Stage 5 does not unlock after a declined
                   offer.
                 </p>
               ) : offer?.status === "Withdrawn" ||
                 offer?.status === "Expired" ||
                 offerExpired ? (
-                <p className={`mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700 ${offerStyles.status}`}>
+                <p className={`${offerStyles.status}`}>
                   This offer is closed and no decision can be submitted.
                 </p>
               ) : showOfferDecision ? (
-                <div className={`mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)] ${offerStyles.legacy}`}>
-                  <div className={`rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 ${offerStyles.details}`}>
+                <div className={`${offerStyles.historicalOffer}`}>
+                  <div className={offerStyles.details}>
                     <h3 className={`text-lg font-bold text-ink ${offerStyles.heading}`}>
                       Offer details
                     </h3>
@@ -731,7 +682,7 @@ export default async function Portal({
                         {formatDate(offer?.offerExpiryDate)}
                       </p>
                       {offer?.specialConditions ? (
-                        <p className={`whitespace-pre-wrap rounded-xl bg-white p-3 ${offerStyles.terms}`}>
+                        <p className={`whitespace-pre-wrap ${offerStyles.terms}`}>
                           <strong>Special conditions:</strong>{" "}
                           {offer.specialConditions}
                         </p>
@@ -741,7 +692,7 @@ export default async function Portal({
 
                   <PortalForm
                     stage="stage4" action={submitOfferDecision}
-                    className={`space-y-4 rounded-2xl border border-slate-200 p-4 sm:p-5 ${offerStyles.decision}`}
+                    className={`space-y-4 ${offerStyles.decision}`}
                   >
 
                     <h3 className={`font-bold text-ink ${offerStyles.heading}`}>Your decision</h3>
@@ -766,46 +717,45 @@ export default async function Portal({
                         Decline Offer
                       </PortalSubmitButton>
                     </div>
-                    <p className={`text-xs text-slate-500 ${offerStyles.legacyPendingCopy}`}>Submitting...</p>
                   </PortalForm>
                 </div>
               ) : (
-                <p className={`mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700 ${offerStyles.status}`}>
+                <p className={`${offerStyles.status}`}>
                   Offer details will appear here when released by admin.
                 </p>
               )
             ) : selectedStage?.order === 5 ? (
               selectedStageIsLocked ? (
-                <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">
+                <p className={`${offerStyles.status}`}>
                   Employment agreement unlocks after offer acceptance.
                 </p>
               ) : selectedStageIsReview ? (
-                <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">Stage 5 submitted and under review.</p>
+                <p className={`${offerStyles.status} ${offerStyles.attention}`}>Stage 5 submitted and under review.</p>
               ) : selectedStageIsComplete ? (
-                <p className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Employment agreement completed. Continue to the next available stage.</p>
+                <p className={`${offerStyles.status} ${offerStyles.complete}`}>Employment agreement completed. Continue to the next available stage.</p>
               ) : selectedStageIsRejected ? (
-                <p className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">Stage 5 was not approved and further action depends on Zentric Analytics LTD.</p>
+                <p className={`${offerStyles.status} ${offerStyles.declined}`}>Stage 5 was not approved and further action depends on Zentric Analytics LTD.</p>
               ) : !revision || !agreement || !["Released", "Correction Requested"].includes(agreement.status) ||
                     (agreement.status === "Correction Requested" && agreementCorrection?.agreementRevisionId !== revision.id) ? (
-                <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700">Your employment agreement is being prepared. You will be notified when it is ready. Employment agreement stage is now available.</p>
+                <p className={`${offerStyles.status}`}>Your employment agreement is being prepared. You will be notified when it is ready. Employment agreement stage is now available.</p>
               ) : (
-                <div className={`mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)] ${formStyles.documentLayout}`}>
-                  <article className={`space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 ${formStyles.section} ${formStyles.agreement}`}>
+                <div className={`${formStyles.documentLayout}`}>
+                  <article className={`space-y-4 ${formStyles.section} ${formStyles.agreement}`}>
                     <div><h3 className={`text-lg font-bold text-ink ${formStyles.heading}`}>{revision.title}</h3><p className="text-sm text-slate-600">Version {revision.version} · Released {formatDate(revision.releasedAt)}</p></div>
-                    <h4 hidden className={`${formStyles.desktopOnly} ${formStyles.subheading} ${formStyles.roleScheduleHeading}`}>Role schedule</h4>
+                    <h4 className={`${formStyles.subheading} ${formStyles.roleScheduleHeading}`}>Role schedule</h4>
                     <div className={`grid gap-3 text-sm md:grid-cols-2 ${formStyles.schedule}`}>
                       {[ ["Role offered", roleSchedule.roleOffered], ["Department/team", roleSchedule.departmentTeam], ["Reporting manager", roleSchedule.reportingManager], ["Start date", roleSchedule.startDate], ["Work mode", roleSchedule.workMode], ["Compensation/salary", roleSchedule.compensationSalary], ["Probation period", roleSchedule.probationPeriod], ["Working hours/schedule", roleSchedule.workingHours], ["Duties and responsibilities", roleSchedule.dutiesAndResponsibilities], ["Confidentiality/data protection", roleSchedule.confidentialityAndDataProtection], ["Equipment/system access", roleSchedule.equipmentAndSystemAccess], ["Special conditions", roleSchedule.specialConditions], ["Agreement expiry date", roleSchedule.agreementExpiryDate] ].map(([label, value]) => value ? <p className="whitespace-pre-wrap" key={label as string}><strong>{label as string}:</strong> {String(value)}</p> : null)}
                     </div>
-                    <div className={`rounded-2xl bg-white p-4 text-sm leading-6 text-slate-700 ${formStyles.reading} ${formStyles.agreementText}`}><h4 className={`font-bold text-ink ${formStyles.subheading}`}>Employment agreement text</h4><p className="mt-2 whitespace-pre-wrap">{revision.agreementText}</p></div>
+                    <div className={`${formStyles.reading} ${formStyles.agreementText}`}><h4 className={`font-bold text-ink ${formStyles.subheading}`}>Employment agreement text</h4><p className="mt-2 whitespace-pre-wrap">{revision.agreementText}</p></div>
                   </article>
-                  <PortalForm stage="stage5" action={submitStage5} className={`space-y-4 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}>
+                  <PortalForm stage="stage5" action={submitStage5} className={`${formStyles.form} ${formStyles.controls}`}>
                     <input type="hidden" name="expectedAgreementRevisionId" value={revision.id} />
                     {agreement.status === 'Correction Requested' && agreementCorrection && <>
                       <input type="hidden" name="expectedCorrectionSubmissionId" value={agreementCorrection.submissionId} />
-                      <p className="whitespace-pre-wrap rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">{agreementCorrection.instructions}</p>
+                      <p className={`whitespace-pre-wrap ${offerStyles.status} ${offerStyles.attention}`}>{agreementCorrection.instructions}</p>
                     </>}
 
-                    <h3 hidden className={`${formStyles.desktopOnly} ${formStyles.heading} ${formStyles.declarationHeading}`}>Declarations and electronic signature</h3>
+                    <h3 className={`${formStyles.heading} ${formStyles.declarationHeading}`}>Declarations and electronic signature</h3>
                     {[ ["agreementRead", "I have read the employment agreement and role schedule."], ["understanding", "I understand this agreement forms part of the employment process with Zentric Analytics LTD."], ["onboardingStillRequired", "I understand that employment remains subject to completion of required onboarding, policy acknowledgements, and final HR approval."], ["accuracy", "I confirm the information I submit is accurate to the best of my knowledge."], ["electronicSignatureConsent", "I consent to sign electronically."] ].map(([name, label]) => <label className="flex gap-2 text-sm font-semibold" key={name}><input name={name} type="checkbox" required /> {label}</label>)}
                     <label className="block text-sm font-semibold">Type full legal name as electronic signature<input className="input mt-1" name="signatureName" required /></label>
                     <PortalSubmitButton className="btn btn-primary" type="submit">Submit signed agreement</PortalSubmitButton>
@@ -814,77 +764,76 @@ export default async function Portal({
               )
             ) : selectedStage?.order === 6 ? (
               selectedStageIsLocked ? (
-                <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">Onboarding unlocks after employment agreement approval.</p>
+                <p className={`${offerStyles.status}`}>Onboarding unlocks after employment agreement approval.</p>
               ) : selectedStageIsReview ? (
-                <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">Onboarding submitted and under HR review.</p>
+                <p className={`${offerStyles.status} ${offerStyles.attention}`}>Onboarding submitted and under HR review.</p>
               ) : selectedStageIsComplete ? (
-                <p className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Onboarding completed. Continue to the next available stage.</p>
+                <p className={`${offerStyles.status} ${offerStyles.complete}`}>Onboarding completed. Continue to the next available stage.</p>
               ) : selectedStageIsRejected ? (
-                <p className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">Onboarding was not approved. Follow instructions from Zentric Analytics LTD.</p>
+                <p className={`${offerStyles.status} ${offerStyles.declined}`}>Onboarding was not approved. Follow instructions from Zentric Analytics LTD.</p>
               ) : (
-                <PortalForm stage="stage6" action={submitStage6} className={`mt-6 space-y-6 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}>
+                <PortalForm stage="stage6" action={submitStage6} className={`${formStyles.form} ${formStyles.controls}`}>
 
-                  {selectedStageStatus === "Correction Requested" ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">Correction requested. Please review HR notes and resubmit onboarding.</p> : null}
-                  <p className={`rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700 ${formStyles.notice}`}>Final HR approval and policy acknowledgements are still required. Payroll/statutory details are collected only for employment administration and are not shown in public summaries.</p>
+                  {selectedStageStatus === "Correction Requested" ? <p className={`${offerStyles.status} ${offerStyles.attention}`}>Correction requested. Please review HR notes and resubmit onboarding.</p> : null}
+                  <p className={`${formStyles.notice}`}>Final HR approval and policy acknowledgements are still required. Payroll/statutory details are collected only for employment administration and are not shown in public summaries.</p>
                   {[
                     ["Personal confirmation", [["fullLegalName","Full legal name", application.applicant.fullName, "text"],["preferredName","Preferred name (optional)", "", "text"],["dateOfBirth","Date of birth", "", "date"],["residentialAddress","Residential address", "", "textarea"],["currentCity","Current city", application.applicant.location ?? "", "text"],["stateOfResidence","State of residence", "", "text"],["nationality","Nationality", "", "text"],["phoneNumber","Phone number", application.applicant.phone ?? "", "tel"],["email","Email", application.applicant.email, "email"]]],
                     ["Employment readiness", [["confirmedStartDate","Confirmed start date", roleSchedule.startDate ?? "", "date"],["preferredStartDateNotes","Preferred start-date notes (optional)", "", "textarea"],["workModeReadiness","Work mode readiness", "", "textarea"],["equipmentNeeds","Equipment needs", "", "textarea"],["internetPowerReadiness","Internet/power readiness", "", "textarea"],["availabilityForOrientation","Availability for orientation", "", "textarea"],["emergencyStartConstraints","Emergency start constraints (optional)", "", "textarea"]]],
                     ["Next of kin / emergency contact", [["nextOfKinName","Next of kin name", "", "text"],["nextOfKinRelationship","Next of kin relationship", "", "text"],["nextOfKinPhone","Next of kin phone", "", "tel"],["nextOfKinEmail","Next of kin email (optional)", "", "email"],["nextOfKinAddress","Next of kin address (optional)", "", "textarea"],["emergencyContactName","Emergency contact name", "", "text"],["emergencyContactRelationship","Emergency contact relationship", "", "text"],["emergencyContactPhone","Emergency contact phone", "", "tel"],["emergencyContactAddress","Emergency contact address (optional)", "", "textarea"]]],
-                  ].map(([title, fields]) => <section className={`rounded-2xl border border-slate-200 p-4 ${formStyles.section}`} key={title as string}><h3 className={`font-bold text-ink ${formStyles.heading}`}>{title as string}</h3><div className={`mt-4 grid gap-4 md:grid-cols-2 ${formStyles.fields}`}>{(fields as string[][]).map(([name,label,defaultValue,type]) => <label className="block text-sm font-semibold" key={name}>{label}{type === "textarea" ? <textarea className="input mt-1 min-h-24" name={name} defaultValue={defaultValue} required={!label.includes("optional")} /> : <input className="input mt-1" name={name} type={type} defaultValue={defaultValue} required={!label.includes("optional")} />}</label>)}</div></section>)}
-                  <section className={`rounded-2xl border border-slate-200 p-4 ${formStyles.section}`}><h3 className={`font-bold text-ink ${formStyles.heading} ${formStyles.headingWithHint}`}>Uploads</h3><p className={`mt-2 text-sm text-slate-600 ${formStyles.hint}`}>Maximum 20 MB per file and 24 MB combined.</p><div className={`mt-4 grid gap-4 md:grid-cols-3 ${formStyles.fields}`}>{[["additionalDocument","Additional onboarding document (optional)"]].map(([name,label]) => <label className="block text-sm font-semibold" key={name}>{label}<input className="input mt-1" name={name} type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" /></label>)}</div></section>
-                  <section className={`space-y-3 rounded-2xl border border-slate-200 p-4 ${formStyles.section}`}><h3 className={`font-bold text-ink ${formStyles.heading}`}>Declarations and e-signature</h3>{[["declarationAccuracy","I confirm the information is accurate."],["employmentAdministrationConsent","I consent to Zentric Analytics LTD processing this information for employment administration."],["finalApprovalAcknowledgement","I understand onboarding remains subject to policy acknowledgements and final HR approval."],["changeNotificationAgreement","I agree to notify HR if onboarding information changes."],["electronicSignatureConsent","I consent to sign electronically."]].map(([name,label]) => <label className="flex gap-2 text-sm font-semibold" key={name}><input name={name} type="checkbox" required /> {label}</label>)}<label className="block text-sm font-semibold">Type full legal name as electronic signature<input className="input mt-1" name="signatureName" required /></label></section>
+                  ].map(([title, fields]) => <section className={`${formStyles.section}`} key={title as string}><h3 className={`font-bold text-ink ${formStyles.heading}`}>{title as string}</h3><div className={`mt-4 grid gap-4 md:grid-cols-2 ${formStyles.fields}`}>{(fields as string[][]).map(([name,label,defaultValue,type]) => <label className="block text-sm font-semibold" key={name}>{label}{type === "textarea" ? <textarea className="input mt-1 min-h-24" name={name} defaultValue={defaultValue} required={!label.includes("optional")} /> : <input className="input mt-1" name={name} type={type} defaultValue={defaultValue} required={!label.includes("optional")} />}</label>)}</div></section>)}
+                  <section className={`${formStyles.section}`}><h3 className={`font-bold text-ink ${formStyles.heading} ${formStyles.headingWithHint}`}>Uploads</h3><p className={`mt-2 text-sm text-slate-600 ${formStyles.hint}`}>Maximum 20 MB per file and 24 MB combined.</p><div className={`mt-4 grid gap-4 md:grid-cols-3 ${formStyles.fields}`}>{[["additionalDocument","Additional onboarding document (optional)"]].map(([name,label]) => <label className="block text-sm font-semibold" key={name}>{label}<input className="input mt-1" name={name} type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" /></label>)}</div></section>
+                  <section className={`space-y-3 ${formStyles.section}`}><h3 className={`font-bold text-ink ${formStyles.heading}`}>Declarations and e-signature</h3>{[["declarationAccuracy","I confirm the information is accurate."],["employmentAdministrationConsent","I consent to Zentric Analytics LTD processing this information for employment administration."],["finalApprovalAcknowledgement","I understand onboarding remains subject to policy acknowledgements and final HR approval."],["changeNotificationAgreement","I agree to notify HR if onboarding information changes."],["electronicSignatureConsent","I consent to sign electronically."]].map(([name,label]) => <label className="flex gap-2 text-sm font-semibold" key={name}><input name={name} type="checkbox" required /> {label}</label>)}<label className="block text-sm font-semibold">Type full legal name as electronic signature<input className="input mt-1" name="signatureName" required /></label></section>
                   <PortalSubmitButton className="btn btn-primary" type="submit">Submit onboarding for HR review</PortalSubmitButton>
                 </PortalForm>
               )
             ) : selectedStage?.order === 7 ? (
               selectedStageIsLocked ? (
-                <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">Policy and access acknowledgements unlock after onboarding approval.</p>
+                <p className={`${offerStyles.status}`}>Policy and access acknowledgements unlock after onboarding approval.</p>
               ) : selectedStageIsReview ? (
-                <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">Your acknowledgements were submitted and are under HR review.</p>
+                <p className={`${offerStyles.status} ${offerStyles.attention}`}>Your acknowledgements were submitted and are under HR review.</p>
               ) : selectedStageIsComplete ? (
-                <p className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Acknowledgements completed. Continue to the final HR approval stage when available.</p>
+                <p className={`${offerStyles.status} ${offerStyles.complete}`}>Acknowledgements completed. Continue to the final HR approval stage when available.</p>
               ) : selectedStageIsRejected ? (
-                <p className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">Acknowledgements were not approved. Follow instructions from Zentric Analytics LTD.</p>
+                <p className={`${offerStyles.status} ${offerStyles.declined}`}>Acknowledgements were not approved. Follow instructions from Zentric Analytics LTD.</p>
               ) : (
-                <PortalForm stage="stage7" action={submitStage7} className={`mt-6 space-y-6 rounded-2xl border border-slate-200 p-4 sm:p-5 ${formStyles.form} ${formStyles.controls}`}>
+                <PortalForm stage="stage7" action={submitStage7} className={`${formStyles.form} ${formStyles.controls}`}>
 
-                  {selectedStageStatus === "Correction Requested" ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">Correction requested. Please review HR instructions and resubmit your acknowledgements.</p> : null}
-                  <p className={`rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700 ${formStyles.notice}`}>Review each acknowledgement carefully. This stage is not final hiring completion; Stage 8 final HR approval is still required before the workflow is complete.</p>
+                  {selectedStageStatus === "Correction Requested" ? <p className={`${offerStyles.status} ${offerStyles.attention}`}>Correction requested. Please review HR instructions and resubmit your acknowledgements.</p> : null}
+                  <p className={`${formStyles.notice}`}>Review each acknowledgement carefully. This stage is not final hiring completion; Stage 8 final HR approval is still required before the workflow is complete.</p>
                   {[
                     ["Data Privacy Acknowledgement", "privacyAcknowledgement", ["I understand Zentric Analytics LTD may process my personal information for employment administration, HR records, onboarding support, security, compliance, communication, and lawful business purposes.", "I will provide accurate information and update HR if information changes.", "I understand company records may be retained according to legal, HR, and business requirements."]],
                     ["Company Policy Acknowledgement", "policyAcknowledgement", ["I have reviewed and agree to follow company policies and procedures.", "I understand policies may be updated and I may be required to acknowledge updated versions.", "I understand policy violations may lead to disciplinary action, access restriction, or termination depending on severity and applicable law."]],
                     ["Confidentiality Acknowledgement", "confidentialityAcknowledgement", ["I will keep confidential all company, client, customer, partner, employee, candidate, financial, technical, operational, business, source-code, system, credential, provider, payment, and internal process information.", "I will not share confidential information with unauthorized persons.", "I will not copy, export, retrieve, or misuse company data except as authorized for assigned work.", "Confidentiality duties continue after employment or engagement ends where applicable."]],
                     ["System Access and Company Property Acknowledgement", "systemAccessAcknowledgement", ["Company system access, credentials, tokens, devices, documents, files, software, dashboards, internal tools, or property remain company-controlled.", "I will use access only for approved work purposes and will not share passwords, tokens, API keys, SSH keys, admin access, source code, customer/provider data, or internal documents.", "I will immediately report suspected compromise, lost devices, accidental disclosure, or unauthorized access and return or delete company property/data when requested."]],
                     ["Communication and Professional Conduct Acknowledgement", "communicationAcknowledgement", ["I will use approved communication channels professionally.", "I will not misrepresent Zentric Analytics LTD or contact clients, partners, vendors, or applicants outside authorized duties.", "I will maintain respectful and lawful conduct in workplace communications."]],
-                  ].map(([title, name, items]) => <section className={`rounded-2xl border border-slate-200 p-4 ${formStyles.section} ${formStyles.policySection}`} key={name as string}><h3 className={`font-bold text-ink ${formStyles.heading}`}>{title as string}</h3><ul className={`mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700 ${formStyles.reading} ${formStyles.policy}`}>{(items as string[]).map((item) => <li key={item}>{item}</li>)}</ul><label className="mt-4 flex gap-2 text-sm font-semibold"><input name={name as string} type="checkbox" required /> I acknowledge this section.</label></section>)}
-                  <section className={`space-y-3 rounded-2xl border border-slate-200 p-4 ${formStyles.section}`}><h3 className={`font-bold text-ink ${formStyles.heading}`}>Final Declaration and E-Signature</h3>{[["finalDeclaration","I have read and understood these acknowledgements, and my acknowledgements are truthful."],["finalHrApprovalUnderstanding","I understand this stage is not final hiring completion and Stage 8 final HR approval is still required."],["electronicSignatureConsent","I consent to sign electronically."]].map(([name,label]) => <label className="flex gap-2 text-sm font-semibold" key={name}><input name={name} type="checkbox" required /> {label}</label>)}<label className="block text-sm font-semibold">Optional note to HR<textarea className="input mt-1 min-h-20" name="candidateNote" maxLength={1000} /></label><label className="block text-sm font-semibold">Type full legal name as electronic signature<input className="input mt-1" name="signatureName" required /></label></section>
+                  ].map(([title, name, items]) => <section className={`${formStyles.section} ${formStyles.policySection}`} key={name as string}><h3 className={`font-bold text-ink ${formStyles.heading}`}>{title as string}</h3><ul className={`mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700 ${formStyles.reading} ${formStyles.policy}`}>{(items as string[]).map((item) => <li key={item}>{item}</li>)}</ul><label className="mt-4 flex gap-2 text-sm font-semibold"><input name={name as string} type="checkbox" required /> I acknowledge this section.</label></section>)}
+                  <section className={`space-y-3 ${formStyles.section}`}><h3 className={`font-bold text-ink ${formStyles.heading}`}>Final Declaration and E-Signature</h3>{[["finalDeclaration","I have read and understood these acknowledgements, and my acknowledgements are truthful."],["finalHrApprovalUnderstanding","I understand this stage is not final hiring completion and Stage 8 final HR approval is still required."],["electronicSignatureConsent","I consent to sign electronically."]].map(([name,label]) => <label className="flex gap-2 text-sm font-semibold" key={name}><input name={name} type="checkbox" required /> {label}</label>)}<label className="block text-sm font-semibold">Optional note to HR<textarea className="input mt-1 min-h-20" name="candidateNote" maxLength={1000} /></label><label className="block text-sm font-semibold">Type full legal name as electronic signature<input className="input mt-1" name="signatureName" required /></label></section>
                   <PortalSubmitButton className="btn btn-primary" type="submit">Submit acknowledgements for HR review</PortalSubmitButton>
                 </PortalForm>
               )
             ) : selectedStage?.order === 8 ? (
               selectedStageIsLocked ? (
-                <p className={`mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600 ${offerStyles.status}`}>Final HR approval unlocks after policy and access acknowledgements are approved.</p>
+                <p className={`${offerStyles.status}`}>Final HR approval unlocks after policy and access acknowledgements are approved.</p>
               ) : selectedStageStatus === "Correction Requested" ? (
-                <p className={`mt-5 whitespace-pre-wrap rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900 ${offerStyles.status} ${offerStyles.attention}`}>{stageEightNote ?? 'A final HR review item needs attention. Contact the hiring team for current instructions.'}</p>
+                <p className={`whitespace-pre-wrap ${offerStyles.status} ${offerStyles.attention}`}>{stageEightNote ?? 'A final HR review item needs attention. Contact the hiring team for current instructions.'}</p>
               ) : selectedStageIsComplete ? (
-                <p className={`mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 ${offerStyles.status} ${offerStyles.complete}`}>Final HR approval completed. Your hiring workflow is complete. HR will contact you with next operational steps.</p>
+                <p className={`${offerStyles.status} ${offerStyles.complete}`}>Final HR approval completed. Your hiring workflow is complete. HR will contact you with next operational steps.</p>
               ) : selectedStageIsRejected ? (
-                <p className={`mt-5 whitespace-pre-wrap rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800 ${offerStyles.status} ${offerStyles.declined}`}>{stageEightNote ?? 'Final HR approval was not completed. Contact the hiring team for more information.'}</p>
+                <p className={`whitespace-pre-wrap ${offerStyles.status} ${offerStyles.declined}`}>{stageEightNote ?? 'Final HR approval was not completed. Contact the hiring team for more information.'}</p>
               ) : (
-                <p className={`mt-5 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-semibold text-blue-900 ${offerStyles.status}`}>Your application is in final HR review. Zentric Analytics LTD is reviewing your completed employee file.</p>
+                <p className={`${offerStyles.status}`}>Your application is in final HR review. Zentric Analytics LTD is reviewing your completed employee file.</p>
               )
             ) : (
-              <p className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">
+              <p className={`${offerStyles.status}`}>
                 This stage is available in your application tracker. Follow any
                 instructions from the hiring team to continue.
               </p>
             )}
           </section>
-          <PortalProgress portalStages={progressStages} selectedStageOrder={selectedStage?.order} progressPercent={progressPercent} />
 
         </div>}
-      </Section>
-    </PageShell>
+        </section>
+      </PageShell>
+    </div>
   );
-  return stageLayout ? <div className={styles.shell} data-recruitment-layout="stage">{portal}</div> : portal;
 }
