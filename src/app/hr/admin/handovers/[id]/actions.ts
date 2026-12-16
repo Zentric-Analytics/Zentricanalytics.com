@@ -9,16 +9,29 @@ import {
   transitionHandover,
   updateRecruitmentRequirement,
 } from "@/lib/hr/recruitment/handover";
-import { confirmApplicantDocumentInspection } from "@/lib/hr/recruitment/document-inspection";
+import { confirmApplicantDocumentInspection, DocumentInspectionBlocked } from "@/lib/hr/recruitment/document-inspection";
 import { RecruitmentDocumentInspectionError, documentInspectionIssueMessage } from "@/lib/hr/recruitment/document-inspection-readiness";
+import { HandoverEvidenceBlocked } from "@/lib/hr/recruitment/verification-evidence";
 import { prisma } from "@/lib/prisma";
 
 export type HandoverActionState = { status: "idle" | "success" | "error"; message?: string };
-const fail = (error: unknown): HandoverActionState => ({ status: "error", message: error instanceof RecruitmentDocumentInspectionError
-  ? documentInspectionIssueMessage(error.issue)
-  : error instanceof Error && ["Only the vacancy creator or primary administrator may reassign responsible HR.", "Add candidate-facing instructions describing the evidence requested or correction needed."].includes(error.message)
-    ? error.message
-    : "The handover action could not be completed. Reload the current record, confirm your role and required fields, then retry. No change was made." });
+const safeHandoverMessages = new Set([
+  "A reason is required when a document is not verified.",
+  "A newer document version was submitted. Review the latest version.",
+  "Handover changed concurrently. Reload and try again.",
+  "This workflow has no approved verification waiver policy.",
+  "Identity must be formally verified against the current Stage 2 document in the Stage 2 identity review.",
+  "Requirement changed concurrently. Reload and try again.",
+  "Assign a vacancy before reassigning HR.",
+  "Only the vacancy creator or primary administrator may reassign responsible HR.",
+  "Handover changed concurrently. Reload and try again.",
+  "Add candidate-facing instructions describing the evidence requested or correction needed.",
+]);
+const fail = (error: unknown): HandoverActionState => ({ status: "error", message:
+  error instanceof RecruitmentDocumentInspectionError ? documentInspectionIssueMessage(error.issue)
+    : error instanceof DocumentInspectionBlocked || error instanceof HandoverEvidenceBlocked ? error.message
+      : error instanceof Error && safeHandoverMessages.has(error.message) ? error.message
+        : "The handover action could not be completed. Reload the current record, confirm your role and required fields, then retry. No change was made." });
 
 export async function handoverAction(
   _state: HandoverActionState,
