@@ -1,11 +1,29 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { createOpaqueToken, hashOpaqueToken } from "./crypto";
-import { isRetainedHrPermission, isRetainedHrRole } from "../permissions/catalog";
+import { HR_PERMISSIONS, isRetainedHrPermission, isRetainedHrRole } from "../permissions/catalog";
+import { isPrimaryAdministrator, primaryAdminMfaSatisfied } from "../permissions/primary-admin";
 import { employmentAccessMode } from "./employment-access";
 
 export const HR_SESSION_COOKIE = "za_hr_session";
 const DEFAULT_TTL_SECONDS = 60 * 60 * 8;
+
+export function effectiveHrPermissions(input: {
+  rolePermissions: Iterable<string>;
+  accessMode: string;
+  isPrimaryAdmin: boolean;
+  roles: readonly string[];
+  mfaEnabled: boolean;
+  mfaSecretEncrypted?: string | null;
+}) {
+  const permissions = new Set(input.accessMode === "preparation" ? [] : input.rolePermissions);
+  if (input.accessMode !== "preparation" &&
+      isPrimaryAdministrator({ isPrimaryAdmin: input.isPrimaryAdmin, roles: input.roles }) &&
+      primaryAdminMfaSatisfied(input)) {
+    for (const permission of HR_PERMISSIONS) permissions.add(permission);
+  }
+  return permissions;
+}
 
 function sessionTtlSeconds() {
   const configured = Number(process.env.AUTH_SESSION_TTL);
@@ -60,7 +78,7 @@ export async function getAuthenticatedHrUser(options: { allowEmployeePreparation
     include: { user: { include: { employee: true, roles: { where: { revokedAt: null }, include: { role: { include: { permissions: { include: { permission: true } } } } } } } } },
   });
   const now = new Date();
-  if (!session || session.revokedAt || session.expiresAt <= now || session.user.status !== "ACTIVE" || session.user.deletedAt) return null;
+  if (!session || session.revokedAt || session.expiresAt <= now || session.user.status !== "ACTIVE" || session.user.deletedAt || session.user.suspendedAt) return null;
   const grants = session.user.roles.filter(({ role }) => role.organizationId === session.user.organizationId && isRetainedHrRole(role.key)).map(grant => ({
     ...grant, role: { ...grant.role, permissions: grant.role.permissions.filter(({ permission }) => permission.organizationId === session.user.organizationId && isRetainedHrPermission(permission.key)) },
   }));
@@ -78,6 +96,8 @@ export async function getAuthenticatedHrUser(options: { allowEmployeePreparation
   if (!options.allowEmployeePreparation && (accessMode === "preparation" || (employee?.recruitmentApplicationId && !session.user.mfaEnabled))) return null;
   const activeGrants = accessMode === "preparation" ? grants.filter(({ role }) => role.key === "EMPLOYEE") : grants;
   const rolePermissions = activeGrants.flatMap(({ role }) => role.permissions.map(({ permission }) => permission.key));
-  const permissions = new Set(accessMode === "preparation" ? [] : rolePermissions);
+  const permissions = effectiveHrPermissions({ rolePermissions, accessMode, isPrimaryAdmin: session.user.isPrimaryAdmin,
+    roles: activeGrants.map(({ role }) => role.key), mfaEnabled: session.user.mfaEnabled,
+    mfaSecretEncrypted: session.user.mfaSecretEncrypted });
   return { sessionId: session.id, user: { ...session.user, roles: activeGrants }, roles: activeGrants.map(({ role }) => role.key), permissions, accessMode };
 }

@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { privateUploadVersionDiagnostic } from "@/lib/storage";
 import { assertRecruitmentStageAccess } from "./stage-access";
+import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 import { StageAuthorityError } from "./stage-authority-error";
 import { documentInspectionIssueMessage, type DocumentInspectionIssue, RecruitmentDocumentInspectionError } from "./document-inspection-readiness";
 import { resolveStage2IdentityExpiry } from "./stage2-identity-expiry";
@@ -170,7 +171,8 @@ async function latestStage2Documents(tx: Tx, scope: Scope) {
 }
 
 async function assertReviewer(tx: Tx, input: Scope & { actorUserId: string }) {
-  const grants = await tx.$queryRaw<{ id: string }[]>`
+  const primaryAdmin = await hasCurrentPrimaryAdminAuthority(tx, input, "document.verify");
+  const grants = primaryAdmin ? [{ id: "primary-admin" }] : await tx.$queryRaw<{ id: string }[]>`
     SELECT ur.id FROM "HrUserRole" ur
     JOIN "HrUser" u ON u.id = ur."userId" AND u."organizationId" = ${input.organizationId}
     JOIN "HrRole" r ON r.id = ur."roleId" AND r."organizationId" = u."organizationId"

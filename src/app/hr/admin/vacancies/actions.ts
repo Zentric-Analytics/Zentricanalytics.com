@@ -9,6 +9,7 @@ import { delegateVacancyApprovals, endVacancyDelegation } from "@/lib/hr/recruit
 import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
 import { interviewLocalTime } from "@/lib/hr/recruitment/interview-time";
 import { enableExistingVacancyHrFallback } from "@/lib/hr/recruitment/vacancy-intake-fallback";
+import { hasCurrentPrimaryAdminAuthority } from "@/lib/hr/permissions/primary-admin";
 
 export async function vacancyDelegationAction(formData: FormData) {
   const auth = await requireAuthenticatedUser();
@@ -26,14 +27,16 @@ export async function vacancyDelegationAction(formData: FormData) {
 
 export async function assignResponsibleHrAction(formData: FormData) {
   const auth = await requireAuthenticatedUser();
-  const input = z.object({ vacancyId: z.string().cuid(), responsibleHrUserId: z.string().cuid() }).parse(Object.fromEntries(formData));
+  const input = z.object({ vacancyId: z.string().cuid(), responsibleHrUserId: z.preprocess(value => value === "" ? undefined : value, z.string().cuid().optional()) }).parse(Object.fromEntries(formData));
   await prisma.$transaction(async tx => {
     const vacancy = await tx.hrVacancy.findFirstOrThrow({ where: { id: input.vacancyId, organizationId: auth.user.organizationId } });
-    if (vacancy.createdById !== auth.user.id && !auth.user.isPrimaryAdmin) throw new Error("Only the vacancy creator or primary administrator may assign responsible HR.");
-    await tx.hrUser.findFirstOrThrow({ where: { id: input.responsibleHrUserId, organizationId: auth.user.organizationId, status: "ACTIVE", roles: { some: { revokedAt: null, role: { key: { in: ["ADMIN", "HR_ADMIN"] } } } } } });
-    await tx.hrVacancy.update({ where: { id: vacancy.id }, data: { responsibleHrUserId: input.responsibleHrUserId } });
+    const isPrimary = await hasCurrentPrimaryAdminAuthority(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id }, "vacancy.edit");
+    if (vacancy.createdById !== auth.user.id && !isPrimary) throw new Error("Only the vacancy creator or primary administrator may assign responsible HR.");
+    if (input.responsibleHrUserId) await tx.hrUser.findFirstOrThrow({ where: { id: input.responsibleHrUserId, organizationId: auth.user.organizationId, status: "ACTIVE", deletedAt: null, roles: { some: { revokedAt: null, role: { organizationId: auth.user.organizationId, key: { in: ["ADMIN", "HR_ADMIN"] } } } } } });
+    else if (!isPrimary) throw new Error("Only the primary administrator may remove the optional HR assignment.");
+    await tx.hrVacancy.update({ where: { id: vacancy.id }, data: { responsibleHrUserId: input.responsibleHrUserId ?? null } });
     const { appendHrAudit } = await import("@/lib/hr/audit");
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, entityType: "HrVacancy", entityId: vacancy.id, action: "hr.vacancy.responsible_hr.assigned", previousValues: { responsibleHrUserId: vacancy.responsibleHrUserId }, newValues: { responsibleHrUserId: input.responsibleHrUserId } });
+    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, entityType: "HrVacancy", entityId: vacancy.id, action: input.responsibleHrUserId ? "hr.vacancy.responsible_hr.assigned" : "hr.vacancy.responsible_hr.unassigned", previousValues: { responsibleHrUserId: vacancy.responsibleHrUserId }, newValues: { responsibleHrUserId: input.responsibleHrUserId ?? null } });
   }, { isolationLevel: "Serializable" });
   revalidatePath("/hr/admin/vacancies");
 }

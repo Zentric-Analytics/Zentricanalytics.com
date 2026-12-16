@@ -1,14 +1,16 @@
 import type { Prisma } from '@prisma/client';
+import { hasCurrentPrimaryAdminAuthority } from '../permissions/primary-admin';
 
 /** Recoverable deletion only: employee records and immutable evidence are never purged. */
 export async function setApplicationDeleted(tx: Prisma.TransactionClient, input: {
   applicationId: string; organizationId: string; actorUserId: string; deleted: boolean; reason: string;
 }) {
+  if (!await hasCurrentPrimaryAdminAuthority(tx, input, 'application.view')) {
+    throw new Error('Only the active primary administrator with the canonical ADMIN role may delete or restore applications.');
+  }
   const actor = await tx.hrUser.findFirstOrThrow({ where: {
-    id: input.actorUserId, organizationId: input.organizationId, isPrimaryAdmin: true, status: 'ACTIVE',
+    id: input.actorUserId, organizationId: input.organizationId, isPrimaryAdmin: true, status: 'ACTIVE', deletedAt: null,
   } });
-  const role = await tx.hrUserRole.findFirst({ where: { userId: actor.id, revokedAt: null, role: { key: 'ADMIN' } } });
-  if (!role) throw new Error('Only the active primary administrator may delete or restore applications.');
   const app = await tx.jobApplication.findFirstOrThrow({ where: { id: input.applicationId, organizationId: input.organizationId } });
   if (input.deleted && (app.status === 'Hired' || await tx.hrEmployee.findUnique({ where: { recruitmentApplicationId: app.id } }))) {
     throw new Error('Employee-linked applications must be retained with their employment history.');

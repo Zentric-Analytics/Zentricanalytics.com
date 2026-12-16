@@ -3,6 +3,7 @@ import { appendHrAudit } from "../audit";
 import { assertRecruitmentStageAccess } from "./stage-access";
 import { privateUploadVersionDiagnostic } from "@/lib/storage";
 import { RecruitmentDocumentInspectionError, type DocumentInspectionIssue, documentInspectionIssueMessage } from "./document-inspection-readiness";
+import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 
 export class DocumentInspectionBlocked extends Error {
   constructor(message: string, readonly issue: DocumentInspectionIssue = "DOCUMENT_NOT_CURRENT") { super(message); this.name = "DocumentInspectionBlocked"; }
@@ -63,6 +64,7 @@ export async function currentReleasedApplicantDocument(tx: Prisma.TransactionCli
 
 async function assertInspectionActor(tx: Prisma.TransactionClient, input: InspectionActor, applicationId: string) {
   await assertRecruitmentStageAccess(tx, { ...input, applicationId, stage: 6 });
+  if (await hasCurrentPrimaryAdminAuthority(tx, input, "document.verify")) return;
   const permission = await tx.hrUserRole.findFirst({
     where: { userId: input.actorUserId, revokedAt: null, role: {
       organizationId: input.organizationId,

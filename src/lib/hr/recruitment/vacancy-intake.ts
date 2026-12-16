@@ -3,6 +3,7 @@ import { lockHrAccountEligibility, lockHrAuthority } from './hr-authority-lock';
 import { lockHiringTeamAuthority } from './team-authority-lock';
 import { isVacancyAcceptingApplications } from './states';
 import { CandidateIntakeUnavailable } from './candidate-intake-policy';
+import { hasCurrentPrimaryAdminAuthority, primaryAdminMfaSatisfied } from '../permissions/primary-admin';
 export { CandidateIntakeUnavailable as VacancyIntakeUnavailableError };
 
 const stageOneHrRoles: HrRoleKey[] = ['ADMIN', 'HR_ADMIN'];
@@ -46,9 +47,16 @@ export async function findIntakeReviewer(db: IntakeStore, vacancy: IntakeVacancy
     select: { user: { select: { id: true, email: true } } },
   });
   if (membership) return { ...membership.user, route: 'TEAM' as const };
-  if (!vacancy.responsibleHrUserId || (vacancy.hiringTeamId !== null && !vacancy.intakeHrFallbackEnabled)) return null;
-  const fallback = await db.hrUser.findFirst({ where: intakeHrFallback(vacancy), select: { id: true, email: true } });
-  return fallback ? { ...fallback, route: 'HR' as const } : null;
+  if (vacancy.responsibleHrUserId && (vacancy.hiringTeamId === null || vacancy.intakeHrFallbackEnabled)) {
+    const fallback = await db.hrUser.findFirst({ where: intakeHrFallback(vacancy), select: { id: true, email: true } });
+    if (fallback) return { ...fallback, route: 'HR' as const };
+  }
+  const primary = await db.hrUser.findFirst({ where: {
+    organizationId: vacancy.organizationId, status: 'ACTIVE', deletedAt: null, isPrimaryAdmin: true,
+    ...(primaryAdminMfaSatisfied({ mfaEnabled: false }) ? {} : { mfaEnabled: true, mfaSecretEncrypted: { not: null } }),
+    roles: { some: { revokedAt: null, role: { organizationId: vacancy.organizationId, key: 'ADMIN' } } },
+  }, select: { id: true, email: true } });
+  return primary ? { ...primary, route: 'PRIMARY_ADMIN' as const } : null;
 }
 
 export async function publicVacancyAvailability(db: IntakeStore, vacancy: IntakeVacancy, now: Date) {
@@ -81,9 +89,11 @@ export async function verifyIntakeReviewer(tx: Prisma.TransactionClient, vacancy
     await lockHiringTeamAuthority(tx, vacancy.organizationId, vacancy.id, reviewer.id);
     await lockIntakeReviewGrant(tx, vacancy, reviewer.id);
     if (await tx.hrHiringTeamMember.findFirst({ where: { ...intakeTeamMembership(vacancy, now), userId: reviewer.id }, select: { id: true } })) return;
-  } else {
+  } else if (reviewer.route === 'HR') {
     await lockHrAccountEligibility(tx, vacancy.organizationId, reviewer.id);
     if (await tx.hrUser.findFirst({ where: intakeHrFallback(vacancy), select: { id: true } })) return;
+  } else {
+    if (await hasCurrentPrimaryAdminAuthority(tx, { organizationId: vacancy.organizationId, actorUserId: reviewer.id }, 'application.review')) return;
   }
   throw new CandidateIntakeUnavailable();
 }

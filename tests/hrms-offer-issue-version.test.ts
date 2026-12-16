@@ -12,7 +12,7 @@ function fixture() {
   };
   const offer = { id: "offer", applicationId: "app", version: 3, status: "APPROVED", activeVersionId: "v1", activeVersion, approvals: [{ offerVersionId: "v1", decision: "APPROVED" }] };
   const mocks = {
-    $queryRaw: vi.fn().mockResolvedValueOnce([{ id: "actor" }]).mockResolvedValueOnce([{ id: "role-grant" }]).mockResolvedValueOnce([{ id: "app" }]),
+    $queryRaw: vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "app" }]),
     hrUserRole: { findFirst: vi.fn().mockResolvedValue({ id: "role-grant" }) },
     hrRecruitmentOffer: { findFirstOrThrow: vi.fn().mockResolvedValue(offer), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     hrRecruitmentOfferDelivery: { upsert: vi.fn() },

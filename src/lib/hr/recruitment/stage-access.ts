@@ -1,4 +1,4 @@
-import { canAuthorizeFinalHiring } from "../permissions/primary-admin";
+import { canAuthorizeFinalHiring, hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 import type { Prisma } from '@prisma/client';
 import { assertVacancyCreatorOrDelegate } from './delegation';
 import { prisma } from '@/lib/prisma';
@@ -70,6 +70,15 @@ export async function assertRecruitmentStageAccess(tx: Prisma.TransactionClient,
     if (!(await canAuthorizeFinalHiring(tx, input))) {
       throw new StageAuthorityError('Final hiring requires the current primary administrator with MFA.');
     }
+    if (input.expectedSubmissionId !== undefined) await assertStageSubmissionSnapshot(tx, { ...input, expectedSubmissionId: input.expectedSubmissionId });
+    return application;
+  }
+  // The protected primary administrator is the independent operational
+  // authority for Stages 1–7. Keep tenant, active-record, vacancy-link and
+  // submission-version checks above; bypass only reviewer/team/delegate
+  // assignment checks, never evidence or business-state validation.
+  if (await hasCurrentPrimaryAdminAuthority(tx, input, "application.review")) {
+    await tx.hrUser.findFirstOrThrow({ where: { id: input.actorUserId, organizationId: input.organizationId, status: 'ACTIVE', deletedAt: null } });
     if (input.expectedSubmissionId !== undefined) await assertStageSubmissionSnapshot(tx, { ...input, expectedSubmissionId: input.expectedSubmissionId });
     return application;
   }

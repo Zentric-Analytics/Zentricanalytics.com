@@ -28,7 +28,8 @@ const render = async () => renderToStaticMarkup(await VacancyPage(props));
 beforeEach(() => {
   vi.resetAllMocks();
   db.hrVacancy.findFirst.mockResolvedValue(vacancy);
-  db.hrUser.findFirst.mockResolvedValue({ id: 'private-owner', email: 'private-reviewer@example.test' });
+  db.hrUser.findFirst.mockImplementation(async ({ where }: { where: { id?: string; isPrimaryAdmin?: boolean } }) =>
+    where.isPrimaryAdmin ? null : { id: 'private-owner', email: 'private-reviewer@example.test' });
 });
 
 it('links every advertised role to its own page and only offers applications for eligible roles', async () => {

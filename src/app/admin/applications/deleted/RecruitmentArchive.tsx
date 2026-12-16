@@ -59,7 +59,7 @@ export default async function DeletedApplications({ searchParams }: { searchPara
               <div className="flex flex-col gap-3 lg:items-end"><StatusBadge status={currentStage?.status ?? application.status} /><Link className="btn btn-primary" href={`/hr/recruitment/${application.id}`}>View full profile</Link></div>
             </div>
             <div className="mt-5 grid gap-3 border-t border-slate-100 pt-4 lg:grid-cols-[auto_1fr]">
-              {adminSession.isPrimaryAdmin ? <form action={restoreApplicationAction}><input type="hidden" name="applicationDbId" value={application.id} /><button className="btn btn-secondary">Restore application</button></form> : null}
+              {adminSession.isPrimaryAdmin && auth.roles.includes('ADMIN') ? <form action={restoreApplicationAction}><input type="hidden" name="applicationDbId" value={application.id} /><button className="btn btn-secondary">Restore application</button></form> : null}
               <form action={permanentlyDeleteApplicationAction} className="flex flex-wrap items-end gap-2 rounded-2xl border border-red-200 bg-red-50 p-4">
                 <input type="hidden" name="applicationDbId" value={application.id} />
                 <label className="text-sm font-semibold text-red-800">Permanent delete confirmation<span className="block text-xs font-normal text-red-700">Type {application.applicationId} to permanently delete this application.</span><input className="input mt-1 max-w-xs" name="confirmationApplicationId" placeholder={application.applicationId} required /></label>

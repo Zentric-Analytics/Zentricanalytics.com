@@ -80,8 +80,10 @@ describe('Mission 2 vacancy application eligibility', () => {
     const db = store();
     const client = db as unknown as PrismaClient;
     db.hrHiringTeamMember.findFirst.mockResolvedValue(null);
+    db.hrUser.findFirst.mockImplementation(async ({ where }: { where: { id?: string; isPrimaryAdmin?: boolean } }) =>
+      where.isPrimaryAdmin ? null : where.id === 'hr' ? { id: 'hr', email: 'hr@example.test' } : null);
     expect(await publicVacancyAvailability(client, vacancy, now)).toMatchObject({ available: false });
-    expect(db.hrUser.findFirst).not.toHaveBeenCalled();
+    expect(db.hrUser.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ isPrimaryAdmin: true }) }));
     expect(await publicVacancyAvailability(client, { ...vacancy, intakeHrFallbackEnabled: true }, now))
       .toMatchObject({ available: true, reviewer: { id: 'hr', route: 'HR' } });
   });

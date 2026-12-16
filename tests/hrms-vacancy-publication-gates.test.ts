@@ -29,9 +29,9 @@ function fixture() {
     } : null) },
     hrVacancyHistory: { create: vi.fn() },
     hrVacancyApproval: { create: vi.fn() },
-    hrUser: { findFirst: vi.fn(async ({ where }: { where: { id: string } }): Promise<{ id: string; email: string } | null> => ({
+    hrUser: { findFirst: vi.fn(async ({ where }: { where: { id?: string } }): Promise<{ id: string; email: string } | null> => where.id ? ({
       id: where.id, email: `${where.id}@example.invalid`,
-    })), findMany: vi.fn() },
+    }) : null), findMany: vi.fn() },
   };
   const run = (options: Partial<Parameters<typeof transitionVacancy>[1]> = {}) => transitionVacancy(tx as unknown as Prisma.TransactionClient, {
     vacancyId: "vacancy", organizationId: "org", actorUserId: "creator",
@@ -85,6 +85,17 @@ describe("vacancy publication service blocking gates", () => {
     await expect(f.run()).resolves.toMatchObject({ status: "OPEN", version: 4 });
     expect(f.tx.hrVacancy.updateMany).toHaveBeenCalledTimes(1);
   });
+  it("lets the primary administrator publish with neither a hiring team nor a named HR assignment", async () => {
+    const f = fixture();
+    Object.assign(f.vacancy, { hiringTeamId: null, responsibleHrUserId: null,
+      responsibleHrTeamId: null, responsibleHrUser: null });
+    f.tx.$queryRaw.mockResolvedValue([{ authorized: true }]);
+    f.tx.hrUser.findFirst.mockResolvedValue({ id: "creator", email: "primary@example.invalid" });
+    await expect(f.run()).resolves.toMatchObject({ status: "OPEN", version: 4 });
+    expect(f.tx.hrHiringTeamMember.findFirst).not.toHaveBeenCalled();
+    expect(f.tx.hrVacancy.updateMany).toHaveBeenCalledTimes(1);
+    expect(enqueueHrEmail).toHaveBeenCalled();
+  });
   it("rejects an unapproved draft without writes or email", async () => {
     const f = fixture(); f.vacancy.status = "DRAFT";
     await expect(f.run()).rejects.toThrow("cannot transition"); f.expectNoWrites();
@@ -116,7 +127,9 @@ describe("vacancy publication service blocking gates", () => {
     const f = fixture(); f.tx.hrHiringTeamMember.findFirst.mockResolvedValueOnce({ user: { id: "reviewer", email: "reviewer@example.invalid" } }).mockResolvedValueOnce(null);
     await expect(f.run()).rejects.toThrow("Reviewer eligibility changed"); f.expectNoWrites();
     const reviewerReads = f.tx.hrHiringTeamMember.findFirst.mock.invocationCallOrder;
-    const grantLock = f.tx.$queryRaw.mock.invocationCallOrder[0];
+    const grantLockIndex = f.tx.$queryRaw.mock.calls.findIndex(([parts]) =>
+      (parts as TemplateStringsArray).join(" ").includes('"HrHiringTeamMemberPermission"'));
+    const grantLock = f.tx.$queryRaw.mock.invocationCallOrder[grantLockIndex];
     expect(reviewerReads[0]).toBeLessThan(grantLock);
     expect(grantLock).toBeLessThan(reviewerReads[1]);
   });
