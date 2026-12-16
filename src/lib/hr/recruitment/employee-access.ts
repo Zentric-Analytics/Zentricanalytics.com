@@ -3,17 +3,22 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { createHrInvitation } from "@/lib/hr/auth/invitations";
-import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 import { requireFinalizedRecruitmentConversionAuthority } from "./final-hiring";
+import { hasEmployeeLifecycleAuthority } from "./employee-lifecycle-authority";
+import { normalizeHrEmail, sealHrCredential } from "../auth/crypto";
+import { processHrOutboxItem } from "../notifications/worker";
+import { enqueueHrEmail } from "../notifications/outbox";
+import { STAGING_EMAIL_OTP } from "./candidate-intake-policy";
+import { EMAIL_OTP_PROOF_ACTOR, stagingEmailProofReference } from "./candidate-intake-identity";
 
 type LinkedInvitationInput = {
-  organizationId: string; actorUserId: string; employeeId: string;
+  organizationId: string; actorUserId: string; employeeId: string; replaceInvitationId?: string;
 };
 async function authorizeLinkedSetup(tx: Prisma.TransactionClient, input: LinkedInvitationInput) {
-    const employee = await tx.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: input.organizationId }, include: { recruitmentApplication: { include: { stages: true } } } });
+    const employee = await tx.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: input.organizationId }, include: { recruitmentApplication: { include: { stages: true, candidateIdentity: { include: { applicant: true } } } } } });
     const application = employee.recruitmentApplication;
-    if (!(await hasCurrentPrimaryAdminAuthority(tx, input, "user.invite"))) {
-      throw new Error("An active primary administrator with invitation authority is required.");
+    if (!(await hasEmployeeLifecycleAuthority(tx, { ...input, permission: "user.invite" }))) {
+      throw new Error("The current primary administrator or assigned HR officer with invitation authority is required.");
     }
     if (!["DRAFT", "PRE_HIRE", "ONBOARDING", "ACTIVE"].includes(employee.employmentStatus)) {
       throw new Error("This employee's employment status does not permit new account setup.");
@@ -24,7 +29,105 @@ async function authorizeLinkedSetup(tx: Prisma.TransactionClient, input: LinkedI
     await requireFinalizedRecruitmentConversionAuthority(tx, { ...input, applicationId: application.id });
     const parsed = z.string().email().max(180).safeParse(employee.companyEmail?.trim().toLowerCase());
     if (!parsed.success) throw new Error("Assign a valid company email before issuing the invitation.");
+    if (!parsed.data.endsWith("@zentricanalytics.com")) throw new Error("Employee mailbox must use the authorized zentricanalytics.com domain.");
+    if (!employee.mailboxVerifiedAt || employee.mailboxVerifiedEmail !== parsed.data || employee.mailboxVerifiedEmail !== normalizeHrEmail(employee.companyEmail ?? "")) {
+      throw new Error("Confirm access to the current company mailbox before issuing the HRMS invitation.");
+    }
     return { employee, application, email: parsed.data };
+}
+
+function validatedMailboxLoginUrl(value: string) {
+  let url: URL;
+  try { url = new URL(value); } catch { throw new Error("Enter the company-provided HTTPS mailbox login URL."); }
+  if (url.protocol !== "https:" || !url.hostname || url.username || url.password || url.search || url.hash ||
+      /^(localhost|.*\.local)$/i.test(url.hostname)) throw new Error("Mailbox login URL must be a public HTTPS login page without embedded credentials or tokens.");
+  return url.toString();
+}
+
+function validatedProviderSetupLink(value: string) {
+  let url: URL;
+  try { url = new URL(value); } catch { throw new Error("Enter the provider-issued HTTPS mailbox setup link."); }
+  if (url.protocol !== "https:" || !url.hostname || url.username || url.password || /^(localhost|.*\.local)$/i.test(url.hostname)) {
+    throw new Error("The provider-issued setup link must be HTTPS and must not embed credentials.");
+  }
+  return url.toString();
+}
+
+export async function createCompanyMailboxSetup(input: { organizationId: string; actorUserId: string; employeeId: string; companyEmail: string; loginUrl: string; secureSetupLink: string; instructions: string }) {
+  const companyEmail = normalizeHrEmail(z.string().email().max(180).parse(input.companyEmail));
+  if (!companyEmail.endsWith("@zentricanalytics.com")) throw new Error("Employee mailbox must use the authorized zentricanalytics.com domain.");
+  const loginUrl = validatedMailboxLoginUrl(input.loginUrl);
+  const secureSetupLink = validatedProviderSetupLink(input.secureSetupLink);
+  if (new URL(secureSetupLink).hostname !== new URL(loginUrl).hostname) throw new Error("Use the company provider's secure setup link on the assigned mailbox login host.");
+  const instructions = z.string().trim().min(5).max(1000).parse(input.instructions);
+  if (/(?:password|passcode|secret|token|verification\s+code)\s*[:=]/i.test(instructions)) {
+    throw new Error("Do not enter passwords, setup codes or bearer tokens. Use the company provider's secure setup link.");
+  }
+  const result = await prisma.$transaction(async tx => {
+    const employee = await tx.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: input.organizationId }, include: {
+      user: true, recruitmentApplication: { include: { stages: true, applicant: { include: { candidateIdentity: { include: { policy: true } } } } } },
+    } });
+    const application = employee.recruitmentApplication;
+    if (!application || application.status !== "Hired" || !application.stages.some(stage => stage.stageOrder === 8 && stage.status === "Approved")) throw new Error("Final Stage 8 approval and the linked hired application are required.");
+    await requireFinalizedRecruitmentConversionAuthority(tx, { organizationId: input.organizationId, applicationId: application.id, employeeId: employee.id });
+    if (!(await hasEmployeeLifecycleAuthority(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, employeeId: employee.id, permission: "user.invite" }))) throw new Error("The current primary administrator or assigned HR officer with invitation authority is required.");
+    const identity = application.applicant.candidateIdentity;
+    if (!identity || identity.organizationId !== input.organizationId || identity.revokedAt || identity.applicantId !== application.applicantId ||
+        identity.policy.identityMode !== STAGING_EMAIL_OTP || identity.proofedByUserId !== EMAIL_OTP_PROOF_ACTOR ||
+        identity.proofReference !== stagingEmailProofReference(input.organizationId, application.applicant.email) ||
+        identity.provedAt < identity.policy.approvedAt || identity.provedAt < identity.policy.effectiveFrom || identity.provedAt > new Date() ||
+        application.applicant.email.toLowerCase().endsWith(".invalid")) throw new Error("A current verified candidate personal email is required for mailbox setup instructions.");
+    if (employee.userId && normalizeHrEmail(employee.companyEmail ?? "") !== companyEmail) throw new Error("The linked HRMS account email cannot be changed through mailbox setup.");
+    const owner = await tx.hrEmployee.findFirst({ where: { organizationId: input.organizationId, companyEmail, id: { not: employee.id } }, select: { id: true } });
+    if (owner) throw new Error("This company email is already assigned to another employee.");
+    const changed = normalizeHrEmail(employee.companyEmail ?? "") !== companyEmail;
+    const revision = employee.mailboxSetupRevision + 1;
+    const updated = await tx.hrEmployee.update({ where: { id: employee.id }, data: {
+      companyEmail, companyEmailStatus: "PENDING", mailboxLoginUrl: loginUrl, mailboxInstructions: instructions,
+      mailboxSetupRevision: revision,
+      ...(changed ? { mailboxVerifiedAt: null, mailboxVerifiedById: null, mailboxVerifiedEmail: null } : {}),
+    } });
+    const mailboxNotice = await enqueueHrEmail(tx, {
+      organizationId: input.organizationId, recipient: application.applicant.email, template: "hr-mailbox-welcome", recruitmentContext: true,
+      subject: "Welcome to Zentric Analytics — Set Up Your Company Email",
+      payload: { employeeId: employee.id, recipientName: `${employee.preferredName ?? employee.legalFirstName} ${employee.lastName}`,
+        companyEmail, loginUrl, instructions, secureSetupEnvelope: sealHrCredential(secureSetupLink), href: "/hr/login" },
+      idempotencyKey: `hr-mailbox-welcome:${employee.id}:${revision}`,
+    });
+    if (!mailboxNotice) throw new Error("Mailbox setup email could not be queued.");
+    await appendHrAudit(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, entityType: "HrEmployee", entityId: employee.id,
+      action: "hr.employee.mailbox_setup_instructions_queued", newValues: { companyEmail, revision, outboxId: mailboxNotice.id },
+      reason: "Company-provided secure mailbox setup instructions sent to the Stage 2 verified personal email" });
+    return { employee: updated, outboxId: mailboxNotice.id, organizationId: input.organizationId };
+  }, { isolationLevel: "Serializable" });
+  try { await processHrOutboxItem(result.outboxId, new Date(), result.organizationId); } catch { /* scheduled outbox worker retries safely */ }
+  return result.employee;
+}
+
+export async function confirmCompanyMailboxAccess(input: { organizationId: string; actorUserId: string; employeeId: string; confirmed: boolean }) {
+  if (!input.confirmed) throw new Error("Confirm that the employee has accessed the assigned mailbox before saving verification.");
+  return prisma.$transaction(async tx => {
+    const employee = await tx.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: input.organizationId }, include: { recruitmentApplication: { include: { stages: true } } } });
+    const application = employee.recruitmentApplication;
+    if (!application || application.status !== "Hired" || !application.stages.some(stage => stage.stageOrder === 8 && stage.status === "Approved")) throw new Error("Final Stage 8 approval and the linked hired application are required.");
+    await requireFinalizedRecruitmentConversionAuthority(tx, { organizationId: input.organizationId, applicationId: application.id, employeeId: employee.id });
+    if (!(await hasEmployeeLifecycleAuthority(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, employeeId: employee.id, permission: "employee.update" }))) throw new Error("The current primary administrator or assigned HR officer for this employee may record mailbox verification.");
+    const companyEmail = normalizeHrEmail(employee.companyEmail ?? "");
+    if (!companyEmail || !companyEmail.endsWith("@zentricanalytics.com") || !employee.mailboxLoginUrl) throw new Error("Complete the company mailbox assignment and setup instructions first.");
+    const setup = await tx.hrEmailOutbox.findFirst({ where: { organizationId: input.organizationId, template: "hr-mailbox-welcome",
+      idempotencyKey: `hr-mailbox-welcome:${employee.id}:${employee.mailboxSetupRevision}`,
+      status: { in: ["PROVIDER_ACCEPTED", "DELIVERY_UNCONFIRMED", "DELAYED", "DELIVERED"] },
+    }, select: { id: true } });
+    if (!setup) throw new Error("Mailbox setup email has not yet been accepted by the email provider. Resolve its delivery status first.");
+    const verifiedAt = new Date();
+    const updated = await tx.hrEmployee.update({ where: { id: employee.id }, data: {
+      companyEmailStatus: "ACTIVE", mailboxVerifiedAt: verifiedAt, mailboxVerifiedById: input.actorUserId, mailboxVerifiedEmail: companyEmail,
+    } });
+    await appendHrAudit(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, entityType: "HrEmployee", entityId: employee.id,
+      action: "hr.employee.mailbox_access_confirmed", newValues: { companyEmail, verifiedAt, setupOutboxId: setup.id },
+      reason: "Assigned HR confirmed employee access to the existing company mailbox" });
+    return updated;
+  }, { isolationLevel: "Serializable" });
 }
 
 async function provisionLinkedAccount(input: LinkedInvitationInput) {
@@ -64,7 +167,8 @@ async function provisionLinkedAccount(input: LinkedInvitationInput) {
 export async function createLinkedEmployeeInvitation(input: LinkedInvitationInput) {
   const provisioned = await provisionLinkedAccount(input);
   // Retry after a delivery failure reuses the same stable employee/account link.
-  const result = await createHrInvitation({ organizationId: input.organizationId, userId: provisioned.userId, createdById: input.actorUserId, recipient: provisioned.email }, async tx => {
+  const result = await createHrInvitation({ organizationId: input.organizationId, userId: provisioned.userId, createdById: input.actorUserId, recipient: provisioned.email,
+    ...(input.replaceInvitationId ? { replaceInvitationId: input.replaceInvitationId } : {}) }, async tx => {
     const current = await authorizeLinkedSetup(tx, input);
     if (current.employee.userId !== provisioned.userId || current.email !== provisioned.email) {
       throw new Error("Employee account linkage changed. Reload before sending the invitation.");

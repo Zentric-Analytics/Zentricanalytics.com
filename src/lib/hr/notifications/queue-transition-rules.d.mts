@@ -1,5 +1,5 @@
 /** Proposed contract only: HELD and ownership fields do not exist in current Prisma. */
-export type QueueState = "PENDING" | "PROCESSING" | "FAILED" | "HELD" | "DELIVERED" | "ABANDONED";
+export type QueueState = "PENDING" | "PROCESSING" | "FAILED" | "HELD" | "PROVIDER_ACCEPTED" | "DELIVERY_UNCONFIRMED" | "DELAYED" | "BOUNCED" | "PROVIDER_FAILED" | "DELIVERED" | "ABANDONED";
 export type DispatchPhase = "NONE" | "INTENT" | "RESERVED" | "ATTEMPTED";
 export type HoldReason = "STAGING_RECIPIENT_NOT_ALLOWLISTED" | "INVALID_RECIPIENT" | "UNSUPPORTED_TEMPLATE"
   | "CREDENTIAL_EXPIRED_OR_UNUSABLE" | "PROVIDER_OUTCOME_UNCERTAIN" | "LEGACY_PROCESSING_REVIEW_REQUIRED" | "PRE_INVOCATION_CANCELLED";
@@ -22,7 +22,7 @@ export type QueueReasonCode = HoldReason | "INVALID_SNAPSHOT" | "INVALID_COMMAND
   | "TERMINAL_STATE" | "INVALID_TRANSITION" | "RELEASE_NOT_AUTHORIZED" | "CURRENT_POLICY_REQUIRED"
   | "CREDENTIAL_UNUSABLE" | "RECONCILIATION_REQUIRED" | "ATTEMPT_BUDGET_EXHAUSTED" | "HOLD_RELEASE_APPROVED"
   | "HELD_REQUIRES_RELEASE" | "CLAIM_MISMATCH" | "CLAIM_NOT_EXPIRED" | "UNSTARTED_CLAIM_RECOVERABLE"
-  | "CLAIM_EXPIRED" | "ATTEMPT_NOT_STARTED" | "PROVIDER_ACCEPTED_NOT_MAILBOX_DELIVERY"
+  | "CLAIM_EXPIRED" | "ATTEMPT_NOT_STARTED" | "PROVIDER_ACCEPTED_AWAITING_RECIPIENT_SERVER_EVIDENCE"
   | "CONFIRMED_PROVIDER_FAILURE" | "OUTCOME_REQUIRED" | "CONFIGURATION_UNVERIFIED"
   | "SIMULATION_NO_LIVE_QUEUE_TRANSITION" | "HOLD_REASON_REQUIRED" | "NOT_DUE"
   | "NEW_CLAIM_REQUIRED" | "CLAIM_APPROVED" | "DISPATCH_INTENT_APPROVED" | "PROVIDER_ATTEMPT_RESERVED"
@@ -47,7 +47,8 @@ export type QueueTransitionDecision = Readonly<{
  * RELEASE requires fresh policy/authorization and credential usability. RECOVER requires
  * an expired matching claim, but any dispatch intent makes replay uncertain.
  * Provider outcomes are explicit caller attestations, not independently verified evidence.
- * ACCEPTED maps to legacy DELIVERED without asserting mailbox delivery.
+ * ACCEPTED maps to PROVIDER_ACCEPTED; only authenticated provider events can
+ * establish recipient-server delivery, delay or bounce.
  * BEGIN_ATTEMPT enters RESERVED with zero attempt delta. BEGIN_INVOCATION requires a
  * fresh ALLOW decision and crosses a durable invocation boundary with delta +1. ATTEMPTED
  * denotes possible invocation, not proof of transmission: a crash before the actual HTTP

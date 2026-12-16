@@ -20,7 +20,7 @@ const withoutComments = (sql: string) => sql.replace(/--[^\n]*/g, "").trim();
 const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
 
 describe("queue migration static contract: preserved baseline", () => {
-  it("preserves all prior statuses and appends only HELD", () => assert.deepEqual(block("enum", "HrOutboxStatus").trim().split(/\s+/), ["PENDING", "PROCESSING", "DELIVERED", "FAILED", "ABANDONED", "HELD"]));
+  it("preserves the prior PostgreSQL enum order and appends explicit provider delivery states", () => assert.deepEqual(block("enum", "HrOutboxStatus").trim().split(/\s+/), ["PENDING", "PROCESSING", "DELIVERED", "FAILED", "ABANDONED", "HELD", "PROVIDER_ACCEPTED", "DELIVERY_UNCONFIRMED", "DELAYED", "BOUNCED", "PROVIDER_FAILED"]));
   const originalFields = ["id String @id @default(cuid())", "organizationId String", "recipient String", "template String", "subject String", "payload Json", "status HrOutboxStatus @default(PENDING)", "attemptCount Int @default(0)", "nextAttemptAt DateTime @default(now())", "lastAttemptedAt DateTime?", "lastError String?", "provider String?", "providerMessageId String?", "idempotencyKey String @unique", "createdAt DateTime @default(now())", "deliveredAt DateTime?", "organization HrOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict)", "attempts HrEmailDeliveryAttempt[]", "@@index([status, nextAttemptAt])", "@@index([status, createdAt])", "@@index([organizationId, createdAt])"];
   for (const field of originalFields) it(`preserves outbox ${field.split(" ")[0]}`, () => assert.ok(normalize(block("model", "HrEmailOutbox")).includes(field)));
   it("preserves the entire delivery-attempt model", () => {

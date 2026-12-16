@@ -5,8 +5,8 @@ import { activateReadyEmployee, EmployeeActivationBlock, requireEmployeeActivati
 type Request = {
   organizationId: string;
   employeeId: string;
-  actorUserId: string;
-  source: "USER";
+  actorUserId?: string;
+  source: "USER" | "SCHEDULED_JOB";
 };
 
 type AttemptStatus = "ACTIVATED" | "ALREADY_ACTIVE" | "BUSY" | "BLOCKED" | "RETRY" | "REVIEW_REQUIRED";
@@ -25,7 +25,10 @@ export async function runEmployeeActivation(input: Request): Promise<{ status: A
   let claimed;
   try {
     claimed = await prisma.$transaction(async (tx) => {
-      await requireEmployeeActivationOperator(tx, input.organizationId, input.actorUserId);
+      if (input.source === "USER") {
+        if (!input.actorUserId) throw new EmployeeActivationBlock("OPERATOR_AUTHORITY_REQUIRED");
+        await requireEmployeeActivationOperator(tx, input.organizationId, input.actorUserId, input.employeeId);
+      }
       const employee = await tx.hrEmployee.findFirstOrThrow({ where: {
         id: input.employeeId, organizationId: input.organizationId, recruitmentApplicationId: { not: null },
       }, select: { id: true } });
@@ -35,9 +38,15 @@ export async function runEmployeeActivation(input: Request): Promise<{ status: A
       });
       if (row.organizationId !== input.organizationId) throw new EmployeeActivationBlock("ACTIVATION_LINEAGE_MISMATCH", true);
       if (row.employeeActivatedAt) return { status: "ALREADY_ACTIVE" as const };
+      const due = input.source === "SCHEDULED_JOB" ? {
+        AND: [
+          { OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: claimedAt } }] },
+          { OR: [{ disposition: null }, { disposition: { not: "REVIEW_REQUIRED" } }] },
+        ],
+      } : {};
       const change = await tx.hrRecruitmentActivation.updateMany({ where: {
         id: row.id, organizationId: input.organizationId, employeeActivatedAt: null, attemptCount: row.attemptCount,
-        OR: [{ leaseExpiresAt: null }, { leaseExpiresAt: { lte: claimedAt } }],
+        OR: [{ leaseExpiresAt: null }, { leaseExpiresAt: { lte: claimedAt } }], ...due,
       }, data: { leaseId: lease, leaseExpiresAt: new Date(claimedAt.getTime() + 90_000), attemptCount: { increment: 1 } } });
       if (change.count !== 1) return { status: "BUSY" as const };
       if (row.leaseId) await tx.hrRecruitmentActivationAttempt.updateMany({
@@ -86,4 +95,29 @@ export async function runEmployeeActivation(input: Request): Promise<{ status: A
     });
     return { status, reasonCode };
   }
+}
+
+/** Called by the existing five-minute HR outbox cron. Selection is bounded;
+ * transactional readiness and exact workplace-local start checks happen per row. */
+export async function dueRecruitmentActivations(now = new Date()) {
+  return prisma.$queryRaw<Array<{ id: string; organizationId: string }>>`
+    SELECT e."id", e."organizationId"
+    FROM "HrEmployee" e
+    JOIN "HrPreHireConversion" c ON c."employeeId" = e."id" AND c."organizationId" = e."organizationId"
+      AND c."finalHrApprovalId" IS NOT NULL
+    JOIN "JobApplication" a ON a."id" = e."recruitmentApplicationId" AND a."organizationId" = e."organizationId"
+      AND a."status" = 'Hired' AND a."deletedAt" IS NULL
+    JOIN "HiringStage" hs ON hs."applicationId" = a."id" AND hs."stageOrder" = 8 AND hs."status" = 'Approved'
+    JOIN "HrRecruitmentOffer" o ON o."applicationId" = a."id" AND o."organizationId" = e."organizationId" AND o."status" = 'ACCEPTED'
+    JOIN "HrRecruitmentOfferVersion" v ON v."id" = o."acceptedVersionId" AND v."organizationId" = o."organizationId"
+    LEFT JOIN "HrRecruitmentActivation" x ON x."employeeId" = e."id" AND x."organizationId" = e."organizationId"
+    WHERE e."recruitmentApplicationId" IS NOT NULL AND e."employmentStatus" IN ('PRE_HIRE', 'READY_FOR_START')
+      AND x."employeeActivatedAt" IS NULL
+      AND (x."nextAttemptAt" IS NULL OR x."nextAttemptAt" <= ${now})
+      AND (x."leaseExpiresAt" IS NULL OR x."leaseExpiresAt" <= ${now})
+      AND x."disposition" IS DISTINCT FROM 'REVIEW_REQUIRED'
+      AND ((v."startKind" = 'DATE_ONLY' AND v."startLocalDate" IS NOT NULL)
+        OR (v."startKind" = 'DATE_TIME' AND v."startDate" IS NOT NULL))
+    ORDER BY COALESCE(x."nextAttemptAt", e."createdAt"), e."id"
+    LIMIT 25`;
 }

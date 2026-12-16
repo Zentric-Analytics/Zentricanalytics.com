@@ -27,6 +27,7 @@ const expected = {
   ],
   hr: [
     "hr-legacy-onboarding-ready",
+    "hr-mailbox-welcome",
     "stage-6-unlocked", "stage-6-correction-requested", "stage-6-rejected", "stage-7-unlocked",
     "stage-7-correction-requested", "stage-7-rejected", "stage-8-unlocked",
     "stage-8-correction-requested", "stage-8-rejected", "hiring-workflow-completed",

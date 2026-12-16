@@ -6,7 +6,7 @@
  */
 const snapshotKeys = new Set(["state", "version", "claimId", "claimExpiresAt", "dispatchPhase", "attemptCount", "maxAttempts", "nextAttemptAt", "holdReason", "credentialState", "credentialExpiresAt"]);
 const commandKeys = new Set(["type", "expectedVersion", "claimId", "policy", "authorized", "retryable", "reconciled", "nonInvocationEstablished", "invocationFenced"]);
-const states = new Set(["PENDING", "PROCESSING", "FAILED", "HELD", "DELIVERED", "ABANDONED"]);
+const states = new Set(["PENDING", "PROCESSING", "FAILED", "HELD", "PROVIDER_ACCEPTED", "DELIVERY_UNCONFIRMED", "DELAYED", "BOUNCED", "PROVIDER_FAILED", "DELIVERED", "ABANDONED"]);
 const phases = new Set(["NONE", "INTENT", "RESERVED", "ATTEMPTED"]);
 const holds = new Set(["STAGING_RECIPIENT_NOT_ALLOWLISTED", "INVALID_RECIPIENT", "UNSUPPORTED_TEMPLATE", "CREDENTIAL_EXPIRED_OR_UNUSABLE", "PROVIDER_OUTCOME_UNCERTAIN", "LEGACY_PROCESSING_REVIEW_REQUIRED", "PRE_INVOCATION_CANCELLED"]);
 const actions = new Set(["CLAIM", "HOLD", "DISPATCH_INTENT", "BEGIN_ATTEMPT", "BEGIN_INVOCATION", "CANCEL_RESERVED", "PROVIDER_ACCEPTED", "PROVIDER_FAILED", "PROVIDER_UNCERTAIN", "RECOVER", "RELEASE"]);
@@ -62,7 +62,7 @@ export function evaluateQueueTransition(snapshot, command, now) {
     || ["authorized", "retryable", "reconciled", "nonInvocationEstablished", "invocationFenced"].some(key => Object.hasOwn(c, key) && typeof c[key] !== "boolean")
     || (Object.hasOwn(c, "claimId") && !identifier(c.claimId))) return reject("INVALID_COMMAND");
   if (c.expectedVersion !== s.version) return reject("VERSION_MISMATCH");
-  if (["DELIVERED", "ABANDONED"].includes(s.state)) return reject("TERMINAL_STATE");
+  if (["DELIVERED", "BOUNCED", "PROVIDER_FAILED", "ABANDONED"].includes(s.state)) return reject("TERMINAL_STATE");
   if (c.type === "RELEASE") {
     if (s.state !== "HELD") return reject("INVALID_TRANSITION");
     if (c.authorized !== true) return reject("RELEASE_NOT_AUTHORIZED");
@@ -95,7 +95,7 @@ export function evaluateQueueTransition(snapshot, command, now) {
   }
   if (["PROVIDER_ACCEPTED", "PROVIDER_FAILED", "PROVIDER_UNCERTAIN"].includes(c.type)) {
     if (s.state !== "PROCESSING" || s.dispatchPhase !== "ATTEMPTED") return reject("ATTEMPT_NOT_STARTED");
-    if (c.type === "PROVIDER_ACCEPTED") return transition("DELIVERED", "ATTEMPTED", "PROVIDER_ACCEPTED_NOT_MAILBOX_DELIVERY", 0, ["MATCH_CLAIM_AND_DISPATCH", "RECORD_PROVIDER_ACCEPTANCE", "CLEAR_CLAIM"]);
+    if (c.type === "PROVIDER_ACCEPTED") return transition("PROVIDER_ACCEPTED", "ATTEMPTED", "PROVIDER_ACCEPTED_AWAITING_RECIPIENT_SERVER_EVIDENCE", 0, ["MATCH_CLAIM_AND_DISPATCH", "RECORD_PROVIDER_ACCEPTANCE", "CLEAR_CLAIM"]);
     if (c.type === "PROVIDER_UNCERTAIN") return transition("HELD", "ATTEMPTED", "PROVIDER_OUTCOME_UNCERTAIN", 0, ["MATCH_CLAIM_AND_DISPATCH", "CLEAR_CLAIM", "RECONCILE_BEFORE_REPLAY"]);
     if (typeof c.retryable !== "boolean") return reject("INVALID_COMMAND");
     return transition(c.retryable && s.attemptCount < s.maxAttempts ? "FAILED" : "ABANDONED", "NONE", "CONFIRMED_PROVIDER_FAILURE", 0, ["MATCH_CLAIM_AND_DISPATCH", "RECORD_CONFIRMED_FAILURE", "CLEAR_CLAIM", "SCHEDULE_RETRY_ONLY_IF_FAILED"]);

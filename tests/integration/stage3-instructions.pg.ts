@@ -185,7 +185,7 @@ it("publishes a prepared interview with one combined email and retains later res
     payload: { applicationId: app.id, revision: published.metadata.updatedAt, initial: true } });
   expect(JSON.stringify(notice.payload)).not.toContain("Synthetic");
   const queue = syntheticQueue({ provider: "resend", status: "sent", invoked: true, providerMessageId: "synthetic_accepted" });
-  expect((await queue.process(notice.id, organizationId)).delivered).toBe(1);
+  expect((await queue.process(notice.id, organizationId)).accepted).toBe(1);
   await queue.process(notice.id, organizationId);
   expect(queue.send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     to: applicant.email, body: expect.stringContaining("Stage 2 submission has been approved"),

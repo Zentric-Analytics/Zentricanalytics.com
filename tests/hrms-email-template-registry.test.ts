@@ -37,6 +37,23 @@ describe("HR outbound email template registry", () => {
     expect(reset.body).not.toContain("#token=");
   });
 
+  it("renders provider-issued mailbox setup links from encrypted outbox payloads", () => {
+    vi.stubEnv("AUTH_SECRET", "mailbox-setup-test-secret-with-at-least-thirty-two-characters");
+    const secureLink = "https://mail.example.test/setup?ticket=synthetic-one-time-ticket";
+    const message = hrEmailContent("hr-mailbox-welcome", {
+      companyEmail: "employee@zentricanalytics.com", loginUrl: "https://mail.example.test/",
+      secureSetupEnvelope: sealHrCredential(secureLink), instructions: "Open the link and follow the provider's setup steps.",
+      recipientName: "Synthetic Employee",
+    }, baseUrl);
+    expect(message.body).toContain("Company email: employee@zentricanalytics.com");
+    expect(message.body).toContain(secureLink);
+    expect(message.html).toContain('href="https://mail.example.test/setup?ticket=synthetic-one-time-ticket"');
+    expect(() => hrEmailContent("hr-mailbox-welcome", {
+      companyEmail: "employee@zentricanalytics.com", loginUrl: "https://mail.example.test/",
+      secureSetupEnvelope: sealHrCredential("https://evil.example.test/setup?ticket=synthetic"), instructions: "Proceed to setup.",
+    }, baseUrl)).toThrow("Mailbox setup URL is invalid");
+  });
+
   it("fails closed for unknown identifiers and insecure origins", () => {
     expect(() => hrEmailContent("hr-unregistered-template", {}, baseUrl)).toThrow("Unknown HR email template");
     expect(() => hrEmailContent("hr-employee-activated", {}, "http://staging.example.test")).toThrow("HTTPS");

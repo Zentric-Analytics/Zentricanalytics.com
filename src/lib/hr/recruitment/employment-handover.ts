@@ -1,4 +1,4 @@
-import { isContractualOffer } from "./employment-start";
+import { employeeDateAnchor, isContractualOffer } from "./employment-start";
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
 import { assertRecruitmentStageAccess } from "./stage-access";
@@ -29,10 +29,11 @@ export async function reconcileRecruitmentEmployment(tx: Prisma.TransactionClien
   }
   if (!["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN", "TEMPORARY"].includes(terms.employmentType) ||
       !["ONSITE", "HYBRID", "REMOTE"].includes(terms.workMode)) throw new Error("Unsupported accepted employment terms.");
-  const startDate = terms.startDate;
   if (!isContractualOffer(terms)) {
     throw new Error("The accepted Offer lacks exact contractual start terms.");
   }
+  const startDate = employeeDateAnchor(terms);
+  if (!startDate) throw new Error("The accepted Offer lacks a usable contractual employment date.");
   if ((employee.startDate && employee.startDate.getTime() !== startDate?.getTime()) ||
       (employee.hireDate && employee.hireDate.getTime() !== startDate?.getTime()) ||
       (employee.workMode && employee.workMode !== terms.workMode)) {

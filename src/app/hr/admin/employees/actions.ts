@@ -38,12 +38,7 @@ export async function updateEmployeeProfileAction(formData: FormData) {
       const { employeeId: _employeeId, reason, ...input } = recruitmentProfileInput.parse(raw);
       if (input.employeeNumber !== employee.employeeNumber) throw new Error("The linked employee identity cannot be renumbered here.");
       if (input.companyEmail && input.companyEmail !== employee.companyEmail) {
-        if (employee.userId) throw new Error("The linked company account requires a governed identity change.");
-        if (!(await hasCurrentPrimaryAdminAuthority(tx, {
-          organizationId: auth.user.organizationId, actorUserId: auth.user.id,
-        }, "user.invite"))) {
-          throw new Error("Only the primary administrator may assign the company email before an invitation is issued.");
-        }
+        throw new Error("Use Employee Account Setup to assign a company email and send mailbox onboarding; this also resets any prior mailbox verification.");
       }
       await tx.hrEmployee.update({ where: { id: employee.id }, data: input });
       await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0],

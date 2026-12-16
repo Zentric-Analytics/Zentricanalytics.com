@@ -23,7 +23,7 @@ export async function requestPasswordReset(organizationId: string, emailInput: s
     await tx.hrPasswordResetChallenge.updateMany({ where: { userId: user.id, status: "ACTIVE" }, data: { status: "REVOKED" } });
     const created = await tx.hrPasswordResetChallenge.create({ data: { userId: user.id, codeHash: hashPasswordResetCode(user.id, code), expiresAt: new Date(now.getTime() + RESET_OTP_TTL_SECONDS * 1000), createdAt: now } });
     const recipientName = user.employee ? `${user.employee.preferredName ?? user.employee.legalFirstName} ${user.employee.lastName}` : undefined;
-    await enqueueHrEmail(tx, { organizationId, recipient: user.email, template: "hr-password-reset", subject: "Your Zentric HR password reset code", payload: { credentialEnvelope: sealHrCredential(code), recipientName }, resetChallengeId: created.id, messageExpiresAt: created.expiresAt, idempotencyKey: `hr-password-reset:${created.id}` });
+    await enqueueHrEmail(tx, { organizationId, recipient: user.email, template: "hr-password-reset", recruitmentContext: Boolean(user.employee?.recruitmentApplicationId), subject: "Your Zentric HR password reset code", payload: { credentialEnvelope: sealHrCredential(code), recipientName }, resetChallengeId: created.id, messageExpiresAt: created.expiresAt, idempotencyKey: `hr-password-reset:${created.id}` });
     await appendHrAudit(tx, { organizationId, actorUserId: user.id, entityType: "HrUser", entityId: user.id, action: "hr.password.reset_requested" });
     return created;
   });
@@ -62,7 +62,7 @@ export async function verifyPasswordResetCode(challengeId: string, code: string,
 export async function consumePasswordReset(rawToken: string, password: string, confirmation: string, now = new Date()) {
   if (password !== confirmation) throw new PasswordResetError("policy");
   if (!passwordMeetsPolicy(password)) throw new PasswordResetError("policy");
-  const reset = await prisma.hrPasswordResetToken.findUnique({ where: { tokenHash: hashOpaqueToken(rawToken) }, include: { user: true } });
+  const reset = await prisma.hrPasswordResetToken.findUnique({ where: { tokenHash: hashOpaqueToken(rawToken) }, include: { user: { include: { employee: true } } } });
   if (!tokenCanBeConsumed(reset, now) || reset!.user.status !== "ACTIVE") throw new PasswordResetError("session");
   const passwordHash = await hashHrPassword(password);
   await prisma.$transaction(async (tx) => {
@@ -72,6 +72,6 @@ export async function consumePasswordReset(rawToken: string, password: string, c
     await tx.hrSession.updateMany({ where: { userId: reset!.userId, revokedAt: null }, data: { revokedAt: now } });
     await tx.hrPasswordResetChallenge.updateMany({ where: { userId: reset!.userId, status: "ACTIVE" }, data: { status: "REVOKED" } });
     await appendHrAudit(tx, { organizationId: reset!.user.organizationId, actorUserId: reset!.userId, entityType: "HrUser", entityId: reset!.userId, action: "hr.password.reset" });
-    await enqueueHrEmail(tx, { organizationId: reset!.user.organizationId, recipient: reset!.user.email, template: "hr-password-reset-complete", subject: "Your Zentric HR password was changed", payload: { href: "/hr/login" }, idempotencyKey: `hr-password-reset-complete:${reset!.id}` });
+    await enqueueHrEmail(tx, { organizationId: reset!.user.organizationId, recipient: reset!.user.email, template: "hr-password-reset-complete", recruitmentContext: Boolean(reset!.user.employee?.recruitmentApplicationId), subject: "Your Zentric HR password was changed", payload: { href: "/hr/login" }, idempotencyKey: `hr-password-reset-complete:${reset!.id}` });
   });
 }

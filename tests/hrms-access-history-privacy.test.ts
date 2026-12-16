@@ -5,6 +5,10 @@ const { prisma, requireAuthenticatedUser } = vi.hoisted(() => ({
     jobApplication: { findFirstOrThrow: vi.fn() },
     hrVacancy: { findFirstOrThrow: vi.fn() },
     hrAccountInvitation: { findMany: vi.fn() },
+    hrRecruitmentOffer: { findFirst: vi.fn() },
+    hrEmailOutbox: { findMany: vi.fn() },
+    hrRecruitmentActivation: { findUnique: vi.fn() },
+    hrRecruitmentActivationAttempt: { findMany: vi.fn() },
   },
   requireAuthenticatedUser: vi.fn(),
 }));
@@ -12,6 +16,7 @@ vi.mock("@/lib/prisma", () => ({ prisma }));
 vi.mock("@/lib/hr/permissions/authorize", () => ({ requireAuthenticatedUser }));
 vi.mock("@/app/hr/recruitment/[id]/access/actions", () => ({
   sendLinkedInvitationAction: vi.fn(), reconcileEmploymentAction: vi.fn(), activateLinkedEmployeeAction: vi.fn(),
+  confirmCompanyMailboxAccessAction: vi.fn(), sendCompanyMailboxSetupAction: vi.fn(),
 }));
 vi.mock("@/app/hr/recruitment/[id]/access/ReviewedFlowForm", () => ({ ReviewedFlowForm: () => null }));
 import Page from "@/app/hr/recruitment/[id]/access/page";
@@ -25,11 +30,16 @@ beforeEach(() => {
   vi.resetAllMocks();
   requireAuthenticatedUser.mockResolvedValue(auth(["HR_ADMIN"]));
   prisma.jobApplication.findFirstOrThrow.mockResolvedValue({
-    vacancyId: "vacancy", applicant: { fullName: "Synthetic", email: "candidate@example.invalid" },
-    applicationId: "synthetic", hrEmployee: { id: "employee", userId: "linked-user" }, emails: [],
+    vacancyId: "vacancy", status: "Hired", stages: [{ status: "Approved" }], candidateIdentity: null,
+    applicant: { fullName: "Synthetic", email: "candidate@example.invalid" },
+    applicationId: "synthetic", hrEmployee: { id: "employee", userId: "linked-user", companyEmail: null }, emails: [],
   });
   prisma.hrVacancy.findFirstOrThrow.mockResolvedValue({ responsibleHrUserId: "reviewer" });
   prisma.hrAccountInvitation.findMany.mockResolvedValue([]);
+  prisma.hrRecruitmentOffer.findFirst.mockResolvedValue(null);
+  prisma.hrEmailOutbox.findMany.mockResolvedValue([]);
+  prisma.hrRecruitmentActivation.findUnique.mockResolvedValue(null);
+  prisma.hrRecruitmentActivationAttempt.findMany.mockResolvedValue([]);
 });
 describe("account setup history privacy", () => {
   it.each([

@@ -3,7 +3,7 @@ const m = vi.hoisted(() => ({
   transaction: vi.fn(), employee: vi.fn(), existing: vi.fn(), create: vi.fn(), update: vi.fn(),
   role: vi.fn(), assign: vi.fn(), audit: vi.fn(), invite: vi.fn(), primaryAuthority: vi.fn(), finalAuthority: vi.fn(),
 }));
-vi.mock("../src/lib/hr/permissions/primary-admin", () => ({ hasCurrentPrimaryAdminAuthority: m.primaryAuthority }));
+vi.mock("../src/lib/hr/recruitment/employee-lifecycle-authority", () => ({ hasEmployeeLifecycleAuthority: m.primaryAuthority }));
 vi.mock("../src/lib/hr/recruitment/final-hiring", () => ({ requireFinalizedRecruitmentConversionAuthority: m.finalAuthority }));
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: m.transaction } }));
 vi.mock("@/lib/hr/audit", () => ({ appendHrAudit: m.audit }));
@@ -11,7 +11,7 @@ vi.mock("@/lib/hr/auth/invitations", () => ({ createHrInvitation: m.invite }));
 import { createLinkedEmployeeInvitation } from "../src/lib/hr/recruitment/employee-access";
 const input = { organizationId: "org", actorUserId: "hr", employeeId: "employee" };
 const application = { id: "app", organizationId: "org", vacancyId: "vacancy", deletedAt: null, status: "Hired", stages: [{ stageOrder: 8, status: "Approved" }] };
-const employee = { id: "employee", userId: null, employmentStatus: "DRAFT", companyEmail: "company@zentricanalytics.com", recruitmentApplication: application };
+const employee = { id: "employee", userId: null, employmentStatus: "DRAFT", companyEmail: "company@zentricanalytics.com", mailboxVerifiedAt: new Date("2030-01-01"), mailboxVerifiedEmail: "company@zentricanalytics.com", recruitmentApplication: application };
 describe("linked employee invitations", () => {
   it.each(["TERMINATED", "SUSPENDED", "ARCHIVED", "RESIGNED"])("blocks account setup for %s employment", async (employmentStatus) => {
     m.employee.mockResolvedValue({ ...employee, employmentStatus });
@@ -69,7 +69,7 @@ describe("linked employee invitations", () => {
     expect(await createLinkedEmployeeInvitation(input)).toEqual({ userId: "new-user", invitationId: "invite" });
     expect(m.update).toHaveBeenCalledWith({ where: { id: "employee" }, data: { userId: "new-user" } });
     expect(m.invite).toHaveBeenCalledWith({ organizationId: "org", userId: "new-user", createdById: "hr", recipient: "company@zentricanalytics.com" }, expect.any(Function));
-    expect(m.primaryAuthority).toHaveBeenCalledWith(expect.anything(), input, "user.invite");
+    expect(m.primaryAuthority).toHaveBeenCalledWith(expect.anything(), { ...input, permission: "user.invite" });
     expect(m.finalAuthority).toHaveBeenCalledWith(expect.anything(), { ...input, applicationId: application.id });
     expect(m.primaryAuthority.mock.invocationCallOrder[0]).toBeLessThan(m.create.mock.invocationCallOrder[0]);
   });

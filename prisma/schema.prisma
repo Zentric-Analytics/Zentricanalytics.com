@@ -438,6 +438,11 @@ enum HrOutboxStatus {
   FAILED
   ABANDONED
   HELD
+  PROVIDER_ACCEPTED
+  DELIVERY_UNCONFIRMED
+  DELAYED
+  BOUNCED
+  PROVIDER_FAILED
 }
 
 enum HrEmailDispatchPhase {
@@ -671,6 +676,7 @@ model HrUser {
   employeeAccountTargetGrants HrEmployeeAccountGrant[] @relation("EmployeeAccountGrantTarget")
   approvedEmployeeAccountGrants HrEmployeeAccountGrant[] @relation("EmployeeAccountGrantApprover")
   recruitmentActivationAttempts HrRecruitmentActivationAttempt[] @relation("RecruitmentActivationAttemptActor")
+  mailboxVerifications         HrEmployee[] @relation("HrEmployeeMailboxVerifier")
   contactRetentionReviews ContactRetentionReview[]
   contactAuthorityGrants ContactAuthorityGrant[]
   id                               String                          @id @default(cuid())
@@ -866,6 +872,7 @@ model HrLoginAttempt {
 model HrEmployee {
   accountOperationGrants HrEmployeeAccountGrant[]
   recruitmentActivationAttempts HrRecruitmentActivationAttempt[]
+  mailboxVerifiedBy             HrUser?                       @relation("HrEmployeeMailboxVerifier", fields: [mailboxVerifiedById], references: [id], onDelete: SetNull)
   id                           String                        @id @default(cuid())
   organizationId               String
   departmentId                 String?
@@ -881,6 +888,12 @@ model HrEmployee {
   personalEmail                String?
   preferredNotificationEmail   String?
   companyEmailStatus           HrCompanyEmailStatus          @default(PENDING)
+  mailboxLoginUrl              String?                       @db.VarChar(2048)
+  mailboxInstructions          String?                       @db.VarChar(1000)
+  mailboxSetupRevision         Int                           @default(0)
+  mailboxVerifiedAt            DateTime?
+  mailboxVerifiedById          String?
+  mailboxVerifiedEmail         String?                       @db.VarChar(180)
   phone                        String?
   dateOfBirth                  DateTime?
   employmentStatus             HrEmploymentStatus            @default(DRAFT)
@@ -1054,6 +1067,7 @@ model HrEmailOutbox {
   invitation            HrAccountInvitation? @relation(fields: [invitationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   resetChallenge        HrPasswordResetChallenge? @relation(fields: [resetChallengeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   dispatchEvents        HrEmailDispatchEvent[]
+  providerEvents        HrEmailProviderEvent[]
 
   // SQL-only CHECKs, partial uniqueness and immutability live in the safety migration.
   @@unique([id, organizationId])
@@ -1090,6 +1104,22 @@ model HrEmailDispatchEvent {
   @@index([outboxId, recordedAt])
   @@index([organizationId, recordedAt])
   @@index([outboxId, dispatchId, recordedAt])
+}
+
+// Store authenticated provider event metadata only; never retain webhook bodies.
+model HrEmailProviderEvent {
+  id                String        @id @default(cuid())
+  providerEventId   String        @unique @db.VarChar(128)
+  providerMessageId String        @db.VarChar(256)
+  eventType         String        @db.VarChar(64)
+  occurredAt        DateTime
+  receivedAt        DateTime      @default(now())
+  outboxId          String
+  organizationId    String
+  outbox            HrEmailOutbox @relation(fields: [outboxId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([outboxId, occurredAt])
+  @@index([providerMessageId, occurredAt])
 }
 
 model HrEmailDeliveryAttempt {

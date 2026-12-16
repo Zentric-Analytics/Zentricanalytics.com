@@ -26,7 +26,7 @@ function setup(runtime?: Record<string, string | undefined>){
  return {engine,state,row,send,render,tx,providerConfigured,setPolicy:(p:typeof decision)=>{decision=p;},advance:(ms:number)=>{clock=new Date(clock.getTime()+ms);}};
 }
 describe('transactional queue integration with synthetic store and fake providers',()=>{
- it('records ordered boundaries and provider acceptance without claiming mailbox delivery',async()=>{const f=setup();const r=f.row();const result=await f.engine.processBatch();expect(result.delivered).toBe(1);expect(f.send).toHaveBeenCalledTimes(1);expect(r.attemptCount).toBe(1);expect(r.providerAcceptedAt).toBeInstanceOf(Date);expect(f.state.journal.map(e=>e.kind)).toEqual(['CLAIMED','INTENT_RECORDED','RESERVED','INVOCATION_BOUNDARY','PROVIDER_ACCEPTED']);expect(f.state.attempts).toHaveLength(1);});
+ it('records ordered boundaries and provider acceptance without claiming mailbox delivery',async()=>{const f=setup();const r=f.row();const result=await f.engine.processBatch();expect(result.accepted).toBe(1);expect(r.status).toBe('PROVIDER_ACCEPTED');expect(f.send).toHaveBeenCalledTimes(1);expect(r.attemptCount).toBe(1);expect(r.providerAcceptedAt).toBeInstanceOf(Date);expect(f.state.journal.map(e=>e.kind)).toEqual(['CLAIMED','INTENT_RECORDED','RESERVED','INVOCATION_BOUNDARY','PROVIDER_ACCEPTED']);expect(f.state.attempts).toHaveLength(1);});
  for(const decision of ['HOLD','INVALID_RECIPIENT']as const)it('holds '+decision+' with zero provider attempts',async()=>{const f=setup();const r=f.row();f.setPolicy(decision);expect((await f.engine.processBatch()).held).toBe(1);expect(r.status).toBe('HELD');expect(r.attemptCount).toBe(0);expect(f.state.attempts).toHaveLength(0);expect(f.send).not.toHaveBeenCalled();});
  for(const decision of ['CONFIGURATION_BLOCKED','SIMULATED']as const)it('pauses '+decision+' before claiming',async()=>{const f=setup();const r=f.row();f.setPolicy(decision);await f.engine.processBatch();expect(r.status).toBe('PENDING');expect(r.version).toBe(0n);expect(f.send).not.toHaveBeenCalled();});
  it('does not process legacy rows or auto-release HELD',async()=>{const f=setup();f.row({safetyContractVersion:null,dispatchPhase:null});f.row({status:'HELD',holdReason:'INVALID_RECIPIENT'});await f.engine.processBatch();expect(f.send).not.toHaveBeenCalled();});
@@ -52,7 +52,7 @@ describe('transactional queue integration with synthetic store and fake provider
  it('timeout or thrown provider outcome is HELD and never automatically retried',async()=>{const f=setup();const r=f.row();f.send.mockRejectedValue(Error('synthetic secret body'));await f.engine.processBatch();await f.engine.processBatch();expect(r.status).toBe('HELD');expect(r.holdReason).toBe('PROVIDER_OUTCOME_UNCERTAIN');expect(r.attemptCount).toBe(1);expect(f.send).toHaveBeenCalledTimes(1);expect(JSON.stringify(f.state.audit)).not.toContain('synthetic secret body');});
  it('console simulation is never recorded as delivery',async()=>{const f=setup();const r=f.row();f.send.mockResolvedValue({provider:'console',status:'simulated',invoked:false});await f.engine.processBatch();expect(r.status).toBe('HELD');expect(r.providerAcceptedAt).toBeNull();});
  it('two concurrent callers produce one provider invocation under CAS',async()=>{const f=setup();f.row();await Promise.all([f.engine.processBatch(),f.engine.processBatch()]);expect(f.send).toHaveBeenCalledTimes(1);expect(f.state.journal.filter(e=>e.kind==='INVOCATION_BOUNDARY')).toHaveLength(1);});
- it('expired claim with no intent is audited and can be freshly claimed',async()=>{const f=setup();const r=f.row({status:'PROCESSING',claimId:'expired',claimedAt:new Date('2020-01-01'),claimExpiresAt:new Date('2020-01-02')});await f.engine.processBatch();expect(r.status).toBe('DELIVERED');expect(f.state.audit.some(a=>a.action==='hr.email.queue.recover')).toBe(true);expect(f.send).toHaveBeenCalledTimes(1);});
+ it('expired claim with no intent is audited and can be freshly claimed',async()=>{const f=setup();const r=f.row({status:'PROCESSING',claimId:'expired',claimedAt:new Date('2020-01-01'),claimExpiresAt:new Date('2020-01-02')});await f.engine.processBatch();expect(r.status).toBe('PROVIDER_ACCEPTED');expect(f.state.audit.some(a=>a.action==='hr.email.queue.recover')).toBe(true);expect(f.send).toHaveBeenCalledTimes(1);});
  for(const phase of ['INTENT','RESERVED'])it('expired '+phase+' stays uncertain without replay',async()=>{const f=setup();const r=f.row({status:'PROCESSING',claimId:'expired',claimExpiresAt:new Date('2020-01-01'),dispatchPhase:phase,dispatchId:'old_dispatch'});await f.engine.processBatch();expect(r.status).toBe('HELD');expect(f.state.attempts).toHaveLength(0);expect(f.send).not.toHaveBeenCalled();});
  it('closes an expired attempted claim and its existing attempt as uncertain',async()=>{
   const f=setup();
@@ -70,13 +70,14 @@ describe('transactional queue integration with synthetic store and fake provider
   expect(f.state.journal[0]).toMatchObject({kind:'HELD',reason:'PROVIDER_OUTCOME_UNCERTAIN',auditEventId:f.state.audit[0].id});
   expect(f.send).not.toHaveBeenCalled();
  });
- it('rolls back attempted recovery if the matching processing attempt cannot be closed',async()=>{
+ it('holds attempted recovery while preserving its immutable invocation attempt',async()=>{
   const f=setup();
-  f.row({status:'PROCESSING',claimId:'expired',claimExpiresAt:new Date('2020-01-01'),dispatchPhase:'ATTEMPTED',dispatchId:'old_dispatch',attemptCount:1});
-  await expect(f.engine.processBatch()).rejects.toThrow();
-  expect(f.state.rows[0]).toMatchObject({status:'PROCESSING',claimId:'expired',attemptCount:1,version:0n});
-  expect(f.state.audit).toHaveLength(0);
-  expect(f.state.journal).toHaveLength(0);
+  const row=f.row({status:'PROCESSING',claimId:'expired',claimExpiresAt:new Date('2020-01-01'),dispatchPhase:'ATTEMPTED',dispatchId:'old_dispatch',attemptCount:1});
+  f.state.attempts.push({outboxId:row.id,attemptNumber:1,status:'PROCESSING',provider:'resend',providerMessageId:null});
+  await f.engine.processBatch();
+  expect(f.state.rows[0]).toMatchObject({status:'HELD',claimId:null,attemptCount:1,version:1n});
+  expect(f.state.audit).toHaveLength(1);
+  expect(f.state.journal).toHaveLength(1);
   expect(f.send).not.toHaveBeenCalled();
  });
  it('expired credential is held before rendering or invocation',async()=>{const f=setup();const r=f.row({template:'hr-password-reset',resetChallengeId:'old',messageExpiresAt:new Date('2020-01-01')});await f.engine.processBatch();expect(r.holdReason).toBe('CREDENTIAL_EXPIRED_OR_UNUSABLE');expect(f.render).not.toHaveBeenCalled();expect(f.send).not.toHaveBeenCalled();});
@@ -98,9 +99,9 @@ it('dispatches newly scoped recruitment while historical and unrelated jobs stay
  const admitted=f.row({recipient:'candidate@gmail.com',payload:{[recruitmentScopeField]:recruitmentScopeVersion}});
  const unrelated=f.row({recipient:'candidate@gmail.com',template:'hr-payroll-approved',payload:{[recruitmentScopeField]:recruitmentScopeVersion}});
  const uncertain=f.row({recipient:'candidate@gmail.com',status:'HELD',holdReason:'PROVIDER_OUTCOME_UNCERTAIN'});
- expect(await f.engine.processBatch()).toMatchObject({claimed:1,delivered:1,blocked:2});
+ expect(await f.engine.processBatch()).toMatchObject({claimed:1,accepted:1,blocked:2});
  expect(f.send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({to:'candidate@gmail.com'}),true);
- expect(admitted).toMatchObject({status:'DELIVERED',providerMessageId:'synthetic_acceptance',attemptCount:1});
+ expect(admitted).toMatchObject({status:'PROVIDER_ACCEPTED',providerMessageId:'synthetic_acceptance',attemptCount:1});
  expect(historical).toMatchObject({status:'PENDING',attemptCount:0});
  expect(unrelated).toMatchObject({status:'PENDING',attemptCount:0});
  expect(uncertain.status).toBe('HELD');
@@ -112,7 +113,7 @@ describe('legacy Stage 8 rejection outbox compatibility',()=>{
   const row=f.row({template:'hr-recruitment-final-rejected',recipient:'candidate@example.test',payload:{href:'/track'}});
   f.tx.jobApplication.findMany.mockResolvedValue([{id:'synthetic_rejected_application'}]);
   await f.engine.processBatch();
-  expect(row.status).toBe('DELIVERED');
+  expect(row.status).toBe('PROVIDER_ACCEPTED');
   expect(f.send).toHaveBeenCalledTimes(1);
  });
  it('holds legacy rejection notices for reopened, deleted, or ambiguous cases',async()=>{
@@ -161,8 +162,8 @@ describe('queued candidate stage changes', () => {
   for (const revision of ['previous', 'current']) {
    f.row({ template: 'stage-3-instructions-available', payload: { applicationId: 'case', initial: false, revision } });
   }
-  expect(await f.engine.processBatch()).toMatchObject({ held: 1, delivered: 2 });
-  expect(f.state.rows.map(row => row.status)).toEqual(['DELIVERED', 'HELD', 'DELIVERED']);
+  expect(await f.engine.processBatch()).toMatchObject({ held: 1, accepted: 2 });
+  expect(f.state.rows.map(row => row.status)).toEqual(['PROVIDER_ACCEPTED', 'HELD', 'PROVIDER_ACCEPTED']);
  });
 
  it('cancels a reservation when Stage 3 closes before provider invocation', async () => {

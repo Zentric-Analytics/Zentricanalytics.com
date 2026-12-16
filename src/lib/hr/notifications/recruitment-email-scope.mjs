@@ -25,6 +25,7 @@ export const queuedRecruitmentTemplates = Object.freeze([
 ]);
 export const contextualRecruitmentTemplates = Object.freeze([
   "hr-document-requested", "hr-document-available", "hr-document-rejected", "hr-account-invitation",
+  "hr-mailbox-welcome", "hr-mfa-enrollment", "hr-password-reset", "hr-password-reset-complete",
 ]);
 
 export const recruitmentScopeField = "stagingRecruitmentScope";

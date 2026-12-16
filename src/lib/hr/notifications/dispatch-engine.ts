@@ -13,8 +13,8 @@ const LEASE_MS=15*60_000;
 type Dependencies={client:PrismaClient;policy:(recipient:string,recruitment:boolean)=>RuntimeEmailPolicy;queueScope?:()=>Prisma.HrEmailOutboxWhereInput;providerConfigured:()=>boolean;render:(template:string,payload:unknown)=>{body:string;html:string};send:(event:EmailEvent,recruitment:boolean)=>Promise<EmailSendResult>;now?:()=>Date;id?:()=>string};
 type Row=HrEmailOutbox;
 const clearClaim={claimId:null,claimedAt:null,claimExpiresAt:null};
-type Counts={claimed:number;delivered:number;failed:number;abandoned:number;held:number;blocked:number};
-const counts=():Counts=>({claimed:0,delivered:0,failed:0,abandoned:0,held:0,blocked:0});
+type Counts={claimed:number;accepted:number;failed:number;abandoned:number;held:number;blocked:number};
+const counts=():Counts=>({claimed:0,accepted:0,failed:0,abandoned:0,held:0,blocked:0});
 class ClaimConflict extends Error{}
 
 /** The real adapter provides DB transactions; fake adapters do not prove SQL atomicity. */
@@ -53,6 +53,7 @@ export function createQueueDispatcher(deps:Dependencies){
    if (employee?.recruitmentApplicationId && (!c.recipientEmail || !employee.companyEmail ||
        c.recipientEmail !== row.recipient.trim().toLowerCase() ||
        c.recipientEmail !== employee.companyEmail.trim().toLowerCase() ||
+       !employee.mailboxVerifiedAt || employee.mailboxVerifiedEmail !== employee.companyEmail.trim().toLowerCase() ||
        !['DRAFT', 'PRE_HIRE', 'ONBOARDING', 'ACTIVE'].includes(employee.employmentStatus)))return {credentialState:'REVOKED',credentialExpiresAt:expiration};
   }
   if(c.usedAt||c.status==='USED')return {credentialState:'USED',credentialExpiresAt:expiration};
@@ -87,7 +88,7 @@ export function createQueueDispatcher(deps:Dependencies){
    else Object.assign(data,{holdReason:null,heldAt:null,holdPolicyRevision:null,reviewDueAt:null});
    if(decision.attemptDelta===1)data.lastAttemptedAt=at;
    if(type==='RECOVER'&&decision.nextState==='PENDING')data.nextAttemptAt=at;
-   if(type==='PROVIDER_ACCEPTED')Object.assign(data,{provider:'resend',providerMessageId:options.outcome?.providerMessageId,providerAcceptedAt:at,deliveredAt:at,lastError:null});
+   if(type==='PROVIDER_ACCEPTED')Object.assign(data,{provider:'resend',providerMessageId:options.outcome?.providerMessageId,providerAcceptedAt:at,deliveredAt:null,lastError:null});
    if(type==='PROVIDER_FAILED')Object.assign(data,{provider:'resend',lastError:'EMAIL_PROVIDER_REJECTED',nextAttemptAt:new Date(at.getTime()+Math.min(1440,2**Math.max(0,row.attemptCount-1)*5)*60_000)});
    const won=await tx.hrEmailOutbox.updateMany({where:{id:row.id,organizationId:row.organizationId,safetyContractVersion:1,version:row.version,status:row.status,claimId:row.claimId,dispatchPhase:row.dispatchPhase},data});
    if(won.count!==1)return null;
@@ -158,8 +159,8 @@ export function createQueueDispatcher(deps:Dependencies){
   const rejected=outcome.status==='failed'&&outcome.provider==='resend'&&outcome.invoked===true;
   const final=await move(row,accepted?'PROVIDER_ACCEPTED':rejected?'PROVIDER_FAILED':'PROVIDER_UNCERTAIN',{outcome:{...outcome,providerMessageId:accepted?outcome.providerMessageId:undefined}});
   if(!final){result.blocked++;return result;}
-  if(final.status==='DELIVERED'){
-   result.delivered++;
+  if(final.status==='PROVIDER_ACCEPTED'){
+   result.accepted++;
    if(isScopedRecruitmentEmail(final))console.info('Staging recruitment outbox provider accepted',{
     template:final.template,outboxId:final.id,providerMessageId:final.providerMessageId,
    });
