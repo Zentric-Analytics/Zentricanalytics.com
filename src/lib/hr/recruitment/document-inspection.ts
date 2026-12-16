@@ -77,8 +77,9 @@ export type ApplicantDocumentInspectionReadiness = { status: "READY"; message: s
 
 export async function applicantDocumentInspectionReadiness(tx: Prisma.TransactionClient, input: InspectionActor): Promise<ApplicantDocumentInspectionReadiness> {
   try {
+    const handover = await tx.hrRecruitmentHandover.findFirstOrThrow({ where: { id: input.handoverId, organizationId: input.organizationId }, select: { applicationId: true } });
+    await assertInspectionActor(tx, input, handover.applicationId);
     const current = await currentReleasedApplicantDocument(tx, input);
-    await assertInspectionActor(tx, input, current.handover.applicationId);
     const available = await privateUploadVersionDiagnostic(current.document.storageKey, current.document.provider, current.document, current.document.sizeBytes);
     if (!available.fileExists) throw new DocumentInspectionBlocked(documentInspectionIssueMessage(available.issue ?? "DOCUMENT_UNAVAILABLE"), available.issue ?? "DOCUMENT_UNAVAILABLE");
     return { status: "READY", message: "The exact current released file is available for assigned HR inspection." };
