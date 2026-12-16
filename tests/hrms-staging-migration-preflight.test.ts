@@ -123,3 +123,30 @@ it("admits the exact additive organizational and recruitment migration by its re
   expect(() => assertStagingOnlineMigrations([{ name, checksum }])).not.toThrow();
   expect(() => assertStagingOnlineMigrations([{ name, checksum: "0".repeat(64) }])).toThrow("requires a separate compatibility approval");
 });
+
+
+it("admits the Stage 3 migrations only with their exact reviewed SQL digests", () => {
+  const migrations = [
+    {
+      name: "20261215100000_stage3_activity_publication",
+      checksum: "f16633bda91fe4bf18f8beed0077fc1d17cb5fbb97bca544149f815aba941a2a",
+    },
+    {
+      name: "20261215100000_stage3_instruction_draft",
+      checksum: "d32f4bb410601006bf2ddc9ba683aa1548cfa411fe4006a96edf15ec0503640c",
+    },
+  ];
+
+  for (const { name, checksum } of migrations) {
+    const sql = readFileSync(`prisma/migrations/${name}/migration.sql`);
+    expect(createHash("sha256").update(sql).digest("hex")).toBe(checksum);
+    expect(() => assertStagingOnlineMigrations([{ name, checksum }])).not.toThrow();
+    expect(() => assertStagingOnlineMigrations([{ name, checksum: "0".repeat(64) }]))
+      .toThrow("requires a separate compatibility approval or migration operation");
+  }
+
+  expect(() => assertStagingOnlineMigrations([{
+    name: "20261215100000_unreviewed_migration",
+    checksum: "f".repeat(64),
+  }])).toThrow("requires a separate compatibility approval or migration operation");
+});
