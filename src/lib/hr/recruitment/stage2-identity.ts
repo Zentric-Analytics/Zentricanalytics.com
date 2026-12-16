@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { privateUploadVersionDiagnostic } from "@/lib/storage";
 import { assertRecruitmentStageAccess } from "./stage-access";
+import { assertStageSubmissionSnapshot, StageSubmissionChangedError } from "./stage-submission-guard";
 import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 import { StageAuthorityError } from "./stage-authority-error";
 import { documentInspectionIssueMessage, type DocumentInspectionIssue, RecruitmentDocumentInspectionError } from "./document-inspection-readiness";
@@ -170,28 +171,44 @@ async function latestStage2Documents(tx: Tx, scope: Scope) {
   return { application, stage, submission, documents };
 }
 
-async function assertReviewer(tx: Tx, input: Scope & { actorUserId: string }) {
-  const primaryAdmin = await hasCurrentPrimaryAdminAuthority(tx, input, "document.verify");
+async function assertReviewer(tx: Tx, input: Scope & { actorUserId: string; expectedSubmissionId: string }) {
+  // Keep the Stage 2 evidence snapshot separate from the authorization scope.
+  // A historical Stage 2 review may use Stage 6 reviewer authority, but its
+  // submission ID must never be interpreted as a Stage 6 submission ID.
+  const authorizationScope = {
+    organizationId: input.organizationId,
+    applicationId: input.applicationId,
+    actorUserId: input.actorUserId,
+  };
+  const primaryAdmin = await hasCurrentPrimaryAdminAuthority(tx, authorizationScope, "document.verify");
   const grants = primaryAdmin ? [{ id: "primary-admin" }] : await tx.$queryRaw<{ id: string }[]>`
     SELECT ur.id FROM "HrUserRole" ur
     JOIN "HrUser" u ON u.id = ur."userId" AND u."organizationId" = ${input.organizationId}
     JOIN "HrRole" r ON r.id = ur."roleId" AND r."organizationId" = u."organizationId"
     JOIN "HrRolePermission" rp ON rp."roleId" = r.id
     JOIN "HrPermission" p ON p.id = rp."permissionId" AND p."organizationId" = u."organizationId"
-    WHERE ur."userId" = ${input.actorUserId} AND ur."revokedAt" IS NULL
+    WHERE ur."userId" = ${authorizationScope.actorUserId} AND ur."revokedAt" IS NULL
       AND u.status = 'ACTIVE' AND u."deletedAt" IS NULL AND p.key = 'document.verify'
     FOR SHARE OF u, ur, r, rp, p`;
   if (!grants.length) throw new StageAuthorityError("Current document verification authority is required.");
-  const { application } = await latestStage2Documents(tx, input);
+  const { application } = await latestStage2Documents(tx, authorizationScope);
   if (application.currentStageOrder === 2) {
-    await assertRecruitmentStageAccess(tx, { ...input, stage: 2 });
+    await assertRecruitmentStageAccess(tx, { ...authorizationScope, stage: 2 });
   } else if (application.currentStageOrder >= 3 && application.currentStageOrder <= 8 &&
       !["Hired", "Rejected", "Withdrawn"].includes(application.status) &&
       !["HIRED", "REJECTED", "WITHDRAWN"].includes(application.recruitmentStatus ?? "")) {
-    await assertRecruitmentStageAccess(tx, { ...input, stage: 6 });
+    await assertRecruitmentStageAccess(tx, { ...authorizationScope, stage: 6 });
   } else {
     throw new StageAuthorityError("This Stage 2 identity record is closed to verification changes.");
   }
+  // Historical identity evidence always belongs to Stage 2, independent of
+  // the current recruitment stage used to establish reviewer authority.
+  await assertStageSubmissionSnapshot(tx, {
+    applicationId: authorizationScope.applicationId,
+    organizationId: authorizationScope.organizationId,
+    stage: 2,
+    expectedSubmissionId: input.expectedSubmissionId,
+  });
 }
 
 async function currentDocument(tx: Tx, scope: Scope & { uploadedDocumentId: string; expectedSubmissionId?: string }) {
@@ -233,6 +250,9 @@ export async function stage2IdentityInspectionReadiness(tx: Tx, input: Scope & {
   } catch (error) {
     if (error instanceof RecruitmentDocumentInspectionError) {
       return { status: error.issue, message: documentInspectionIssueMessage(error.issue) };
+    }
+    if (error instanceof StageSubmissionChangedError) {
+      return { status: "SUBMISSION_CHANGED", message: documentInspectionIssueMessage("SUBMISSION_CHANGED") };
     }
     if (error instanceof StageAuthorityError) {
       return { status: "REVIEW_AUTHORIZATION_REQUIRED", message: documentInspectionIssueMessage("REVIEW_AUTHORIZATION_REQUIRED") };

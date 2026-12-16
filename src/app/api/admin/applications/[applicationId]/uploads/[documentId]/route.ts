@@ -4,6 +4,7 @@ import { requireRecruitmentRead, canReadRecruitmentSensitive } from "@/lib/hr/re
 import { applicantDocumentInspectionReadiness, DocumentInspectionBlocked, recordApplicantDocumentRead } from "@/lib/hr/recruitment/document-inspection";
 import { recordStage2IdentityInspection, stage2IdentityInspectionReadiness } from "@/lib/hr/recruitment/stage2-identity";
 import { StageAuthorityError } from "@/lib/hr/recruitment/stage-authority-error";
+import { StageSubmissionChangedError } from "@/lib/hr/recruitment/stage-submission-guard";
 import { documentInspectionIssueStatus, type DocumentInspectionIssue, RecruitmentDocumentInspectionError } from "@/lib/hr/recruitment/document-inspection-readiness";
 import { prisma } from "@/lib/prisma";
 import {
@@ -205,6 +206,9 @@ export async function GET(
       if (error instanceof RecruitmentDocumentInspectionError) {
         return safeResponse(error.message, documentInspectionIssueStatus(error.issue), diagnostic, error.name, error.issue);
       }
+      if (error instanceof StageSubmissionChangedError) {
+        return safeResponse(error.message, 409, diagnostic, error.name, "SUBMISSION_CHANGED");
+      }
       if (conflict.code === "P2034") {
         return safeResponse("The application changed while the file was being reviewed. Reload and inspect the current version.", 409, diagnostic, "ConcurrentApplicationChange", "SUBMISSION_CHANGED");
       }
@@ -225,6 +229,7 @@ export async function GET(
       }, document), { isolationLevel: "Serializable" });
     } catch (error) {
       if (error instanceof DocumentInspectionBlocked) return safeResponse(error.message, documentInspectionIssueStatus(error.issue), diagnostic, error.name, error.issue);
+      if (error instanceof StageSubmissionChangedError) return safeResponse(error.message, 409, diagnostic, error.name, "SUBMISSION_CHANGED");
       const issue = error instanceof StageAuthorityError ? "REVIEW_AUTHORIZATION_REQUIRED" : "SYSTEM_FAILURE";
       return safeResponse(issue === "REVIEW_AUTHORIZATION_REQUIRED" ? "Your current role or HR assignment does not authorize this inspection." : "The document inspection could not be recorded because of a service error.", documentInspectionIssueStatus(issue), diagnostic, error instanceof Error ? error.name : "DocumentInspectionError", issue);
     }

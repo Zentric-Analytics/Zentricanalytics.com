@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ primary: vi.fn(), stage: vi.fn(), storage: vi.fn() }));
+const mocks = vi.hoisted(() => ({ primary: vi.fn(), stage: vi.fn(), snapshot: vi.fn(), storage: vi.fn() }));
 vi.mock("../src/lib/hr/permissions/primary-admin", () => ({ hasCurrentPrimaryAdminAuthority: mocks.primary }));
 vi.mock("../src/lib/hr/recruitment/stage-access", () => ({ assertRecruitmentStageAccess: mocks.stage }));
+vi.mock("../src/lib/hr/recruitment/stage-submission-guard", async importOriginal => ({
+  ...await importOriginal<typeof import("../src/lib/hr/recruitment/stage-submission-guard")>(),
+  assertStageSubmissionSnapshot: mocks.snapshot,
+}));
 vi.mock("../src/lib/storage", () => ({ privateUploadVersionDiagnostic: mocks.storage }));
 import { stage2IdentityInspectionReadiness } from "../src/lib/hr/recruitment/stage2-identity";
 
@@ -30,6 +34,7 @@ describe("primary administrator Stage 2 verification authority", () => {
     vi.clearAllMocks();
     mocks.primary.mockResolvedValue(true);
     mocks.stage.mockResolvedValue({ id: "application" });
+    mocks.snapshot.mockResolvedValue(undefined);
   });
 
   it("authorizes inspection readiness without an ordinary document.verify grant while retaining exact current-file checks", async () => {
