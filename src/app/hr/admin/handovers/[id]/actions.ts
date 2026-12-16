@@ -41,15 +41,19 @@ export async function handoverAction(
         reason: z.string().trim().min(3).max(1000),
         documentReviewId: z.string().cuid().optional().or(z.literal("")),
         qualifiedReviewer: z.literal("on").optional(),
-        evidenceExpiryUtc: z.iso.datetime().optional().or(z.literal("")),
+        evidenceExpiryUtc: z.iso.date().optional().or(z.literal("")),
+        candidateInstructions: z.string().trim().max(1000).optional().or(z.literal("")),
       }).parse(Object.fromEntries(formData));
+      if (input.to === "PENDING_SUBMISSION" || input.to === "REJECTED") {
+        if (!input.candidateInstructions?.trim()) throw new Error("Add candidate-facing instructions describing the evidence requested or correction needed.");
+      }
       const auth = await requirePermission("handover.review");
       await prisma.$transaction(async (tx) => {
         await tx.hrRecruitmentRequirement.findFirstOrThrow({ where: { id: input.requirementId, handoverId, handover: { organizationId: auth.user.organizationId } } });
         return updateRecruitmentRequirement(tx, {
         ...input, organizationId: auth.user.organizationId, actorUserId: auth.user.id,
         qualifiedReviewer: input.qualifiedReviewer === "on",
-        evidenceExpiresAt: input.evidenceExpiryUtc ? new Date(input.evidenceExpiryUtc) : undefined,
+        evidenceExpiresAt: input.evidenceExpiryUtc ? new Date(`${input.evidenceExpiryUtc}T23:59:59.999Z`) : undefined,
       }); }, { isolationLevel: "Serializable" });
     } else if (operation === "INSPECT") {
       const input = z.object({

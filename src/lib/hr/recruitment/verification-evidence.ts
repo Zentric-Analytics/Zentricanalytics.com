@@ -7,6 +7,18 @@ export class HandoverEvidenceBlocked extends Error {}
 type Scope = { organizationId: string; handoverId: string };
 export const eligibilityRequirementKeys = ["IDENTITY", "RIGHT_TO_WORK"] as const;
 
+export async function requireApplicationHandoverVerification(
+  tx: Prisma.TransactionClient,
+  input: { organizationId: string; applicationId: string },
+) {
+  const handover = await tx.hrRecruitmentHandover.findFirst({
+    where: { organizationId: input.organizationId, applicationId: input.applicationId },
+    select: { id: true },
+  });
+  if (!handover) throw new HandoverEvidenceBlocked("The HR handover and its eligibility requirements are not available.");
+  return requireCurrentHandoverVerification(tx, { organizationId: input.organizationId, handoverId: handover.id });
+}
+
 export async function prepareRequirementVerification(tx: Prisma.TransactionClient, input: Scope & {
   key: string; actorUserId: string; documentReviewId?: string; now: Date;
   qualifiedReviewer?: boolean; reason: string; evidenceExpiresAt?: Date;
@@ -62,16 +74,8 @@ export async function requireCurrentHandoverVerification(tx: Prisma.TransactionC
   });
   const stage2Identity = await currentStage2IdentityVerification(tx,
     { organizationId: scope.organizationId, applicationId: handover.applicationId }, { checkAvailability: true });
-  const reviewedDocuments = reviewRows.length ? await tx.uploadedDocument.findMany({
-    where: { id: { in: reviewRows.map(review => review.uploadedDocumentId) } }, select: { id: true, kind: true },
-  }) : [];
   const currentReviews = new Map<string, string>();
   for (const review of reviewRows) {
-    const reviewedDocument = reviewedDocuments.find(document => document.id === review.uploadedDocumentId);
-    if (stage2Identity.verification?.documentId === review.uploadedDocumentId &&
-        reviewedDocument && ["Stage 2 Primary ID Document", "Stage 2 Secondary ID Document"].includes(reviewedDocument.kind)) {
-      continue;
-    }
     if (review.status !== "VERIFIED" || !review.inspectionId || !review.reviewedById) {
       throw new HandoverEvidenceBlocked("An exact HR document review remains unresolved.");
     }

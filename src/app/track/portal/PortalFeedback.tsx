@@ -18,6 +18,9 @@ const errors: Record<string, string> = {
   stage3_upload_required: 'Choose a valid assessment file before submitting.',
   uploads_too_large: 'Keep the combined size of your uploads at 24 MB or less. Choose smaller files and try again.',
   replacement_file_invalid: 'Choose a supported document of 20 MB or less.',
+  identity_recovery_unavailable: 'Identity recovery is not open for this application. Contact the hiring team to review the record.',
+  eligibility_recovery_unavailable: 'Employment eligibility recovery is not configured for this application. Contact the hiring team.',
+  eligibility_recovery_not_requested: 'A current eligibility verification is already recorded. Contact HR if you believe the evidence needs review.',
 };
 const successes: Record<string, string> = {
   amendment_accepted: 'Your amended terms are recorded. Review and sign the revised agreement when it becomes available.',
@@ -33,6 +36,8 @@ const successes: Record<string, string> = {
   offer_accepted: 'Your offer acceptance has been recorded.',
   offer_declined: 'Your offer decision has been recorded.',
   replacement_submitted: 'Your replacement document has been submitted for review.',
+  identity_evidence_submitted: 'Your Stage 2 identity evidence was added to your existing record. An authorized HR reviewer must inspect and decide it; your completed stages were not changed.',
+  eligibility_evidence_submitted: 'Your employment eligibility evidence was added to your existing onboarding record and is awaiting HR review.',
 };
 export function portalErrorMessage(code: string) {
   if (errors[code]) return errors[code];

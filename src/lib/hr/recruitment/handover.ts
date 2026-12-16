@@ -225,6 +225,7 @@ export async function updateRecruitmentRequirement(
     documentReviewId?: string;
     qualifiedReviewer?: boolean;
     evidenceExpiresAt?: Date;
+    candidateInstructions?: string;
   },
 ) {
   const requirement = await tx.hrRecruitmentRequirement.findFirstOrThrow({
@@ -250,6 +251,9 @@ export async function updateRecruitmentRequirement(
       evaluatedById: input.actorUserId,
       overrideReason: null,
       expiresAt: evidence?.expiresAt ?? null,
+      ...(definition.key === "RIGHT_TO_WORK" && ["PENDING_SUBMISSION", "REJECTED"].includes(input.to) && input.candidateInstructions?.trim()
+        ? { evidence: { candidateInstructions: input.candidateInstructions.trim() } }
+        : {}),
       version: { increment: 1 },
     },
   });

@@ -12,6 +12,7 @@ import { recordStage2IdentityDecision, Stage2IdentityEvidenceBlocked } from '@/l
 import { setApplicationDeleted } from '@/lib/hr/recruitment/record-retention';
 import { createApprovedAgreementHandover } from '@/lib/hr/recruitment/offers';
 import { completeReviewedRecruitment } from '@/lib/hr/recruitment/reviewed-completion';
+import { HandoverEvidenceBlocked, requireApplicationHandoverVerification } from '@/lib/hr/recruitment/verification-evidence';
 import { finalizationFailure } from '@/lib/hr/recruitment/finalization-diagnostics';
 import { FinalHiringBlocked, lockFinalHiringCase, finalHiringSnapshot, recordPrimaryHiringDecision, requirePrimaryFinalHiringAuthority } from '@/lib/hr/recruitment/final-hiring';
 import { agreementContentDigest, requireAgreementOffer, requireSignedAgreementRevision } from '@/lib/hr/recruitment/agreement-revisions';
@@ -746,6 +747,12 @@ export async function adminStage6Action(formData: FormData) {
       await recheckStageActor(tx, applicationId, adminSession);
       if (await repeatedStageDecision(tx, applicationId, 6, action === 'approve', action === 'approve' ? undefined : action)) redirect(redirectPath(applicationId, '?success=already_approved'));
       if (action === 'approve') {
+        try {
+          await requireApplicationHandoverVerification(tx, { organizationId: adminSession.organizationId, applicationId });
+        } catch (error) {
+          if (error instanceof HandoverEvidenceBlocked) redirect(redirectPath(applicationId, '?error=stage6_verification_required'));
+          throw error;
+        }
         await tx.hiringStage.update({ where: { id: stage6.id }, data: { status: 'Approved', approvedAt: new Date() } });
         await tx.stageApproval.create({ data: { stageId: stage6.id, action: 'Approved', adminEmail: adminSession.email, notes, reviewedSubmissionId: adminSession.expectedSubmissionId || null } });
         if (stage7 && stage7.status === 'Locked') await tx.hiringStage.update({ where: { id: stage7.id }, data: { status: 'Available', unlockedAt: stage7.unlockedAt ?? new Date() } });
@@ -797,6 +804,12 @@ export async function adminStage7Action(formData: FormData) {
       await recheckStageActor(tx, applicationId, adminSession);
       if (await repeatedStageDecision(tx, applicationId, 7, action === 'approve', action === 'approve' ? undefined : action)) redirect(redirectPath(applicationId, '?success=already_approved'));
       if (action === 'approve') {
+        try {
+          await requireApplicationHandoverVerification(tx, { organizationId: adminSession.organizationId, applicationId });
+        } catch (error) {
+          if (error instanceof HandoverEvidenceBlocked) redirect(redirectPath(applicationId, '?error=stage7_verification_required'));
+          throw error;
+        }
         await tx.hiringStage.update({ where: { id: stage7.id }, data: { status: 'Approved', approvedAt: new Date() } });
         await tx.stageApproval.create({ data: { stageId: stage7.id, action: 'Approved', adminEmail: adminSession.email, notes, reviewedSubmissionId: adminSession.expectedSubmissionId || null } });
         if (stage8 && stage8.status === 'Locked') await tx.hiringStage.update({ where: { id: stage8.id }, data: { status: 'Available', unlockedAt: stage8.unlockedAt ?? new Date() } });

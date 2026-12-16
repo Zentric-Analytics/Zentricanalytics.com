@@ -7,7 +7,14 @@ import { recruitmentTransitionMaps, type HandoverStatus } from "@/lib/hr/recruit
 import { prisma } from "@/lib/prisma";
 import { HandoverActionForm } from "./HandoverActionForm";
 
-const label = (value: string) => value.replaceAll("_", " ");
+const label = (value: string) => ({
+  PENDING_SUBMISSION: "Evidence requested",
+  SUBMITTED: "Submitted and awaiting review",
+  UNDER_REVIEW: "Under review",
+  VERIFIED: "Verified",
+  REJECTED: "Correction required",
+  NOT_STARTED: "Not started",
+}[value] ?? value.replaceAll("_", " "));
 
 export default async function HandoverPage({ params }: { params: Promise<{ id: string }> }) {
   const auth = await requirePermission("handover.view");
@@ -55,14 +62,22 @@ export default async function HandoverPage({ params }: { params: Promise<{ id: s
     <section><h2 className="text-xl font-bold">Blocking requirements</h2><div className="mt-3 grid gap-3 xl:grid-cols-2">{handover.requirements.map((requirement) => {
       const definition = definitions.find((item) => item.id === requirement.definitionId);
       if (definition?.key !== "IDENTITY" && definition?.key !== "RIGHT_TO_WORK") return null;
-      return <article className="rounded-2xl border bg-white p-4" key={requirement.id}><strong>{definition?.name ?? requirement.definitionId}</strong><p className="text-sm text-slate-600">{requirement.blocking ? "Blocking" : "Non-blocking"} · {label(requirement.status)} · v{requirement.version}</p>
-        <HandoverActionForm label="Update requirement" requirement={definition.key}
-          evidenceOptions={handover.documentReviews.filter((row) => row.reviewScope === "HR" && row.status === "VERIFIED" && !row.replacedById && row.inspectionId && row.reviewedById === auth.user.id).map((row) => <option key={row.id} value={row.id}>{application.documents.find((doc) => doc.id === row.uploadedDocumentId)?.kind ?? "Document"} · version {row.documentVersion}</option>)}>
+      const evidenceOptions = handover.documentReviews.filter((row) => row.reviewScope === "HR" && row.status === "VERIFIED" && !row.replacedById && row.inspectionId && row.reviewedById === auth.user.id);
+      const evidence = requirement.evidence && typeof requirement.evidence === "object" && !Array.isArray(requirement.evidence) ? requirement.evidence as Record<string, unknown> : {};
+      const candidateInstructions = typeof evidence.candidateInstructions === "string" ? evidence.candidateInstructions : "";
+      return <article className="rounded-2xl border bg-white p-4" key={requirement.id}><strong>{definition?.name ?? requirement.definitionId}</strong><p className="text-sm text-slate-600">{requirement.blocking ? "Blocking" : "Non-blocking"} · {label(requirement.status)} · v{requirement.version}{requirement.expiresAt ? ` · expires ${requirement.expiresAt.toLocaleDateString()}` : ""}</p>
+        {definition.key === "RIGHT_TO_WORK" && candidateInstructions ? <p className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm"><strong>Candidate-facing instructions:</strong> {candidateInstructions}</p> : null}
+        {definition.key === "IDENTITY" ? <p className="mt-2 text-sm">Stage 2 remains authoritative for identity decisions. <Link className="font-semibold text-teal-700 underline" href={`/hr/recruitment/${application.id}#stage-2`}>Open Stage 2 identity review</Link>.</p> : <p className="mt-2 text-sm">Employment eligibility must be decided separately from identity. Use case-specific approved requirements; do not infer eligibility from nationality or ID type.</p>}
+        <HandoverActionForm label="Update requirement" requirement={definition.key as "IDENTITY" | "RIGHT_TO_WORK"}
+          evidenceOptions={evidenceOptions.map((row) => <option key={row.id} value={row.id}>{application.documents.find((doc) => doc.id === row.uploadedDocumentId)?.kind ?? "Document"} · exact version {row.documentVersion}</option>)}>
           <input type="hidden" name="operation" value="REQUIREMENT" />
           <input type="hidden" name="handoverId" value={handover.id} />
           <input type="hidden" name="requirementId" value={requirement.id} />
           <input type="hidden" name="expectedVersion" value={requirement.version} />
-        </HandoverActionForm></article>;
+        </HandoverActionForm>
+        {definition.key === "RIGHT_TO_WORK" && !evidenceOptions.length ? <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">No eligible evidence is selectable yet. Open the current document below, complete exact-version inspection, then record a VERIFIED document decision as the same authorized reviewer. If no suitable document exists, request case-specific evidence with candidate-facing instructions.</p> : null}
+        {definition.key === "IDENTITY" && !evidenceOptions.length ? <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">Identity decisions are made only in Stage 2. Open the Stage 2 review above, inspect the exact current identity file, and record a qualified reviewer decision there.</p> : null}
+      </article>;
     })}</div></section>
     <section><h2 className="text-xl font-bold">Documents and exact review decisions</h2><div className="mt-3 grid gap-3 xl:grid-cols-2">{application.documents.map((document) => {
       const review = handover.documentReviews.find((item) => item.uploadedDocumentId === document.id && item.reviewScope === "HR");
