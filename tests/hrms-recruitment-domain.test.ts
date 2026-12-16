@@ -66,6 +66,15 @@ describe("server-side recruitment gates", () => {
     });
   });
 
+  it("permits the authenticated primary administrator to publish without named responsible HR", () => {
+    expect(canPublishVacancy({ status: "APPROVED", activeHiringTeam: true, vacancyOwnerId: "primary",
+      responsibleHrTeamId: null, requiredApprovalsComplete: true, primaryAdministratorAuthority: true }))
+      .toEqual({ publishable: true, blockers: [] });
+    expect(canPublishVacancy({ status: "APPROVED", activeHiringTeam: true, vacancyOwnerId: "admin",
+      responsibleHrTeamId: null, requiredApprovalsComplete: true }))
+      .toEqual({ publishable: false, blockers: ["responsible_hr_team_missing"] });
+  });
+
   it("enforces vacancy status and deadline at submission time", () => {
     const now = new Date("2026-08-01T12:00:00Z");
     expect(isVacancyAcceptingApplications({ status: "OPEN", now, closesAt: new Date("2026-08-02T00:00:00Z") })).toBe(true);

@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { appendHrAudit } from "../audit";
 import { assertRecruitmentStageAccess } from "./stage-access";
+import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 
 type Tx = Prisma.TransactionClient;
 type Scope = { organizationId: string; applicationId: string };
@@ -76,7 +77,8 @@ export async function recordScreeningWaiver(tx: Tx, input: Scope & {
     ownerUserId: owner.userId, ownerRevision: owner.revision, revokedAt: null,
     effectiveFrom: { lte: now }, expiresAt: { gt: now }, approvalReference: { not: "" },
   } });
-  if (!owner || !policy || input.actorUserId !== (policy.authorizedActorId ?? owner.userId)) {
+  const primaryAdmin = await hasCurrentPrimaryAdminAuthority(tx, input, "application.review");
+  if (!owner || !policy || (input.actorUserId !== (policy.authorizedActorId ?? owner.userId) && !primaryAdmin)) {
     throw new Error("This waiver requires a current owner-approved condition and the assigned decision maker.");
   }
   const actor = await tx.hrUser.findFirst({ where: {
@@ -84,7 +86,7 @@ export async function recordScreeningWaiver(tx: Tx, input: Scope & {
     mfaEnabled: true, mfaSecretEncrypted: { not: null },
   }, select: { id: true } });
   if (!actor) throw new Error("An active authenticated account with MFA is required for waiver decisions.");
-  if (input.actorUserId !== owner.userId) {
+  if (input.actorUserId !== owner.userId && !primaryAdmin) {
     await assertRecruitmentStageAccess(tx, { ...input, stage: 3 });
     if (!await tx.hrUserRole.findFirst({ where: {
       userId: input.actorUserId, revokedAt: null, role: { organizationId: input.organizationId,

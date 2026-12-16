@@ -41,7 +41,8 @@ describe("stage submission routing", () => {
   it("fails closed when assigned HR is missing", async () => {
     const { tx, mocks } = fixture();
     mocks.hrVacancy.findFirstOrThrow.mockResolvedValueOnce({ hiringTeamId: "team", responsibleHrUserId: null, createdById: "creator" });
-    await expect(notifyRecruitmentStageSubmitted(tx, { applicationId: "app", submissionId: "s", stage: 7 })).rejects.toThrow("named HR");
+    mocks.hrUser.findFirst.mockResolvedValueOnce(null);
+    await expect(notifyRecruitmentStageSubmitted(tx, { applicationId: "app", submissionId: "s", stage: 7 })).rejects.toThrow("No active primary administrator is available");
     expect(enqueueHrEmail).not.toHaveBeenCalled();
   });
 });

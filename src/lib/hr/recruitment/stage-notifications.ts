@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { enqueueHrEmail } from "../notifications/outbox";
+import { primaryAdminMfaSatisfied } from "../permissions/primary-admin";
 
 /** Route submission notices without including submitted documents or form data. */
 export async function notifyRecruitmentStageSubmitted(tx: Prisma.TransactionClient, input: { applicationId: string; stage: 2 | 3 | 5 | 6 | 7; submissionId: string; eventKey?: string }) {
@@ -9,8 +10,16 @@ export async function notifyRecruitmentStageSubmitted(tx: Prisma.TransactionClie
   const vacancy = await tx.hrVacancy.findFirstOrThrow({ where: { id: app.vacancyId, organizationId: app.organizationId } });
   const recipients: Array<{ id: string; email: string }> = [];
   if (input.stage >= 6 || vacancy.hiringTeamId === null) {
-    if (!vacancy.responsibleHrUserId) throw new Error("A named HR reviewer must be assigned before submission.");
-    recipients.push(await tx.hrUser.findFirstOrThrow({ where: { id: vacancy.responsibleHrUserId, organizationId: app.organizationId, status: "ACTIVE" }, select: { id: true, email: true } }));
+    if (vacancy.responsibleHrUserId) {
+      recipients.push(await tx.hrUser.findFirstOrThrow({ where: { id: vacancy.responsibleHrUserId, organizationId: app.organizationId, status: "ACTIVE" }, select: { id: true, email: true } }));
+    } else {
+      const primary = await tx.hrUser.findFirst({ where: { organizationId: app.organizationId, status: "ACTIVE", deletedAt: null,
+        isPrimaryAdmin: true, ...(primaryAdminMfaSatisfied({ mfaEnabled: false }) ? {} : { mfaEnabled: true, mfaSecretEncrypted: { not: null } }),
+        roles: { some: { revokedAt: null, role: { organizationId: app.organizationId, key: "ADMIN" } } },
+      }, select: { id: true, email: true } });
+      if (!primary) throw new Error("No active primary administrator is available to receive this submission notice.");
+      recipients.push(primary);
+    }
   } else {
     const now = new Date();
     const members = await tx.hrHiringTeamMember.findMany({ where: { hiringTeamId: vacancy.hiringTeamId, status: "ACTIVE", effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }], user: { organizationId: app.organizationId, status: "ACTIVE" }, hiringTeam: { organizationId: app.organizationId, status: "ACTIVE" } }, include: { user: true } });

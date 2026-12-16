@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
 import { DocumentInspectionBlocked, requireCurrentDocumentInspection } from "./document-inspection";
 import { currentStage2IdentityVerification } from "./stage2-identity";
+import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 
 export class HandoverEvidenceBlocked extends Error {}
 type Scope = { organizationId: string; handoverId: string };
@@ -27,7 +28,8 @@ export async function prepareRequirementVerification(tx: Prisma.TransactionClien
       !input.qualifiedReviewer || input.reason.trim().length < 10) {
     throw new HandoverEvidenceBlocked("Record the case-specific verification basis, confirm your qualification and select the exact reviewed evidence.");
   }
-  const permission = await tx.$queryRaw<{ id: string }[]>`
+  const primaryAdmin = await hasCurrentPrimaryAdminAuthority(tx, input, "document.verify");
+  const permission = primaryAdmin ? [{ id: "primary-admin" }] : await tx.$queryRaw<{ id: string }[]>`
     SELECT ur.id FROM "HrUserRole" ur JOIN "HrUser" u ON u.id = ur."userId"
     JOIN "HrRole" r ON r.id = ur."roleId" AND r."organizationId" = u."organizationId"
     JOIN "HrRolePermission" rp ON rp."roleId" = r.id

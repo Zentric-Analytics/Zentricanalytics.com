@@ -5,6 +5,7 @@ import { getAuthenticatedHrUser } from "@/lib/hr/auth/session";
 import { employmentAccessMode } from "@/lib/hr/auth/employment-access";
 import { isRetainedHrPermission, isRetainedHrRole, type HrPermissionKey } from "./catalog";
 import { hrMfaEnrollmentRequired } from "./mfa-policy";
+import { isPrimaryAdministrator, primaryAdminMfaSatisfied } from "./primary-admin";
 
 export { privilegedMfaRequired } from "./mfa-policy";
 
@@ -14,7 +15,9 @@ export async function requireAuthenticatedUser(options: HrAccessOptions = {}) {
   const auth = await getAuthenticatedHrUser({ allowEmployeePreparation: true });
   if (!auth) redirect("/hr/login");
   const employeeMfaRequired = !auth.user.mfaEnabled && (auth.accessMode === "preparation" || auth.user.employee?.recruitmentApplicationId);
-  if (!options.allowMfaEnrollment && (hrMfaEnrollmentRequired(auth) || employeeMfaRequired)) {
+  const designatedPrimary = isPrimaryAdministrator({ isPrimaryAdmin: auth.user.isPrimaryAdmin, roles: auth.roles });
+  const primaryMfaIncomplete = designatedPrimary && ["staging", "production"].includes(String(process.env.APP_ENV).toLowerCase()) && !primaryAdminMfaSatisfied(auth.user);
+  if (!options.allowMfaEnrollment && (hrMfaEnrollmentRequired(auth) || employeeMfaRequired || primaryMfaIncomplete)) {
     redirect("/hr/security");
   }
   if (auth.accessMode === "preparation" && !options.allowEmployeePreparation) forbidden();
@@ -47,13 +50,15 @@ export async function requireAnyPermission(permissions: HrPermissionKey[]) {
 
 export async function canAccessEmployee(userId: string, employeeId: string, now = new Date()) {
   const user = await prisma.hrUser.findUnique({ where: { id: userId }, include: { employee: true, roles: { where: { revokedAt: null }, include: { role: { include: { permissions: { include: { permission: true } } } } } } } });
-  if (!user || user.status !== "ACTIVE" || user.deletedAt) return false;
+  if (!user || user.status !== "ACTIVE" || user.deletedAt || user.suspendedAt) return false;
   const employee = user.employee?.organizationId === user.organizationId ? user.employee : null;
   if (user.employee && !employee) return false;
   const target = await prisma.hrEmployee.findFirst({ where: { id: employeeId, organizationId: user.organizationId }, select: { id: true } });
   if (!target) return false;
   const grants = user.roles.filter(({ role }) => role.organizationId === user.organizationId && isRetainedHrRole(role.key));
   if (!grants.length) return false;
+  const primaryAdmin = isPrimaryAdministrator({ isPrimaryAdmin: user.isPrimaryAdmin, roles: grants.map(({ role }) => role.key) }) &&
+    primaryAdminMfaSatisfied(user);
   const activation = employee?.recruitmentApplicationId
     ? await prisma.hrRecruitmentActivation.findFirst({
       where: { organizationId: user.organizationId, employeeId: employee.id, employeeActivatedAt: { lte: now } },
@@ -62,7 +67,7 @@ export async function canAccessEmployee(userId: string, employeeId: string, now 
     : null;
   if (employmentAccessMode({ employee, roles: grants.map(({ role }) => role.key), activationRecorded: Boolean(activation) }) !== "operational") return false;
   const permissions = new Set(grants.flatMap(({ role }) => role.permissions.filter(({ permission }) => permission.organizationId === user.organizationId && isRetainedHrPermission(permission.key)).map(({ permission }) => permission.key)));
-  return permissions.has("employee.read_all") || employee?.id === employeeId;
+  return primaryAdmin || permissions.has("employee.read_all") || employee?.id === employeeId;
 }
 
 export const canManageEmployee = canAccessEmployee;

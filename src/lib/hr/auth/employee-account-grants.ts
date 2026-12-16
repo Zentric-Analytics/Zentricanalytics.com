@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { lockHrAccountEligibility } from "@/lib/hr/recruitment/hr-authority-lock";
+import { hasCurrentPrimaryAdminAuthority } from "@/lib/hr/permissions/primary-admin";
 
 type Capability = "INVITATION_ISSUE" | "INVITATION_REVOKE" | "INVITATION_ARCHIVE" | "MAILBOX_VERIFY" | "MFA_RESET";
 type Scope = {
@@ -45,11 +46,17 @@ export async function findEmployeeAccountGrant(
 
 export async function requireEmployeeAccountGrant(tx: Prisma.TransactionClient, input: Scope, capability: Capability) {
   await lockHrAccountEligibility(tx, input.organizationId, input.actorUserId);
+  if (await hasCurrentPrimaryAdminAuthority(tx, input, capability === "MFA_RESET" || capability === "MAILBOX_VERIFY" ? "user.update" : "user.invite")) {
+    if (capability === "MFA_RESET" && input.targetUserId === input.actorUserId) {
+      throw new Error("Use account security to manage your own MFA.");
+    }
+    return { id: null, approvalReference: null, authority: "PRIMARY_ADMIN" as const };
+  }
   const grant = await findEmployeeAccountGrant(tx, input, capability);
   if (!grant) throw new Error("This action requires a current, approved account-security grant for the target.");
   await tx.$queryRaw`SELECT "id" FROM "HrEmployeeAccountGrant" WHERE "id" = ${grant.id}
     AND "organizationId" = ${input.organizationId} FOR SHARE`;
   const current = await findEmployeeAccountGrant(tx, input, capability);
   if (!current || current.id !== grant.id) throw new Error("Account-security authorization changed. Reload and try again.");
-  return current;
+  return { ...current, authority: "APPROVED_GRANT" as const };
 }

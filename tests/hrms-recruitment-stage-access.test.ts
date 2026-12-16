@@ -56,6 +56,24 @@ describe('preserved recruitment stage authority', () => {
     await expect(assertRecruitmentStageAccess(fixture(true) as never, { ...input, stage })).rejects.toThrow('assigned HR');
     await expect(assertRecruitmentStageAccess(fixture(false, 'actor') as never, { ...input, stage })).resolves.toBeTruthy();
   });
+  it.each([1, 2, 3, 4, 5, 6, 7])('allows the verified primary administrator to act independently at stage %s', async stage => {
+    const tx = fixture(false, 'other-hr');
+    tx.$queryRaw.mockImplementationOnce(async () => [{ authorized: true }]);
+    await expect(assertRecruitmentStageAccess(tx as never, { ...input, stage })).resolves.toMatchObject({ id: 'app' });
+    expect(tx.hrUser.findFirstOrThrow).toHaveBeenCalledWith({ where: {
+      id: 'actor', organizationId: 'org', status: 'ACTIVE', deletedAt: null,
+    } });
+    expect(tx.hrVacancy.findFirstOrThrow).not.toHaveBeenCalled();
+    expect(tx.hrHiringTeamMember.findFirst).not.toHaveBeenCalled();
+  });
+  it('does not allow the primary administrator designation to cross organization or active-application scope', async () => {
+    const inactive = fixture();
+    inactive.jobApplication.findFirstOrThrow.mockRejectedValue(new Error('scoped application missing'));
+    await expect(assertRecruitmentStageAccess(inactive as never, input)).rejects.toThrow('scoped application missing');
+    const withdrawn = fixture();
+    withdrawn.jobApplication.findFirstOrThrow.mockResolvedValue({ id: 'app', vacancyId: 'vacancy', status: 'Withdrawn' });
+    await expect(assertRecruitmentStageAccess(withdrawn as never, input)).rejects.toThrow('withdrawn');
+  });
   it('authorizes the MFA-enrolled primary administrator independently of the named reviewer at Stage 8', async () => {
     const tx = fixture(false, 'separate-reviewer');
     tx.$queryRaw.mockResolvedValue([{ authorized: true }]);

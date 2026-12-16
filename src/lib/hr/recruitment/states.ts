@@ -167,6 +167,7 @@ export function canPublishVacancy(input: {
   vacancyOwnerId?: string | null;
   responsibleHrTeamId?: string | null;
   requiredApprovalsComplete: boolean;
+  primaryAdministratorAuthority?: boolean;
 }) {
   const blockers: string[] = [];
   // A pause suspends visibility without discarding the existing approval.
@@ -174,7 +175,7 @@ export function canPublishVacancy(input: {
   if (!["APPROVED", "SCHEDULED", "PAUSED"].includes(input.status)) blockers.push("vacancy_not_approved");
   if (!input.activeHiringTeam) blockers.push("active_hiring_team_missing");
   if (!input.vacancyOwnerId) blockers.push("vacancy_owner_missing");
-  if (!input.responsibleHrTeamId) blockers.push("responsible_hr_team_missing");
+  if (!input.responsibleHrTeamId && !input.primaryAdministratorAuthority) blockers.push("responsible_hr_team_missing");
   if (!input.requiredApprovalsComplete) blockers.push("required_approvals_missing");
   return { publishable: blockers.length === 0, blockers };
 }

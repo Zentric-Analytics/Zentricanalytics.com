@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -199,13 +200,15 @@ export async function archiveHrInvitationAction(formData: FormData) {
     await tx.$queryRaw`SELECT id FROM "HrUser" WHERE id = ${invitation.userId} AND "organizationId" = ${auth.user.organizationId} FOR UPDATE`;
     if (invitation.archivedAt) return;
     const now = new Date();
+    const correlationId = randomUUID();
     const archived = await tx.hrAccountInvitation.updateMany({
       where: {
         id: invitation.id, organizationId: auth.user.organizationId, userId: invitation.userId,
         usedAt: null, archivedAt: null,
         OR: [{ status: "REVOKED" }, { status: "ACTIVE", expiresAt: { lte: now } }],
       },
-      data: { status: "REVOKED", archivedAt: now, archivedById: auth.user.id, archiveApprovalReference: grant.approvalReference },
+      data: { status: "REVOKED", archivedAt: now, archivedById: auth.user.id,
+        archiveApprovalReference: grant.approvalReference ?? `PRIMARY_ADMIN:${correlationId}` },
     });
     if (!archived.count) throw new Error("Only a cancelled or expired unused invitation can be archived.");
     await appendHrAudit(tx, {
@@ -215,8 +218,9 @@ export async function archiveHrInvitationAction(formData: FormData) {
       entityType: "HrAccountInvitation",
       entityId: invitation.id,
       action: "hr.invitation.archived",
-      newValues: { grantId: grant.id, historyPreserved: true },
-      reason: "Archived under scoped owner authorization",
+      newValues: { grantId: grant.id, authority: grant.authority, historyPreserved: true },
+      reason: "Archived under scoped account authority",
+      correlationId,
     });
   });
   revalidatePath("/hr/admin/users");
@@ -357,7 +361,7 @@ export async function resetHrUserMfaAction(formData: FormData) {
       data: { mfaEnabled: false, mfaSecretEncrypted: sealHrCredential(generateTotpSecret()), mfaLastUsedStep: null } });
     if (reset.count !== 1) throw new Error("Account security changed. Reload and try again.");
     await tx.hrSession.updateMany({ where: { userId: target.id, revokedAt: null }, data: { revokedAt: new Date() } });
-    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrUser", entityId: target.id, action: "hr.auth.mfa.admin_reset", reason: input.reason, previousValues: { mfaEnabled: true }, newValues: { mfaEnabled: false, grantId: grant.id } });
+    await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrUser", entityId: target.id, action: "hr.auth.mfa.admin_reset", reason: input.reason, previousValues: { mfaEnabled: true }, newValues: { mfaEnabled: false, grantId: grant.id, authority: grant.authority } });
   }, { isolationLevel: "Serializable" });
   revalidatePath("/hr/admin/users");
 }

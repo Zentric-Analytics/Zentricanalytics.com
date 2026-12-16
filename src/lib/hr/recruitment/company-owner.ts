@@ -8,9 +8,7 @@ export function eligibleCompanyOwnerAccount(organizationId: string): Prisma.HrUs
   return {
     organizationId, status: "ACTIVE", deletedAt: null, isPrimaryAdmin: true,
     mfaEnabled: true, mfaSecretEncrypted: { not: null },
-    roles: { some: { revokedAt: null, role: {
-      organizationId, key: "ADMIN", permissions: { some: { permission: { organizationId, key: "settings.manage" } } },
-    } } },
+    roles: { some: { revokedAt: null, role: { organizationId, key: "ADMIN" } } },
   };
 }
 
@@ -23,7 +21,7 @@ export async function establishInitialCompanyOwner(tx: Prisma.TransactionClient,
   if (!currentAuthority || !await tx.hrUser.findFirst({
     where: { id: scope.actorUserId, ...eligibleCompanyOwnerAccount(scope.organizationId) }, select: { id: true },
   })) {
-    throw new CompanyOwnerSetupError("Company owner setup requires an active primary administrator with settings permission and enrolled MFA.");
+    throw new CompanyOwnerSetupError("Company owner setup requires the active primary administrator with the canonical ADMIN role and enrolled MFA.");
   }
   const existing = await tx.hrFinalHiringOwner.findUnique({ where: { organizationId: scope.organizationId }, select: { revision: true } });
   if (existing) throw new CompanyOwnerSetupError(`Company owner authority already exists at revision ${existing.revision}.`);

@@ -4,6 +4,7 @@ import { enqueueHrEmail } from '../notifications/outbox';
 import { lockNamedHrEligibility } from './hr-authority-lock';
 import { CandidateIntakeUnavailable, lockIntakePolicy, currentIntakePolicy } from './candidate-intake-policy';
 import { requireVacancyIntake, findIntakeReviewer, verifyIntakeReviewer } from './vacancy-intake';
+import { hasCurrentPrimaryAdminAuthority } from '../permissions/primary-admin';
 
 type Tx = Prisma.TransactionClient;
 type CaseScope = { organizationId: string; applicationId: string };
@@ -22,6 +23,7 @@ async function requiresCaseExceptionAuthority(tx: Tx, input: CaseActor, vacancyI
       status: 'ACTIVE', deletedAt: null, mfaEnabled: true, mfaSecretEncrypted: { not: null } }, select: { id: true } })) return 'OWNER';
     throw new CandidateIntakeUnavailable();
   }
+  if (await hasCurrentPrimaryAdminAuthority(tx, input, 'application.review')) return 'PRIMARY_ADMIN';
   await lockNamedHrEligibility(tx, input.organizationId, vacancyId, input.actorUserId);
   if (!await tx.hrVacancy.findFirst({ where: { id: vacancyId, organizationId: input.organizationId, responsibleHrUserId: input.actorUserId,
     responsibleHrUser: { organizationId: input.organizationId, status: 'ACTIVE', deletedAt: null, mfaEnabled: true,

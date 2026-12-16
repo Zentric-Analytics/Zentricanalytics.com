@@ -12,6 +12,7 @@ import { recordStage2IdentityDecision, Stage2IdentityEvidenceBlocked } from '@/l
 import { RecruitmentDocumentInspectionError } from '@/lib/hr/recruitment/document-inspection-readiness';
 import { setApplicationDeleted } from '@/lib/hr/recruitment/record-retention';
 import { createApprovedAgreementHandover } from '@/lib/hr/recruitment/offers';
+import { hasCurrentPrimaryAdminAuthority } from '@/lib/hr/permissions/primary-admin';
 import { completeReviewedRecruitment } from '@/lib/hr/recruitment/reviewed-completion';
 import { HandoverEvidenceBlocked, requireApplicationHandoverVerification } from '@/lib/hr/recruitment/verification-evidence';
 import { finalizationFailure } from '@/lib/hr/recruitment/finalization-diagnostics';
@@ -691,8 +692,12 @@ export async function adminStage5Action(formData: FormData) {
           await createApprovedAgreementHandover(tx, { applicationId, organizationId: adminSession.organizationId, actorUserId: adminSession.id });
         } else {
           const vacancy = await tx.hrVacancy.findFirstOrThrow({ where: { id: app.vacancyId!, organizationId: adminSession.organizationId } });
-          if (!vacancy.responsibleHrUserId) throw new Error('Assign a named HR person before onboarding.');
-          const hr = await tx.hrUser.findFirstOrThrow({ where: { id: vacancy.responsibleHrUserId, organizationId: adminSession.organizationId, status: 'ACTIVE' } });
+          const primaryOperator = !vacancy.responsibleHrUserId && await hasCurrentPrimaryAdminAuthority(tx,
+            { organizationId: adminSession.organizationId, actorUserId: adminSession.id }, 'handover.review');
+          if (!vacancy.responsibleHrUserId && !primaryOperator) throw new Error('Assign a named HR person, or have the primary administrator complete onboarding without a vacancy assignment.');
+          const hr = vacancy.responsibleHrUserId
+            ? await tx.hrUser.findFirstOrThrow({ where: { id: vacancy.responsibleHrUserId, organizationId: adminSession.organizationId, status: 'ACTIVE', deletedAt: null } })
+            : await tx.hrUser.findFirstOrThrow({ where: { id: adminSession.id, organizationId: adminSession.organizationId, status: 'ACTIVE', deletedAt: null } });
           await enqueueHrEmail(tx, { organizationId: adminSession.organizationId, recipient: hr.email, template: 'hr-legacy-onboarding-ready', subject: 'Approved employment agreement requires onboarding', payload: { applicationId, href: `/hr/recruitment/${applicationId}` }, idempotencyKey: `legacy-agreement-approved:${applicationId}:${hr.id}` });
         }
       } else if (action === 'correction') {

@@ -34,6 +34,7 @@ export async function requireCurrentOfferPermission(
   key: "offer.create" | "offer.submit" | "offer.approve" | "offer.issue",
 ) {
   await lockHrAccountEligibility(tx, input.organizationId, input.actorUserId);
+  if (await hasCurrentPrimaryAdminAuthority(tx, input, key)) return;
   const access = await tx.hrUserRole.findFirst({ where: {
     userId: input.actorUserId, user: { organizationId: input.organizationId, status: "ACTIVE" }, revokedAt: null,
     role: { organizationId: input.organizationId, permissions: { some: { permission: { organizationId: input.organizationId, key } } } },
@@ -394,8 +395,13 @@ export async function createApprovedAgreementHandover(tx: Client, input: { organ
   const acceptance = await tx.hrRecruitmentOfferAcceptance.findUniqueOrThrow({ where: { offerVersionId: offer.acceptedVersionId } });
   if (acceptance.offerId !== offer.id || acceptance.applicantId !== application.applicantId || acceptance.offerVersionId !== offer.acceptedVersionId) throw new Error("Accepted offer version does not match the candidate.");
   const vacancy = application.vacancyId ? await tx.hrVacancy.findFirst({ where: { id: application.vacancyId, organizationId: input.organizationId } }) : null;
-  if (!vacancy?.responsibleHrUserId) throw new Error("Assign a named responsible HR person before handover.");
-  const hr = await tx.hrUser.findFirstOrThrow({ where: { id: vacancy.responsibleHrUserId, organizationId: input.organizationId, status: "ACTIVE" } });
+  if (!vacancy) throw new Error("A current scoped vacancy is required before handover.");
+  const primaryOperator = !vacancy.responsibleHrUserId && await hasCurrentPrimaryAdminAuthority(tx,
+    { organizationId: input.organizationId, actorUserId: input.actorUserId }, "handover.review");
+  if (!vacancy.responsibleHrUserId && !primaryOperator) throw new Error("Assign a named HR person, or have the primary administrator complete the handover without a vacancy assignment.");
+  const hr = vacancy.responsibleHrUserId
+    ? await tx.hrUser.findFirstOrThrow({ where: { id: vacancy.responsibleHrUserId, organizationId: input.organizationId, status: "ACTIVE", deletedAt: null } })
+    : await tx.hrUser.findFirstOrThrow({ where: { id: input.actorUserId, organizationId: input.organizationId, status: "ACTIVE", deletedAt: null } });
   const handover = await tx.hrRecruitmentHandover.upsert({ where: { offerAcceptanceId: acceptance.id }, update: {}, create: {
     organizationId: input.organizationId, applicationId: application.id, offerAcceptanceId: acceptance.id,
     assignedHrTeamId: vacancy.responsibleHrTeamId, ownerUserId: hr.id,

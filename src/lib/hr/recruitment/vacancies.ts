@@ -7,7 +7,8 @@ import { nextRecruitmentPublicNumber } from "./public-number";
 import { assertVacancyTransition, canPublishVacancy } from "./states";
 import { canApproveReviewedVacancy } from "./vacancy-authority";
 import { lockPublicationEligibility } from "./publication-lock";
-import { findIntakeReviewer, lockIntakeReviewGrant } from "./vacancy-intake";
+import { findIntakeReviewer, lockIntakeReviewGrant, verifyIntakeReviewer } from "./vacancy-intake";
+import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 
 
 const listInput = z.string().trim().transform((value) => value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean));
@@ -20,7 +21,7 @@ export const vacancyInput = z.object({
   title: z.string().trim().max(160).optional().default(""),
   departmentId: z.string().trim().optional().or(z.literal("")).transform(value => value || undefined),
   jobPositionId: z.string().trim().optional().or(z.literal("")).transform(value => value || undefined),
-  responsibleHrUserId: z.string().cuid(),
+  responsibleHrUserId: z.preprocess(value => value === "" ? undefined : value, z.string().cuid().optional()),
   hiringManagerId: z.string().cuid().optional().or(z.literal("")).transform((value) => value || undefined),
   employmentType: z.enum(["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN", "TEMPORARY"]),
   workMode: z.enum(["ONSITE", "HYBRID", "REMOTE"]),
@@ -61,14 +62,19 @@ export async function createVacancy(
   input: z.infer<typeof vacancyInput> & { organizationId: string; actorUserId: string; actorRole?: string },
 ) {
   const owner = await tx.hrUser.findFirstOrThrow({ where: {
-    id: input.actorUserId, organizationId: input.organizationId, status: "ACTIVE",
+    id: input.actorUserId, organizationId: input.organizationId, status: "ACTIVE", deletedAt: null,
   } });
-  await tx.hrUser.findFirstOrThrow({ where: {
-    id: input.responsibleHrUserId, organizationId: input.organizationId, status: "ACTIVE",
-    roles: { some: { revokedAt: null, role: { organizationId: input.organizationId, key: { in: ["ADMIN", "HR_ADMIN"] },
-      permissions: { some: { permission: { organizationId: input.organizationId, key: "application.review" } } },
-    } } },
-  } });
+  const isPrimaryAdmin = await hasCurrentPrimaryAdminAuthority(tx, input, "vacancy.create");
+  if (input.responsibleHrUserId) {
+    await tx.hrUser.findFirstOrThrow({ where: {
+      id: input.responsibleHrUserId, organizationId: input.organizationId, status: "ACTIVE", deletedAt: null,
+      roles: { some: { revokedAt: null, role: { organizationId: input.organizationId, key: { in: ["ADMIN", "HR_ADMIN"] },
+        permissions: { some: { permission: { organizationId: input.organizationId, key: "application.review" } } },
+      } } },
+    } });
+  } else if (!isPrimaryAdmin) {
+    throw new Error("Assign an eligible HR reviewer, or have the primary administrator create this vacancy without a named assignment.");
+  }
   if (input.hiringManagerId) {
     await tx.hrUser.findFirstOrThrow({ where: { id: input.hiringManagerId, organizationId: input.organizationId, status: "ACTIVE" } });
   }
@@ -86,7 +92,7 @@ export async function createVacancy(
   const vacancy = await tx.hrVacancy.create({ data: {
     organizationId: input.organizationId, vacancyNumber, publicSlug, title: vacancyTitle,
     departmentId: placement?.departmentId, jobPositionId: placement?.jobPositionId,
-    responsibleHrUserId: input.responsibleHrUserId,
+    responsibleHrUserId: input.responsibleHrUserId ?? null,
     vacancyOwnerId: owner.id, hiringManagerId: input.hiringManagerId, employmentType: input.employmentType,
     workMode: input.workMode, numberOfOpenings: input.numberOfOpenings, applicationLimit: input.applicationLimit,
     intakeHrFallbackEnabled: input.intakeHrFallbackEnabled, description: input.description,
@@ -149,7 +155,8 @@ export async function transitionVacancy(
   if (["OPEN", "SCHEDULED"].includes(input.to)) {
     // Recheck inside the write transaction; the action's earlier authorization
     // may predate a role revocation. Apply equally to manual and worker paths.
-    const publisher = await tx.hrUser.findFirst({ where: {
+    const primaryPublisher = await hasCurrentPrimaryAdminAuthority(tx, input, "vacancy.publish");
+    const publisher = primaryPublisher ? { id: input.actorUserId } : await tx.hrUser.findFirst({ where: {
       id: input.actorUserId, organizationId: input.organizationId, status: "ACTIVE",
       roles: { some: { revokedAt: null, role: { organizationId: input.organizationId, permissions: { some: { permission: { organizationId: input.organizationId, key: "vacancy.publish" } } } } } },
     } });
@@ -161,18 +168,21 @@ export async function transitionVacancy(
     if (!reviewer) throw new Error("An eligible Stage 1 reviewer is required before publication.");
     if (reviewer.route === 'TEAM') {
       await lockIntakeReviewGrant(tx, vacancy, reviewer.id);
-      if ((await findIntakeReviewer(tx, vacancy, now))?.id !== reviewer.id) {
-        throw new Error("Reviewer eligibility changed. Review the vacancy again before publishing.");
-      }
+    } else {
+      await verifyIntakeReviewer(tx, vacancy, reviewer, now);
     }
-    if (!vacancy.responsibleHrUser || vacancy.responsibleHrUser.status !== "ACTIVE" || !vacancy.responsibleHrUser.roles.some(({ role }) => ["ADMIN", "HR_ADMIN"].includes(role.key))) throw new Error("Assign an active responsible HR person before publication.");
+    if ((await findIntakeReviewer(tx, vacancy, now))?.id !== reviewer.id) {
+      throw new Error("Reviewer eligibility changed. Review the vacancy again before publishing.");
+    }
+    if (!primaryPublisher && (!vacancy.responsibleHrUser || vacancy.responsibleHrUser.status !== "ACTIVE" || !vacancy.responsibleHrUser.roles.some(({ role }) => ["ADMIN", "HR_ADMIN"].includes(role.key)))) throw new Error("Assign an active responsible HR person before publication.");
     const gate = canPublishVacancy({
       status: vacancy.status, activeHiringTeam: !vacancy.hiringTeamId || vacancy.hiringTeam?.status === "ACTIVE",
-      vacancyOwnerId: !vacancy.hiringTeamId ? vacancy.responsibleHrUserId
+      vacancyOwnerId: !vacancy.hiringTeamId && vacancy.responsibleHrUserId ? vacancy.responsibleHrUserId
         : vacancy.vacancyOwner.status === "ACTIVE" ? vacancy.vacancyOwnerId : null,
       responsibleHrTeamId: !vacancy.hiringTeamId ? vacancy.responsibleHrUserId
         : vacancy.responsibleHrTeam?.status === "ACTIVE" ? vacancy.responsibleHrTeamId : null,
       requiredApprovalsComplete: vacancy.approvals.some((approval) => approval.vacancyVersion === vacancy.approvedVersion),
+      primaryAdministratorAuthority: primaryPublisher,
     });
     if (!gate.publishable) throw new Error(`Vacancy cannot be published: ${gate.blockers.join(", ")}.`);
     // The direct Stage 1 flow checks vacancy status, capacity and reviewer eligibility.

@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { appendHrAudit } from "../audit";
 import { lockHiringTeamAuthority } from "./team-authority-lock";
+import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 
 type Scope = { organizationId: string; vacancyId: string; actorUserId: string; actorRole?: string };
 
@@ -20,6 +21,7 @@ function memberWhere(organizationId: string, hiringTeamId: string, userIds: stri
 
 /** Read-only capability for rendering controls. Decisions recheck under a lock. */
 export async function canReviewVacancyOffer(tx: Prisma.TransactionClient, input: Scope, vacancy: { createdById: string; hiringTeamId: string | null }) {
+  if (await hasCurrentPrimaryAdminAuthority(tx, input, "offer.approve")) return true;
   if (vacancy.createdById === input.actorUserId) return true;
   const hiringTeamId = vacancy.hiringTeamId;
   if (!hiringTeamId) return false;
@@ -32,6 +34,7 @@ export async function canReviewVacancyOffer(tx: Prisma.TransactionClient, input:
 /** Must run in the same transaction as the approval it authorizes. No global role is granted. */
 export async function assertVacancyCreatorOrDelegate(tx: Prisma.TransactionClient, input: Scope) {
   const vacancy = await scopedVacancy(tx, input);
+  if (await hasCurrentPrimaryAdminAuthority(tx, input, "offer.approve")) return vacancy;
   if (vacancy.createdById === input.actorUserId) return vacancy;
   if (vacancy.hiringTeamId === null) throw new Error("Only the vacancy creator or an eligible primary administrator may decide this offer.");
   // Hold the same row lock as manual revocation until the caller's approval commits.

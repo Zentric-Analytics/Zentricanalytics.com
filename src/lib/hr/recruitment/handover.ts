@@ -9,6 +9,7 @@ import { assertHandoverTransition, evaluatePreHireEligibility, type HandoverStat
 import { assertRecruitmentStageAccess } from "./stage-access";
 import { lockHrAuthority } from "./hr-authority-lock";
 import { carryForwardStage2Identity } from "./stage2-identity";
+import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 
 type Client = Prisma.TransactionClient;
 
@@ -294,10 +295,11 @@ export async function reassignHandoverOwner(
   if (!application.vacancyId) throw new Error("Assign a vacancy before reassigning HR.");
   await lockHrAuthority(tx, input.organizationId, application.vacancyId, true);
   const vacancy = await tx.hrVacancy.findFirstOrThrow({ where: { id: application.vacancyId, organizationId: input.organizationId } });
-  const actor = await tx.hrUser.findFirstOrThrow({ where: { id: input.actorUserId, organizationId: input.organizationId, status: "ACTIVE" }, include: { roles: { where: { revokedAt: null }, include: { role: true } } } });
-  if (vacancy.createdById !== actor.id && !(actor.isPrimaryAdmin && actor.roles.some(({ role }) => role.key === "ADMIN"))) throw new Error("Only the vacancy creator or primary administrator may reassign responsible HR.");
+  const actor = await tx.hrUser.findFirstOrThrow({ where: { id: input.actorUserId, organizationId: input.organizationId, status: "ACTIVE", deletedAt: null }, include: { roles: { where: { revokedAt: null }, include: { role: true } } } });
+  const primaryAdmin = await hasCurrentPrimaryAdminAuthority(tx, input, "handover.review");
+  if (vacancy.createdById !== actor.id && !primaryAdmin) throw new Error("Only the vacancy creator or primary administrator may reassign responsible HR.");
   await tx.hrUser.findFirstOrThrow({
-    where: { id: input.ownerUserId, organizationId: input.organizationId, status: "ACTIVE", roles: { some: { revokedAt: null, role: { key: { in: ["ADMIN", "HR_ADMIN"] } } } } },
+    where: { id: input.ownerUserId, organizationId: input.organizationId, status: "ACTIVE", deletedAt: null, roles: { some: { revokedAt: null, role: { organizationId: input.organizationId, key: { in: ["ADMIN", "HR_ADMIN"] } } } } },
   });
   const result = await tx.hrRecruitmentHandover.updateMany({
     where: { id: input.handoverId, organizationId: input.organizationId, version: input.expectedVersion },

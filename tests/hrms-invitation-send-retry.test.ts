@@ -59,6 +59,7 @@ describe('invitation send retry preservation', () => {
     for (const fn of [m.lock, m.create, m.enqueue, m.audit, m.process]) expect(fn).not.toHaveBeenCalled();
   });
   it('blocks staff issuance that has no current scoped invitation grant', async () => {
+    m.primaryAuthority.mockResolvedValueOnce(false);
     m.accountGrant.mockResolvedValueOnce(null);
     await expect(createHrInvitation(input)).rejects.toThrow('current, approved account-security grant');
     expect(m.accountGrant).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({

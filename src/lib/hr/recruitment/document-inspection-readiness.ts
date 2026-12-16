@@ -39,7 +39,7 @@ export function documentInspectionIssueStatus(issue: DocumentInspectionIssue) {
 export function documentInspectionIssueMessage(issue: DocumentInspectionIssue) {
   switch (issue) {
     case "REVIEW_AUTHORIZATION_REQUIRED":
-      return "Your current role or recruitment assignment does not authorize this review. Ask the primary administrator to check the assigned reviewer and document verification access.";
+      return "An active scoped reviewer with document verification authority, or the designated primary administrator with the canonical ADMIN role and required MFA, must perform this review. If you are the primary administrator, confirm your account status and MFA in /hr/security; otherwise ask the primary administrator to resolve your scoped access.";
     case "CURRENT_SUBMISSION_REQUIRED":
       return "A current Stage 2 identity submission is required. Ask the candidate to submit the requested evidence through their verified portal.";
     case "SUBMISSION_CHANGED":
@@ -67,7 +67,7 @@ export function documentInspectionIssueMessage(issue: DocumentInspectionIssue) {
 
 export function documentInspectionIssueResolution(issue: DocumentInspectionIssue) {
   switch (issue) {
-    case "REVIEW_AUTHORIZATION_REQUIRED": return "Check current reviewer assignment and document verification permission.";
+    case "REVIEW_AUTHORIZATION_REQUIRED": return "The primary administrator can act directly; if this is your account, confirm active status and required MFA at /hr/security. Other reviewers need a current scoped assignment and document verification permission.";
     case "CURRENT_SUBMISSION_REQUIRED":
     case "DOCUMENT_NOT_CURRENT":
     case "DOCUMENT_NOT_SUBMITTED": return "Request current evidence or a replacement from the candidate.";

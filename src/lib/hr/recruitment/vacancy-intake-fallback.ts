@@ -3,6 +3,7 @@ import { appendHrAudit } from "../audit";
 import { lockPublicationEligibility } from "./publication-lock";
 import { lockHrAccountEligibility } from "./hr-authority-lock";
 import { intakeHrFallback } from "./vacancy-intake";
+import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 
 /** Recover existing vacancies created before the opt-in Stage 1 HR fallback
  * was introduced. Never approve, publish, or grant a role as a side effect. */
@@ -14,10 +15,9 @@ export async function enableExistingVacancyHrFallback(tx: Prisma.TransactionClie
   await lockHrAccountEligibility(tx, input.organizationId, input.actorUserId);
   const actor = await tx.hrUser.findFirst({ where: {
     id: input.actorUserId, organizationId: input.organizationId, status: "ACTIVE", deletedAt: null,
-    roles: { some: { revokedAt: null, role: { organizationId: input.organizationId,
-      permissions: { some: { permission: { organizationId: input.organizationId, key: "vacancy.publish" } } } } } },
-  }, include: { roles: { where: { revokedAt: null }, include: { role: true } } } });
-  const isPrimaryAdmin = actor?.isPrimaryAdmin && actor.roles.some(({ role }) => role.organizationId === input.organizationId && role.key === "ADMIN");
+  }, select: { id: true, isPrimaryAdmin: true } });
+  const isPrimaryAdmin = Boolean(actor?.isPrimaryAdmin && await hasCurrentPrimaryAdminAuthority(tx,
+    { organizationId: input.organizationId, actorUserId: input.actorUserId }, "vacancy.publish"));
   if (!actor || (vacancy.createdById !== actor.id && !isPrimaryAdmin)) {
     throw new Error("Only the authorized vacancy creator or primary administrator may enable the HR reviewer fallback.");
   }
