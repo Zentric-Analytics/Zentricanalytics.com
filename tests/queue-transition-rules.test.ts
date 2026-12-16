@@ -38,12 +38,12 @@ describe("queue transitions and distinct dispatch phases", () => {
     assert.equal(result.nextDispatchPhase, "RESERVED");
     assert.ok(result.requirements.includes("UNCERTAIN_ON_CRASH_NO_AUTO_RETRY"));
   });
-  it("acceptance is not confirmed mailbox delivery", () => check(attempted, command("PROVIDER_ACCEPTED"), "PROVIDER_ACCEPTED_NOT_MAILBOX_DELIVERY", "DELIVERED"));
+  it("acceptance is not confirmed recipient-server delivery", () => check(attempted, command("PROVIDER_ACCEPTED"), "PROVIDER_ACCEPTED_AWAITING_RECIPIENT_SERVER_EVIDENCE", "PROVIDER_ACCEPTED"));
   it("confirmed retryable failure schedules retry", () => check(attempted, command("PROVIDER_FAILED", { retryable: true }), "CONFIRMED_PROVIDER_FAILURE", "FAILED"));
   it("permanent failure is terminal", () => check(attempted, command("PROVIDER_FAILED", { retryable: false }), "CONFIRMED_PROVIDER_FAILURE", "ABANDONED"));
   it("exhausted provider budget is terminal", () => check({ ...attempted, attemptCount: 5 }, command("PROVIDER_FAILED", { retryable: true }), "CONFIRMED_PROVIDER_FAILURE", "ABANDONED"));
   it("unknown provider outcome preserves message", () => check(attempted, command("PROVIDER_UNCERTAIN"), "PROVIDER_OUTCOME_UNCERTAIN", "HELD"));
-  it("later policy change does not erase a confirmed provider outcome", () => check(attempted, command("PROVIDER_ACCEPTED", { policy: "CONFIGURATION_BLOCKED" }), "PROVIDER_ACCEPTED_NOT_MAILBOX_DELIVERY", "DELIVERED"));
+  it("later policy change does not erase a confirmed provider outcome", () => check(attempted, command("PROVIDER_ACCEPTED", { policy: "CONFIGURATION_BLOCKED" }), "PROVIDER_ACCEPTED_AWAITING_RECIPIENT_SERVER_EVIDENCE", "PROVIDER_ACCEPTED"));
   for (const type of ["PROVIDER_ACCEPTED", "PROVIDER_FAILED", "PROVIDER_UNCERTAIN"] as const) it(`cannot invent attempt for ${type}`, () => check(intent, command(type, { retryable: true }), "ATTEMPT_NOT_STARTED"));
   it("failure requires explicit retry classification", () => check(attempted, command("PROVIDER_FAILED"), "INVALID_COMMAND"));
   it("does not start before intent", () => check(processing, command("BEGIN_ATTEMPT"), "INVALID_TRANSITION"));

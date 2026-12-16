@@ -18,13 +18,14 @@ describe("linked history UI data minimization", () => {
   it("access history fetches metadata, never invitation tokens or retained message bodies", () => {
     const page = readFileSync("src/app/hr/recruitment/[id]/access/page.tsx", "utf8");
     expect(page).toContain('vacancy.responsibleHrUserId !== auth.user.id && !isPrimaryAdministrator');
-    expect(page).toContain('select: { id: true, createdAt: true, status: true }');
-    expect(page).toContain('where: { organizationId: auth.user.organizationId, userId: app.hrEmployee.userId }');
+    expect(page).toContain('select: { id: true, createdAt: true, expiresAt: true, usedAt: true, archivedAt: true, status: true, createdBy: { select: { email: true } } }');
+    expect(page).toContain('where: { organizationId: auth.user.organizationId, userId: employee.userId }');
     expect(page).toContain('expiresAt: true, usedAt: true, archivedAt: true, status: true');
     expect(page).not.toContain('tokenHash');
     expect(page).not.toContain('email.body');
     expect(page).not.toContain('credentialEnvelope');
-    expect(page).toContain('Creation is not proof of delivery');
-    expect(page).toContain('employee?.companyEmail && isPrimaryAdministrator && auth.permissions.has("user.invite")');
+    expect(page).toContain('Invitation creation is not proof of delivery or account-security completion');
+    expect(page).toContain('canInvite && personalEmailVerified');
+    expect(page).toContain('encrypted in the outbox');
   });
 });

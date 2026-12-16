@@ -6,6 +6,7 @@ import { stage2CorrectionRequestedEmail, applicationReceivedEmail, stage3Release
 import { queuedRecruitmentTemplates, contextualRecruitmentTemplates, recruitmentScopeField, recruitmentScopeVersion } from "./recruitment-email-scope.mjs";
 import { sendHiringEmail } from "../../email";
 import { unsealHrCredential } from "../auth/crypto";
+import { appendHrAudit } from "../audit";
 
 
 export function retryAt(attempt: number, now = new Date()) {
@@ -19,7 +20,7 @@ export function safeWorkerError(value: unknown) {
   return secrets.reduce((safe, secret) => safe.replaceAll(secret, "[redacted]"), message).replace(/Bearer\s+\S+/gi, "Bearer [redacted]").slice(0, 500);
 }
 
-type HrEmailPayload = { credentialEnvelope?: unknown; href?: unknown; recipientName?: unknown; applicationId?: unknown; applicationVersion?: unknown; candidateFirstName?: unknown; positionTitle?: unknown } | null;
+type HrEmailPayload = { credentialEnvelope?: unknown; secureSetupEnvelope?: unknown; href?: unknown; recipientName?: unknown; applicationId?: unknown; applicationVersion?: unknown; candidateFirstName?: unknown; positionTitle?: unknown; companyEmail?: unknown; loginUrl?: unknown; instructions?: unknown } | null;
 type HrEmailContent = { body: string; html: string };
 
 type NotificationTemplate = {
@@ -98,6 +99,23 @@ export function hrEmailContent(template: string, payload: unknown, applicationBa
     ? emailPayload.recipientName.trim()
     : null;
   const greeting = recipientName ? `Hello ${recipientName},\n\n` : "";
+  if (template === "hr-mailbox-welcome") {
+    const companyEmail = emailPayload?.companyEmail;
+    const loginUrl = emailPayload?.loginUrl;
+    const secureSetupEnvelope = emailPayload?.secureSetupEnvelope;
+    const instructions = emailPayload?.instructions;
+    if (typeof companyEmail !== "string" || !/^[^\s@]+@zentricanalytics\.com$/i.test(companyEmail) ||
+        typeof loginUrl !== "string" || typeof secureSetupEnvelope !== "string" || typeof instructions !== "string" || instructions.length > 1000 ||
+        /(?:password|passcode|secret|token|verification\s+code)\s*[:=]/i.test(instructions)) throw new Error("Mailbox setup message is invalid.");
+    let parsed: URL, setup: URL;
+    try { parsed = new URL(loginUrl); } catch { throw new Error("Mailbox login URL is invalid."); }
+    try { setup = new URL(unsealHrCredential(secureSetupEnvelope)); } catch { throw new Error("Mailbox setup link is invalid."); }
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash ||
+        /^(localhost|.*\.local)$/i.test(parsed.hostname) || setup.protocol !== "https:" || setup.username || setup.password ||
+        setup.hostname !== parsed.hostname || /^(localhost|.*\.local)$/i.test(setup.hostname)) throw new Error("Mailbox setup URL is invalid.");
+    const body = `${greeting}Congratulations on completing the recruitment process at Zentric Analytics. Your existing company email account is ready for setup.\n\nCompany email: ${companyEmail}\nCompany email login: ${parsed.toString()}\n\nUse the provider-issued secure setup link below to establish mailbox access. It is valid only according to your mail provider's rules.\n\n${instructions}\n\nOnce you have accessed the mailbox, follow the confirmation steps provided by your assigned HR officer. After HR confirms mailbox access, your HRMS invitation can be sent to this company email address.\n\nHuman Resources\nZentric Analytics Limited`;
+    return brandedHrEmail("Welcome to Zentric Analytics — Set Up Your Company Email", body, { label: "Securely set up company email", href: setup.toString() });
+  }
   if (template === "hr-account-invitation") {
     if (!/^https:\/\//.test(baseUrl)) throw new Error("APPLICATION_BASE_URL must be HTTPS for credential email delivery.");
     const credentialEnvelope = emailPayload?.credentialEnvelope;
@@ -178,7 +196,23 @@ const dispatcher = createQueueDispatcher({
 export async function processHrOutbox(limit = 25, now = new Date()) {
   // Leases/final authorization always use a fresh server clock, not batch time.
   void now;
+  await markDeliveryUnconfirmed();
   return dispatcher.processBatch(limit);
+}
+
+const DELIVERY_CONFIRMATION_WINDOW_MS = 24 * 60 * 60 * 1000;
+async function markDeliveryUnconfirmed() {
+  const cutoff = new Date(Date.now() - DELIVERY_CONFIRMATION_WINDOW_MS);
+  const pending = await prisma.hrEmailOutbox.findMany({ where: { status: "PROVIDER_ACCEPTED", providerAcceptedAt: { lte: cutoff } },
+    select: { id: true, organizationId: true, providerAcceptedAt: true }, take: 100, orderBy: { providerAcceptedAt: "asc" } });
+  for (const row of pending) await prisma.$transaction(async tx => {
+    const changed = await tx.hrEmailOutbox.updateMany({ where: { id: row.id, organizationId: row.organizationId,
+      status: "PROVIDER_ACCEPTED", providerAcceptedAt: { lte: cutoff }, deliveredAt: null }, data: { status: "DELIVERY_UNCONFIRMED", version: { increment: 1 } } });
+    if (changed.count !== 1) return;
+    await appendHrAudit(tx, { organizationId: row.organizationId, actorRole: "EMAIL_WORKER", entityType: "HrEmailOutbox", entityId: row.id,
+      action: "hr.email.delivery_confirmation_timeout", previousValues: { status: "PROVIDER_ACCEPTED", providerAcceptedAt: row.providerAcceptedAt },
+      newValues: { status: "DELIVERY_UNCONFIRMED" }, reason: "No authenticated recipient-server delivery event arrived within 24 hours" });
+  });
 }
 
 export async function processHrOutboxItem(outboxId: string, now = new Date(), organizationId?: string) {

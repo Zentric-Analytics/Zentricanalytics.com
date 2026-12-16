@@ -8,8 +8,8 @@ import { generateTotpSecret } from "./totp";
 import { tokenCanBeConsumed } from "./tokens";
 import { HrInvitationChangedError } from "./invitation-errors";
 import { requireEmployeeAccountGrant } from "./employee-account-grants";
-import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 import { requireFinalizedRecruitmentConversionAuthority } from "../recruitment/final-hiring";
+import { hasEmployeeLifecycleAuthority } from "../recruitment/employee-lifecycle-authority";
 
 export class HrInvitationAcceptanceError extends Error {
   constructor(public readonly code: "INVALID_TOKEN" | "PASSWORD_POLICY") {
@@ -27,12 +27,15 @@ export async function createHrInvitation(input: { organizationId: string; userId
     await tx.$queryRaw`SELECT "id" FROM "HrUser" WHERE "id" = ${input.userId} AND "organizationId" = ${input.organizationId} FOR UPDATE`;
     const target = await tx.hrUser.findFirstOrThrow({ where: { id: input.userId, organizationId: input.organizationId }, include: { employee: true } });
     if (target.employee?.recruitmentApplicationId) {
-      if (!(await hasCurrentPrimaryAdminAuthority(tx, { ...input, actorUserId: input.createdById }, "user.invite"))) {
-        throw new Error("An active primary administrator with invitation authority is required.");
+      if (!(await hasEmployeeLifecycleAuthority(tx, { organizationId: input.organizationId, actorUserId: input.createdById, employeeId: target.employee.id, permission: "user.invite" }))) {
+        throw new Error("The current primary administrator or assigned HR officer with invitation authority is required.");
       }
       if (target.employee.organizationId !== input.organizationId || !target.employee.companyEmail ||
           normalizeHrEmail(target.employee.companyEmail) !== normalizeHrEmail(input.recipient)) {
         throw new Error("Invitation recipient does not match the approved company email.");
+      }
+      if (!target.employee.mailboxVerifiedAt || target.employee.mailboxVerifiedEmail !== normalizeHrEmail(target.employee.companyEmail)) {
+        throw new Error("The assigned company mailbox must be verified before issuing the HRMS invitation.");
       }
       await requireFinalizedRecruitmentConversionAuthority(tx, {
         organizationId: input.organizationId, applicationId: target.employee.recruitmentApplicationId, employeeId: target.employee.id,
@@ -94,6 +97,7 @@ export async function consumeHrInvitation(rawToken: string, password: string) {
     if (linked?.recruitmentApplicationId) {
       if (linked.organizationId !== invitation.organizationId || !invitation.recipientEmail || !linked.companyEmail ||
           invitation.recipientEmail !== normalizeHrEmail(linked.companyEmail) ||
+          !linked.mailboxVerifiedAt || linked.mailboxVerifiedEmail !== normalizeHrEmail(linked.companyEmail) ||
           !["DRAFT", "PRE_HIRE", "ONBOARDING", "ACTIVE"].includes(linked.employmentStatus)) {
         throw new HrInvitationAcceptanceError("INVALID_TOKEN");
       }
@@ -120,7 +124,7 @@ export async function consumeHrInvitation(rawToken: string, password: string) {
     await appendHrAudit(tx, { organizationId: invitation.organizationId, actorUserId: invitation.userId, entityType: "HrUser", entityId: invitation.userId, action: "hr.invitation.consumed" });
     await appendHrAudit(tx, { organizationId: invitation.organizationId, actorUserId: invitation.userId, entityType: "HrUser", entityId: invitation.userId, action: "hr.auth.mfa.enrollment_started" });
     const employee = invitation.user.employee;
-    await enqueueHrEmail(tx, { organizationId: invitation.organizationId, recipient: invitation.user.email, template: "hr-mfa-enrollment", subject: "Complete your Zentric HR security setup", payload: { recipientName: employee ? `${employee.preferredName ?? employee.legalFirstName} ${employee.lastName}` : undefined, href: "/hr/security" }, idempotencyKey: `hr-mfa-enrollment:${invitation.userId}` });
+    await enqueueHrEmail(tx, { organizationId: invitation.organizationId, recipient: invitation.user.email, template: "hr-mfa-enrollment", recruitmentContext: Boolean(employee?.recruitmentApplicationId), subject: "Complete your Zentric HR security setup", payload: { recipientName: employee ? `${employee.preferredName ?? employee.legalFirstName} ${employee.lastName}` : undefined, href: "/hr/security" }, idempotencyKey: `hr-mfa-enrollment:${invitation.userId}` });
     return user;
   });
 }

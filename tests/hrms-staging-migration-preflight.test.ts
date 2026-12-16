@@ -150,3 +150,24 @@ it("admits the Stage 3 migrations only with their exact reviewed SQL digests", (
     checksum: "f".repeat(64),
   }])).toThrow("requires a separate compatibility approval or migration operation");
 });
+
+it("admits employee lifecycle delivery migrations only with their exact reviewed SQL digests", () => {
+  const migrations = [
+    {
+      name: "20261216170000_employee_lifecycle_delivery_states",
+      checksum: "31dc0b9b2cbf09c32267abd9725e393e4fe10c64d38a9faf8ea57173bbdbdb3e",
+    },
+    {
+      name: "20261216170100_employee_lifecycle_delivery_evidence",
+      checksum: "c4c23ad2d07b2ee38710b42c4483e4708cf61a9457127be0ada38822a2ef5b8d",
+    },
+  ];
+
+  for (const { name, checksum } of migrations) {
+    const sql = readFileSync(`prisma/migrations/${name}/migration.sql`);
+    expect(createHash("sha256").update(sql).digest("hex")).toBe(checksum);
+    expect(() => assertStagingOnlineMigrations([{ name, checksum }])).not.toThrow();
+    expect(() => assertStagingOnlineMigrations([{ name, checksum: "0".repeat(64) }]))
+      .toThrow("requires a separate compatibility approval or migration operation");
+  }
+});

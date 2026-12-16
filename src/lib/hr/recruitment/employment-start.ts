@@ -65,8 +65,22 @@ export function resolveContractualEmploymentStart(input: z.infer<typeof employme
 
 export function isContractualOffer(term: StoredEmploymentStart & { employerName?: string | null; workplaceCountry?: string | null }) {
   return Boolean(term.employerName && term.workplaceCountry && term.startLocalDate && term.startTimezone &&
+    usableWorksiteTimezone(term.startTimezone) &&
     (term.startKind === "DATE_ONLY" && term.startDate === null ||
       term.startKind === "DATE_TIME" && term.startLocalTime && term.startDate));
+}
+
+/** Employee DateTime columns retain a stable UTC date anchor for contractual
+ * date-only starts. The accepted offer remains the authoritative local date. */
+export function employeeDateAnchor(term: StoredEmploymentStart) {
+  if (term.startKind === "DATE_TIME") return term.startDate;
+  if (term.startKind !== "DATE_ONLY" || !term.startLocalDate) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(term.startLocalDate);
+  if (!match) return null;
+  const [, year, month, day] = match;
+  const anchor = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  return anchor.getUTCFullYear() === Number(year) && anchor.getUTCMonth() === Number(month) - 1 && anchor.getUTCDate() === Number(day)
+    ? anchor : null;
 }
 
 export function contractualStartReached(

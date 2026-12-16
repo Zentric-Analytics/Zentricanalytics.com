@@ -55,7 +55,12 @@ function noticeOutcome(row: Pick<HrEmailOutbox, 'status' | 'holdReason'>) {
   switch (row.status) {
     case 'PENDING': return 'Queued';
     case 'PROCESSING': return 'Processing';
-    case 'DELIVERED': return 'Accepted by email provider';
+    case 'PROVIDER_ACCEPTED': return 'Accepted by email provider; recipient delivery not confirmed';
+    case 'DELIVERY_UNCONFIRMED': return 'Provider accepted; recipient delivery evidence not received';
+    case 'DELAYED': return 'Recipient server reported a delay';
+    case 'BOUNCED': return 'Bounced by recipient server';
+    case 'PROVIDER_FAILED': return 'Email provider reports failure';
+    case 'DELIVERED': return 'Delivered to recipient server; inbox placement and readership are not confirmed';
     case 'FAILED': return 'Failed · retry scheduled';
     case 'ABANDONED': return 'Failed · retries stopped';
     case 'HELD': return row.holdReason === 'PROVIDER_OUTCOME_UNCERTAIN'

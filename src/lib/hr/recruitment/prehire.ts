@@ -3,10 +3,10 @@ import { appendHrAudit } from "../audit";
 import { normalizeHrEmail } from "../auth/crypto";
 import { enqueueHrEmail } from "../notifications/outbox";
 import { hasCompletedAccountSecurity } from "./states";
-import { contractualStartReached, isContractualOffer } from "./employment-start";
+import { contractualStartReached, employeeDateAnchor, isContractualOffer } from "./employment-start";
 import { requireFinalizedRecruitmentConversionAuthority } from "./final-hiring";
-import { hasCurrentPrimaryAdminAuthority } from "../permissions/primary-admin";
 import { assertRecruitmentStageAccess } from "./stage-access";
+import { hasEmployeeLifecycleAuthority } from "./employee-lifecycle-authority";
 
 type Client = Prisma.TransactionClient;
 
@@ -33,8 +33,8 @@ export async function convertApprovedHandoverToPreHire(
   return conversion;
 }
 
-export async function requireEmployeeActivationOperator(tx: Client, organizationId: string, actorUserId: string) {
-  if (!(await hasCurrentPrimaryAdminAuthority(tx, { organizationId, actorUserId }, "employee.activate"))) {
+export async function requireEmployeeActivationOperator(tx: Client, organizationId: string, actorUserId: string, employeeId: string) {
+  if (!(await hasEmployeeLifecycleAuthority(tx, { organizationId, actorUserId, employeeId, permission: "employee.activate" }))) {
     throw new EmployeeActivationBlock("OPERATOR_AUTHORITY_REQUIRED");
   }
 }
@@ -49,8 +49,10 @@ export async function activateReadyEmployee(
   tx: Client,
   input: { organizationId: string; employeeId: string; actorUserId?: string; source: "USER" | "SCHEDULED_JOB"; now?: Date; leaseId?: string },
 ) {
-  if (input.source !== "USER" || !input.actorUserId) throw new EmployeeActivationBlock("MANUAL_ACTIVATION_REQUIRED", true);
-  await requireEmployeeActivationOperator(tx, input.organizationId, input.actorUserId);
+  if (input.source === "USER") {
+    if (!input.actorUserId) throw new EmployeeActivationBlock("OPERATOR_AUTHORITY_REQUIRED");
+    await requireEmployeeActivationOperator(tx, input.organizationId, input.actorUserId, input.employeeId);
+  }
   const actorUserId = input.actorUserId;
   const now = input.now ?? new Date();
   const existing = await tx.hrRecruitmentActivation.findFirst({ where: { employeeId: input.employeeId, organizationId: input.organizationId } });
@@ -77,11 +79,14 @@ export async function activateReadyEmployee(
     include: { acceptedVersion: true },
   });
   const term = offer.acceptedVersion;
-  if (!term || !isContractualOffer(term)) {
+  const dateAnchor = term ? employeeDateAnchor(term) : null;
+  if (!term || !isContractualOffer(term) || !dateAnchor || employee.startDate?.getTime() !== dateAnchor.getTime() ||
+      employee.hireDate?.getTime() !== dateAnchor.getTime() || employee.workMode !== term.workMode ||
+      (term.departmentId && employee.departmentId !== term.departmentId) ||
+      (term.jobPositionId && employee.jobPositionId !== term.jobPositionId)) {
     throw new EmployeeActivationBlock("GOVERNED_START_RECONCILIATION_REQUIRED", true);
   }
   const startReached = contractualStartReached(term, now);
-  if (!startReached) throw new EmployeeActivationBlock("start_date_not_reached");
   if (!hasCompletedAccountSecurity(employee.user) || !employee.user?.mfaSecretEncrypted) {
     throw new EmployeeActivationBlock("security_setup_incomplete");
   }
@@ -90,8 +95,23 @@ export async function activateReadyEmployee(
     throw new EmployeeActivationBlock("LINKED_COMPANY_ACCOUNT_REQUIRED");
   }
   if (!provisionedUser.emailVerifiedAt) throw new EmployeeActivationBlock("CURRENT_EMAIL_VERIFICATION_REQUIRED");
+  if (!employee.mailboxVerifiedAt || employee.mailboxVerifiedEmail !== normalizeHrEmail(employee.companyEmail)) {
+    throw new EmployeeActivationBlock("COMPANY_MAILBOX_ACCESS_UNVERIFIED");
+  }
+  if (employee.companyEmailStatus !== "ACTIVE") throw new EmployeeActivationBlock("COMPANY_EMAIL_NOT_ACTIVE");
   if (!provisionedUser.roles.some(({ role }) => role.organizationId === employee.organizationId && role.key === "EMPLOYEE")) throw new EmployeeActivationBlock("EMPLOYEE_ROLE_REQUIRED");
   if (!["PRE_HIRE", "READY_FOR_START"].includes(employee.employmentStatus)) throw new EmployeeActivationBlock("EMPLOYMENT_STATE_NOT_ELIGIBLE");
+  if (!startReached) {
+    if (employee.employmentStatus === "PRE_HIRE") {
+      const ready = await tx.hrEmployee.updateMany({ where: { id: employee.id, organizationId: input.organizationId, employmentStatus: "PRE_HIRE" }, data: { employmentStatus: "READY_FOR_START" } });
+      if (ready.count === 1) await tx.hrEmployeeStatusHistory.create({ data: {
+        organizationId: input.organizationId, employeeId: employee.id, previousStatus: "PRE_HIRE", newStatus: "READY_FOR_START",
+        effectiveAt: now, changedById: actorUserId ?? null, source: input.source,
+        reason: "All account and mailbox readiness requirements are complete; contractual start is in the future",
+      } });
+    }
+    throw new EmployeeActivationBlock("START_DATE_NOT_REACHED");
+  }
   // Compare-and-set plus the caller's transaction prevents concurrent activation
   // from creating duplicate transitions, emails or audit events.
   const updated = await tx.hrEmployee.updateMany({
@@ -110,6 +130,7 @@ export async function activateReadyEmployee(
     organizationId: input.organizationId,
     recipient: provisionedUser.email,
     template: "hr-employee-activated",
+    recruitmentContext: true,
     subject: "Your employee record is active",
     payload: { employeeId: employee.id, recipientName: `${employee.preferredName ?? employee.legalFirstName} ${employee.lastName}`, href: userActivated ? "/hr/employee" : "/hr/login" },
     idempotencyKey: `employee-activated:${employee.id}`,

@@ -150,7 +150,7 @@ describe("Unit 3 connected recruitment workspaces", () => {
     expect(activation).toContain("contractualStartReached(term, now)");
     expect(activation).toContain("CURRENT_EMAIL_VERIFICATION_REQUIRED");
     expect(activation).toContain("security_setup_incomplete");
-    expect(page).toContain("Activate employee access");
+    expect(page).toContain("Activate employee manually (authorized recovery)");
   });
 
   it("links every handover and pre-hire queue record to an actionable workspace", () => {
