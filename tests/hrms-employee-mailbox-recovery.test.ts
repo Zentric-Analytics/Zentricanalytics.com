@@ -76,11 +76,29 @@ describe("employee mailbox setup recovery", () => {
   });
   it("reuses an exact existing request instead of sending a duplicate setup notice", async () => {
     m.employee.mockResolvedValue({ ...employee, mailboxSetupRevision: 1 });
-    m.existing.mockResolvedValue({ id: "already-queued" });
+    m.existing.mockResolvedValue({ id: "already-queued", status: "PROVIDER_ACCEPTED" });
     await createCompanyMailboxSetup(input);
     expect(m.enqueue).not.toHaveBeenCalled();
     expect(m.update).not.toHaveBeenCalled();
     expect(m.process).toHaveBeenCalledWith("already-queued", expect.any(Date), "org");
+  });
+  it("creates a new provider setup revision after a terminal bounce instead of reusing the undeliverable notice", async () => {
+    m.employee.mockResolvedValue({ ...employee, mailboxSetupRevision: 1 });
+    m.existing.mockResolvedValue({ id: "bounced-notice", status: "BOUNCED" });
+    await createCompanyMailboxSetup(input);
+    expect(m.update).toHaveBeenCalledWith({ where: { id: "employee" }, data: expect.objectContaining({ mailboxSetupRevision: 2, companyEmailStatus: "PENDING" }) });
+    expect(m.enqueue).toHaveBeenCalledOnce();
+    expect(m.enqueue.mock.calls[0][1].idempotencyKey).toMatch(/:2:[a-f0-9]{64}$/);
+  });
+  it("reissues a temporary handoff after the prior notice was abandoned", async () => {
+    const credential = "Synthetic-Temporary-Credential-4831";
+    m.employee.mockResolvedValue({ ...employee, mailboxSetupRevision: 1 });
+    m.existing.mockResolvedValue({ id: "abandoned-notice", status: "ABANDONED" });
+    m.handoffFind.mockResolvedValue({ id: "old-handoff" });
+    await createCompanyMailboxSetup({ ...input, setupMode: "temporary", secureSetupLink: undefined, temporaryCredential: credential, providerRequiresChange: true });
+    expect(m.update).toHaveBeenCalledWith({ where: { id: "employee" }, data: expect.objectContaining({ mailboxSetupRevision: 2 }) });
+    expect(m.handoffCreate).toHaveBeenCalledOnce();
+    expect(m.enqueue).toHaveBeenCalledOnce();
   });
   it("requires mailbox delivery evidence for the exact employee and setup revision", async () => {
     const confirmedEmployee = { id: "employee", organizationId: "org", companyEmail: "newhire@zentricanalytics.com", mailboxLoginUrl: "https://mail.zentricanalytics.com",
