@@ -88,7 +88,21 @@ describe("employee mailbox setup recovery", () => {
     m.employee.mockResolvedValue(confirmedEmployee);
     await confirmCompanyMailboxAccess({ organizationId: "org", actorUserId: "hr", employeeId: "employee", confirmed: true });
     expect(m.setupNotice).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ AND: [
-      { payload: { path: ["employeeId"], equals: "employee" } }, { payload: { path: ["setupRevision"], equals: 7 } },
+      { payload: { path: ["employeeId"], equals: "employee" } },
+      { OR: [
+        { payload: { path: ["setupRevision"], equals: 7 } },
+        { idempotencyKey: "hr-mailbox-welcome:employee:7" },
+      ] },
     ] }) }));
+  });
+
+  it("keeps confirmation compatible with accepted pre-release setup notices for the same employee and revision", async () => {
+    const confirmedEmployee = { id: "employee", organizationId: "org", companyEmail: "newhire@zentricanalytics.com", mailboxLoginUrl: "https://mail.zentricanalytics.com",
+      mailboxSetupRevision: 3, recruitmentApplication: { id: "app", status: "Hired", stages: [{ stageOrder: 8, status: "Approved" }] } };
+    m.employee.mockResolvedValue(confirmedEmployee);
+    await confirmCompanyMailboxAccess({ organizationId: "org", actorUserId: "hr", employeeId: "employee", confirmed: true });
+    const query = m.setupNotice.mock.calls[0][0].where;
+    expect(query.AND[1].OR).toContainEqual({ idempotencyKey: "hr-mailbox-welcome:employee:3" });
+    expect(query.AND[0]).toEqual({ payload: { path: ["employeeId"], equals: "employee" } });
   });
 });
