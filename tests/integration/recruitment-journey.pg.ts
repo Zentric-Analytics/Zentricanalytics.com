@@ -398,7 +398,7 @@ it('continues one public application through signed recruitment stages and enfor
     expect(signedAgreement.agreementRevisionId).toBe(agreement.activeRevisionId);
 
     const phone = '08030000000';
-    await expectRedirect(submitStage6(form({
+    const onboardingAnswers = {
       fullLegalName: signatureName, dateOfBirth: '1995-01-02', residentialAddress: 'Synthetic Lagos address',
       currentCity: 'Lagos', stateOfResidence: 'Lagos', nationality: 'Nigerian', phoneNumber: phone, email,
       confirmedStartDate: startDate, workModeReadiness: 'Ready', equipmentNeeds: 'None', internetPowerReadiness: 'Ready',
@@ -407,7 +407,12 @@ it('continues one public application through signed recruitment stages and enfor
       emergencyContactPhone: phone,
       signatureName, ...checked('declarationAccuracy', 'employmentAdministrationConsent',
         'finalApprovalAcknowledgement', 'changeNotificationAgreement', 'electronicSignatureConsent'),
-    })), 'stage6_submitted');
+    };
+    await expect(submitStage6(form({ ...onboardingAnswers, employmentEligibilityDocument: file }))).resolves.toMatchObject({
+      fieldErrors: { employmentEligibilityDocument: expect.stringContaining('HR has not requested employment eligibility evidence') },
+    });
+    expect(await prisma.stageSubmission.count({ where: { stage: { applicationId: application.id, stageOrder: 6 } } })).toBe(0);
+    await expectRedirect(submitStage6(form(onboardingAnswers)), 'stage6_submitted');
     const scopedCase = { organizationId: org.id, applicationId: application.id };
     const handover = await prisma.hrRecruitmentHandover.findFirstOrThrow({ where: scopedCase });
     const onboarding = await prisma.stageSubmission.findFirstOrThrow({
@@ -563,7 +568,14 @@ it('continues one public application through signed recruitment stages and enfor
     const mailbox = form({ applicationId: application.id, employeeId: employee.id, companyEmail,
       setupMode: 'provider', loginUrl: 'https://mail.example.test/login', secureSetupLink: 'https://mail.example.test/setup',
       instructions: 'Synthetic mailbox instructions for this test.' });
-    await expectRedirect(sendCompanyMailboxSetupAction(mailbox), 'mailboxSetup=verified');
+    // The deployed action categorizes the service error as instruction feedback.
+    // Verify that missing ownership proof blocks the write and the outbox.
+    await expectRedirect(sendCompanyMailboxSetupAction(mailbox), 'mailboxSetup=instruction');
+    expect(await prisma.hrEmployee.findUniqueOrThrow({ where: { id: employee.id } })).toMatchObject({
+      companyEmail: null, mailboxSetupRevision: 0,
+    });
+    expect(await prisma.hrEmailOutbox.count({ where: { organizationId: org.id, recipient: email, template: 'hr-mailbox-welcome' } })).toBe(0);
+    expect(deliveries).toHaveLength(0);
     await expectRedirect(requestPersonalEmailVerificationAction(form({ applicationId: application.id })), 'emailVerification=sent');
     expect(deliveries).toHaveLength(1);
     const challenge = deliveries[0].text.match(/\/employee-email-verification\/([A-Za-z0-9_-]+) and enter code (\d{6})/);
