@@ -14,7 +14,7 @@ import Users from '../../src/app/hr/admin/users/page';
 import Employees from '../../src/app/hr/admin/employees/page';
 import HiringTeams from '../../src/app/hr/admin/hiring-teams/page';
 import Vacancies from '../../src/app/hr/admin/vacancies/page';
-import Recruitment from '../../src/app/hr/admin/recruitment/page';
+import { RecruitmentReadiness } from '../../src/app/hr/recruitment/RecruitmentReadiness';
 import Stages from '../../src/app/hr/recruitment/page';
 import Documents from '../../src/app/hr/admin/documents/page';
 import Reports from '../../src/app/hr/admin/reports/page';
@@ -25,7 +25,7 @@ const modules = [
   ['Dashboard', () => Dashboard(), true], ['Users', () => Users({ searchParams: Promise.resolve({}) }), true],
   ['Employees', () => Employees({ searchParams: Promise.resolve({}) }), true],
   ['Hiring teams', () => HiringTeams(), true], ['Vacancies', () => Vacancies(), true],
-  ['Recruitment', () => Recruitment(), true], ['Recruitment stages', () => Stages(), false],
+  ['Recruitment readiness', () => RecruitmentReadiness(), true], ['Recruitment & Pre-hire', () => Stages({ searchParams: Promise.resolve({}) }), false],
   ['Documents', () => Documents(), true],
   ['Reports', () => Reports(), true], ['Audits', () => Audits({ searchParams: Promise.resolve({}) }), true],
   ['Settings', () => Settings(), true], ['Security', () => Security({ searchParams: Promise.resolve({}) }), false],

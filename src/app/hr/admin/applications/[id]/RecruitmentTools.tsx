@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
-import { requireRecruitmentRead, assertRecruitmentStageAccess } from "@/lib/hr/recruitment/stage-access";
+import { assertRecruitmentStageAccess } from "@/lib/hr/recruitment/stage-access";
 import { recruitmentTransitionMaps, type RecruitmentApplicationStatus } from "@/lib/hr/recruitment/states";
 import { prisma } from "@/lib/prisma";
 import { WorkflowActionForm } from "./WorkflowActionForm";
@@ -15,29 +14,23 @@ import { OfferDraftForm } from "./OfferDraftForm";
 import { createOfferWithStateAction } from "./actions";
 import { formatInterviewTime } from "@/lib/hr/recruitment/interview-time";
 import { historicalStageRepair } from "@/lib/hr/recruitment/stage-status";
-import { StageAuthorityError } from "@/lib/hr/recruitment/stage-authority-error";
 import { readOfferStartIssuanceIssue, formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
 
 const label = (value: string) => value.replaceAll("_", " ");
 
-export default async function RecruitmentTools({ params }: { params: Promise<{ id: string }> }) {
+// Called after the case page verifies recruitment read access. The data and
+// action checks below retain the standalone tools' organization scope.
+export async function loadRecruitmentTools(id: string) {
   const auth = await requireAuthenticatedUser();
-  const { id } = await params;
-  try {
-    await requireRecruitmentRead(id);
-  } catch (error) {
-    if (error instanceof StageAuthorityError) notFound();
-    throw error;
-  }
   // UI capabilities are scoped to this application; server actions independently recheck them.
   const team = await prisma.$transaction(tx => assertRecruitmentStageAccess(tx, { applicationId: id, organizationId: auth.user.organizationId, actorUserId: auth.user.id, stage: 3 })).then(() => true, () => false);
   const primary = isPrimaryAdministrator({ ...auth.user, roles: auth.roles });
   const canPrepareOffer = team || primary;
-  auth.permissions = new Set(auth.permissions);
+  const permissions = new Set(auth.permissions);
   const recruitmentControls = ["application.review", "application.request_information", "application.shortlist", "application.hold", "application.reject", "interview.schedule", "interview.reschedule", "interview.cancel", "assessment.create"] as const;
   for (const permission of recruitmentControls) {
-    if (!team) auth.permissions.delete(permission);
-    else if (!permission.startsWith("offer.")) auth.permissions.add(permission);
+    if (!team) permissions.delete(permission);
+    else if (!permission.startsWith("offer.")) permissions.add(permission);
   }
 
   const organizationId = auth.user.organizationId;
@@ -55,7 +48,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
     prisma.hrUser.findMany({ where: { organizationId, status: "ACTIVE" }, orderBy: { email: "asc" } }),
     prisma.hrOrganization.findUniqueOrThrow({ where: { id: organizationId }, select: { name: true } }),
   ]);
-  if (!application?.recruitmentStatus) notFound();
+  if (!application?.recruitmentStatus) return null;
   const [vacancy, history, interviews, assessments, answers, offer, audits] = await Promise.all([
     application.vacancyId ? prisma.hrVacancy.findFirst({
       where: { id: application.vacancyId, organizationId },
@@ -82,13 +75,13 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
   const screeningComplete = application.stages.some(stage => stage.stageOrder === 3 && ["Approved", "Completed"].includes(stage.status));
   const decidingOwnOffer = offer?.activeVersion?.createdById === auth.user.id;
   const canApproveOffer = Boolean(vacancy && offer?.status === "PENDING_APPROVAL" && application.currentStageOrder === 4 && screeningComplete &&
-    auth.permissions.has("offer.approve") && (primary || (!decidingOwnOffer && await canReviewVacancyOffer(prisma, {
+    permissions.has("offer.approve") && (primary || (!decidingOwnOffer && await canReviewVacancyOffer(prisma, {
       organizationId, vacancyId: vacancy.id, actorUserId: auth.user.id,
     }, vacancy))));
   const current = application.recruitmentStatus as RecruitmentApplicationStatus;
   const openApplication = !application.deletedAt && !["Rejected", "Withdrawn", "Hired"].includes(application.status) &&
     !["REJECTED", "WITHDRAWN", "HIRED", "ON_HOLD"].includes(application.recruitmentStatus);
-  const mayDraftOffer = openApplication && application.currentStageOrder === 4 && canPrepareOffer && auth.permissions.has("offer.create") &&
+  const mayDraftOffer = openApplication && application.currentStageOrder === 4 && canPrepareOffer && permissions.has("offer.create") &&
     (["FINAL_REVIEW", "OFFER_DRAFT"].includes(current) || (current === "OFFER_PENDING_APPROVAL" && (offer?.status === "REJECTED" ||
       (offer?.status === "APPROVED" && !offer.activeVersion?.employerName)))) &&
     !["ISSUED", "ACCEPTED"].includes(offer?.status ?? "");
@@ -107,11 +100,11 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
     { name: "workplaceCountry", label: "Workplace country code", maxLength: 2, required: true, defaultValue: offer?.activeVersion?.workplaceCountry ?? "" },
     { name: "timezone", label: "Workplace time zone", maxLength: 128, required: true, defaultValue: offer?.activeVersion?.startTimezone ?? "" },
     { name: "workMode", label: "Work mode", required: true, defaultValue: vacancy?.workMode ?? "REMOTE", options: ["REMOTE", "HYBRID", "ONSITE"].map(value => ({ value, label: label(value) })) },
-    { name: "startKind", label: "Contractual start type", required: true, defaultValue: "DATE_ONLY", options: [
-      { value: "DATE_ONLY", label: "Worksite calendar date" }, { value: "DATE_TIME", label: "Worksite local date and time" },
+    { name: "startKind", label: "How is the start specified in the contract?", required: true, defaultValue: "DATE_ONLY", options: [
+      { value: "DATE_ONLY", label: "Calendar date only" }, { value: "DATE_TIME", label: "Date and time in the workplace time zone" },
     ] },
     { name: "startDate", label: "Contractual start date", type: "date", required: true },
-    { name: "startTime", label: "Contractual start time", type: "time", required: true, visibleWhen: { field: "startKind", value: "DATE_TIME" } },
+    { name: "startTime", label: "Start time in the workplace time zone", type: "time", required: true, visibleWhen: { field: "startKind", value: "DATE_TIME" } },
     { name: "probationPeriod", label: "Probation period", maxLength: 80 },
     { name: "contractType", label: "Contract type", required: true, defaultValue: "PERMANENT", maxLength: 80 },
     { name: "expiresAt", label: "Offer expiry (workplace local time)", type: "datetime-local", required: true },
@@ -120,22 +113,10 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
   const canRepair = team && historicalStageRepair(application, application.stages, Boolean(offer || legacyOffer)).stage !== null;
   const interviewReplacements = interviews.filter(row => progress.interviewReplacements.some(item => item.id === row.id));
   const assessmentReplacements = assessments.filter(row => progress.assessmentReplacements.some(item => item.id === row.id));
-  return <main className="space-y-7">
-    <header>
-      <Link className="text-sm font-semibold text-teal-800 underline" href={`/hr/recruitment/${id}`}>Back to stage review</Link>
-      <p className="text-sm font-bold uppercase tracking-widest text-teal-700">{application.applicationReference}</p>
-      <h1 className="mt-2 text-3xl font-bold">Recruitment tools</h1>
-      <p className="mt-2 font-semibold">{application.applicant.fullName}</p>
-      <nav aria-label="Recruitment tool sections" className="mt-4 flex flex-wrap gap-4 text-sm font-semibold text-teal-800">
-        <a href="#screening" className="underline">Interviews and assessments</a>
-        <a href="#offers" className="underline">Versioned offers</a>
-        <a href="#case-actions" className="underline">Case actions</a>
-      </nav>
-      <p className="mt-2 text-slate-600">{application.applicant.applicantNumber} · {application.roleAppliedFor} · {label(current)} · v{application.version}</p>
-    </header>
-
+  return {
+    profile: (
     <details className="rounded-2xl border bg-white p-5">
-        <summary className="cursor-pointer text-lg font-bold">Complete applicant record</summary>
+        <summary className="cursor-pointer text-lg font-bold">Application statement, answers and upload records</summary>
         <dl className="mt-4 grid gap-3 sm:grid-cols-2">
           <Info name="Email" value={application.applicant.email} />
           <Info name="Phone" value={application.applicant.phone ?? "Not provided"} />
@@ -154,9 +135,10 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
         <h3 className="mt-6 font-bold">Documents and exact versions</h3>
         <ul className="mt-2 space-y-2">{application.documents.map((document) => <li className="rounded-xl bg-slate-50 p-3" key={document.id}>{document.kind}: {document.fileName} <span className="text-slate-500">({document.mimeType}, {document.sizeBytes} bytes · uploaded {document.createdAt.toLocaleString()})</span></li>)}</ul>
       </details>
-
+    ),
+    screening: (
     <div id="screening" className="space-y-7">
-    {openApplication && auth.permissions.has("interview.schedule") && !offer && application.currentStageOrder <= 3 &&
+    {openApplication && permissions.has("interview.schedule") && !offer && application.currentStageOrder <= 3 &&
       (interviewReplacements.length > 0 || ['SHORTLISTED', 'INTERVIEW_PENDING', 'FINAL_REVIEW'].includes(application.recruitmentStatus)) ? <section className="rounded-2xl border bg-white p-5">
       <h2 className="text-xl font-bold">Schedule interview</h2>
       <WorkflowActionForm actionName="scheduleInterview" submitLabel="Schedule and notify panel" className="mt-4 grid gap-3 md:grid-cols-2">
@@ -179,30 +161,30 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
       <div className="mt-3 grid gap-4 xl:grid-cols-2">{interviews.map((interview) => {
         const ownFeedback = interview.feedback.find((item) => item.interviewerId === auth.user.id);
         const assigned = interview.participants.some((item) => item.userId === auth.user.id);
-        return <article className="rounded-2xl border bg-white p-4" key={interview.id}>
+        return <article className="rounded-2xl border bg-white p-4" key={interview.id} id={`interview-${interview.id}`}>
           <strong>{interview.title}</strong>
           {interview.awaitingStage3Release && interview.status !== "CANCELLED" &&
             <p className="text-sm font-semibold text-teal-800">The candidate will see this interview when Stage 3 instructions are released.</p>}
           <p className="text-sm text-slate-600">{formatInterviewTime(interview.startsAt, interview.timeZone)} · {interview.status} · v{interview.version}</p>
           <p className="text-sm text-slate-600">{interview.feedback.filter((item) => item.status === "SUBMITTED").length}/{interview.participants.length} final feedback submissions</p>
           {interview.status === "SCHEDULED" ? <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {auth.permissions.has("interview.reschedule") ? <WorkflowActionForm actionName="manageInterview" submitLabel="Reschedule">
+            {permissions.has("interview.reschedule") ? <WorkflowActionForm actionName="manageInterview" submitLabel="Reschedule">
               <HiddenInterview applicationId={application.id} interviewId={interview.id} version={interview.version} action="RESCHEDULE" />
               <input className="input w-full" name="startsAt" aria-label="New start date and time" type="datetime-local" required />
               <input className="input w-full" name="endsAt" aria-label="New end date and time" type="datetime-local" required />
               <input className="input w-full" name="timeZone" aria-label="Interview time zone" defaultValue={interview.timeZone} required />
               <input className="input w-full" name="reason" minLength={3} maxLength={1000} placeholder="Reschedule reason" required />
             </WorkflowActionForm> : null}
-            {auth.permissions.has("interview.cancel") ? <WorkflowActionForm actionName="manageInterview" submitLabel="Cancel interview">
+            {permissions.has("interview.cancel") ? <WorkflowActionForm actionName="manageInterview" submitLabel="Cancel interview">
               <HiddenInterview applicationId={application.id} interviewId={interview.id} version={interview.version} action="CANCEL" />
               <input className="input w-full" name="reason" minLength={3} maxLength={1000} placeholder="Cancellation reason" required />
             </WorkflowActionForm> : null}
-            <WorkflowActionForm actionName="manageInterview" submitLabel="Mark completed">
+            {team && <WorkflowActionForm actionName="manageInterview" submitLabel="Mark completed">
               <HiddenInterview applicationId={application.id} interviewId={interview.id} version={interview.version} action="COMPLETE" />
               <input className="input w-full" name="reason" minLength={3} maxLength={1000} placeholder="Completion reason" required />
-            </WorkflowActionForm>
+            </WorkflowActionForm>}
           </div> : null}
-          {assigned && auth.permissions.has("interview.feedback.submit") ? <WorkflowActionForm actionName="feedback" submitLabel={ownFeedback?.status === "SUBMITTED" ? "Feedback locked" : "Save feedback"}>
+          {assigned && permissions.has("interview.feedback.submit") ? <WorkflowActionForm actionName="feedback" submitLabel={ownFeedback?.status === "SUBMITTED" ? "Feedback locked" : "Save feedback"}>
             <input type="hidden" name="applicationId" value={application.id} />
             <input type="hidden" name="interviewId" value={interview.id} />
             <select className="input w-full" name="mode" aria-label="Feedback action" disabled={ownFeedback?.status === "SUBMITTED"}><option value="DRAFT">Save draft</option><option value="SUBMIT">Submit and lock</option></select>
@@ -217,7 +199,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
     <section className="grid gap-5 xl:grid-cols-2">
       <div>
         <h2 className="text-xl font-bold">Assessments</h2>
-        {openApplication && auth.permissions.has("assessment.create") && application.currentStageOrder <= 3 ? <WorkflowActionForm actionName="createAssessment" submitLabel="Create assessment" className="mt-3 rounded-2xl border bg-white p-4 space-y-2">
+        {openApplication && permissions.has("assessment.create") && application.currentStageOrder <= 3 ? <WorkflowActionForm actionName="createAssessment" submitLabel="Create assessment" className="mt-3 rounded-2xl border bg-white p-4 space-y-2">
           <input type="hidden" name="applicationId" value={application.id} />
           {assessmentReplacements.length > 0 && <label>Replace cancelled assessment<select className="input" name="replacesAssessmentId" required>
             <option value="">Select an assessment</option>{assessmentReplacements.map(row => <option key={row.id} value={row.id}>{row.assessmentType} · {row.createdAt.toUTCString()}</option>)}
@@ -227,7 +209,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
           <select className="input w-full" name="evaluatorId" aria-label="Evaluator" required><option value="">Evaluator</option>{users.map((user) => <option value={user.id} key={user.id}>{user.email}</option>)}</select>
           <input className="input w-full" name="dueAt" aria-label="Due date and time (optional)" type="datetime-local" />
         </WorkflowActionForm> : null}
-        {assessments.map((assessment) => <article className="mt-3 rounded-2xl border bg-white p-4" key={assessment.id}>
+        {assessments.map((assessment) => <article className="mt-3 rounded-2xl border bg-white p-4" key={assessment.id} id={`assessment-${assessment.id}`}>
           <strong>{assessment.assessmentType}</strong><p className="text-sm text-slate-600">{assessment.status} · v{assessment.version} · due {assessment.dueAt?.toLocaleString() ?? "not set"}</p>
           {assessment.awaitingStage3Release && assessment.status !== "CANCELLED" &&
             <p className="text-sm font-semibold text-teal-800">The candidate will see this assessment when Stage 3 instructions are released.</p>}
@@ -236,7 +218,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
             const response = assessmentResponse(submission.payload, assessment.id);
             return response ? <section key={submission.id} className="my-3 rounded border p-3"><h3 className="font-semibold">Candidate response</h3><p className="whitespace-pre-wrap">{response}</p><p>Submitted: {submission.submittedAt?.toUTCString()}</p></section> : null;
           })}
-          {auth.permissions.has("assessment.evaluate") && !["COMPLETED", "CANCELLED"].includes(assessment.status) ? <WorkflowActionForm actionName="evaluateAssessment" submitLabel="Update assessment">
+          {permissions.has("assessment.evaluate") && !["COMPLETED", "CANCELLED"].includes(assessment.status) ? <WorkflowActionForm actionName="evaluateAssessment" submitLabel="Update assessment">
             <input type="hidden" name="assessmentId" value={assessment.id} /><input type="hidden" name="applicationId" value={application.id} /><input type="hidden" name="expectedVersion" value={assessment.version} />
             <select className="input w-full" name="to" aria-label="Assessment status"><option>IN_PROGRESS</option><option>COMPLETED</option><option>CANCELLED</option></select>
             <input className="input w-full" name="score" aria-label="Score from 0 to 100" type="number" min={0} max={100} placeholder="Score 0–100 for completion" />
@@ -248,7 +230,8 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
 
       </section>
     </div>
-
+    ),
+    offers: (
     <section id="offers" className="rounded-2xl border bg-white p-5">
       <div>
         <h2 className="text-xl font-bold">Versioned offer</h2>
@@ -256,7 +239,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
           <h3 className="font-semibold">Offer readiness</h3>
           <ul className="mt-2 space-y-2">
             <li>Application · {screeningComplete ? "Stage 3 review complete." : "Complete Stage 3 review before drafting an offer."} <Link className="underline" href={`/hr/recruitment/${id}#stage-3`}>Review Stage 3</Link></li>
-            <li>Access · {canPrepareOffer && auth.permissions.has("offer.create") ? "You have draft Offer authority."
+            <li>Access · {canPrepareOffer && permissions.has("offer.create") ? "You have draft Offer authority."
               : "Drafting needs Offer creation permission and an active hiring-team assignment or verified primary administrator authority."} <Link className="underline" href="/hr/admin/hiring-teams">Review hiring teams</Link></li>
             {mayDraftOffer && <li>Draft · Enter the employer, contractual workplace and its time zone on the Offer.</li>}
             {offer && <li>Approval · {offer.status === "APPROVED" ? "The active Offer version is approved."
@@ -272,15 +255,15 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
                 submitLabel={offer ? "Create new immutable version" : "Create draft offer"}
                 className="mt-3 rounded-2xl border bg-white p-4 grid gap-2 sm:grid-cols-2" />
         ) : null}
-        {offer ? <article className="mt-3 rounded-2xl border bg-white p-4">
+        {offer ? <article id={`offer-${offer.id}`} className="mt-3 rounded-2xl border bg-white p-4">
           <strong>Status: {offer.status} · record v{offer.version}</strong>
           <p className="text-sm text-slate-600">Active version: {offer.activeVersion?.version ?? "none"} · accepted version: {offer.acceptedVersion?.version ?? "none"}</p>
           <ul className="mt-2 text-sm">{offer.versions.map((version) => <li key={version.id}>v{version.version} · {version.positionTitle}{version.employerName ? ` · ${version.employerName} · ${version.location} (${version.workplaceCountry})` : ""} · {version.currency} {version.salary.toString()} · start {formatEmploymentStart(version)} · expires {formatInterviewTime(version.expiresAt, version.startTimezone ?? "UTC")}</li>)}</ul>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            {openApplication && canPrepareOffer && screeningComplete && application.currentStageOrder === 4 && offer.status === "DRAFT" && auth.permissions.has("offer.submit") ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="SUBMIT" labelText="Submit for approval" /> : null}
+            {openApplication && canPrepareOffer && screeningComplete && application.currentStageOrder === 4 && offer.status === "DRAFT" && permissions.has("offer.submit") ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="SUBMIT" labelText="Submit for approval" /> : null}
             {openApplication && offer.status === "PENDING_APPROVAL" && canApproveOffer ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="APPROVE" labelText="Approve exact version" /> : null}
             {openApplication && offer.status === "PENDING_APPROVAL" && canApproveOffer ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="REJECT" labelText="Decline internally — notify hiring team" /> : null}
-            {openApplication && canPrepareOffer && screeningComplete && application.currentStageOrder === 4 && offer.status === "APPROVED" && auth.permissions.has("offer.issue") ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="ISSUE" labelText="Issue offer" /> : null}
+            {openApplication && canPrepareOffer && screeningComplete && application.currentStageOrder === 4 && offer.status === "APPROVED" && permissions.has("offer.issue") ? <OfferAction applicationId={application.id} offerId={offer.id} version={offer.version} operation="ISSUE" labelText="Issue offer" /> : null}
           </div>
           {offer.status === "PENDING_APPROVAL" && decidingOwnOffer && !primary && <p>A different authorized reviewer must decide this offer version.</p>}
           {offer.status === "REJECTED" ? <p className="mt-3 text-sm">An authorized reviewer declined this recommendation internally. The hiring team must select Rejected in the application transition control to notify the applicant. No rejection email was sent to the applicant by this offer decision.</p> : null}
@@ -289,6 +272,8 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
       </div>
     </section>
 
+    ),
+    actions: (
       <details id="case-actions" className="rounded-2xl border bg-white p-5">
         <summary className="cursor-pointer text-lg font-bold">Case actions</summary>
         {canRepair ?
@@ -300,7 +285,7 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
         <div className="mt-4 space-y-4">
           {!application.deletedAt && !["Rejected", "Withdrawn", "Hired"].includes(application.status) && recruitmentTransitionMaps.application[current].map((to) => {
             const permission = transitionPermissionForView[to as keyof typeof transitionPermissionForView];
-            if (!permission || !auth.permissions.has(permission)) return null;
+            if (!permission || !permissions.has(permission)) return null;
             return <WorkflowActionForm actionName="transition" submitLabel={label(to)} key={to}>
               <input type="hidden" name="applicationId" value={application.id} />
               <input type="hidden" name="expectedVersion" value={application.version} />
@@ -311,13 +296,16 @@ export default async function RecruitmentTools({ params }: { params: Promise<{ i
         </div>
       </details>
 
+    ),
+    history: (<div className="space-y-5">
     <section className="grid gap-5 xl:grid-cols-2">
       <div><h2 className="text-xl font-bold">Immutable stage history</h2>{history.map((item) => <article className="mt-3 rounded-2xl border bg-white p-4" key={item.id}><strong>{label(item.newState)}</strong><p className="text-sm text-slate-600">{item.createdAt.toLocaleString()} · {item.reason}</p></article>)}</div>
       <div><h2 className="text-xl font-bold">Permitted audit summary</h2>{audits.map((item) => <article className="mt-3 rounded-2xl border bg-white p-4" key={item.id}><strong>{item.action}</strong><p className="text-sm text-slate-600">{item.createdAt.toLocaleString()} · correlation {item.correlationId ?? "not recorded"}</p></article>)}</div>
     </section>
     <WorkflowExceptions applicationId={application.id} organizationId={organizationId} actorUserId={auth.user.id}
       stage={application.currentStageOrder} status={application.status} acceptedVersionId={offer?.acceptedVersionId ?? null} progress={progress} />
-  </main>;
+    </div>),
+  };
 }
 
 function Info({ name, value }: { name: string; value: string }) {

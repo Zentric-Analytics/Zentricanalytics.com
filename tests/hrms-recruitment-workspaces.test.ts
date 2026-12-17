@@ -12,7 +12,8 @@ describe("Unit 3 connected recruitment workspaces", () => {
     expect(page).toContain('<Info name="Responsible HR" value={vacancy?.responsibleHrUser?.email ?? "Not assigned — named HR person required"} />');
     expect(page).toContain('<Info name="Hiring Team" value={vacancy?.hiringTeam?.name ?? "Not assigned"} />');
     expect(page).not.toContain("responsibleHrTeam");
-    expect(read("src/app/hr/recruitment/[id]/tools/page.tsx")).toContain('export { default } from "@/app/hr/admin/applications/[id]/RecruitmentTools"');
+    expect(read("src/app/hr/recruitment/[id]/tools/page.tsx")).toContain("requireRecruitmentRead(id)");
+    expect(read("src/app/admin/applications/[id]/RecruitmentDetail.tsx")).toContain("tools?.profile");
   });
 
   it("validates assessment creation inputs and evaluator assignment", () => {
@@ -68,7 +69,7 @@ describe("Unit 3 connected recruitment workspaces", () => {
   it("renders complete applicant, interview, assessment, and offer workspaces", () => {
     const page = read("src/app/hr/admin/applications/[id]/RecruitmentTools.tsx");
     for (const section of [
-      "Complete applicant record",
+      "Application statement, answers and upload records",
       "Screening answers",
       "Documents and exact versions",
       "Interviews and private feedback",
@@ -154,7 +155,7 @@ describe("Unit 3 connected recruitment workspaces", () => {
   });
 
   it("links every handover and pre-hire queue record to an actionable workspace", () => {
-    const queue = read("src/app/hr/admin/recruitment/page.tsx");
+    const queue = read("src/app/hr/recruitment/RecruitmentReadiness.tsx");
     expect(queue).toContain("Review HR handover");
     expect(queue).toContain("Manage employee access");
   });

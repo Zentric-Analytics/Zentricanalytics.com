@@ -12,12 +12,12 @@ const review = { application, stage: 2, status: "Under Review", submitted: true 
 
 describe("primary recruitment review", () => {
   it("routes the recruitment register and old review bookmarks into the same stage workspace", async () => {
-    const register = readFileSync("src/app/hr/admin/recruitment/page.tsx", "utf8");
-    expect(register).toContain('href={`/hr/recruitment/${application.id}`}>Review application');
+    const register = readFileSync("src/app/admin/applications/RecruitmentList.tsx", "utf8");
+    expect(register).toContain('href={`/hr/recruitment/${application.id}`}>Open stage review');
     expect(register).not.toContain("/hr/admin/applications/");
     await ApplicationReviewEntry({ params: Promise.resolve({ id: "app-id" }), searchParams: Promise.resolve({ error: "stage_submission_changed" }) });
     expect(redirect).toHaveBeenCalledWith("/hr/recruitment/app-id?error=stage_submission_changed");
-    expect(readFileSync("src/app/hr/recruitment/[id]/tools/page.tsx", "utf8")).toContain("/RecruitmentTools");
+    expect(readFileSync("src/app/hr/recruitment/[id]/tools/page.tsx", "utf8")).toContain("requireRecruitmentRead(id)");
   });
 
   it("only offers normal review on the current submitted stage", () => {

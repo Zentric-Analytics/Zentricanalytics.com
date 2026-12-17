@@ -12,7 +12,7 @@ describe("HRMS authentication redesign", () => {
     expect(actions).toContain("sealHrCredential"); expect(actions).toContain("httpOnly: true"); expect(actions).toContain("CHALLENGE_TTL = 5 * 60"); expect(actions).toContain("challenge.ipHash !== sha256(ip)");
   });
   it("uses real notification counts in the authenticated header", () => {
-    const layout = read("src/app/hr/admin/layout.tsx"); const shell = read("src/components/HrAdminShell.tsx");
+    const layout = read("src/components/HrAdminFrame.tsx"); const shell = read("src/components/HrAdminShell.tsx");
     expect(layout).toContain("hrNotification.findMany"); expect(layout).toContain("notifications.filter(item => !item.readAt).length"); expect(shell).toContain("HrNotificationCenter"); expect(shell).toContain("unread={unread}");
   });
 });

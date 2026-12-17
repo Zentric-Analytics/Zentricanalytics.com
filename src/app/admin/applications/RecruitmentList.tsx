@@ -3,7 +3,6 @@ import Link from 'next/link';
 import type { Prisma } from '@prisma/client';
 import { redirect } from 'next/navigation';
 
-import { AdminLogoutButton } from '@/components/AdminLogoutButton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { prisma, isDatabaseConfigured } from '@/lib/prisma';
 import { recruitmentOversight } from '@/lib/hr/recruitment/stage-access';
@@ -59,7 +58,7 @@ export default async function AdminApplications({ searchParams }: { searchParams
   const adminSession = auth.user;
   console.info('adminSessionPresentOnPageLoad', { page: '/admin/applications', present: Boolean(adminSession) });
   if (!adminSession) redirect('/admin/login');
-  if (!isDatabaseConfigured()) return <main>DATABASE_URL is required for admin records.</main>;
+  if (!isDatabaseConfigured()) return <p>DATABASE_URL is required for admin records.</p>;
 
   const query = params.q?.trim();
   const stageFilter = params.stage && stageOptions.some((stage) => stage === Number(params.stage)) ? Number(params.stage) : undefined;
@@ -86,16 +85,14 @@ export default async function AdminApplications({ searchParams }: { searchParams
   const { underReview, actionNeeded, offersPending, hired } = summarizeRecruitment(applications);
 
   return (
-    <main className="admin-workspace min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-7xl px-4 py-8">
+    <div className="admin-workspace">
+      <div className="min-w-0">
         <header className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">Internal HR workspace</p>
-              <h1 className="mt-2 text-3xl font-bold text-slate-950">Hiring admin</h1>
+              <h1 className="mt-2 text-3xl font-bold text-slate-950">Recruitment &amp; Pre-hire</h1>
               <p className="mt-2 max-w-3xl text-slate-600">Live candidate and application workspace for reviewing submissions, moving candidates through stages, and managing hiring records.</p>
             </div>
-            <div className="flex flex-col gap-2 text-sm text-slate-600 lg:items-end"><span>Signed in as {adminSession.email}</span><AdminLogoutButton /></div>
           </div>
         </header>
 
@@ -112,7 +109,7 @@ export default async function AdminApplications({ searchParams }: { searchParams
 
         <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
           <form className="grid gap-3 lg:grid-cols-[1fr_180px_220px_auto]">
-            <input className="input" name="q" defaultValue={query} placeholder="Search candidate, email, role, or application ID" />
+            <input className="input" name="q" aria-label="Search applications" defaultValue={query} placeholder="Search candidate, email, role, or application ID" />
             <select className="input" name="stage" defaultValue={stageFilter ?? ''} aria-label="Filter by current stage">
               <option value="">All stages</option>{stageOptions.map((stage) => <option value={stage} key={stage}>Stage {stage}</option>)}
             </select>
@@ -121,7 +118,7 @@ export default async function AdminApplications({ searchParams }: { searchParams
             </select>
             <button className="btn btn-primary">Search</button>
           </form>
-          <div className="mt-4 flex flex-wrap gap-2 text-sm"><Link className="btn btn-secondary" href="/admin/applications">Active applications</Link><Link className="btn btn-secondary" href="/admin/applications/deleted">Deleted applications</Link></div>
+          <div className="mt-4 flex flex-wrap gap-2 text-sm"><Link className="btn btn-secondary" href="/hr/recruitment">Clear filters</Link><Link className="btn btn-secondary" href="/hr/recruitment/archive">Deleted applications</Link></div>
         </section>
 
         <section className="mt-6 space-y-4">
@@ -157,6 +154,6 @@ export default async function AdminApplications({ searchParams }: { searchParams
           })}
         </section>
       </div>
-    </main>
+    </div>
   );
 }

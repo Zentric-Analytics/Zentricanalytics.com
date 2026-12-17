@@ -3,7 +3,7 @@
   display: none;
 }
 
-@media (width < 768px), (min-width: 768px) and ((min-height: 500px) or (orientation: portrait)) {
+@media (width < 768px), (min-width: 768px) and (min-height: 0px) {
   :global([data-recruitment-layout="stage"]) .governed,
   :global([data-recruitment-layout="stage"]) .amendment {
     margin-bottom: 0;
@@ -40,7 +40,7 @@
     font-size: 24px;
   }
 
-  :global([data-recruitment-layout="stage"]) .legacy {
+  :global([data-recruitment-layout="stage"]) .offerDetailsGrid {
     display: block;
     margin-top: 0;
   }
@@ -130,10 +130,6 @@
 
   :global([data-recruitment-layout="stage"]) .noteLabel + textarea::placeholder {
     color: transparent;
-  }
-
-  :global([data-recruitment-layout="stage"]) .legacyPendingCopy {
-    display: none;
   }
 
   :global([data-recruitment-layout="stage"]) .confirmation {

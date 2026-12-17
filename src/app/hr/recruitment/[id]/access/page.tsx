@@ -102,7 +102,7 @@ export default async function EmployeeAccessPage({ params, searchParams }: { par
   const canVerifyMailbox = canManageLifecycle && auth.permissions.has("employee.update");
   const canManuallyActivate = canManageLifecycle && auth.permissions.has("employee.activate");
 
-  return <main className="mx-auto max-w-4xl space-y-6 p-6">
+  return <section className="mx-auto max-w-4xl space-y-6">
     <header><h1 className="text-3xl font-bold">Employee Account Setup</h1><p className="mt-2">{app.applicant.fullName} · {app.applicationId}</p><p>Personal delivery address: {app.applicant.email} · {personalEmailVerified ? `Ownership verified${recoveryEmailProof?.verifiedAt ? ` on ${recoveryEmailProof.verifiedAt.toLocaleString()}` : " through existing Stage 1 evidence"}` : "Ownership verification required"}</p></header>
     {employee ? <>
       <section className="space-y-3 rounded-xl border p-5">
@@ -120,7 +120,7 @@ export default async function EmployeeAccessPage({ params, searchParams }: { par
       </section>
 
       <section className="space-y-4 rounded-xl border p-5">
-        <h2 className="text-xl font-bold">Company mailbox onboarding</h2>
+        <h2 className="text-xl font-bold">1. Company mailbox setup</h2>
         <p>HRMS manages onboarding for an existing mailbox. It does not create mailboxes or manage email hosting.</p>
         <p><strong>Assigned company email:</strong> {employee.companyEmail ?? "Not assigned"} · {mailboxVerified ? `Verified ${employee.mailboxVerifiedAt?.toLocaleString()} by ${employee.mailboxVerifiedBy?.email ?? "HR reviewer"}` : "Mailbox access not verified"}</p>
         {mailboxSetup === "queued" && <p role="status" className="rounded bg-green-50 p-3">Setup instructions were queued for the verified personal email. Check the communication status below; queuing does not confirm inbox delivery.</p>}
@@ -142,23 +142,29 @@ export default async function EmployeeAccessPage({ params, searchParams }: { par
       </section>
 
       <section className="space-y-3 rounded-xl border p-5">
-        <h2 className="text-xl font-bold">HRMS account and activation readiness</h2>
+        <h2 className="text-xl font-bold">2. HRMS account and MFA setup</h2>
+        <ul className="space-y-2">
+          {requirement("HRMS invitation accepted", invitationAccepted)}
+          {requirement("Company email verified", emailVerified)}
+          {requirement("Password established", Boolean(employee.user?.passwordHash))}
+          {requirement("HRMS MFA enabled", Boolean(employee.user?.mfaEnabled && employee.user.mfaSecretEncrypted))}
+        </ul>
+        <p>Invitation, password and MFA setup prepare an account; they do not activate employment. The scheduler reevaluates eligible records every five minutes and retries blocked readiness on a bounded backoff.</p>
+        {canInvite && employee.companyEmail && mailboxVerified && invitations.length === 0 && <form action={sendLinkedInvitationAction}><input type="hidden" name="employeeId" value={employee.id} /><button className="btn btn-primary">Issue HRMS invitation to verified company email</button></form>}
+        {canManuallyActivate && ["PRE_HIRE", "READY_FOR_START"].includes(employee.employmentStatus) && <form action={activateLinkedEmployeeAction}><input type="hidden" name="applicationId" value={id} /><button className="btn btn-secondary">Activate employee manually (authorized recovery)</button></form>}
+      </section>
+
+      <section className="space-y-3 rounded-xl border p-5">
+        <h2 className="text-xl font-bold">3. Employee activation</h2>
         <ul className="space-y-2">
           {requirement("Personal email ownership", personalEmailVerified, personalEmailVerified ? "Existing Stage 1 or completed onboarding email OTP evidence" : "Authorized HR can send a one-time code from this workspace")}
           {requirement("Stage 8 hiring authorization", finalApproved)}
           {requirement("Accepted contractual start terms", Boolean(term))}
           {requirement("Company mailbox assigned", Boolean(companyEmail))}
           {requirement("Company mailbox access confirmed", mailboxVerified, employee.mailboxVerifiedAt?.toLocaleString())}
-          {requirement("HRMS invitation accepted", invitationAccepted)}
-          {requirement("Company email verified", emailVerified)}
-          {requirement("Password established", Boolean(employee.user?.passwordHash))}
-          {requirement("HRMS MFA enabled", Boolean(employee.user?.mfaEnabled && employee.user.mfaSecretEncrypted))}
           {requirement("Contractual start reached", startReached, term ? formatEmploymentStart(term) : undefined)}
           {requirement("Employee activation recorded", Boolean(activationRecord?.employeeActivatedAt), activationRecord?.employeeActivatedAt?.toLocaleString())}
         </ul>
-        <p>Invitation, password and MFA setup prepare an account; they do not activate employment. The scheduler reevaluates eligible records every five minutes and retries blocked readiness on a bounded backoff.</p>
-        {canInvite && employee.companyEmail && mailboxVerified && invitations.length === 0 && <form action={sendLinkedInvitationAction}><input type="hidden" name="employeeId" value={employee.id} /><button className="btn btn-primary">Issue HRMS invitation to verified company email</button></form>}
-        {canManuallyActivate && ["PRE_HIRE", "READY_FOR_START"].includes(employee.employmentStatus) && <form action={activateLinkedEmployeeAction}><input type="hidden" name="applicationId" value={id} /><button className="btn btn-secondary">Activate employee manually (authorized recovery)</button></form>}
         {activationResult && <p role="status">{activationOutcome(activationResult)}</p>}
         {activationAttempts.length > 0 && <div><h3 className="font-semibold">Latest activation attempts</h3><ul>{activationAttempts.map((attempt, index) => <li key={`${attempt.startedAt.toISOString()}-${index}`}>{attempt.startedAt.toLocaleString()} · {attempt.source} · {attempt.status} · {activationReason(attempt.reasonCode)} · {attempt.actor?.email ?? "System"}</li>)}</ul></div>}
         {employee.user?.lastLoginAt && <p>Last successful HRMS sign-in: {employee.user.lastLoginAt.toLocaleString()}</p>}
@@ -178,5 +184,5 @@ export default async function EmployeeAccessPage({ params, searchParams }: { par
     </> : <section className="rounded-xl border p-5"><h2 className="text-xl font-bold">Employee conversion is not complete</h2><p>Finish the approved existing Stage 8 workflow first. This workspace never creates a second employee record or repeats final hiring approval.</p></section>}
     <a href={`/hr/recruitment/${id}`}>Back to application history</a>
     {employee && auth.permissions.has("employee.read_all") && <a href={`/hr/admin/employees/${employee.id}`}>Open linked employee profile</a>}
-  </main>;
+  </section>;
 }

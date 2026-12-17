@@ -5,17 +5,15 @@ import { PortalFeedback } from "./PortalFeedback";
 import { PortalForm } from "./PortalForm";
 import { PortalSubmitButton } from "./PortalSubmitButton";
 import { isActionableStageStatus, isReviewStageStatus, isCompletedStageStatus, isRejectedStageStatus, isComplete, isCandidateActionable, isSelectable } from "@/lib/candidate-portal-state";
-import { PortalHiringProcess, PortalProgress } from "./PortalProgress";
+import { PortalHiringProcess } from "./PortalProgress";
 import { Stage2Form } from "./Stage2Form";
 import { loadStage2Correction } from "@/lib/hr/recruitment/stage2-corrections";
 import { isCurrentRecruitmentStage } from "@/lib/hr/recruitment/stage-review";
 import formStyles from "./portal-forms.module.css";
 import type { Prisma } from "@prisma/client";
 
-import { PageShell } from "@/components/PageShell";
+import { CandidateTrackerFrame } from "../CandidateTrackerFrame";
 import { Section } from "@/components/Section";
-import { SiteFooter } from "@/components/SiteFooter";
-import { SiteHeader } from "@/components/SiteHeader";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
   parseStage3Metadata,
@@ -105,8 +103,8 @@ export default async function Portal({
 
   if (!access) {
     return (
-      <PageShell>
-        <Section eyebrow="Candidate portal" title="Session expired">
+      <CandidateTrackerFrame>
+        <Section eyebrow="Candidate portal" title="Session expired" className={styles.portal}>
           <div className="card max-w-2xl p-5 sm:p-6">
             <h2 className="text-xl font-bold text-ink">
               Open your portal again
@@ -120,7 +118,7 @@ export default async function Portal({
             </Link>
           </div>
         </Section>
-      </PageShell>
+      </CandidateTrackerFrame>
     );
   }
 
@@ -212,14 +210,8 @@ export default async function Portal({
   const progressStages = portalStages.map(stage => ({ ...stage, preparing: stage.order === 3 && preparingScreening }));
   const releasedStage3Instructions = stage3Metadata.releasedAt ? <>
     <div className={formStyles.screeningHeader}>
-      <p className={`text-xs font-semibold uppercase tracking-[0.2em] text-brand ${formStyles.legacyOnly}`}>
-        Stage 3 workspace
-      </p>
       <h3 className={`mt-2 text-lg font-bold text-ink ${formStyles.heading}`}>
-        {stage3Metadata.title ?? <>
-          <span className={formStyles.legacyOnly}>Screening / Interview / Assessment</span>
-          <span hidden className={formStyles.desktopOnly}>Screening instructions</span>
-        </>}
+        {stage3Metadata.title ?? "Screening instructions"}
       </h3>
       <p className="mt-1 text-sm text-slate-600">
         Screening type:{" "}
@@ -341,34 +333,13 @@ export default async function Portal({
       : governedHandover?.status === "CONVERTED_TO_PRE_HIRE"
         ? "Transferred to employee onboarding"
         : "Offer accepted — employment agreement is next";
-  const stageLayout = governedLifecycleActive || (selectedStage?.order ?? 1) > 1;
   const offerStage = stageDefs[3];
 
-  const portal = (
-    <PageShell
-      header={stageLayout ? <>
-        <div className={styles.legacyChrome}><SiteHeader /></div>
-        <header className={`${applicationStyles.masthead} ${styles.portalMasthead}`}>
-          <div className={applicationStyles.mastheadInner}>
-            <div className={applicationStyles.brandArea}>
-              <Link href="/" className={applicationStyles.wordmark}>Zentric <span>Analytics</span></Link>
-              <span className={applicationStyles.careersLabel}>Careers</span>
-            </div>
-            <Link href="/careers" className={applicationStyles.back}>← <span>Back to careers</span></Link>
-          </div>
-        </header>
-      </> : undefined}
-      footer={stageLayout ? <>
-        <div className={styles.legacyChrome}><SiteFooter /></div>
-        <footer className={`${applicationStyles.footer} ${styles.portalFooter}`}>
-          <span>Zentric Analytics</span>
-          <span>Candidate application · {governedLifecycleActive ? offerStage.title : selectedStage?.title}</span>
-        </footer>
-      </> : undefined}
-    >
-      <Section eyebrow="Candidate portal" title="Track your application" className={stageLayout ? styles.portal : undefined}>
+  return (
+    <CandidateTrackerFrame>
+      <Section eyebrow="Candidate portal" title="Track your application" className={styles.portal}>
         <PortalFeedback error={error} success={success} />
-        {!governedLifecycleActive && <a href="#portal-progress-title" className={`mb-4 inline-flex min-h-11 items-center text-sm font-semibold text-brand underline lg:hidden ${styles.legacyJump}`}>Choose another stage</a>}
+        {!governedLifecycleActive && <a href="#portal-progress-title" className={`mb-4 inline-flex min-h-11 items-center text-sm font-semibold text-brand underline lg:hidden`}>Choose another stage</a>}
         <form action={signOutCandidate} className={`mb-4 flex justify-end ${styles.signOut}`}><PortalSubmitButton className="btn btn-secondary">Sign out</PortalSubmitButton></form>
         {recoveryWindowOpen && <section className="card mb-5 space-y-4 p-5" aria-labelledby="verification-recovery-title">
           <div><h2 id="verification-recovery-title" className="text-xl font-bold">Verification requirements</h2><p className="mt-1 text-sm text-slate-600">These checks can be resolved without restarting completed recruitment stages. Identity and employment eligibility are separate decisions.</p></div>
@@ -402,7 +373,7 @@ export default async function Portal({
             </PortalForm>}
         </section>}
         <div className={governedLifecycleActive ? styles.governedWorkspace : styles.governedHistory}>
-          {governedLifecycleActive && <PortalHiringProcess portalStages={portalStages} selectedStageOrder={currentStage?.order} mobileSelectedStageOrder={offerStage.order} readOnly />}
+          {governedLifecycleActive && <PortalHiringProcess portalStages={portalStages} selectedStageOrder={offerStage.order} readOnly />}
           <div className={styles.governedContent}>
             {governedLifecycleActive && <header className={styles.governedIntro}>
               <p className={`${applicationStyles.stageLabel} ${styles.stageLabel}`}>Stage {offerStage.order} of {stageDefs.length}</p>
@@ -455,7 +426,7 @@ export default async function Portal({
           </div>
         </div>
         {!governedLifecycleActive && <div className={`grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)] lg:items-start ${styles.workspace}`}>
-          {stageLayout && <PortalHiringProcess portalStages={progressStages} selectedStageOrder={selectedStage?.order} />}
+          <PortalHiringProcess portalStages={progressStages} selectedStageOrder={selectedStage?.order} />
           <section
             className={`card overflow-hidden p-0 lg:col-start-1 lg:row-start-1 ${styles.overview}`}
             aria-labelledby="portal-overview-title"
@@ -533,21 +504,17 @@ export default async function Portal({
           >
             <div className={`flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between ${styles.stageIntro}`}>
               <div>
-                <p className={`text-base font-bold uppercase tracking-[0.18em] text-accent ${styles.legacyStageLabel}`}>
-                  Stage workspace
-                </p>
-                {stageLayout && <p className={`${applicationStyles.stageLabel} ${styles.stageLabel}`}>Stage {selectedStage?.order} of {stageDefs.length}</p>}
+                <p className={applicationStyles.stageLabel}>Stage {selectedStage?.order ?? currentStage?.order} of {stageDefs.length}</p>
                 <h2
                   id="selected-stage-title"
                   tabIndex={-1}
                   className={`mt-2 text-2xl font-bold tracking-tight text-ink ${styles.stageTitle}`}
                 >
-                  <span className={styles.legacyStageLabel}>Stage {selectedStage?.order ?? currentStage?.order}:{" "}</span>
                   {selectedStage?.title ??
                     currentStage?.title ??
                     "Application stage"}
                 </h2>
-                {stageLayout && !selectedScreeningPending && <>
+                {!selectedScreeningPending && <>
                   <p className={`${applicationStyles.introText} ${styles.mobileDescription}`}>{selectedStage?.applicantAction}</p>
                   <p className={`${applicationStyles.requiredNote} ${styles.mobileRequired}`}><span aria-hidden="true">*</span> Required fields</p>
                 </>}
@@ -743,7 +710,7 @@ export default async function Portal({
                   This offer is closed and no decision can be submitted.
                 </p>
               ) : showOfferDecision ? (
-                <div className={`mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)] ${offerStyles.legacy}`}>
+                <div className={`mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)] ${offerStyles.offerDetailsGrid}`}>
                   <div className={`rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 ${offerStyles.details}`}>
                     <h3 className={`text-lg font-bold text-ink ${offerStyles.heading}`}>
                       Offer details
@@ -810,7 +777,6 @@ export default async function Portal({
                         Decline Offer
                       </PortalSubmitButton>
                     </div>
-                    <p className={`text-xs text-slate-500 ${offerStyles.legacyPendingCopy}`}>Submitting...</p>
                   </PortalForm>
                 </div>
               ) : (
@@ -911,7 +877,7 @@ export default async function Portal({
               ) : selectedStageStatus === "Correction Requested" ? (
                 <p className={`mt-5 whitespace-pre-wrap rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900 ${offerStyles.status} ${offerStyles.attention}`}>{stageEightNote ?? 'A final HR review item needs attention. Contact the hiring team for current instructions.'}</p>
               ) : selectedStageIsComplete ? (
-                <p className={`mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 ${offerStyles.status} ${offerStyles.complete}`}>Final HR approval completed. Your hiring workflow is complete. HR will contact you with next operational steps.</p>
+                <p className={`mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 ${offerStyles.status} ${offerStyles.complete}`}>Final HR approval is complete. Follow the setup instructions sent by HR. Mailbox setup, account verification and MFA prepare your access. My HR is the employee workspace once HR activates your employment.</p>
               ) : selectedStageIsRejected ? (
                 <p className={`mt-5 whitespace-pre-wrap rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800 ${offerStyles.status} ${offerStyles.declined}`}>{stageEightNote ?? 'Final HR approval was not completed. Contact the hiring team for more information.'}</p>
               ) : (
@@ -924,11 +890,9 @@ export default async function Portal({
               </p>
             )}
           </section>
-          <PortalProgress portalStages={progressStages} selectedStageOrder={selectedStage?.order} progressPercent={progressPercent} />
 
         </div>}
       </Section>
-    </PageShell>
+    </CandidateTrackerFrame>
   );
-  return stageLayout ? <div className={styles.shell} data-recruitment-layout="stage">{portal}</div> : portal;
 }

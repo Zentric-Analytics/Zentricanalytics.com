@@ -42,13 +42,13 @@ export function OfferDraftForm(props: Omit<ComponentProps<typeof OrganizationRec
 export function AmendmentStartFields() {
   const [kind, setKind] = useState("DATE_ONLY");
   return <>
-    <label className="grid gap-1">Start type<select className="input" name="startKind" value={kind}
+    <label className="grid gap-1">How is the start specified in the contract?<select className="input" name="startKind" value={kind}
       onChange={event => setKind(event.currentTarget.value)}>
-      <option value="DATE_ONLY">Date only</option><option value="DATE_TIME">Date and local time</option>
+      <option value="DATE_ONLY">Calendar date only</option><option value="DATE_TIME">Date and time in the workplace time zone</option>
     </select></label>
-    <label className="grid gap-1">New worksite date<input className="input" name="startDate" type="date" required /></label>
+    <label className="grid gap-1">New contractual start date<input className="input" name="startDate" type="date" required /></label>
     <label hidden={kind !== "DATE_TIME"} className={kind === "DATE_TIME" ? "grid gap-1" : "hidden"}>
-      Local time for date-and-time starts<input className="input" name="startTime" type="time" required disabled={kind !== "DATE_TIME"} />
+      Start time in the workplace time zone<input className="input" name="startTime" type="time" required disabled={kind !== "DATE_TIME"} />
     </label>
   </>;
 }

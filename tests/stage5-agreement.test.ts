@@ -63,7 +63,7 @@ describe("Stage 5 employment agreement workflow source checks", () => {
     expect(adminPage).toContain("Stage 5 Agreement / onboarding · Employment Agreement + Role Schedule");
     expect(adminPage).toContain("action={adminStage5AgreementAction}");
     expect(adminPage).toContain("action={adminStage5Action}");
-    expect(adminPage).toContain("application.stages.map");
+    expect(adminPage).toContain("const timelineStages = stageDefinitions.map");
     expect(portal).toContain("Employment agreement unlocks after offer acceptance.");
     expect(portal).toContain("Your employment agreement is being prepared.");
     expect(portal).toContain("action={submitStage5}");
