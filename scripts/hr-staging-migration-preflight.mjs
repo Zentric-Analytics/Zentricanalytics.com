@@ -57,6 +57,7 @@ const reviewedOnlineMigrations = Object.freeze({
   "20261216170000_employee_lifecycle_delivery_states": "31dc0b9b2cbf09c32267abd9725e393e4fe10c64d38a9faf8ea57173bbdbdb3e",
   "20261216170100_employee_lifecycle_delivery_evidence": "c4c23ad2d07b2ee38710b42c4483e4708cf61a9457127be0ada38822a2ef5b8d",
   "20261216170200_employee_personal_email_verification": "21905fec7a7fe2530b942ed892b0c235ecb8f48135cfcc0daac127c33d69a875",
+  "20261217120000_employee_mailbox_credential_handoff": "f88a72554d8adb7610e9b31b0bd1e533827ec882ddc4462e474cd1e9ba2a9830",
 });
 
 export function assertStagingOnlineMigrations(pending, reviewed = reviewedOnlineMigrations) {

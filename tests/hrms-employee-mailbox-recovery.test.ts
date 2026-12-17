@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ transaction: vi.fn(), employee: vi.fn(), owner: vi.fn(), update: vi.fn(), proof: vi.fn(), audit: vi.fn(), lifecycle: vi.fn(), final: vi.fn(), enqueue: vi.fn(), process: vi.fn() }));
+const m = vi.hoisted(() => ({ transaction: vi.fn(), employee: vi.fn(), owner: vi.fn(), update: vi.fn(), proof: vi.fn(), audit: vi.fn(), lifecycle: vi.fn(), final: vi.fn(), enqueue: vi.fn(), process: vi.fn(), existing: vi.fn(), handoffCreate: vi.fn(), handoffRevoke: vi.fn(), handoffFind: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: m.transaction } }));
 vi.mock("@/lib/hr/audit", () => ({ appendHrAudit: m.audit }));
 vi.mock("@/lib/hr/auth/invitations", () => ({ createHrInvitation: vi.fn() }));
@@ -11,8 +11,8 @@ vi.mock("@/lib/hr/notifications/worker", () => ({ processHrOutboxItem: m.process
 import { createCompanyMailboxSetup } from "../src/lib/hr/recruitment/employee-access";
 import { employeePersonalEmailDigest } from "../src/lib/hr/recruitment/employee-personal-email-verification";
 
-const input = { organizationId: "org", actorUserId: "hr", employeeId: "employee", companyEmail: "newhire@zentricanalytics.com",
-  loginUrl: "https://mail.zentricanalytics.com", secureSetupLink: "https://mail.zentricanalytics.com/setup/one-time", instructions: "Use the supplied secure link to set a password." };
+const input = { organizationId: "org", actorUserId: "hr", employeeId: "employee", companyEmail: "newhire@zentricanalytics.com", setupMode: "provider" as const,
+  loginUrl: "https://mail.zentricanalytics.com", secureSetupLink: "https://mail.zentricanalytics.com/setup/one-time", instructions: "Use the supplied secure link to finish setup." };
 const applicant = { id: "person", organizationId: "org", email: "person@example.com", candidateIdentity: null };
 const employee = { id: "employee", userId: null, employmentStatus: "PRE_HIRE", companyEmail: null, mailboxSetupRevision: 0,
   recruitmentApplication: { id: "app", applicantId: "person", organizationId: "org", status: "Hired", deletedAt: null,
@@ -23,10 +23,13 @@ describe("employee mailbox setup recovery", () => {
   beforeEach(() => {
     vi.clearAllMocks(); process.env.AUTH_SECRET = "a-secure-test-secret-with-at-least-thirty-two-characters";
     record.recipientEmailDigest = employeePersonalEmailDigest(applicant.email);
-    const tx = { hrEmployee: { findFirstOrThrow: m.employee, findFirst: m.owner, update: m.update },
+    m.existing.mockResolvedValue(null);
+    const tx = { hrEmployee: { findFirstOrThrow: m.employee, findFirst: m.owner, update: m.update }, hrMailboxCredentialHandoff: { updateMany: m.handoffRevoke, create: m.handoffCreate, findFirst: m.handoffFind }, hrEmailOutbox: { findUnique: m.existing },
       hrEmployeePersonalEmailVerification: { findFirst: m.proof } };
     m.transaction.mockImplementation(async (fn: (client: typeof tx) => unknown) => fn(tx));
     m.employee.mockResolvedValue(employee); m.owner.mockResolvedValue(null); m.update.mockResolvedValue({ ...employee, companyEmail: input.companyEmail });
+    m.handoffCreate.mockResolvedValue({}); m.handoffRevoke.mockResolvedValue({ count: 0 });
+    m.handoffFind.mockResolvedValue(null);
     m.proof.mockResolvedValue(record); m.enqueue.mockResolvedValue({ id: "outbox", organizationId: "org" });
     m.lifecycle.mockResolvedValue(true); m.final.mockResolvedValue({ id: "conversion" });
   });
@@ -49,5 +52,31 @@ describe("employee mailbox setup recovery", () => {
   it("keeps the existing provider-password-link host and HTTPS controls", async () => {
     await expect(createCompanyMailboxSetup({ ...input, secureSetupLink: "https://outside.example/setup" })).rejects.toThrow("assigned mailbox login host");
     expect(m.update).not.toHaveBeenCalled();
+  });
+  it("stores a temporary mailbox credential only in an encrypted single-use handoff and does not place it in email text", async () => {
+    const credential = "Synthetic-Temporary-Credential-4831";
+    await createCompanyMailboxSetup({ ...input, setupMode: "temporary", secureSetupLink: undefined, temporaryCredential: credential, providerRequiresChange: true });
+    const payload = m.enqueue.mock.calls[0][1].payload;
+    expect(payload).not.toHaveProperty("bootstrapEnvelope");
+    expect(payload.handoffEnvelope).toBeTruthy();
+    expect(JSON.stringify(payload)).not.toContain(credential);
+    expect(m.handoffCreate).toHaveBeenCalledOnce();
+    expect(m.handoffCreate.mock.calls[0][0].data.credentialEnvelope).not.toBe(credential);
+    expect(m.handoffCreate.mock.calls[0][0].data.tokenHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(m.handoffCreate.mock.calls[0][0].data.expiresAt).toBeInstanceOf(Date);
+    expect(m.audit.mock.calls[0][1].newValues).not.toHaveProperty("temporaryCredential");
+  });
+  it("requires the provider to force a first-login credential change", async () => {
+    await expect(createCompanyMailboxSetup({ ...input, setupMode: "temporary", secureSetupLink: undefined, temporaryCredential: "Synthetic-Temporary-Credential-4831", providerRequiresChange: false }))
+      .rejects.toThrow("forces a change");
+    expect(m.update).not.toHaveBeenCalled();
+  });
+  it("reuses an exact existing request instead of sending a duplicate setup notice", async () => {
+    m.employee.mockResolvedValue({ ...employee, mailboxSetupRevision: 1 });
+    m.existing.mockResolvedValue({ id: "already-queued" });
+    await createCompanyMailboxSetup(input);
+    expect(m.enqueue).not.toHaveBeenCalled();
+    expect(m.update).not.toHaveBeenCalled();
+    expect(m.process).toHaveBeenCalledWith("already-queued", expect.any(Date), "org");
   });
 });

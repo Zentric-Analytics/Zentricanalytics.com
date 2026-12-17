@@ -47,6 +47,7 @@ import {
 import { checkRateLimit } from "@/lib/rate-limit";
 import { accessCodeRateLimitConfig } from "@/lib/access-code-config";
 import { enqueueHrEmail } from "../../lib/hr/notifications/outbox";
+import { cleanupStage6UploadsSafely, stage6EligibilityEvidenceMayBeSubmitted, Stage6SubmissionBlocked } from "@/lib/hr/recruitment/stage6-submission-safety";
 
 type RedirectStatus = "requested" | "limited" | "error";
 
@@ -1134,7 +1135,23 @@ export async function submitStage6(formData: FormData) {
   const stage6 = application.stages.find((stage) => stage.stageOrder === 6);
   if (stage5?.status !== "Approved") redirect(portalUrl({ stage: "6", error: "stage6_stage5_required" }));
   if (!stage6 || !["Available", "In Progress", "Correction Requested"].includes(stage6.status)) redirect(portalUrl({ stage: "6", error: "stage6_not_open" }));
+  const eligibilityUpload = uploads.find((item) => item.field === "employmentEligibilityDocument");
+  let eligibilityRequirement: { id: string; version: number; status: string; expiresAt: Date | null } | null = null;
+  if (eligibilityUpload && application.organizationId) {
+    const handover = await prisma.hrRecruitmentHandover.findFirst({ where: { applicationId: application.id, organizationId: application.organizationId } });
+    const definition = await prisma.hrRecruitmentRequirementDefinition.findFirst({ where: { organizationId: application.organizationId, key: "RIGHT_TO_WORK", active: true } });
+    eligibilityRequirement = handover && definition ? await prisma.hrRecruitmentRequirement.findUnique({
+      where: { handoverId_definitionId: { handoverId: handover.id, definitionId: definition.id } },
+      select: { id: true, version: true, status: true, expiresAt: true },
+    }) : null;
+    if (!stage6EligibilityEvidenceMayBeSubmitted(eligibilityRequirement)) {
+      return { fieldErrors: { employmentEligibilityDocument: eligibilityRequirement?.status === "VERIFIED"
+        ? "Your employment eligibility evidence is already current. Submit the onboarding form without adding another copy."
+        : "HR has not requested employment eligibility evidence for this submission. Contact HR if you believe this is needed." } };
+    }
+  }
   const saved: Array<{ file: File; kind: string } & Awaited<ReturnType<typeof savePrivateUpload>>> = [];
+  let createdSubmissionId: string | null = null;
   try {
     for (const item of uploads) {
       const stored = await savePrivateUpload(item.file!, application.id);
@@ -1144,17 +1161,15 @@ export async function submitStage6(formData: FormData) {
       await lockCandidateStage(tx, { applicationId: application.id, stageId: stage6.id, stageOrder: 6, session });
       const version = await nextSubmissionVersion(tx, stage6.id);
       const submission = await tx.stageSubmission.create({ data: { stageId: stage6.id, version, payload: toStage6SubmissionPayload(parsed.data), status: "Under Review", submittedAt: new Date() } });
+      createdSubmissionId = submission.id;
       for (const item of saved) {
         const uploaded = await tx.uploadedDocument.create({ data: { applicationId: application.id, kind: item.kind, fileName: item.file.name, mimeType: item.file.type || "application/octet-stream", sizeBytes: item.file.size, ...applicantUploadMetadata(item) } });
         await tx.applicantDocument.create({ data: { submissionId: submission.id, uploadedDocumentId: uploaded.id, status: "Submitted" } });
         if (item.kind === "Stage 6 Employment Eligibility Evidence") {
           const handover = await tx.hrRecruitmentHandover.findFirst({ where: { applicationId: application.id, organizationId: application.organizationId ?? undefined } });
-          if (!handover || !application.organizationId) throw new Error("The HR eligibility review is not available yet.");
-          const definition = await tx.hrRecruitmentRequirementDefinition.findFirst({ where: { organizationId: application.organizationId, key: "RIGHT_TO_WORK", active: true } });
-          if (!definition) throw new Error("The HR eligibility requirement is not configured.");
-          const requirement = await tx.hrRecruitmentRequirement.findUnique({ where: { handoverId_definitionId: { handoverId: handover.id, definitionId: definition.id } } });
-          const requirementExpired = requirement?.status === "VERIFIED" && Boolean(requirement.expiresAt && requirement.expiresAt <= new Date());
-          if (!requirement || !(requirement.status === "PENDING_SUBMISSION" || requirement.status === "REJECTED" || requirementExpired)) throw new Error("HR must request evidence or correct an expired requirement before another version can be submitted.");
+          if (!handover || !application.organizationId || !eligibilityRequirement) throw new Stage6SubmissionBlocked("employmentEligibilityDocument", "HR eligibility review is not available. Contact HR before submitting evidence.");
+          const requirement = await tx.hrRecruitmentRequirement.findUnique({ where: { handoverId_definitionId: { handoverId: handover.id, definitionId: (await tx.hrRecruitmentRequirementDefinition.findFirstOrThrow({ where: { organizationId: application.organizationId, key: "RIGHT_TO_WORK", active: true }, select: { id: true } })).id } } });
+          if (!requirement || requirement.id !== eligibilityRequirement.id || requirement.version !== eligibilityRequirement.version || !stage6EligibilityEvidenceMayBeSubmitted(requirement)) throw new Stage6SubmissionBlocked("employmentEligibilityDocument", "The eligibility request changed. Refresh the portal and follow HR's current instructions.");
           await tx.hrRecruitmentDocumentReview.create({ data: { handoverId: handover.id, uploadedDocumentId: uploaded.id, documentVersion: 1, reviewScope: "HR", status: "PENDING" } });
           const changed = await tx.hrRecruitmentRequirement.updateMany({ where: { id: requirement.id, version: requirement.version }, data: { status: "SUBMITTED", evaluatedAt: new Date(), evaluatedById: null, expiresAt: null, evidence: { candidateInstructions: "Your submitted document is awaiting HR review." }, version: { increment: 1 } } });
           if (changed.count !== 1) throw new Error("The eligibility requirement changed during submission.");
@@ -1168,11 +1183,20 @@ export async function submitStage6(formData: FormData) {
       await notifyRecruitmentStageSubmitted(tx, { applicationId: application.id, stage: 6, submissionId: submission.id });
     });
   } catch (error) {
-    await Promise.all(saved.map((item) => deletePrivateUpload(item.storageKey, item.provider, item)));
-    await prisma.auditLog.create({ data: { applicationId: application.id, actorType: "system", action: "Stage 6 upload failure cleanup", metadata: { filesCleaned: saved.length, errorName: error instanceof Error ? error.name : "UnknownError" } } }).catch(() => undefined);
-    console.info("candidateStage6SubmitDiagnostics", { sessionValid: true, dbWriteSucceeded: false, filesCleaned: saved.length, errorName: error instanceof Error ? error.name : "UnknownError" });
-    if (error instanceof PrivateUploadContentError) return { fieldErrors: { additionalDocument: "Choose a valid onboarding document that matches its extension." } };
-    redirect(portalUrl({ stage: "6", error: "stage6_submit_failed" }));
+    const committed = createdSubmissionId ? await prisma.stageSubmission.findFirst({ where: { id: createdSubmissionId, stageId: stage6.id }, select: { id: true } }).catch(() => null) : null;
+    if (committed) redirect(portalUrl({ stage: "6", success: "stage6_submitted" }));
+    const custody = saved.map(item => ({ storageKey: item.storageKey, provider: item.provider, storageBucket: item.storageBucket ?? null,
+      storageVersionId: item.storageVersionId ?? null, storageEtag: item.storageEtag ?? null, checksum: item.checksum ?? null, kind: item.kind }));
+    const outcome = await cleanupStage6UploadsSafely({ uploads: custody, originalError: error,
+      hasCommittedReference: async item => Boolean(await prisma.uploadedDocument.findFirst({ where: { storageKey: item.storageKey, provider: item.provider, ...(item.storageVersionId ? { storageVersionId: item.storageVersionId } : {}) }, select: { id: true } })),
+      deleteUpload: async item => deletePrivateUpload(item.storageKey, item.provider, item),
+      recordOutcome: async cleanup => { await prisma.auditLog.create({ data: { applicationId: application.id, actorType: "system", action: "Stage 6 upload failure cleanup", metadata: { ...cleanup, errorName: cleanup.originalErrorName } } }); },
+      onAuditFailure: auditError => console.error("candidateStage6CleanupAuditFailure", { errorName: auditError instanceof Error ? auditError.name : "UnknownError" }),
+    });
+    console.info("candidateStage6SubmitDiagnostics", { sessionValid: true, originalErrorName: outcome.originalErrorName, cleanupAttempted: outcome.attempted, cleanupDeleted: outcome.deleted, cleanupPreservedReferenced: outcome.preservedReferenced, cleanupReferenceCheckFailed: outcome.referenceCheckFailed, cleanupDeletionFailed: outcome.deletionFailed });
+    if (error instanceof PrivateUploadContentError) return { fieldErrors: { additionalDocument: "Choose a supported onboarding document that passes the private file security checks." } };
+    if (error instanceof Stage6SubmissionBlocked) return { fieldErrors: { [error.field]: error.message } };
+    return { fieldErrors: { _form: "We could not save your onboarding submission. Your form is still here. Retry once; if it happens again, contact HR and tell them the submission was not confirmed." } };
   }
   redirect(portalUrl({ stage: "6", success: "stage6_submitted" }));
 }
