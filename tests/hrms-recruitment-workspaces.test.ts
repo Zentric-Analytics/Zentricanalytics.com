@@ -141,7 +141,7 @@ describe("Unit 3 connected recruitment workspaces", () => {
     const portal = read("src/app/track/portal/page.tsx");
     expect(portal).toContain("governedLifecycleActive");
     expect(portal).toContain("Governed lifecycle status");
-    expect(portal).toContain("After acceptance, the remaining agreement and onboarding steps appear below.");
+    expect(portal).not.toContain("After acceptance, the remaining agreement and onboarding steps appear below.");
   });
 
   it("checks the accepted contractual date and account readiness before employee activation", () => {

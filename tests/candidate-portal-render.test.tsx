@@ -266,3 +266,59 @@ it('keeps the next stage free of previous decision details', async () => {
   expect(html).toContain('Your response has been recorded.');
   expect(html).not.toContain('Your offer acceptance');
 });
+
+it('routes simultaneous replacement requests by submission, with the legacy upload fallback', async () => {
+  const app = application(8);
+  const owners = [1, 2, 3, 4, 5, 6, 7, 8, 2, 6];
+  const documents = owners.map((order, index) => ({
+    id: 'doc-' + index,
+    kind: index === 8 ? 'Stage 2 Primary ID' : 'Attachment',
+    applicantDocuments: index >= 8 ? [] : [{ submission: { stageId: app.stages[order - 1].id } }],
+  }));
+  mocks.access.mockResolvedValue({ application: { ...app, documents } });
+  mocks.handover.mockResolvedValue({ requirements: [], documentReviews: documents.map((doc, i) => ({
+    id: 'review-' + i, status: 'REPLACEMENT_REQUESTED', uploadedDocumentId: doc.id, reason: 'Private request ' + i,
+  })) });
+  for (const stage of stages) {
+    const html = await render({ stage: String(stage.order) });
+    expect(html.indexOf('Document replacement requested')).toBeGreaterThan(html.indexOf('id="selected-stage-title"'));
+    owners.forEach((owner, i) => {
+      expect(html.includes('Private request ' + i)).toBe(owner === stage.order);
+      expect(html.includes('value="review-' + i + '"')).toBe(owner === stage.order);
+    });
+  }
+});
+
+it.each(stages)('isolates the $title page from unrelated forms and stored records', async ({ order }) => {
+  const app = application(order);
+  Object.assign(app.stages[0], { metadata: { stageOneCorrection: {
+    submissionId: 'initial', instructions: 'Replace the initial CV', fields: ['cv'],
+  } }, submissions: [{ id: 'initial', payload: {} }] });
+  if (order === 1) app.stages[0].status = 'Correction Requested';
+  app.stages[2] = Object.assign(app.stages[2], { metadata: {
+    releasedAt: '2031-04-03T12:00:00Z', title: 'Screening exercise', instructions: 'Complete the exercise.',
+  } });
+  Object.assign(app, { employmentAgreement: { status: 'Released', activeRevision: {
+    id: 'revision', version: 1, title: 'Agreement', releasedAt: new Date('2030-01-01'),
+    agreementText: 'Confidential agreement terms', roleSchedule: { roleOffered: 'Engineer' },
+  } } });
+  mocks.access.mockResolvedValue({ application: app });
+  mocks.offer.mockResolvedValue({ status: 'ACCEPTED', activeVersion: {
+    version: 1, positionTitle: 'Engineer', currency: 'USD', salary: 10, startDate: new Date(),
+    terms: { text: 'Confidential offer terms' },
+  } });
+  const html = await render({ stage: String(order) });
+  const markers = ['Replace the initial CV', 'Submit Stage 2', 'Screening exercise', 'Confidential offer terms',
+    'Confidential agreement terms', 'name="nextOfKinName"', 'name="privacyAcknowledgement"', 'Your application is in final HR review'];
+  markers.forEach((marker, index) => expect(html.includes(marker), marker).toBe(index + 1 === order));
+});
+
+it('shows a rejected initial application without asking for another submission', async () => {
+  const app = application(1);
+  app.stages[0].status = 'Rejected';
+  mocks.access.mockResolvedValue({ application: app });
+  const html = await render();
+  expect(html).toContain('Your initial application was not approved.');
+  expect(html).not.toContain(stages[0].applicantAction);
+  expect(html).not.toContain('Complete your initial application');
+});

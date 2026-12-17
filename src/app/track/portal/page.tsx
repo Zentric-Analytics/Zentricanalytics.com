@@ -1,3 +1,4 @@
+import { replacementStage } from "@/lib/hr/recruitment/replacement-stage";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { candidateSessionToken } from "@/lib/candidate-session";
@@ -90,7 +91,10 @@ export default async function Portal({
               applicant: true,
               offer: true,
               employmentAgreement: { include: { activeRevision: true } },
-              documents: true,
+              documents: { select: {
+                id: true, kind: true,
+                applicantDocuments: { select: { submission: { select: { stageId: true } } } },
+              } },
               stages: {
                 orderBy: { stageOrder: "asc" },
                 include: { submissions: { orderBy: { version: "desc" }, include: { signature: true } } },
@@ -308,7 +312,17 @@ export default async function Portal({
     EXPIRED: "The identity verification has expired",
     UNAVAILABLE: "The exact current document is unavailable for verification",
   };
-  const replacementRequests = governedHandover?.documentReviews.filter((review) => review.status === "REPLACEMENT_REQUESTED") ?? [];
+  const replacementRequests = (governedHandover?.documentReviews ?? []).flatMap(review => {
+    if (withdrawn || review.status !== "REPLACEMENT_REQUESTED") return [];
+    const document = application.documents.find(item => item.id === review.uploadedDocumentId);
+    if (!document) return [];
+    const owner = replacementStage(document);
+    const order = owner.id
+      ? application.stages.find(stage => stage.id === owner.id)?.stageOrder
+      : owner.stageOrder;
+    return [{ review, document, order }];
+  });
+  const selectedRequests = selectedStageIsLocked ? [] : replacementRequests.filter(request => request.order === selectedStage?.order);
   const governedLifecycleActive = Boolean(governedOffer?.activeVersion && ["ISSUED", "DECLINED"].includes(governedOffer.status));
   const withdrawalStatus = APPLICATION_STATUSES.find(status => status === application.recruitmentStatus);
   const canWithdraw = Boolean(!withdrawn && application.vacancyId && application.organizationId && withdrawalStatus &&
@@ -321,13 +335,8 @@ export default async function Portal({
     applicationId: application.id, organizationId: application.organizationId ?? '', kind: exceptionKind,
     ...(exceptionKind === 'CONTRACT_WITHDRAWAL_REVIEW' ? { status: 'HELD_FOR_CONTRACT_REVIEW' } : { requestedCaseVersion: application.version }),
   }, select: { status: true } }) : null;
-  const governedLifecycleStep = governedOffer?.status === "ISSUED"
-    ? "Offer awaiting your decision"
-    : governedOffer?.status === "DECLINED"
-      ? "Offer declined"
-      : governedHandover?.status === "CONVERTED_TO_PRE_HIRE"
-        ? "Transferred to employee onboarding"
-        : "Offer accepted — employment agreement is next";
+  const governedLifecycleStep = withdrawn ? "Application withdrawn" : governedOffer?.status === "ISSUED"
+    ? "Offer awaiting your decision" : "Offer declined";
   const offerStage = stageDefs[3];
   const editingOnboarding = selectedStage?.order === 6 && selectedStageIsActionable;
   const showEligibilityUpload = (
@@ -341,7 +350,8 @@ export default async function Portal({
   const progressStages = portalStages.map(stage => ({
     ...stage,
     preparing: stage.order === 3 && preparingScreening,
-    attention: (stage.order === 2 && (needsIdentityRecovery || stage2IdentitySystemFailure)) ||
+    attention: replacementRequests.some(request => request.order === stage.order && !request.review.replacedById) ||
+      (stage.order === 2 && (needsIdentityRecovery || stage2IdentitySystemFailure)) ||
       (stage.order === 4 && Boolean(amendment)) ||
       (stage.order === 6 && recoveryWindowOpen && showEligibilityUpload && stage.order !== application.currentStageOrder),
   }));
@@ -401,36 +411,28 @@ export default async function Portal({
               <PortalSubmitButton className="btn btn-secondary">Submit review request</PortalSubmitButton>
             </PortalForm>}
         </section>}
-        <div className={governedLifecycleActive ? styles.governedWorkspace : styles.governedHistory}>
-          {governedLifecycleActive && <PortalHiringProcess portalStages={portalStages} selectedStageOrder={offerStage.order} readOnly />}
+        {governedLifecycleActive && <div className={styles.governedWorkspace}>
+          <PortalHiringProcess portalStages={portalStages} selectedStageOrder={offerStage.order} readOnly />
           <div className={styles.governedContent}>
-            {governedLifecycleActive && <header className={styles.governedIntro}>
+            <header className={styles.governedIntro}>
               <p className={applicationStyles.stageLabel}>Stage {offerStage.order} of {stageDefs.length}</p>
               <h2 className={styles.stageTitle}>{offerStage.title}</h2>
-              <p className={`${applicationStyles.introText} ${styles.stageDescription}`}>{offerStage.applicantAction}</p>
+              {governedOffer?.status === "ISSUED" && !withdrawn && <p className={`${applicationStyles.introText} ${styles.stageDescription}`}>{offerStage.applicantAction}</p>}
               <p className={`${applicationStyles.requiredNote} ${styles.requiredNote}`}><span aria-hidden="true">*</span> Required fields</p>
-            </header>}
-            {governedLifecycleActive && offerDetails}
-            {!withdrawn && replacementRequests.length ? <details className={`mb-5 ${styles.accountAction}`} aria-labelledby="replacement-title">
-              <summary id="replacement-title" className="cursor-pointer font-semibold">Document replacement requested</summary>
-              <p className="mt-2 text-sm text-slate-600">Upload a new private version for each requested document. Earlier versions remain preserved for audit history.</p>
-              <div className="mt-4 space-y-4">{replacementRequests.map((review) => {
-                const document = application.documents.find((item) => item.id === review.uploadedDocumentId);
-                return <article className={formStyles.record} key={review.id}><strong>{document?.kind ?? "Requested document"}</strong><p className="mt-1 text-sm text-slate-600">{review.reason ?? "HR requested a replacement."}</p>{review.replacedById ? <p className="mt-3 font-semibold text-emerald-700">Replacement submitted and awaiting exact-version review.</p> : <PortalForm action={submitGovernedDocumentReplacement} className="mt-3 space-y-3"><input type="hidden" name="reviewId" value={review.id} /><input className="input" name="replacementFile" type="file" required /><PortalSubmitButton className="btn btn-primary">Submit private replacement</PortalSubmitButton></PortalForm>}</article>;
-              })}</div>
-            </details> : null}
-            {governedLifecycleActive && <section className={`${styles.governedOverview}`} aria-labelledby="governed-lifecycle-title">
+            </header>
+            {offerDetails}
+            <section className={`${styles.governedOverview}`} aria-labelledby="governed-lifecycle-title">
               <p className={`text-xs font-bold uppercase tracking-widest text-accent ${styles.referenceLabel}`}>Application ID</p>
               <h2 id="governed-lifecycle-title" className={`mt-2 break-all text-2xl font-bold tracking-tight text-ink sm:text-3xl ${styles.referenceNumber}`}>{application.applicationId}</h2>
               <p className="mt-2 text-sm text-slate-600">{application.applicant.fullName} · {application.roleAppliedFor}</p>
               <div className={styles.governedStatus}>
                 <p className="text-xs font-bold uppercase tracking-widest text-slate-500">Governed lifecycle status</p>
                 <p className="mt-2 text-base font-bold text-ink">{governedLifecycleStep}</p>
-                <p className="mt-2 text-sm text-slate-600">The governed recruitment record above is authoritative. Your offer decision is shown here. After acceptance, the remaining agreement and onboarding steps appear below.</p>
+                <p className="mt-2 text-sm text-slate-600">The governed recruitment record above is authoritative. Your offer decision is shown here.</p>
               </div>
-            </section>}
+            </section>
           </div>
-        </div>
+        </div>}
         {!governedLifecycleActive && <div className={`${styles.workspace}`}>
           <PortalHiringProcess portalStages={progressStages} selectedStageOrder={selectedStage?.order} />
           <section
@@ -454,17 +456,17 @@ export default async function Portal({
                     {application.roleAppliedFor}
                   </p>
                 </div>
-                <StatusBadge status={withdrawn ? 'Withdrawn' : application.status} />
+                {(withdrawn || selectedStage?.isCurrent) && <StatusBadge status={withdrawn ? 'Withdrawn' : application.status} />}
               </div>
             </div>
 
             <div className={`${styles.overviewFacts}`}>
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
-                  Current step
+                  Viewing
                 </p>
                 <p className="mt-2 text-base font-bold text-ink">
-                  {currentStage?.title ?? "Not available"}
+                  {selectedStage?.title ?? "Not available"}
                 </p>
               </div>
               <div>
@@ -504,7 +506,7 @@ export default async function Portal({
                     currentStage?.title ??
                     "Application stage"}
                 </h2>
-                {!selectedScreeningPending && !(selectedStage?.order === 4 && governedOffer?.status === "ACCEPTED") && <>
+                {!withdrawn && selectedStageIsActionable && !selectedScreeningPending && !(selectedStage?.order === 4 && governedOffer?.status === "ACCEPTED") && <>
                   <p className={`${applicationStyles.introText} ${styles.stageDescription}`}>{selectedStage?.applicantAction}</p>
                   <p className={`${applicationStyles.requiredNote} ${styles.requiredNote}`}><span aria-hidden="true">*</span> Required fields</p>
                 </>}
@@ -512,7 +514,14 @@ export default async function Portal({
               <StatusBadge status={selectedScreeningPending ? "Preparing" : selectedStageStatus} />
             </div>
 
-            {selectedStage?.order === 4 && amendment}
+            {selectedRequests.length ? <section className={formStyles.section} aria-labelledby="replacement-title">
+              <h3 id="replacement-title" className={formStyles.heading}>Document replacement requested</h3>
+              <p className="mt-2 text-sm text-slate-600">Upload a new private version for each requested document. Earlier versions remain preserved for audit history.</p>
+              <div className="mt-4 space-y-4">{selectedRequests.map(({review, document}) => {
+                return <article className={formStyles.record} key={review.id}><strong>{document.kind}</strong><p className="mt-1 text-sm text-slate-600">{review.reason ?? "HR requested a replacement."}</p>{review.replacedById ? <p className="mt-3 font-semibold text-emerald-700">Replacement submitted and awaiting exact-version review.</p> : <PortalForm action={submitGovernedDocumentReplacement} className="mt-3 space-y-3"><input type="hidden" name="reviewId" value={review.id} /><input className="input" name="replacementFile" type="file" required /><PortalSubmitButton className="btn btn-primary">Submit private replacement</PortalSubmitButton></PortalForm>}</article>;
+              })}</div>
+            </section> : null}
+            {!selectedStageIsLocked && selectedStage?.order === 4 && amendment}
             {recoveryWindowOpen && selectedStage?.order === 2 && (
                 <article className="border-l-2 pl-4"><h3 className="font-semibold">Identity verification · {stage2IdentitySystemFailure ? "Could not check current evidence status" : identityStatusLabel[stage2Identity?.status ?? "NOT_REVIEWED"]}</h3>
                   {stage2IdentitySystemFailure ? <p className="mt-2 text-sm text-amber-800">The service could not check the current file and storage version. Contact HR to review the record; do not upload another copy until availability is restored.</p> : needsIdentityRecovery ? <PortalForm action={submitHistoricalIdentityEvidence} className="mt-3 space-y-3"><p className="text-sm text-slate-600">Upload a current government identity document for an authorized HR reviewer to inspect in Stage 2. Uploading does not verify identity or change your completed stages.</p><label className="block text-sm font-semibold">Current primary identity document<input className="input mt-1" name="identityDocument" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required /></label><PortalSubmitButton className="btn btn-primary">Submit identity document for HR review</PortalSubmitButton></PortalForm> : stage2Identity?.status === "VERIFIED" ? <p className="mt-2 text-sm text-slate-600">Your current Stage 2 verification is valid.</p> : <p className="mt-2 text-sm text-amber-800">The existing Stage 2 submission is not available for self-service correction. Contact HR to reconcile the record.</p>}
@@ -552,6 +561,8 @@ export default async function Portal({
                   Initial application completed. Select the next available stage
                   to continue.
                 </p>
+              ) : selectedStageIsRejected ? (
+                <p className={offerStyles.declined}>Your initial application was not approved.</p>
               ) : selectedStageIsLocked ? (
                 <p className={`${offerStyles.status}`}>
                   Stage 1 is not available yet.
@@ -700,13 +711,11 @@ export default async function Portal({
                 offerDetails
               ) : offer?.status === "Accepted" ? (
                 <p className={`${offerStyles.status} ${offerStyles.complete}`}>
-                  Offer accepted. Stage 5 is available when the employment
-                  agreement is released.
+                  Offer accepted.
                 </p>
               ) : offer?.status === "Declined" ? (
                 <p className={`${offerStyles.status} ${offerStyles.declined}`}>
-                  Offer declined. Stage 5 does not unlock after a declined
-                  offer.
+                  Offer declined.
                 </p>
               ) : offer?.status === "Withdrawn" ||
                 offer?.status === "Expired" ||
@@ -797,7 +806,7 @@ export default async function Portal({
               ) : selectedStageIsReview ? (
                 <p className={`${offerStyles.status} ${offerStyles.attention}`}>Stage 5 submitted and under review.</p>
               ) : selectedStageIsComplete ? (
-                <p className={`${offerStyles.status} ${offerStyles.complete}`}>Employment agreement completed. Continue to the next available stage.</p>
+                <p className={`${offerStyles.status} ${offerStyles.complete}`}>Employment agreement completed.</p>
               ) : selectedStageIsRejected ? (
                 <p className={`${offerStyles.status} ${offerStyles.declined}`}>Stage 5 was not approved and further action depends on Zentric Analytics LTD.</p>
               ) : !revision || !agreement || !["Released", "Correction Requested"].includes(agreement.status) ||
@@ -833,14 +842,14 @@ export default async function Portal({
               ) : selectedStageIsReview ? (
                 <p className={`${offerStyles.status} ${offerStyles.attention}`}>Onboarding submitted and under HR review.</p>
               ) : selectedStageIsComplete ? (
-                <p className={`${offerStyles.status} ${offerStyles.complete}`}>Onboarding completed. Continue to the next available stage.</p>
+                <p className={`${offerStyles.status} ${offerStyles.complete}`}>Onboarding completed.</p>
               ) : selectedStageIsRejected ? (
                 <p className={`${offerStyles.status} ${offerStyles.declined}`}>Onboarding was not approved. Follow instructions from Zentric Analytics LTD.</p>
               ) : (
                 <PortalForm stage="stage6" action={submitStage6} className={`${formStyles.form} ${formStyles.controls}`}>
 
                   {selectedStageStatus === "Correction Requested" ? <p className={`${offerStyles.status} ${offerStyles.attention}`}>Correction requested. Please review HR notes and resubmit onboarding.</p> : null}
-                  <p className={`${formStyles.notice}`}>Final HR approval and policy acknowledgements are still required. Payroll/statutory details are collected only for employment administration and are not shown in public summaries.</p>
+                  <p className={`${formStyles.notice}`}>Payroll/statutory details are collected only for employment administration and are not shown in public summaries.</p>
                   {[
                     ["Personal confirmation", [["fullLegalName","Full legal name", application.applicant.fullName, "text"],["preferredName","Preferred name (optional)", "", "text"],["dateOfBirth","Date of birth", "", "date"],["residentialAddress","Residential address", "", "textarea"],["currentCity","Current city", application.applicant.location ?? "", "text"],["stateOfResidence","State of residence", "", "text"],["nationality","Nationality", "", "text"],["phoneNumber","Phone number", application.applicant.phone ?? "", "tel"],["email","Email", application.applicant.email, "email"]]],
                     ["Employment readiness", [["confirmedStartDate","Confirmed start date", roleSchedule.startDate ?? "", "date"],["preferredStartDateNotes","Preferred start-date notes (optional)", "", "textarea"],["workModeReadiness","Work mode readiness", "", "textarea"],["equipmentNeeds","Equipment needs", "", "textarea"],["internetPowerReadiness","Internet/power readiness", "", "textarea"],["availabilityForOrientation","Availability for orientation", "", "textarea"],["emergencyStartConstraints","Emergency start constraints (optional)", "", "textarea"]]],
@@ -857,14 +866,14 @@ export default async function Portal({
               ) : selectedStageIsReview ? (
                 <p className={`${offerStyles.status} ${offerStyles.attention}`}>Your acknowledgements were submitted and are under HR review.</p>
               ) : selectedStageIsComplete ? (
-                <p className={`${offerStyles.status} ${offerStyles.complete}`}>Acknowledgements completed. Continue to the final HR approval stage when available.</p>
+                <p className={`${offerStyles.status} ${offerStyles.complete}`}>Acknowledgements completed.</p>
               ) : selectedStageIsRejected ? (
                 <p className={`${offerStyles.status} ${offerStyles.declined}`}>Acknowledgements were not approved. Follow instructions from Zentric Analytics LTD.</p>
               ) : (
                 <PortalForm stage="stage7" action={submitStage7} className={`${formStyles.form} ${formStyles.controls}`}>
 
                   {selectedStageStatus === "Correction Requested" ? <p className={`${offerStyles.status} ${offerStyles.attention}`}>Correction requested. Please review HR instructions and resubmit your acknowledgements.</p> : null}
-                  <p className={`${formStyles.notice}`}>Review each acknowledgement carefully. This stage is not final hiring completion; Stage 8 final HR approval is still required before the workflow is complete.</p>
+                  <p className={`${formStyles.notice}`}>Review each acknowledgement carefully.</p>
                   {[
                     ["Data Privacy Acknowledgement", "privacyAcknowledgement", ["I understand Zentric Analytics LTD may process my personal information for employment administration, HR records, onboarding support, security, compliance, communication, and lawful business purposes.", "I will provide accurate information and update HR if information changes.", "I understand company records may be retained according to legal, HR, and business requirements."]],
                     ["Company Policy Acknowledgement", "policyAcknowledgement", ["I have reviewed and agree to follow company policies and procedures.", "I understand policies may be updated and I may be required to acknowledge updated versions.", "I understand policy violations may lead to disciplinary action, access restriction, or termination depending on severity and applicable law."]],

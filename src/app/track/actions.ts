@@ -1,5 +1,6 @@
 "use server";
 
+import { replacementStage } from "@/lib/hr/recruitment/replacement-stage";
 import type { Prisma } from "@prisma/client";
 import { PrivateUploadContentError } from "@/lib/private-upload-validation";
 import { invalidateDocumentVerification } from "@/lib/hr/recruitment/verification-evidence";
@@ -977,11 +978,12 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
     const identityFileError = validateIdentityDocumentFile(file, "Choose a valid identity document.");
     if (identityFileError) return { fieldErrors: { replacementFile: identityFileError } };
   }
+  let submittedStage: number;
   let saved: Awaited<ReturnType<typeof savePrivateUpload>> | undefined;
   try {
     const stored = await savePrivateUpload(file, access.application.applicationId);
     saved = stored;
-    await prisma.$transaction(async (tx) => {
+    submittedStage = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "JobApplication" WHERE id = ${access.application.id} FOR UPDATE`;
       const liveAccess = await tx.applicationAccessCode.findFirst({ where: {
         applicationId: access.application.id, verifiedSessionTokenHash: sha256(session),
@@ -998,11 +1000,11 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
           ...applicantUploadMetadata(stored),
         },
       });
-      const priorLink = previous.applicantDocuments[0];
-      const linkedStage = priorLink ? await tx.hiringStage.findFirst({ where: { id: priorLink.submission.stageId, applicationId: access.application.id } }) :
-        await tx.hiringStage.findFirst({ where: { applicationId: access.application.id, stageOrder: previous.kind.startsWith("Stage 2 ") ? 2 : 6 } });
+      const linkedStage = await tx.hiringStage.findFirst({
+        where: { applicationId: access.application.id, ...replacementStage(previous) },
+      });
       const currentSubmission = linkedStage ? await tx.stageSubmission.findFirst({ where: { stageId: linkedStage.id }, orderBy: [{ version: "desc" }, { createdAt: "desc" }] }) : null;
-      if (!currentSubmission) throw new Error("The current recruitment submission for this document is unavailable.");
+      if (!linkedStage || !currentSubmission) throw new Error("The current recruitment submission for this document is unavailable.");
       await tx.applicantDocument.updateMany({ where: { uploadedDocumentId: previous.id, status: "Submitted" }, data: { status: "Superseded" } });
       await tx.applicantDocument.create({ data: { submissionId: currentSubmission.id, uploadedDocumentId: replacement.id, status: "Submitted" } });
       const claimed = await tx.hrRecruitmentDocumentReview.updateMany({
@@ -1047,13 +1049,14 @@ export async function submitGovernedDocumentReplacement(formData: FormData) {
           await notifyRecruitmentStageSubmitted(tx, { applicationId: access.application.id, stage: stage.stageOrder, submissionId: currentSubmission.id, eventKey: `replacement:${replacement.id}` });
         }
       }
+      return linkedStage.stageOrder;
     });
   } catch (error) {
     if (saved) await deletePrivateUpload(saved.storageKey, saved.provider, saved);
     if (error instanceof PrivateUploadContentError) return { fieldErrors: { replacementFile: "Choose a valid replacement file that matches its extension." } };
     redirect(portalUrl({ error: "replacement_submit_failed" }));
   }
-  redirect(portalUrl({ success: "replacement_submitted" }));
+  redirect(portalUrl({ stage: String(submittedStage), success: "replacement_submitted" }));
 }
 
 export async function submitStage5(formData: FormData) {

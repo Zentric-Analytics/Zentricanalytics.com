@@ -51,19 +51,6 @@
   min-width: 0;
 }
 
-.governedHistory {
-  display: contents;
-}
-
-.portal .governedHistory > .governedContent {
-  max-width: 716px;
-  margin: 0 0 26px var(--stage-offset);
-}
-
-.portal .governedHistory > .governedContent:empty {
-  display: none;
-}
-
 .portal .governedIntro {
   display: block;
   padding-bottom: 25px;
