@@ -561,9 +561,9 @@ it('continues one public application through signed recruitment stages and enfor
       return Promise.resolve(Response.json({ id: `synthetic-delivery-${deliveries.length}` }));
     }));
     const mailbox = form({ applicationId: application.id, employeeId: employee.id, companyEmail,
-      loginUrl: 'https://mail.example.test/login', secureSetupLink: 'https://mail.example.test/setup',
+      setupMode: 'provider', loginUrl: 'https://mail.example.test/login', secureSetupLink: 'https://mail.example.test/setup',
       instructions: 'Synthetic mailbox instructions for this test.' });
-    await expect(sendCompanyMailboxSetupAction(mailbox)).rejects.toThrow('current verified candidate personal email');
+    await expectRedirect(sendCompanyMailboxSetupAction(mailbox), 'mailboxSetup=verified');
     await expectRedirect(requestPersonalEmailVerificationAction(form({ applicationId: application.id })), 'emailVerification=sent');
     expect(deliveries).toHaveLength(1);
     const challenge = deliveries[0].text.match(/\/employee-email-verification\/([A-Za-z0-9_-]+) and enter code (\d{6})/);
@@ -572,10 +572,10 @@ it('continues one public application through signed recruitment stages and enfor
     const wrongCode = challenge![2] === '000000' ? '000001' : '000000';
     expect(await verifyEmployeePersonalEmailAction(verifyState, form({ token: challenge![1], code: wrongCode }))).toMatchObject({ verified: false });
     expect(await verifyEmployeePersonalEmailAction(verifyState, form({ token: challenge![1], code: challenge![2] }))).toMatchObject({ verified: true });
-    await sendCompanyMailboxSetupAction(mailbox);
+    await expectRedirect(sendCompanyMailboxSetupAction(mailbox), 'mailboxSetup=queued');
     const queuedSetup = await prisma.hrEmailOutbox.findFirstOrThrow({ where: { organizationId: org.id, recipient: email,
-      template: 'hr-mailbox-welcome', idempotencyKey: `hr-mailbox-welcome:${employee.id}:1` } });
-    expect(queuedSetup).toMatchObject({ status: 'PROVIDER_ACCEPTED' });
+      template: 'hr-mailbox-welcome', idempotencyKey: { startsWith: `hr-mailbox-welcome:${employee.id}:1:` } } });
+    expect(queuedSetup).toMatchObject({ status: 'PROVIDER_ACCEPTED', payload: { employeeId: employee.id, setupRevision: 1, deliveryMode: 'provider' } });
     await expect(createLinkedEmployeeInvitation({ ...actor, employeeId: employee.id })).rejects.toThrow('Confirm access to the current company mailbox');
     await confirmCompanyMailboxAccessAction(form({ applicationId: application.id, employeeId: employee.id, confirmed: 'yes' }));
     expect(await prisma.hrEmployee.findUniqueOrThrow({ where: { id: employee.id } })).toMatchObject({
