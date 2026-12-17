@@ -9,6 +9,10 @@ import { requireAuthenticatedUser, requirePermission } from "@/lib/hr/permission
 import { confirmCompanyMailboxAccess, createCompanyMailboxSetup, createLinkedEmployeeInvitation } from "@/lib/hr/recruitment/employee-access";
 import { reconcileRecruitmentEmployment } from "@/lib/hr/recruitment/employment-handover";
 import { reconcileApprovedStageEvidence } from "@/lib/hr/recruitment/stage-evidence";
+import { initiateEmployeePersonalEmailVerification } from "@/lib/hr/recruitment/employee-personal-email-verification";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { sha256 } from "@/lib/security";
+import { headers } from "next/headers";
 
 export async function reconcileReviewedFlowAction(_previous: { message: string }, formData: FormData) {
   const auth = await requireAuthenticatedUser();
@@ -30,12 +34,20 @@ export async function reconcileReviewedFlowAction(_previous: { message: string }
 export async function reconcileEmploymentAction(formData: FormData) {
   const auth = await requireAuthenticatedUser();
   const applicationId = z.string().cuid().parse(formData.get("applicationId"));
-  await prisma.$transaction(tx => reconcileRecruitmentEmployment(tx, {
-    organizationId: auth.user.organizationId, actorUserId: auth.user.id, applicationId,
-  }), { isolationLevel: "Serializable" });
-  revalidatePath(`/hr/recruitment/${applicationId}/access`);
-  revalidatePath("/hr/employee/profile");
-  revalidatePath("/hr/admin/employees", "layout");
+  try {
+    const outcome = await prisma.$transaction(tx => reconcileRecruitmentEmployment(tx, {
+      organizationId: auth.user.organizationId, actorUserId: auth.user.id, applicationId,
+    }), { isolationLevel: "Serializable" });
+    revalidatePath(`/hr/recruitment/${applicationId}/access`);
+    revalidatePath("/hr/employee/profile");
+    revalidatePath("/hr/admin/employees", "layout");
+    redirect(`/hr/recruitment/${applicationId}/access?employment=${outcome.status === "RECONCILED" ? "reconciled" : "current"}`);
+  } catch (error) {
+    if (error && typeof error === "object" && "digest" in error) throw error;
+    const message = error instanceof Error && /^(An approved, accepted offer version|Unsupported accepted employment terms|The accepted Offer lacks|The accepted offer lacks|Existing employment details conflict|Only an unactivated employee|Only the assigned|Only an active assigned|The primary administrator)/.test(error.message)
+      ? error.message : "Employment reconciliation could not complete. Check that Stage 8 is approved, the accepted offer is valid, and no unrelated employee record changed. No partial reconciliation was saved.";
+    redirect(`/hr/recruitment/${applicationId}/access?employment=blocked&reason=${encodeURIComponent(message.slice(0, 240))}`);
+  }
 }
 
 export async function sendLinkedInvitationAction(formData: FormData) {
@@ -43,6 +55,26 @@ export async function sendLinkedInvitationAction(formData: FormData) {
   const input = z.object({ employeeId: z.string().cuid(), replaceInvitationId: z.string().cuid().optional() }).parse(Object.fromEntries(formData));
   await createLinkedEmployeeInvitation({ ...input, organizationId: auth.user.organizationId, actorUserId: auth.user.id });
   revalidatePath("/hr/recruitment");
+}
+
+export async function requestPersonalEmailVerificationAction(formData: FormData) {
+  const auth = await requirePermission("user.invite");
+  const applicationId = z.string().cuid().parse(formData.get("applicationId"));
+  const back = `/hr/recruitment/${applicationId}/access`;
+  try {
+    const ip = sha256((await headers()).get("x-forwarded-for") ?? "unknown");
+    const limit = await checkRateLimit({ scope: "employee-personal-email-verification-request", key: `${auth.user.organizationId}:${applicationId}:${ip}`, limit: 3, windowMs: 24 * 60 * 60 * 1000 });
+    if (!limit.allowed) redirect(`${back}?emailVerification=limited`);
+    const result = await initiateEmployeePersonalEmailVerification({ organizationId: auth.user.organizationId,
+      actorUserId: auth.user.id, applicationId });
+    revalidatePath(back);
+    redirect(`${back}?emailVerification=sent&expires=${encodeURIComponent(result.expiresAt.toISOString())}`);
+  } catch (error) {
+    if (error && typeof error === "object" && "digest" in error) throw error;
+    const message = error instanceof Error && /^(Only the protected primary administrator|The current staging email recipient policy|The existing applicant email|A linked employee record|Secure email verification is unavailable|The staging application URL|Secure verification requires|The verification request was recorded)/.test(error.message)
+      ? error.message : "Email verification could not be requested because a system check failed. Review service health and retry; no ownership proof was recorded.";
+    redirect(`${back}?emailVerification=blocked&reason=${encodeURIComponent(message.slice(0, 240))}`);
+  }
 }
 
 export async function sendCompanyMailboxSetupAction(formData: FormData) {

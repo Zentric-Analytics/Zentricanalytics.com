@@ -39,17 +39,40 @@ export async function reconcileRecruitmentEmployment(tx: Prisma.TransactionClien
       (employee.workMode && employee.workMode !== terms.workMode)) {
     throw new Error("Existing employment details conflict with the accepted offer. Use governed HR review.");
   }
-  if (employee.startDate?.getTime() === startDate?.getTime() &&
-      employee.hireDate?.getTime() === startDate?.getTime() && employee.workMode === terms.workMode) return employee;
-  if (!["DRAFT", "PRE_HIRE", "ONBOARDING"].includes(employee.employmentStatus)) {
-    throw new Error("Only an unactivated employee may have recruitment details reconciled.");
+  const alreadyCurrent = employee.startDate?.getTime() === startDate.getTime() &&
+    employee.hireDate?.getTime() === startDate.getTime() && employee.workMode === terms.workMode;
+  let result = employee;
+  if (!alreadyCurrent) {
+    if (!["DRAFT", "PRE_HIRE", "ONBOARDING"].includes(employee.employmentStatus)) {
+      throw new Error("Only an unactivated employee may have recruitment details reconciled.");
+    }
+    result = await tx.hrEmployee.update({ where: { id: employee.id }, data: {
+      hireDate: startDate, startDate, workMode: terms.workMode as "ONSITE" | "HYBRID" | "REMOTE",
+    } });
+    await appendHrAudit(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, entityType: "HrEmployee", entityId: employee.id,
+      action: "hr.recruitment.employment_reconciled", newValues: { applicationId: application.id, offerVersionId: terms.id },
+      reason: "Exact accepted employment terms linked to the employee record",
+    });
   }
-  const updated = await tx.hrEmployee.update({ where: { id: employee.id }, data: {
-    hireDate: startDate, startDate, workMode: terms.workMode as "ONSITE" | "HYBRID" | "REMOTE",
-  } });
-  await appendHrAudit(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, entityType: "HrEmployee", entityId: employee.id,
-    action: "hr.recruitment.employment_reconciled", newValues: { applicationId: application.id, offerVersionId: terms.id },
-    reason: "Exact accepted employment terms linked to the employee record",
+
+  // A governed-start review is recoverable only when the latest activation
+  // attempt identifies that exact blocker. Preserve attempts and all unrelated
+  // review holds. This runs in the same transaction as the reconciliation.
+  const latestAttempt = await tx.hrRecruitmentActivationAttempt.findFirst({
+    where: { organizationId: input.organizationId, employeeId: employee.id },
+    orderBy: { attemptNumber: "desc" }, select: { reasonCode: true },
   });
-  return updated;
+  if (latestAttempt?.reasonCode === "GOVERNED_START_RECONCILIATION_REQUIRED") {
+    const released = await tx.hrRecruitmentActivation.updateMany({
+      where: { organizationId: input.organizationId, employeeId: employee.id,
+        employeeActivatedAt: null, disposition: "REVIEW_REQUIRED" },
+      data: { disposition: null, nextAttemptAt: new Date(), automaticRetries: 0 },
+    });
+    if (released.count === 1) await appendHrAudit(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId,
+      entityType: "HrEmployee", entityId: employee.id, action: "hr.recruitment.activation_review_released",
+      newValues: { applicationId: application.id, reasonCode: latestAttempt.reasonCode },
+      reason: "Successful reconciliation cleared the exact governed-start activation hold; the scheduled worker will reevaluate readiness.",
+    });
+  }
+  return { employee: result, status: alreadyCurrent ? "ALREADY_CURRENT" as const : "RECONCILED" as const };
 }
