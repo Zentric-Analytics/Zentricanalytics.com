@@ -175,3 +175,14 @@ it("admits employee lifecycle delivery migrations only with their exact reviewed
       .toThrow("requires a separate compatibility approval or migration operation");
   }
 });
+
+it("admits the additive mailbox credential handoff migration only with its exact reviewed SQL digest", () => {
+  const name = "20261217120000_employee_mailbox_credential_handoff";
+  const sql = readFileSync(`prisma/migrations/${name}/migration.sql`);
+  const checksum = createHash("sha256").update(sql).digest("hex");
+  expect(checksum).toBe("f88a72554d8adb7610e9b31b0bd1e533827ec882ddc4462e474cd1e9ba2a9830");
+  expect(sql.toString("utf8")).toMatch(/CREATE TABLE "HrMailboxCredentialHandoff"/);
+  expect(sql.toString("utf8")).not.toMatch(/\b(DROP TABLE|DELETE FROM|UPDATE "(?:HrEmployee|JobApplication|HrEmailOutbox)")\b/i);
+  expect(() => assertStagingOnlineMigrations([{ name, checksum }])).not.toThrow();
+  expect(() => assertStagingOnlineMigrations([{ name, checksum: "0".repeat(64) }])).toThrow("requires a separate compatibility approval or migration operation");
+});

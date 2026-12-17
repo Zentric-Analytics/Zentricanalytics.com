@@ -154,7 +154,8 @@ export function RecruitmentForm({ validate, serverErrors, preserveOnReset, onCha
     if (ref.current && attempt.current) check(ref.current, received);
   });
 
-  return <form {...props} className={`${styles.form} ${className ?? ''}`} ref={ref}
+  const { children, ...formProps } = props;
+  return <form {...formProps} className={`${styles.form} ${className ?? ''}`} ref={ref}
     onChange={event => {
       onChange?.(event);
       if (!attempt.current) return;
@@ -182,5 +183,5 @@ export function RecruitmentForm({ validate, serverErrors, preserveOnReset, onCha
       }
       onSubmit?.(event);
     }}
-  />;
+  >{serverErrors?._form && <p role="alert" className={styles.error}>{serverErrors._form}</p>}{children}</form>;
 }

@@ -54,6 +54,19 @@ describe("HR outbound email template registry", () => {
     }, baseUrl)).toThrow("Mailbox setup URL is invalid");
   });
 
+  it("sends temporary mailbox credential retrieval without including the credential", () => {
+    vi.stubEnv("AUTH_SECRET", "mailbox-setup-test-secret-with-at-least-thirty-two-characters");
+    const secret = "Synthetic-Temporary-Credential-4831";
+    const message = hrEmailContent("hr-mailbox-welcome", {
+      companyEmail: "employee@zentricanalytics.com", loginUrl: "https://mail.example.test/",
+      handoffEnvelope: sealHrCredential("synthetic-one-time-handoff-token-that-is-at-least-forty-characters"),
+      deliveryMode: "temporary", instructions: "Sign in and change the temporary credential at first use.", recipientName: "Synthetic Employee",
+    }, baseUrl);
+    expect(message.body).toContain("Sign in to your candidate portal first");
+    expect(message.body).not.toContain(secret);
+    expect(message.html).toContain("/track/mailbox-credential#handoff=");
+  });
+
   it("fails closed for unknown identifiers and insecure origins", () => {
     expect(() => hrEmailContent("hr-unregistered-template", {}, baseUrl)).toThrow("Unknown HR email template");
     expect(() => hrEmailContent("hr-employee-activated", {}, "http://staging.example.test")).toThrow("HTTPS");

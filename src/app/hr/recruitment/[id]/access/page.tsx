@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
-import { activateLinkedEmployeeAction, confirmCompanyMailboxAccessAction, sendCompanyMailboxSetupAction, sendLinkedInvitationAction, reconcileEmploymentAction, requestPersonalEmailVerificationAction } from "./actions";
+import { activateLinkedEmployeeAction, confirmCompanyMailboxAccessAction, sendLinkedInvitationAction, reconcileEmploymentAction, requestPersonalEmailVerificationAction } from "./actions";
 import { ReviewedFlowForm } from "./ReviewedFlowForm";
+import { MailboxSetupForm } from "./MailboxSetupForm";
 import { contractualStartReached, formatEmploymentStart } from "@/lib/hr/recruitment/employment-start";
 import { normalizeHrEmail } from "@/lib/hr/auth/crypto";
 import { employeePersonalEmailDigest, isExistingPersonalEmailProof } from "@/lib/hr/recruitment/employee-personal-email-verification";
@@ -51,12 +52,12 @@ function activationOutcome(result?: string) {
   return activationReason(result);
 }
 
-export default async function EmployeeAccessPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ activation?: string; employment?: string; reason?: string; emailVerification?: string; expires?: string }> }) {
+export default async function EmployeeAccessPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ activation?: string; employment?: string; reason?: string; emailVerification?: string; expires?: string; mailboxSetup?: string }> }) {
   const auth = await requireAuthenticatedUser();
   if (auth.user.status !== "ACTIVE" || (!auth.roles.includes("HR_ADMIN") && !auth.roles.includes("ADMIN"))) throw new Error("Active HR or administrator access is required to view employee setup history.");
   const isPrimaryAdministrator = auth.user.isPrimaryAdmin && auth.roles.includes("ADMIN");
   const { id } = await params;
-  const { activation: activationResult, employment: employmentResult, reason: employmentReason, emailVerification: emailVerificationResult, expires } = await searchParams;
+  const { activation: activationResult, employment: employmentResult, reason: employmentReason, emailVerification: emailVerificationResult, expires, mailboxSetup } = await searchParams;
   const app = await prisma.jobApplication.findFirstOrThrow({ where: { id, organizationId: auth.user.organizationId, deletedAt: null }, include: {
     applicant: { include: { candidateIdentity: { include: { policy: true } } } }, candidateIdentity: true, stages: { where: { stageOrder: 8 }, select: { status: true } },
     hrEmployee: { include: { department: true, jobPosition: true, mailboxVerifiedBy: { select: { email: true } }, user: { select: { id: true, email: true, status: true, emailVerifiedAt: true, passwordHash: true, mfaEnabled: true, mfaSecretEncrypted: true, lastLoginAt: true } } } },
@@ -122,16 +123,9 @@ export default async function EmployeeAccessPage({ params, searchParams }: { par
         <h2 className="text-xl font-bold">Company mailbox onboarding</h2>
         <p>HRMS manages onboarding for an existing mailbox. It does not create mailboxes or manage email hosting.</p>
         <p><strong>Assigned company email:</strong> {employee.companyEmail ?? "Not assigned"} · {mailboxVerified ? `Verified ${employee.mailboxVerifiedAt?.toLocaleString()} by ${employee.mailboxVerifiedBy?.email ?? "HR reviewer"}` : "Mailbox access not verified"}</p>
-        {canInvite && personalEmailVerified && <form action={sendCompanyMailboxSetupAction} className="grid gap-3 rounded-lg bg-slate-50 p-4">
-          <h3 className="font-semibold">Assign mailbox and send setup instructions to verified personal email</h3>
-          <input type="hidden" name="employeeId" value={employee.id} /><input type="hidden" name="applicationId" value={id} />
-          <label className="grid gap-1">Company email<input className="input" name="companyEmail" type="email" defaultValue={employee.companyEmail ?? ""} required aria-describedby="company-email-help" /></label><p id="company-email-help" className="text-sm">Use the employee's authorized @zentricanalytics.com address.</p>
-          <label className="grid gap-1">Company mailbox login URL<input className="input" name="loginUrl" type="url" defaultValue={employee.mailboxLoginUrl ?? ""} placeholder="Company-provided HTTPS login page" required /></label>
-          <label className="grid gap-1">Provider-issued secure setup link<input className="input" name="secureSetupLink" type="url" placeholder="One-time HTTPS link from the mailbox provider" required /></label>
-          <label className="grid gap-1">Additional setup instructions<textarea className="input min-h-24" name="instructions" defaultValue={employee.mailboxInstructions ?? ""} required maxLength={1000} aria-describedby="mailbox-instructions-help" /></label>
-          <p id="mailbox-instructions-help" className="text-sm">The secure link must use the mailbox login host. It is encrypted in the outbox and is not saved in the employee profile or audit history. Never enter a password, one-time code or token in the instructions.</p>
-          <button className="btn btn-primary">Send company mailbox setup email</button>
-        </form>}
+        {mailboxSetup === "queued" && <p role="status" className="rounded bg-green-50 p-3">Setup instructions were queued for the verified personal email. Check the communication status below; queuing does not confirm inbox delivery.</p>}
+        {mailboxSetup && mailboxSetup !== "queued" && <p role="alert" className="rounded bg-amber-50 p-3">{({ invalid: "Check the setup method and required fields.", link: "The provider link must be HTTPS and use the assigned mailbox login host.", instruction: "Remove credentials or codes from the instructions field.", verified: "Verify the candidate's personal email before sending setup instructions.", duplicate: "This company email is already assigned to another employee.", authority: "Your account does not have the required employee invitation permission.", failed: "Mailbox setup could not be queued. Review the employee record and try again." } as Record<string, string>)[mailboxSetup] ?? "Mailbox setup could not be completed."}</p>}
+        {canInvite && personalEmailVerified && <MailboxSetupForm employeeId={employee.id} applicationId={id} companyEmail={employee.companyEmail ?? ""} loginUrl={employee.mailboxLoginUrl ?? ""} instructions={employee.mailboxInstructions ?? ""} />}
         {!personalEmailVerified && <div className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4"><p role="status">Mailbox setup is blocked until the owner of the existing personal email address confirms access. Document review does not prove mailbox ownership. Authorized HR can send a single-use code to that address; the candidate enters it without restarting recruitment.</p>
           {canManageLifecycle && canInvite && <form action={requestPersonalEmailVerificationAction}><input type="hidden" name="applicationId" value={id} /><button className="btn btn-secondary">Send personal email verification code</button></form>}
           {emailVerificationResult === "sent" && <p role="status">Verification email was accepted by the configured provider. Inbox delivery is not confirmed. {expires ? `The code expires at ${new Date(expires).toLocaleString()}.` : ""}</p>}

@@ -1,11 +1,12 @@
 import { z } from "zod";
+import crypto from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { appendHrAudit } from "@/lib/hr/audit";
 import { createHrInvitation } from "@/lib/hr/auth/invitations";
 import { requireFinalizedRecruitmentConversionAuthority } from "./final-hiring";
 import { hasEmployeeLifecycleAuthority } from "./employee-lifecycle-authority";
-import { normalizeHrEmail, sealHrCredential } from "../auth/crypto";
+import { createOpaqueToken, hashOpaqueToken, normalizeHrEmail, sealHrCredential } from "../auth/crypto";
 import { processHrOutboxItem } from "../notifications/worker";
 import { enqueueHrEmail } from "../notifications/outbox";
 import { STAGING_EMAIL_OTP } from "./candidate-intake-policy";
@@ -54,16 +55,20 @@ function validatedProviderSetupLink(value: string) {
   return url.toString();
 }
 
-export async function createCompanyMailboxSetup(input: { organizationId: string; actorUserId: string; employeeId: string; companyEmail: string; loginUrl: string; secureSetupLink: string; instructions: string }) {
+export async function createCompanyMailboxSetup(input: { organizationId: string; actorUserId: string; employeeId: string; companyEmail: string; loginUrl: string; setupMode: "provider" | "temporary"; secureSetupLink?: string; temporaryCredential?: string; providerRequiresChange?: boolean; instructions: string }) {
   const companyEmail = normalizeHrEmail(z.string().email().max(180).parse(input.companyEmail));
   if (!companyEmail.endsWith("@zentricanalytics.com")) throw new Error("Employee mailbox must use the authorized zentricanalytics.com domain.");
   const loginUrl = validatedMailboxLoginUrl(input.loginUrl);
-  const secureSetupLink = validatedProviderSetupLink(input.secureSetupLink);
-  if (new URL(secureSetupLink).hostname !== new URL(loginUrl).hostname) throw new Error("Use the company provider's secure setup link on the assigned mailbox login host.");
+  const secureSetupLink = input.setupMode === "provider" ? validatedProviderSetupLink(input.secureSetupLink ?? "") : null;
+  if (secureSetupLink && new URL(secureSetupLink).hostname !== new URL(loginUrl).hostname) throw new Error("Use the company provider's secure setup link on the assigned mailbox login host.");
+  const temporaryCredential = input.setupMode === "temporary" ? z.string().min(12).max(256).parse(input.temporaryCredential) : null;
+  if (input.setupMode === "temporary" && input.providerRequiresChange !== true) throw new Error("Confirm that the provider forces a change of this temporary credential at first sign-in.");
+  if (!["provider", "temporary"].includes(input.setupMode)) throw new Error("Choose a supported mailbox setup method.");
   const instructions = z.string().trim().min(5).max(1000).parse(input.instructions);
   if (/(?:password|passcode|secret|token|verification\s+code)\s*[:=]/i.test(instructions)) {
     throw new Error("Do not enter passwords, setup codes or bearer tokens. Use the company provider's secure setup link.");
   }
+  const requestFingerprint = crypto.createHmac("sha256", process.env.AUTH_SECRET ?? "").update(JSON.stringify([companyEmail, loginUrl, input.setupMode, secureSetupLink, temporaryCredential, instructions])).digest("hex");
   const result = await prisma.$transaction(async tx => {
     const employee = await tx.hrEmployee.findFirstOrThrow({ where: { id: input.employeeId, organizationId: input.organizationId }, include: {
       user: true, recruitmentApplication: { include: { stages: true, applicant: { include: { candidateIdentity: { include: { policy: true } } } } } },
@@ -84,22 +89,48 @@ export async function createCompanyMailboxSetup(input: { organizationId: string;
       status: "VERIFIED", verifiedAt: { not: null }, revokedAt: null,
     }, select: { id: true } });
     if (!priorOtpProof && !recoveryOtpProof) throw new Error("A current verified candidate personal email is required for mailbox setup instructions. Use Employee Account Setup to send a new one-time verification code.");
+    const previousRevision = employee.mailboxSetupRevision;
+    const previousKey = `hr-mailbox-welcome:${employee.id}:${previousRevision}:${requestFingerprint}`;
+    const existingRequest = previousRevision ? await tx.hrEmailOutbox.findUnique({ where: { idempotencyKey: previousKey }, select: { id: true, status: true } }) : null;
+    const terminalDeliveryFailure = existingRequest && (existingRequest.status === "BOUNCED" || existingRequest.status === "ABANDONED");
+    if (existingRequest && !terminalDeliveryFailure && input.setupMode === "provider") return { employee, outboxId: existingRequest.id, organizationId: input.organizationId };
+    if (existingRequest && !terminalDeliveryFailure && input.setupMode === "temporary") {
+      const activeHandoff = await tx.hrMailboxCredentialHandoff.findFirst({ where: { organizationId: input.organizationId, employeeId: employee.id,
+        mailboxSetupRevision: previousRevision, consumedAt: null, revokedAt: null, expiresAt: { gt: new Date() }, credentialEnvelope: { not: null } }, select: { id: true } });
+      if (activeHandoff) return { employee, outboxId: existingRequest.id, organizationId: input.organizationId };
+    }
     if (employee.userId && normalizeHrEmail(employee.companyEmail ?? "") !== companyEmail) throw new Error("The linked HRMS account email cannot be changed through mailbox setup.");
     const owner = await tx.hrEmployee.findFirst({ where: { organizationId: input.organizationId, companyEmail, id: { not: employee.id } }, select: { id: true } });
     if (owner) throw new Error("This company email is already assigned to another employee.");
     const changed = normalizeHrEmail(employee.companyEmail ?? "") !== companyEmail;
     const revision = employee.mailboxSetupRevision + 1;
+    const revoked = await tx.hrMailboxCredentialHandoff.updateMany({ where: { organizationId: input.organizationId, employeeId: employee.id,
+      consumedAt: null, revokedAt: null, mailboxSetupRevision: { lt: revision } }, data: { credentialEnvelope: null, revokedAt: new Date() } });
+    if (revoked.count) await appendHrAudit(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, entityType: "HrEmployee", entityId: employee.id,
+      action: "hr.employee.mailbox_temporary_credential_revoked", newValues: { count: revoked.count, setupRevision: revision },
+      reason: "A newer mailbox setup revision invalidated unused temporary credential handoffs" });
     const updated = await tx.hrEmployee.update({ where: { id: employee.id }, data: {
       companyEmail, companyEmailStatus: "PENDING", mailboxLoginUrl: loginUrl, mailboxInstructions: instructions,
       mailboxSetupRevision: revision,
       ...(changed ? { mailboxVerifiedAt: null, mailboxVerifiedById: null, mailboxVerifiedEmail: null } : {}),
     } });
+    const handoffToken = input.setupMode === "temporary" ? createOpaqueToken(32) : null;
+    const handoffExpiresAt = handoffToken ? new Date(Date.now() + 30 * 60 * 1000) : null;
+    if (handoffToken && handoffExpiresAt && temporaryCredential) await tx.hrMailboxCredentialHandoff.create({ data: {
+      organizationId: input.organizationId, employeeId: employee.id, applicationId: application.id, mailboxSetupRevision: revision,
+      recipientEmailDigest: employeePersonalEmailDigest(currentEmail), tokenHash: hashOpaqueToken(handoffToken),
+      credentialEnvelope: sealHrCredential(temporaryCredential), expiresAt: handoffExpiresAt,
+    } });
     const mailboxNotice = await enqueueHrEmail(tx, {
       organizationId: input.organizationId, recipient: application.applicant.email, template: "hr-mailbox-welcome", recruitmentContext: true,
       subject: "Welcome to Zentric Analytics — Set Up Your Company Email",
-      payload: { employeeId: employee.id, recipientName: `${employee.preferredName ?? employee.legalFirstName} ${employee.lastName}`,
-        companyEmail, loginUrl, instructions, secureSetupEnvelope: sealHrCredential(secureSetupLink), href: "/hr/login" },
-      idempotencyKey: `hr-mailbox-welcome:${employee.id}:${revision}`,
+      payload: { employeeId: employee.id, setupRevision: revision, recipientName: `${employee.preferredName ?? employee.legalFirstName} ${employee.lastName}`,
+        companyEmail, loginUrl, instructions, deliveryMode: input.setupMode, ...(secureSetupLink ? { secureSetupEnvelope: sealHrCredential(secureSetupLink) } : {}),
+        ...(handoffToken && handoffExpiresAt ? { handoffEnvelope: sealHrCredential(handoffToken), handoffExpiresAt: handoffExpiresAt.toISOString(),
+          recipientEmailDigest: employeePersonalEmailDigest(currentEmail), applicationId: application.id, setupRevision: revision } : {}),
+        href: "/hr/login" },
+      idempotencyKey: `hr-mailbox-welcome:${employee.id}:${revision}:${requestFingerprint}`,
+      ...(handoffExpiresAt ? { messageExpiresAt: handoffExpiresAt } : {}),
     });
     if (!mailboxNotice) throw new Error("Mailbox setup email could not be queued.");
     await appendHrAudit(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, entityType: "HrEmployee", entityId: employee.id,
@@ -122,7 +153,11 @@ export async function confirmCompanyMailboxAccess(input: { organizationId: strin
     const companyEmail = normalizeHrEmail(employee.companyEmail ?? "");
     if (!companyEmail || !companyEmail.endsWith("@zentricanalytics.com") || !employee.mailboxLoginUrl) throw new Error("Complete the company mailbox assignment and setup instructions first.");
     const setup = await tx.hrEmailOutbox.findFirst({ where: { organizationId: input.organizationId, template: "hr-mailbox-welcome",
-      idempotencyKey: `hr-mailbox-welcome:${employee.id}:${employee.mailboxSetupRevision}`,
+      AND: [{ payload: { path: ["employeeId"], equals: employee.id } },
+        { OR: [
+          { payload: { path: ["setupRevision"], equals: employee.mailboxSetupRevision } },
+          { idempotencyKey: `hr-mailbox-welcome:${employee.id}:${employee.mailboxSetupRevision}` },
+        ] }],
       status: { in: ["PROVIDER_ACCEPTED", "DELIVERY_UNCONFIRMED", "DELAYED", "DELIVERED"] },
     }, select: { id: true } });
     if (!setup) throw new Error("Mailbox setup email has not yet been accepted by the email provider. Resolve its delivery status first.");

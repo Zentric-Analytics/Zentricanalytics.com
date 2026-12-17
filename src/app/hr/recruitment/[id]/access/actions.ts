@@ -79,9 +79,23 @@ export async function requestPersonalEmailVerificationAction(formData: FormData)
 
 export async function sendCompanyMailboxSetupAction(formData: FormData) {
   const auth = await requirePermission("user.invite");
-  const input = z.object({ employeeId: z.string().cuid(), companyEmail: z.string().trim().email().max(180), loginUrl: z.string().trim().url().max(2048), secureSetupLink: z.string().trim().url().max(2048), instructions: z.string().trim().min(5).max(1000) }).parse(Object.fromEntries(formData));
-  await createCompanyMailboxSetup({ ...input, organizationId: auth.user.organizationId, actorUserId: auth.user.id });
-  revalidatePath(`/hr/recruitment/${z.string().cuid().parse(formData.get("applicationId"))}/access`);
+  const shape = z.object({ applicationId: z.string().cuid(), employeeId: z.string().cuid(), companyEmail: z.string().trim().email().max(180),
+    loginUrl: z.string().trim().url().max(2048), setupMode: z.enum(["provider", "temporary"]), secureSetupLink: z.string().trim().max(2048).optional(),
+    temporaryCredential: z.string().max(256).optional(), providerRequiresChange: z.literal("yes").optional(), instructions: z.string().trim().min(5).max(1000) }).safeParse(Object.fromEntries(formData));
+  const applicationId = z.string().cuid().safeParse(formData.get("applicationId"));
+  if (!applicationId.success) redirect("/hr/recruitment");
+  if (!shape.success) redirect(`/hr/recruitment/${applicationId.data}/access?mailboxSetup=invalid`);
+  try {
+    await createCompanyMailboxSetup({ ...shape.data, employeeId: shape.data.employeeId, organizationId: auth.user.organizationId,
+      actorUserId: auth.user.id, providerRequiresChange: shape.data.providerRequiresChange === "yes" });
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message.toLowerCase() : "";
+    const code = /setup link|login url|login host|https/.test(message) ? "link" : /instructions|password|passcode|secret|token/.test(message) ? "instruction" :
+      /verified candidate personal email/.test(message) ? "verified" : /already assigned/.test(message) ? "duplicate" : /authority|permission/.test(message) ? "authority" : "failed";
+    redirect(`/hr/recruitment/${shape.data.applicationId}/access?mailboxSetup=${code}`);
+  }
+  revalidatePath(`/hr/recruitment/${shape.data.applicationId}/access`);
+  redirect(`/hr/recruitment/${shape.data.applicationId}/access?mailboxSetup=queued`);
 }
 
 export async function confirmCompanyMailboxAccessAction(formData: FormData) {

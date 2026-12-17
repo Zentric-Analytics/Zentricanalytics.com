@@ -20,7 +20,7 @@ export function safeWorkerError(value: unknown) {
   return secrets.reduce((safe, secret) => safe.replaceAll(secret, "[redacted]"), message).replace(/Bearer\s+\S+/gi, "Bearer [redacted]").slice(0, 500);
 }
 
-type HrEmailPayload = { credentialEnvelope?: unknown; secureSetupEnvelope?: unknown; href?: unknown; recipientName?: unknown; applicationId?: unknown; applicationVersion?: unknown; candidateFirstName?: unknown; positionTitle?: unknown; companyEmail?: unknown; loginUrl?: unknown; instructions?: unknown } | null;
+type HrEmailPayload = { credentialEnvelope?: unknown; secureSetupEnvelope?: unknown; handoffEnvelope?: unknown; deliveryMode?: unknown; href?: unknown; recipientName?: unknown; applicationId?: unknown; applicationVersion?: unknown; candidateFirstName?: unknown; positionTitle?: unknown; companyEmail?: unknown; loginUrl?: unknown; instructions?: unknown } | null;
 type HrEmailContent = { body: string; html: string };
 
 type NotificationTemplate = {
@@ -103,18 +103,33 @@ export function hrEmailContent(template: string, payload: unknown, applicationBa
     const companyEmail = emailPayload?.companyEmail;
     const loginUrl = emailPayload?.loginUrl;
     const secureSetupEnvelope = emailPayload?.secureSetupEnvelope;
+    const handoffEnvelope = emailPayload?.handoffEnvelope;
+    const deliveryMode = emailPayload?.deliveryMode;
     const instructions = emailPayload?.instructions;
-    if (typeof companyEmail !== "string" || !/^[^\s@]+@zentricanalytics\.com$/i.test(companyEmail) ||
-        typeof loginUrl !== "string" || typeof secureSetupEnvelope !== "string" || typeof instructions !== "string" || instructions.length > 1000 ||
+    if (!/^https:\/\//.test(baseUrl) || typeof companyEmail !== "string" || !/^[^\s@]+@zentricanalytics\.com$/i.test(companyEmail) ||
+        typeof loginUrl !== "string" || typeof instructions !== "string" || instructions.length > 1000 ||
         /(?:password|passcode|secret|token|verification\s+code)\s*[:=]/i.test(instructions)) throw new Error("Mailbox setup message is invalid.");
-    let parsed: URL, setup: URL;
+    let parsed: URL;
     try { parsed = new URL(loginUrl); } catch { throw new Error("Mailbox login URL is invalid."); }
-    try { setup = new URL(unsealHrCredential(secureSetupEnvelope)); } catch { throw new Error("Mailbox setup link is invalid."); }
-    if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash ||
-        /^(localhost|.*\.local)$/i.test(parsed.hostname) || setup.protocol !== "https:" || setup.username || setup.password ||
-        setup.hostname !== parsed.hostname || /^(localhost|.*\.local)$/i.test(setup.hostname)) throw new Error("Mailbox setup URL is invalid.");
-    const body = `${greeting}Congratulations on completing the recruitment process at Zentric Analytics. Your existing company email account is ready for setup.\n\nCompany email: ${companyEmail}\nCompany email login: ${parsed.toString()}\n\nUse the provider-issued secure setup link below to establish mailbox access. It is valid only according to your mail provider's rules.\n\n${instructions}\n\nOnce you have accessed the mailbox, follow the confirmation steps provided by your assigned HR officer. After HR confirms mailbox access, your HRMS invitation can be sent to this company email address.\n\nHuman Resources\nZentric Analytics Limited`;
-    return brandedHrEmail("Welcome to Zentric Analytics — Set Up Your Company Email", body, { label: "Securely set up company email", href: setup.toString() });
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash || /^(localhost|.*\.local)$/i.test(parsed.hostname)) throw new Error("Mailbox login URL is invalid.");
+    let setupHref: string;
+    let setupText: string;
+    if (deliveryMode === "temporary") {
+      if (typeof handoffEnvelope !== "string") throw new Error("Mailbox credential handoff is invalid.");
+      const handoff = unsealHrCredential(handoffEnvelope);
+      if (!/^[A-Za-z0-9_-]{40,}$/.test(handoff)) throw new Error("Mailbox credential handoff is invalid.");
+      setupHref = `${baseUrl}/track/mailbox-credential#handoff=${encodeURIComponent(handoff)}`;
+      setupText = "A provider-issued temporary credential is available through the protected retrieval link below. Sign in to your candidate portal first using your verified personal email. The link expires after 30 minutes, can be used once, and does not contain the credential in this email. Change the temporary credential immediately at first sign-in.";
+    } else {
+      if (typeof secureSetupEnvelope !== "string") throw new Error("Mailbox setup link is invalid.");
+      let setup: URL;
+      try { setup = new URL(unsealHrCredential(secureSetupEnvelope)); } catch { throw new Error("Mailbox setup link is invalid."); }
+      if (setup.protocol !== "https:" || setup.username || setup.password || setup.hostname !== parsed.hostname || /^(localhost|.*\.local)$/i.test(setup.hostname)) throw new Error("Mailbox setup URL is invalid.");
+      setupHref = setup.toString();
+      setupText = "Use the provider-issued secure setup link below to establish mailbox access. Its expiry and use rules are set by the mail provider.";
+    }
+    const body = `${greeting}Congratulations on completing the recruitment process at Zentric Analytics. Your existing company email account is ready for setup.\n\nCompany email: ${companyEmail}\nCompany email login: ${parsed.toString()}\n\n${setupText}\n\n${instructions}\n\nOnce you have accessed the mailbox, follow the confirmation steps provided by your assigned HR officer. After HR confirms mailbox access, your HRMS invitation can be sent to this company email address.\n\nHuman Resources\nZentric Analytics Limited`;
+    return brandedHrEmail("Welcome to Zentric Analytics — Set Up Your Company Email", body, { label: deliveryMode === "temporary" ? "Retrieve temporary mailbox credential" : "Securely set up company email", href: setupHref });
   }
   if (template === "hr-account-invitation") {
     if (!/^https:\/\//.test(baseUrl)) throw new Error("APPLICATION_BASE_URL must be HTTPS for credential email delivery.");
@@ -196,8 +211,14 @@ const dispatcher = createQueueDispatcher({
 export async function processHrOutbox(limit = 25, now = new Date()) {
   // Leases/final authorization always use a fresh server clock, not batch time.
   void now;
+  await scrubExpiredMailboxHandoffs();
   await markDeliveryUnconfirmed();
   return dispatcher.processBatch(limit);
+}
+
+async function scrubExpiredMailboxHandoffs(now = new Date()) {
+  await prisma.hrMailboxCredentialHandoff.updateMany({ where: { expiresAt: { lte: now }, consumedAt: null, revokedAt: null, credentialEnvelope: { not: null } },
+    data: { credentialEnvelope: null, revokedAt: now } });
 }
 
 const DELIVERY_CONFIRMATION_WINDOW_MS = 24 * 60 * 60 * 1000;
