@@ -10,7 +10,7 @@ vi.mock('next/headers', () => ({
   headers: async () => new Headers({ 'x-forwarded-for': request.ip }),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
-vi.mock('next/navigation', () => ({ usePathname: () => '/track/portal', redirect: (url: string) => { throw Object.assign(new Error('NEXT_REDIRECT'), { url }); }, forbidden: () => { throw new Error('FORBIDDEN'); } }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/track/portal', redirect: (url: string) => { throw Object.assign(new Error('NEXT_REDIRECT'), { url, digest: 'NEXT_REDIRECT' }); }, forbidden: () => { throw new Error('FORBIDDEN'); } }));
 
 import { prisma } from '../../src/lib/prisma';
 import { PDFDocument } from 'pdf-lib';
@@ -19,7 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { submitStage1Application } from '@/app/apply/actions';
 import { initialStage1FormState } from '@/app/apply/form-state';
-import { requestAccessCode, verifyAccessCode, submitStage2, submitStage3, submitStage5, submitStage6, submitStage7 } from '@/app/track/actions';
+import { requestAccessCode, verifyAccessCode, submitStage2, submitStage3, submitStage5, submitStage6, submitHistoricalEligibilityEvidence, submitStage7 } from '@/app/track/actions';
 import { adminStage1Action, adminStage2Action, adminStage2IdentityVerificationAction, adminStage3Action, adminStage3InstructionAction, adminStage5AgreementAction, adminStage5Action, adminStage6Action, adminStage7Action, adminStage8Action, saveStage5DraftFormAction } from '@/app/admin/applications/actions';
 import { stage2IdTypeOptions, stage8ChecklistKeys } from '@/lib/hiring';
 import { createVacancy, transitionVacancy, vacancyInput } from '@/lib/hr/recruitment/vacancies';
@@ -35,8 +35,8 @@ import { nextRecruitmentPublicNumber } from '../../src/lib/hr/recruitment/public
 import { POST as scanDocument } from '@/app/api/internal/hr/document-scan/route';
 import { GET as readDocument } from '@/app/api/admin/applications/[applicationId]/uploads/[documentId]/route';
 import { NextRequest } from 'next/server';
-import { confirmApplicantDocumentInspection } from '@/lib/hr/recruitment/document-inspection';
-import { reviewRecruitmentDocument, updateRecruitmentRequirement } from '@/lib/hr/recruitment/handover';
+import { handoverAction } from '@/app/hr/admin/handovers/[id]/actions';
+import { HandoverEvidenceBlocked, requireApplicationHandoverVerification } from '@/lib/hr/recruitment/verification-evidence';
 import { createLinkedEmployeeInvitation } from '@/lib/hr/recruitment/employee-access';
 import { hrEmailContent, processHrOutboxItem } from '@/lib/hr/notifications/worker';
 import { createQueueDispatcher } from '@/lib/hr/notifications/dispatch-engine';
@@ -46,11 +46,12 @@ import { loadStageNoticeHistory } from '@/lib/hr/notifications/recruitment-stage
 import { acceptInvitationAction } from '@/app/hr/invitation/actions';
 import { hrLoginAction, hrMfaAction } from '@/app/hr/login/actions';
 import { enableMfaAction } from '@/app/hr/security/actions';
-import { activateLinkedEmployeeAction } from '@/app/hr/recruitment/[id]/access/actions';
+import { activateLinkedEmployeeAction, confirmCompanyMailboxAccessAction, requestPersonalEmailVerificationAction, sendCompanyMailboxSetupAction } from '@/app/hr/recruitment/[id]/access/actions';
+import { verifyEmployeePersonalEmailAction } from '@/app/employee-email-verification/[token]/actions';
 import EmployeeDashboard from '@/app/hr/employee/page';
 import EmployeeProfilePage from '@/app/hr/employee/profile/page';
 import { assignHrRoleAction, revokeHrRoleAction } from '@/app/hr/admin/users/actions';
-import { endEmploymentAction, updateEmployeeProfileAction } from '@/app/hr/admin/employees/actions';
+import { endEmploymentAction } from '@/app/hr/admin/employees/actions';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { unsealHrCredential } from '@/lib/hr/auth/crypto';
 
@@ -87,7 +88,7 @@ async function expectRedirect(result: Promise<unknown>, url: string) {
 it('continues one public application through signed recruitment stages and enforces the final hiring gate', async () => {
   const target = new URL(process.env.DATABASE_URL ?? 'postgresql://missing/missing');
   expect([process.env.APP_ENV, target.hostname, target.port]).toEqual(['test', '127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214']).toContain(target.pathname);
+  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214', '/zentric_ui_parity_baseline', '/zentric_ui_parity_candidate']).toContain(target.pathname);
   vi.stubGlobal('fetch', vi.fn(() => { throw new Error('Unexpected external network access'); }));
   const uploadRoot = await mkdtemp(join(tmpdir(), 'zentric-journey-documents-'));
   vi.stubEnv('PRIVATE_UPLOAD_ROOT', uploadRoot);
@@ -118,7 +119,7 @@ it('continues one public application through signed recruitment stages and enfor
       update: { revokedAt: null }, create: { userId: hr.id, roleId: role.id },
     });
     await prisma.hrUserRole.create({ data: { userId: approver.id, roleId: role.id } });
-    for (const key of ['vacancy.publish', 'application.review', 'offer.create', 'offer.submit', 'offer.approve', 'offer.issue', 'document.verify', 'recruitment.admin', 'user.invite', 'employee.activate', 'employee.update', 'user.suspend', 'user.role.assign', 'user.role.revoke']) {
+    for (const key of ['vacancy.publish', 'application.review', 'offer.create', 'offer.submit', 'offer.approve', 'offer.issue', 'document.verify', 'handover.review', 'recruitment.admin', 'user.invite', 'employee.activate', 'employee.update', 'user.suspend', 'user.role.assign', 'user.role.revoke']) {
       const permission = await prisma.hrPermission.upsert({ where: { organizationId_key: { organizationId: org.id, key } }, update: {}, create: { organizationId: org.id, key } });
       await prisma.hrRolePermission.createMany({ data: [{ roleId: role.id, permissionId: permission.id }], skipDuplicates: true });
     }
@@ -407,19 +408,46 @@ it('continues one public application through signed recruitment stages and enfor
       signatureName, ...checked('declarationAccuracy', 'employmentAdministrationConsent',
         'finalApprovalAcknowledgement', 'changeNotificationAgreement', 'electronicSignatureConsent'),
     })), 'stage6_submitted');
-    await approveStage(6, adminStage6Action);
-    await expectRedirect(submitStage7(form({
+    const scopedCase = { organizationId: org.id, applicationId: application.id };
+    const handover = await prisma.hrRecruitmentHandover.findFirstOrThrow({ where: scopedCase });
+    const onboarding = await prisma.stageSubmission.findFirstOrThrow({
+      where: { stage: { applicationId: application.id, stageOrder: 6 } },
+      include: { stage: true, signature: true, documents: true },
+    });
+    expect(onboarding).toMatchObject({ stage: { status: 'Under Review' }, signature: { confirmed: true }, documents: [] });
+    const nextStage = () => prisma.hiringStage.findFirstOrThrow({ where: { applicationId: application.id, stageOrder: 7 } });
+    const requirement = async (key: string) => {
+      const definition = await prisma.hrRecruitmentRequirementDefinition.findFirstOrThrow({ where: { organizationId: org.id, key, active: true } });
+      return prisma.hrRecruitmentRequirement.findFirstOrThrow({ where: { handoverId: handover.id, definitionId: definition.id } });
+    };
+    const identity = await requirement('IDENTITY');
+    const identityEvent = await prisma.hrAuditEvent.findFirstOrThrow({
+      where: { organizationId: org.id, entityId: application.id, action: 'hr.recruitment.stage2_identity_verification_decided' },
+    });
+    expect(identity).toMatchObject({ status: 'VERIFIED', evaluatedById: hr.id,
+      evidence: { verificationEventId: identityEvent.id, stageSubmissionId: identitySubmission.id } });
+    const identityProof = identityEvent.newValues as { inspectionEventId: string };
+    expect(identityProof.inspectionEventId).toEqual(expect.any(String));
+    const eligibility = await requirement('RIGHT_TO_WORK');
+    expect(eligibility).toMatchObject({ status: 'NOT_STARTED', evaluatedById: null });
+    const evidenceDecisions = { organizationId: org.id, requirementId: eligibility.id };
+    expect(await prisma.hrRecruitmentEvidenceDecision.count({ where: evidenceDecisions })).toBe(0);
+    expect(await prisma.hrRecruitmentDocumentReview.count({ where: { handoverId: handover.id } })).toBe(0);
+    const verifyHandover = () => transact(tx => requireApplicationHandoverVerification(tx, scopedCase));
+    const missingEligibility = await verifyHandover().catch((error: unknown) => error);
+    expect(missingEligibility).toBeInstanceOf(HandoverEvidenceBlocked);
+    expect(missingEligibility).toMatchObject({ message: 'A mandatory eligibility requirement is unresolved or expired.' });
+    const approveOnboarding = form({ applicationDbId: application.id, action: 'approve', expectedSubmissionId: onboarding.id });
+    await expectRedirect(adminStage6Action(approveOnboarding), `${application.id}?error=stage6_verification_required`);
+    expect(await prisma.hiringStage.findUniqueOrThrow({ where: { id: onboarding.stageId } })).toMatchObject({ status: 'Under Review' });
+    expect(await prisma.stageApproval.count({ where: { stageId: onboarding.stageId } })).toBe(0);
+    expect(await nextStage()).toMatchObject({ status: 'Locked' });
+    const acknowledgements = form({
       signatureName, ...checked('privacyAcknowledgement', 'policyAcknowledgement', 'confidentialityAcknowledgement',
         'systemAccessAcknowledgement', 'communicationAcknowledgement', 'finalDeclaration',
         'finalHrApprovalUnderstanding', 'electronicSignatureConsent'),
-    })), 'stage7_submitted');
-    await approveStage(7, adminStage7Action);
-
-    const final = form({ applicationDbId: application.id, action: 'finalize', expectedSubmissionId: '', ...checked(...stage8ChecklistKeys) });
-    const scopedCase = { organizationId: org.id, applicationId: application.id };
-    await prisma.hrUserRole.update({ where: { id: reviewerRole.id }, data: { revokedAt: new Date() } });
-    await expectRedirect(adminStage8Action(final), '/hr/login');
-    await prisma.hrUserRole.update({ where: { id: reviewerRole.id }, data: { revokedAt: null } });
+    });
+    await expectRedirect(submitStage7(acknowledgements), 'error=stage7_stage6_required');
     const readiness = await transact(tx => evaluateFinalHiringReadiness(tx, scopedCase));
     expect(readiness.status).toBe('BLOCKED');
     expect(readiness.requirements).toEqual(expect.arrayContaining([
@@ -427,49 +455,80 @@ it('continues one public application through signed recruitment stages and enfor
       expect.objectContaining({ key: 'right_to_work', status: 'BLOCKED' }),
     ]));
     await expect(transact(tx => finalHiringSnapshot(tx, scopedCase))).rejects.toMatchObject({ name: 'FinalHiringBlocked' });
-    await expectRedirect(adminStage8Action(final), 'stage8_final_review_blocked');
-    expect(await prisma.hrEmployee.count({ where: { recruitmentApplicationId: application.id } })).toBe(0);
-    const handover = await prisma.hrRecruitmentHandover.findFirstOrThrow({ where: scopedCase });
-    const bytes = Buffer.from(await file.arrayBuffer());
-    const checksum = crypto.createHash('sha256').update(bytes).digest('hex');
-    const stored = await prisma.uploadedDocument.create({ data: {
-      applicationId: application.id, kind: 'Stage 6 Additional Onboarding Document',
-      fileName: file.name, mimeType: file.type, sizeBytes: bytes.length, restricted: true,
-      provider: 'aws-s3', storageKey: `quarantine/applicants/${run}.pdf`, storageBucket: 'synthetic-bucket',
-      storageVersionId: `version-${run}`, storageEtag: 'synthetic-etag', checksum,
-    } });
-    managedStorage.objects.set(stored.storageKey, { bytes, versionId: stored.storageVersionId!, eTag: stored.storageEtag!, checksum, bucket: stored.storageBucket! });
-    const event = { id: `event-${run}`, account: '123456789012', region: 'us-east-2', source: 'aws.guardduty',
-      'detail-type': 'GuardDuty Malware Protection Object Scan Result', detail: { schemaVersion: '1.0', scanStatus: 'COMPLETED',
-        resourceType: 'S3_OBJECT', s3ObjectDetails: { bucketName: stored.storageBucket, objectKey: stored.storageKey,
-          versionId: stored.storageVersionId, eTag: stored.storageEtag },
-        scanResultDetails: { scanResultStatus: 'NO_THREATS_FOUND' } } };
+
+    const candidateSession = request.cookies.get(CANDIDATE_SESSION_COOKIE)!;
+    expect(candidateSession).toEqual(expect.any(String));
+    const upload = form({ eligibilityDocument: file });
+    request.cookies.delete(CANDIDATE_SESSION_COOKIE);
+    await expectRedirect(submitHistoricalEligibilityEvidence(upload), '/track?verified=0');
+    request.cookies.set(CANDIDATE_SESSION_COOKIE, candidateSession);
+    await expectRedirect(submitHistoricalEligibilityEvidence(upload), 'error=eligibility_recovery_not_requested');
+    expect(await handoverAction({ status: 'idle' }, form({ operation: 'REQUIREMENT', handoverId: handover.id,
+      requirementId: eligibility.id, expectedVersion: String(eligibility.version), to: 'PENDING_SUBMISSION',
+      reason: 'Request synthetic evidence for the isolated case only',
+      candidateInstructions: 'Upload the requested synthetic right-to-work evidence in the candidate portal.',
+    }))).toMatchObject({ status: 'success' });
+    const requested = await requirement('RIGHT_TO_WORK');
+    expect(requested).toMatchObject({ status: 'PENDING_SUBMISSION', version: eligibility.version + 1 });
+    await expectRedirect(submitHistoricalEligibilityEvidence(upload), 'success=eligibility_evidence_submitted');
+    const uploaded = await prisma.applicantDocument.findFirstOrThrow({
+      where: { submissionId: onboarding.id, uploadedDocument: { kind: 'Stage 6 Employment Eligibility Evidence' } },
+      include: { uploadedDocument: true },
+    });
+    const stored = uploaded.uploadedDocument!;
+    const submitted = await requirement('RIGHT_TO_WORK');
+    expect(submitted).toMatchObject({ status: 'SUBMITTED', version: requested.version + 1, evaluatedById: null });
+    expect(await verifyHandover().catch((error: unknown) => error)).toMatchObject({ message: 'An exact HR document review remains unresolved.' });
+    const reviewScope = { handoverId: handover.id, uploadedDocumentId: stored.id, documentVersion: 1, reviewScope: 'HR' };
+    expect(await prisma.hrRecruitmentDocumentReview.findFirstOrThrow({ where: reviewScope })).toMatchObject({ status: 'PENDING' });
+    const reviewerAction = (input: Record<string, string>) => handoverAction({ status: 'idle' }, form({
+      handoverId: handover.id, uploadedDocumentId: stored.id, documentVersion: '1', ...input,
+    }));
+    const inspect = { operation: 'INSPECT', confirmation: 'on' };
+    expect(await reviewerAction(inspect)).toMatchObject({ status: 'error' });
     expect((await scanDocument(new Request('http://localhost/api/internal/hr/document-scan', { method: 'POST',
       headers: { authorization: `Bearer ${scannerSecret}`, 'content-type': 'application/json' },
-      body: JSON.stringify(event) }))).status).toBe(200);
+      body: JSON.stringify(identityScanEvent(stored)),
+    }))).status).toBe(200);
     expect((await readDocument(new NextRequest(`http://localhost/document?inspectionHandoverId=${handover.id}&documentVersion=1`), {
       params: Promise.resolve({ applicationId: application.id, documentId: stored.id }),
     })).status).toBe(200);
-    const inspection = { ...actor, handoverId: handover.id, uploadedDocumentId: stored.id, documentVersion: 1 };
-    await transact(tx => confirmApplicantDocumentInspection(tx, inspection));
-    const review = await transact(tx => reviewRecruitmentDocument(tx, { ...inspection, reviewScope: 'HR', decision: 'VERIFIED' }));
-    const requirements = await prisma.hrRecruitmentRequirement.findMany({ where: { handoverId: handover.id } });
-    const definitions = await prisma.hrRecruitmentRequirementDefinition.findMany({
-      where: { id: { in: requirements.map(({ definitionId }) => definitionId) } }, select: { id: true, key: true },
+    expect(await reviewerAction(inspect)).toMatchObject({ status: 'success' });
+    expect(await reviewerAction({ operation: 'DOCUMENT', decision: 'VERIFIED' })).toMatchObject({ status: 'success' });
+    const review = await prisma.hrRecruitmentDocumentReview.findFirstOrThrow({ where: reviewScope });
+    expect(review).toMatchObject({ status: 'VERIFIED', reviewedById: hr.id, inspectionId: expect.any(String) });
+    const verification = { operation: 'REQUIREMENT', requirementId: eligibility.id, expectedVersion: String(submitted.version),
+      to: 'VERIFIED', documentReviewId: review.id, reason: 'Synthetic evidence for the isolated case only' };
+    expect(await reviewerAction(verification)).toMatchObject({ status: 'error', message: expect.stringContaining('confirm your qualification') });
+    expect(await prisma.hrRecruitmentEvidenceDecision.count({ where: evidenceDecisions })).toBe(0);
+    expect(await requirement('RIGHT_TO_WORK')).toMatchObject({ status: 'SUBMITTED', version: submitted.version });
+    expect(await reviewerAction({ ...verification, qualifiedReviewer: 'on' })).toMatchObject({ status: 'success' });
+    const verified = await requirement('RIGHT_TO_WORK');
+    expect(verified).toMatchObject({ status: 'VERIFIED', version: submitted.version + 1, evaluatedById: hr.id });
+    const evidenceDecision = await prisma.hrRecruitmentEvidenceDecision.findFirstOrThrow({
+      where: { ...evidenceDecisions, requirementVersion: verified.version },
     });
-    expect(definitions.map(({ key }) => key).sort()).toEqual(['IDENTITY', 'RIGHT_TO_WORK']);
-    for (const requirement of requirements) {
-      const definition = definitions.find(({ id }) => id === requirement.definitionId);
-      const input = { ...actor, requirementId: requirement.id, expectedVersion: requirement.version,
-        to: 'VERIFIED' as const, documentReviewId: review.id, reason: 'Synthetic evidence for the isolated case only' };
-      if (definition?.key === 'IDENTITY') {
-        expect(requirement.status).toBe('VERIFIED');
-        await expect(transact(tx => updateRecruitmentRequirement(tx, input))).rejects.toThrow('must be formally verified');
-        continue;
-      }
-      await expect(transact(tx => updateRecruitmentRequirement(tx, input))).rejects.toThrow('confirm your qualification');
-      await transact(tx => updateRecruitmentRequirement(tx, { ...input, qualifiedReviewer: true }));
-    }
+    expect(evidenceDecision).toMatchObject({ actorUserId: hr.id, inspectionId: review.inspectionId });
+    expect(await prisma.hrRecruitmentDocumentInspection.findUniqueOrThrow({ where: { id: review.inspectionId! } })).toMatchObject({
+      organizationId: org.id, handoverId: handover.id, uploadedDocumentId: stored.id, documentVersion: 1, actorUserId: hr.id,
+      confirmedAt: expect.any(Date), storageVersionId: stored.storageVersionId, checksum: stored.checksum,
+    });
+    expect(await verifyHandover()).toEqual({
+      decisionIds: [identityEvent.id, evidenceDecision.id],
+      inspectionIds: [identityProof.inspectionEventId, review.inspectionId].sort(),
+    });
+    await expectRedirect(adminStage6Action(approveOnboarding), 'success=stage6_approved');
+    expect(await prisma.hiringStage.findUniqueOrThrow({ where: { id: onboarding.stageId } })).toMatchObject({ status: 'Approved' });
+    expect(await nextStage()).toMatchObject({ status: 'Available' });
+    await expectRedirect(submitStage7(acknowledgements), 'stage7_submitted');
+    await approveStage(7, adminStage7Action);
+
+    const final = form({ applicationDbId: application.id, action: 'finalize', expectedSubmissionId: '', ...checked(...stage8ChecklistKeys) });
+    await prisma.hrUserRole.update({ where: { id: reviewerRole.id }, data: { revokedAt: new Date() } });
+    await expectRedirect(adminStage8Action(final), '/hr/login');
+    await prisma.hrUserRole.update({ where: { id: reviewerRole.id }, data: { revokedAt: null } });
+    await expectRedirect(adminStage8Action(final), 'error=stage_submission_changed');
+    expect(await prisma.hrEmployee.count({ where: { recruitmentApplicationId: application.id } })).toBe(0);
     const snapshot = await transact(tx => finalHiringSnapshot(tx, scopedCase));
     final.set('expectedHiringEvidenceDigest', snapshot.evidenceDigest);
     await prisma.hrVacancy.update({ where: { id: vacancy.id }, data: { responsibleHrUserId: approver.id } });
@@ -483,33 +542,52 @@ it('continues one public application through signed recruitment stages and enfor
     const conversion = await prisma.hrPreHireConversion.findUniqueOrThrow({ where: { employeeId: employee.id }, include: { finalHrApproval: true } });
     expect(conversion).toMatchObject({ finalHrApproval: { kind: 'PRIMARY', actorUserId: hr.id } });
     expect(await prisma.hrVacancy.findUniqueOrThrow({ where: { id: vacancy.id } })).toMatchObject({ filledOpenings: 1 });
-    const companyEmail = `employee-${run}@example.test`;
-    await updateEmployeeProfileAction(form({ employeeId: employee.id, employeeNumber: employee.employeeNumber,
-      legalFirstName: employee.legalFirstName, lastName: employee.lastName, companyEmail, reason: 'Synthetic account setup' }));
+    const companyEmail = `synthetic-employee-${run}@zentricanalytics.com`;
     await prisma.hrRole.upsert({ where: { organizationId_key: { organizationId: org.id, key: 'EMPLOYEE' } },
       update: {}, create: { organizationId: org.id, key: 'EMPLOYEE', name: 'Synthetic employee role' } });
-    const sentInvitations: string[] = [];
+    const deliveries: { to: string[]; text: string }[] = [];
     for (const [key, value] of Object.entries({
       RENDER: 'true', RENDER_SERVICE_ID: 'srv-d8s6ovvavr4c73fctksg', RENDER_SERVICE_TYPE: 'web',
       RENDER_GIT_REPO_SLUG: 'Zentric-Analytics/Zentricanalytics.com', RENDER_GIT_BRANCH: 'dev',
       IS_PULL_REQUEST: 'false', APP_ENV: 'staging', APPLICATION_BASE_URL: 'https://staging.zentricanalytics.com',
       EMAIL_PROVIDER: 'resend', RESEND_API_KEY: 'synthetic-never-sent', STAGING_RECRUITMENT_EMAIL_ENABLED: 'false',
-      STAGING_EMAIL_RECIPIENT_ALLOWLIST: JSON.stringify([companyEmail]), HR_WORKERS_ENABLED: 'false',
+      STAGING_EMAIL_RECIPIENT_ALLOWLIST: JSON.stringify([email, companyEmail]), HR_WORKERS_ENABLED: 'false',
     })) vi.stubEnv(key, value);
     vi.stubGlobal('fetch', vi.fn((url: string, options: RequestInit) => {
       expect(url).toBe('https://api.resend.com/emails');
       const message = JSON.parse(String(options.body)) as { to: string[]; text: string };
-      expect(message.to).toEqual([companyEmail]);
-      sentInvitations.push(message.text);
-      return Promise.resolve(Response.json({ id: 'synthetic-invitation-delivery' }));
+      expect([[email], [companyEmail]]).toContainEqual(message.to);
+      deliveries.push(message);
+      return Promise.resolve(Response.json({ id: `synthetic-delivery-${deliveries.length}` }));
     }));
+    const mailbox = form({ applicationId: application.id, employeeId: employee.id, companyEmail,
+      loginUrl: 'https://mail.example.test/login', secureSetupLink: 'https://mail.example.test/setup',
+      instructions: 'Synthetic mailbox instructions for this test.' });
+    await expect(sendCompanyMailboxSetupAction(mailbox)).rejects.toThrow('current verified candidate personal email');
+    await expectRedirect(requestPersonalEmailVerificationAction(form({ applicationId: application.id })), 'emailVerification=sent');
+    expect(deliveries).toHaveLength(1);
+    const challenge = deliveries[0].text.match(/\/employee-email-verification\/([A-Za-z0-9_-]+) and enter code (\d{6})/);
+    expect(challenge).not.toBeNull();
+    const verifyState = { message: '', verified: false };
+    const wrongCode = challenge![2] === '000000' ? '000001' : '000000';
+    expect(await verifyEmployeePersonalEmailAction(verifyState, form({ token: challenge![1], code: wrongCode }))).toMatchObject({ verified: false });
+    expect(await verifyEmployeePersonalEmailAction(verifyState, form({ token: challenge![1], code: challenge![2] }))).toMatchObject({ verified: true });
+    await sendCompanyMailboxSetupAction(mailbox);
+    const queuedSetup = await prisma.hrEmailOutbox.findFirstOrThrow({ where: { organizationId: org.id, recipient: email,
+      template: 'hr-mailbox-welcome', idempotencyKey: `hr-mailbox-welcome:${employee.id}:1` } });
+    expect(queuedSetup).toMatchObject({ status: 'PROVIDER_ACCEPTED' });
+    await expect(createLinkedEmployeeInvitation({ ...actor, employeeId: employee.id })).rejects.toThrow('Confirm access to the current company mailbox');
+    await confirmCompanyMailboxAccessAction(form({ applicationId: application.id, employeeId: employee.id, confirmed: 'yes' }));
+    expect(await prisma.hrEmployee.findUniqueOrThrow({ where: { id: employee.id } })).toMatchObject({
+      companyEmail, companyEmailStatus: 'ACTIVE', mailboxVerifiedEmail: companyEmail, mailboxVerifiedById: hr.id,
+    });
     const issued = await createLinkedEmployeeInvitation({ ...actor, employeeId: employee.id });
     const outbound = await prisma.hrEmailOutbox.findFirstOrThrow({ where: { invitationId: issued.invitationId } });
-    if (outbound.status !== 'DELIVERED') await processHrOutboxItem(outbound.id, new Date(), org.id);
-    const delivered = await prisma.hrEmailOutbox.findUniqueOrThrow({ where: { id: outbound.id } });
-    expect(delivered).toMatchObject({ recipient: companyEmail, status: 'DELIVERED', providerMessageId: 'synthetic-invitation-delivery' });
-    expect(sentInvitations).toHaveLength(1);
-    const rawToken = new URL(sentInvitations[0].match(/https:\/\/[^\s]+\/redeem#token=[^\s]+/)![0])
+    if (outbound.status === 'PENDING') await processHrOutboxItem(outbound.id, new Date(), org.id);
+    const acceptedDelivery = await prisma.hrEmailOutbox.findUniqueOrThrow({ where: { id: outbound.id } });
+    expect(acceptedDelivery).toMatchObject({ recipient: companyEmail, status: 'PROVIDER_ACCEPTED', providerMessageId: 'synthetic-delivery-3' });
+    expect(deliveries).toHaveLength(3);
+    const rawToken = new URL(deliveries[2].text.match(/https:\/\/[^\s]+\/redeem#token=[^\s]+/)![0])
       .hash.slice('#token='.length);
     vi.unstubAllEnvs();
     vi.stubEnv('OBJECT_STORAGE_PROVIDER', 'aws-s3');
@@ -564,7 +642,7 @@ it('continues one public application through signed recruitment stages and enfor
 it('rejects foreign role, permission and employee links while preserving valid same-tenant access', async () => {
   const target = new URL(process.env.DATABASE_URL ?? 'postgresql://missing/missing');
   expect([process.env.APP_ENV, target.hostname, target.port]).toEqual(['test', '127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214']).toContain(target.pathname);
+  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214', '/zentric_ui_parity_baseline', '/zentric_ui_parity_candidate']).toContain(target.pathname);
   const run = crypto.randomUUID();
   const a = await prisma.hrOrganization.create({ data: { slug: `tenant-a-${run}`, name: 'Synthetic tenant A' } });
   const b = await prisma.hrOrganization.create({ data: { slug: `tenant-b-${run}`, name: 'Synthetic tenant B' } });
@@ -595,7 +673,7 @@ it('rejects foreign role, permission and employee links while preserving valid s
 it('allocates unique public references concurrently across the global uniqueness boundary', async () => {
   const target = new URL(process.env.DATABASE_URL ?? 'postgresql://missing/missing');
   expect([process.env.APP_ENV, target.hostname, target.port]).toEqual(['test', '127.0.0.1', '55439']);
-  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214']).toContain(target.pathname);
+  expect(['/za_mission_20261130', '/zentric_owner_runtime_archive', '/zentric_purge_acceptance_final', '/zentric_final_release_acceptance_20261214', '/zentric_ui_parity_baseline', '/zentric_ui_parity_candidate']).toContain(target.pathname);
   for (const kind of ['APPLICANT', 'APPLICATION', 'VACANCY'] as const) {
     const references = await Promise.all(Array.from({ length: 8 }, () => prisma.$transaction(tx => nextRecruitmentPublicNumber(tx, kind, new Date('2098-01-01T00:00:00Z')), { isolationLevel: 'ReadCommitted' })));
     expect(new Set(references).size).toBe(8);
