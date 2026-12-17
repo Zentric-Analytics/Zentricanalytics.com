@@ -153,7 +153,10 @@ export async function confirmCompanyMailboxAccess(input: { organizationId: strin
     if (!companyEmail || !companyEmail.endsWith("@zentricanalytics.com") || !employee.mailboxLoginUrl) throw new Error("Complete the company mailbox assignment and setup instructions first.");
     const setup = await tx.hrEmailOutbox.findFirst({ where: { organizationId: input.organizationId, template: "hr-mailbox-welcome",
       AND: [{ payload: { path: ["employeeId"], equals: employee.id } },
-        { payload: { path: ["setupRevision"], equals: employee.mailboxSetupRevision } }],
+        { OR: [
+          { payload: { path: ["setupRevision"], equals: employee.mailboxSetupRevision } },
+          { idempotencyKey: `hr-mailbox-welcome:${employee.id}:${employee.mailboxSetupRevision}` },
+        ] }],
       status: { in: ["PROVIDER_ACCEPTED", "DELIVERY_UNCONFIRMED", "DELAYED", "DELIVERED"] },
     }, select: { id: true } });
     if (!setup) throw new Error("Mailbox setup email has not yet been accepted by the email provider. Resolve its delivery status first.");
