@@ -9,6 +9,7 @@ const { prisma, requireAuthenticatedUser } = vi.hoisted(() => ({
     hrEmailOutbox: { findMany: vi.fn() },
     hrRecruitmentActivation: { findUnique: vi.fn() },
     hrRecruitmentActivationAttempt: { findMany: vi.fn() },
+    hrEmployeePersonalEmailVerification: { findFirst: vi.fn() },
   },
   requireAuthenticatedUser: vi.fn(),
 }));
@@ -16,10 +17,11 @@ vi.mock("@/lib/prisma", () => ({ prisma }));
 vi.mock("@/lib/hr/permissions/authorize", () => ({ requireAuthenticatedUser }));
 vi.mock("@/app/hr/recruitment/[id]/access/actions", () => ({
   sendLinkedInvitationAction: vi.fn(), reconcileEmploymentAction: vi.fn(), activateLinkedEmployeeAction: vi.fn(),
-  confirmCompanyMailboxAccessAction: vi.fn(), sendCompanyMailboxSetupAction: vi.fn(),
+  confirmCompanyMailboxAccessAction: vi.fn(), sendCompanyMailboxSetupAction: vi.fn(), requestPersonalEmailVerificationAction: vi.fn(),
 }));
 vi.mock("@/app/hr/recruitment/[id]/access/ReviewedFlowForm", () => ({ ReviewedFlowForm: () => null }));
 import Page from "@/app/hr/recruitment/[id]/access/page";
+import { renderToStaticMarkup } from "react-dom/server";
 
 const auth = (roles: string[], primary = false, status = "ACTIVE") => ({
   user: { id: "reviewer", organizationId: "org", email: "reviewer@example.invalid", isPrimaryAdmin: primary, status },
@@ -28,6 +30,7 @@ const auth = (roles: string[], primary = false, status = "ACTIVE") => ({
 const render = () => Page({ params: Promise.resolve({ id: "application" }), searchParams: Promise.resolve({}) });
 beforeEach(() => {
   vi.resetAllMocks();
+  process.env.AUTH_SECRET = "a-secure-test-secret-with-at-least-thirty-two-characters";
   requireAuthenticatedUser.mockResolvedValue(auth(["HR_ADMIN"]));
   prisma.jobApplication.findFirstOrThrow.mockResolvedValue({
     vacancyId: "vacancy", status: "Hired", stages: [{ status: "Approved" }], candidateIdentity: null,
@@ -40,6 +43,7 @@ beforeEach(() => {
   prisma.hrEmailOutbox.findMany.mockResolvedValue([]);
   prisma.hrRecruitmentActivation.findUnique.mockResolvedValue(null);
   prisma.hrRecruitmentActivationAttempt.findMany.mockResolvedValue([]);
+  prisma.hrEmployeePersonalEmailVerification.findFirst.mockResolvedValue(null);
 });
 describe("account setup history privacy", () => {
   it.each([
@@ -67,5 +71,14 @@ describe("account setup history privacy", () => {
       select: { id: true, createdAt: true, expiresAt: true, usedAt: true, archivedAt: true, status: true, createdBy: { select: { email: true } } },
       orderBy: { createdAt: "desc" }, take: 10,
     });
+  });
+  it("offers an actionable mailbox ownership recovery to authorized assigned HR", async () => {
+    requireAuthenticatedUser.mockResolvedValue({ ...auth(["HR_ADMIN"]), permissions: new Set(["user.invite"]) });
+    const page = await render();
+    const html = renderToStaticMarkup(page);
+    expect(html).toContain("Ownership verification required");
+    expect(html).toContain("Send personal email verification code");
+    expect(html).toContain("without restarting recruitment");
+    expect(html).toContain("Personal email ownership");
   });
 });

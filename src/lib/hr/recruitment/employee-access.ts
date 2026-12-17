@@ -10,6 +10,7 @@ import { processHrOutboxItem } from "../notifications/worker";
 import { enqueueHrEmail } from "../notifications/outbox";
 import { STAGING_EMAIL_OTP } from "./candidate-intake-policy";
 import { EMAIL_OTP_PROOF_ACTOR, stagingEmailProofReference } from "./candidate-intake-identity";
+import { employeePersonalEmailDigest } from "./employee-personal-email-verification";
 
 type LinkedInvitationInput = {
   organizationId: string; actorUserId: string; employeeId: string; replaceInvitationId?: string;
@@ -72,11 +73,17 @@ export async function createCompanyMailboxSetup(input: { organizationId: string;
     await requireFinalizedRecruitmentConversionAuthority(tx, { organizationId: input.organizationId, applicationId: application.id, employeeId: employee.id });
     if (!(await hasEmployeeLifecycleAuthority(tx, { organizationId: input.organizationId, actorUserId: input.actorUserId, employeeId: employee.id, permission: "user.invite" }))) throw new Error("The current primary administrator or assigned HR officer with invitation authority is required.");
     const identity = application.applicant.candidateIdentity;
-    if (!identity || identity.organizationId !== input.organizationId || identity.revokedAt || identity.applicantId !== application.applicantId ||
-        identity.policy.identityMode !== STAGING_EMAIL_OTP || identity.proofedByUserId !== EMAIL_OTP_PROOF_ACTOR ||
-        identity.proofReference !== stagingEmailProofReference(input.organizationId, application.applicant.email) ||
-        identity.provedAt < identity.policy.approvedAt || identity.provedAt < identity.policy.effectiveFrom || identity.provedAt > new Date() ||
-        application.applicant.email.toLowerCase().endsWith(".invalid")) throw new Error("A current verified candidate personal email is required for mailbox setup instructions.");
+    const currentEmail = normalizeHrEmail(application.applicant.email);
+    const priorOtpProof = Boolean(identity && identity.organizationId === input.organizationId && !identity.revokedAt && identity.applicantId === application.applicantId &&
+      identity.policy.identityMode === STAGING_EMAIL_OTP && identity.proofedByUserId === EMAIL_OTP_PROOF_ACTOR &&
+      identity.proofReference === stagingEmailProofReference(input.organizationId, currentEmail) &&
+      identity.provedAt >= identity.policy.approvedAt && identity.provedAt >= identity.policy.effectiveFrom && identity.provedAt <= new Date() &&
+      !currentEmail.endsWith(".invalid"));
+    const recoveryOtpProof = !priorOtpProof && await tx.hrEmployeePersonalEmailVerification.findFirst({ where: {
+      organizationId: input.organizationId, applicationId: application.id, recipientEmailDigest: employeePersonalEmailDigest(currentEmail),
+      status: "VERIFIED", verifiedAt: { not: null }, revokedAt: null,
+    }, select: { id: true } });
+    if (!priorOtpProof && !recoveryOtpProof) throw new Error("A current verified candidate personal email is required for mailbox setup instructions. Use Employee Account Setup to send a new one-time verification code.");
     if (employee.userId && normalizeHrEmail(employee.companyEmail ?? "") !== companyEmail) throw new Error("The linked HRMS account email cannot be changed through mailbox setup.");
     const owner = await tx.hrEmployee.findFirst({ where: { organizationId: input.organizationId, companyEmail, id: { not: employee.id } }, select: { id: true } });
     if (owner) throw new Error("This company email is already assigned to another employee.");

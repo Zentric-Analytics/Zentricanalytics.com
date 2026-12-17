@@ -49,3 +49,4 @@ docs/hrms/delivery-units/unit-09/ng-candidate-2026-2-stage1-manifest.json text e
 docs/hrms/delivery-units/unit-09/ng-candidate-2026-2-stage1-package.sha256 text eol=lf
 docs/hrms/delivery-units/unit-09/ng-candidate-2026-3-stage1-manifest.json text eol=lf
 docs/hrms/delivery-units/unit-09/ng-candidate-2026-3-stage1-package.sha256 text eol=lf
+prisma/migrations/20261216170200_employee_personal_email_verification/migration.sql text eol=lf

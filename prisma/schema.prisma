@@ -129,6 +129,7 @@ model Applicant {
 }
 
 model JobApplication {
+  personalEmailVerifications HrEmployeePersonalEmailVerification[]
   id                   String                  @id @default(cuid())
   organizationId       String?
   vacancyId            String?
@@ -590,6 +591,7 @@ enum HrVacancyApprovalDecision {
 }
 
 model HrOrganization {
+  employeePersonalEmailVerifications HrEmployeePersonalEmailVerification[]
   employeeAccountGrants HrEmployeeAccountGrant[]
   recruitmentActivationAttempts HrRecruitmentActivationAttempt[]
   contactRetentionReviews ContactRetentionReview[]
@@ -672,6 +674,7 @@ model HrJobPosition {
 }
 
 model HrUser {
+  personalEmailVerificationsIssued HrEmployeePersonalEmailVerification[] @relation("EmployeePersonalEmailVerificationIssuer")
   employeeAccountActorGrants HrEmployeeAccountGrant[] @relation("EmployeeAccountGrantActor")
   employeeAccountTargetGrants HrEmployeeAccountGrant[] @relation("EmployeeAccountGrantTarget")
   approvedEmployeeAccountGrants HrEmployeeAccountGrant[] @relation("EmployeeAccountGrantApprover")
@@ -2132,4 +2135,29 @@ model HrRecruitmentActivationAttempt {
 
   @@unique([employeeId, attemptNumber], map: "HrRecruitmentActivationAttempt_number_key")
   @@index([organizationId, status, startedAt], map: "HrRecruitmentActivationAttempt_status_idx")
+}
+
+/// OTP-backed mailbox ownership recovery for an already finalized employee.
+/// Only keyed token/code digests are stored; prior identity proof remains intact.
+model HrEmployeePersonalEmailVerification {
+  id                String         @id @default(cuid())
+  organizationId    String
+  organization      HrOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  applicationId     String
+  application       JobApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  recipientEmailDigest String      @db.VarChar(64)
+  tokenHash         String         @unique
+  codeHash          String
+  status            String         @default("ACTIVE")
+  dispatchStatus    String?
+  attemptCount      Int            @default(0)
+  expiresAt         DateTime
+  verifiedAt        DateTime?
+  revokedAt         DateTime?
+  issuedByUserId    String
+  issuedBy          HrUser         @relation("EmployeePersonalEmailVerificationIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
+  createdAt         DateTime       @default(now())
+
+  @@index([organizationId, applicationId, status, expiresAt])
+  @@index([issuedByUserId, createdAt])
 }

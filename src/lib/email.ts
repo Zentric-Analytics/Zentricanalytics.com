@@ -110,6 +110,27 @@ export async function sendCandidateEmailVerificationCode(to: string, code: strin
     body: 'Your Zentric Careers verification code is ' + code + '. It expires in 10 minutes. Do not share it. If you did not request this, ignore this email.' }, policy);
 }
 
+/** A one-time, OTP-backed recovery message for a finalized employee's existing
+ * recruitment application. The caller enforces lifecycle authority and rate
+ * limits; recipient policy is still the same candidate OTP policy. */
+export async function sendEmployeePersonalEmailVerification(to: string, code: string, verificationUrl: string, dispatchKey: string): Promise<EmailSendResult> {
+  if (!/^\d{6}$/.test(code) || !/^[a-f0-9]{64}$/.test(dispatchKey)) {
+    return { provider: selectedProvider(), status: 'configuration_blocked', invoked: false, failureReason: 'INVALID_EMPLOYEE_EMAIL_OTP' };
+  }
+  let url: URL;
+  let configuredOrigin: string;
+  try { url = new URL(verificationUrl); configuredOrigin = new URL(process.env.APPLICATION_BASE_URL ?? '').origin; } catch {
+    return { provider: selectedProvider(), status: 'configuration_blocked', invoked: false, failureReason: 'INVALID_VERIFICATION_URL' };
+  }
+  if (url.protocol !== 'https:' || url.origin !== configuredOrigin) {
+    return { provider: selectedProvider(), status: 'configuration_blocked', invoked: false, failureReason: 'UNTRUSTED_VERIFICATION_URL' };
+  }
+  return deliverHiringEmail({ to, subject: 'Verify your email for Zentric Analytics onboarding',
+    applicationId: dispatchKey, template: 'access-code', sensitiveBody: true, dispatchKey,
+    body: `A Zentric Analytics HR administrator requested email ownership verification for employee onboarding. Open ${url.toString()} and enter code ${code}. The code expires in 10 minutes. If you did not expect this, ignore this email.`,
+  }, evaluateCandidateEmailOtpPolicy(process.env, to));
+}
+
 export async function sendAndRecordEmail(event: EmailEvent) {
   // Commit intent before HTTP. A crash after this point is uncertain and must
   // never be interpreted as permission to retry a possibly accepted message.

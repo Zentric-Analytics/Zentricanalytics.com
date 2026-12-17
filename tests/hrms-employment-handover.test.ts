@@ -17,6 +17,8 @@ function fixture() {
     hrEmployee: { findFirstOrThrow: vi.fn().mockResolvedValue(employee), update: vi.fn().mockResolvedValue(employee) },
     hrRecruitmentOffer: { findFirstOrThrow: vi.fn().mockResolvedValue(offer) },
     hrRecruitmentOfferAcceptance: { findUnique: vi.fn().mockResolvedValue(acceptance) },
+    hrRecruitmentActivationAttempt: { findFirst: vi.fn().mockResolvedValue(null) },
+    hrRecruitmentActivation: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
   };
   return { tx, employee, offer, acceptance, run: () => reconcileRecruitmentEmployment(tx as unknown as Prisma.TransactionClient, input) };
 }
@@ -63,5 +65,23 @@ describe("accepted employment reconciliation", () => {
     await f.run();
     expect(f.tx.hrEmployee.update).not.toHaveBeenCalled();
     expect(m.audit).not.toHaveBeenCalled();
+  });
+  it("releases only the governed-start review hold after valid reconciliation", async () => {
+    const f = fixture();
+    f.tx.hrRecruitmentActivationAttempt.findFirst.mockResolvedValue({ reasonCode: "GOVERNED_START_RECONCILIATION_REQUIRED" });
+    f.tx.hrRecruitmentActivation.updateMany.mockResolvedValue({ count: 1 });
+    const outcome = await f.run();
+    expect(outcome.status).toBe("RECONCILED");
+    expect(f.tx.hrRecruitmentActivation.updateMany).toHaveBeenCalledWith({ where: {
+      organizationId: "org", employeeId: "employee", employeeActivatedAt: null, disposition: "REVIEW_REQUIRED",
+    }, data: { disposition: null, nextAttemptAt: expect.any(Date), automaticRetries: 0 } });
+    expect(m.audit).toHaveBeenCalledTimes(2);
+    expect(m.audit.mock.calls[1][1].action).toBe("hr.recruitment.activation_review_released");
+  });
+  it("preserves review holds for unrelated activation reasons", async () => {
+    const f = fixture();
+    f.tx.hrRecruitmentActivationAttempt.findFirst.mockResolvedValue({ reasonCode: "FINAL_HIRING_RECONCILIATION_REQUIRED" });
+    await f.run();
+    expect(f.tx.hrRecruitmentActivation.updateMany).not.toHaveBeenCalled();
   });
 });

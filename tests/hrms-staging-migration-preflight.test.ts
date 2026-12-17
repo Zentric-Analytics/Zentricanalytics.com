@@ -161,6 +161,10 @@ it("admits employee lifecycle delivery migrations only with their exact reviewed
       name: "20261216170100_employee_lifecycle_delivery_evidence",
       checksum: "c4c23ad2d07b2ee38710b42c4483e4708cf61a9457127be0ada38822a2ef5b8d",
     },
+    {
+      name: "20261216170200_employee_personal_email_verification",
+      checksum: "21905fec7a7fe2530b942ed892b0c235ecb8f48135cfcc0daac127c33d69a875",
+    },
   ];
 
   for (const { name, checksum } of migrations) {
