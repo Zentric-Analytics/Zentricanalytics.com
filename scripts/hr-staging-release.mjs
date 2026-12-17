@@ -19,3 +19,12 @@ export function assertStagingReleaseConfiguration(env) {
     throw new Error("Release staging requires valid email delivery configuration.");
   }
 }
+
+/** The Staging recovery-evidence exception applies only to a complete release ledger. */
+export function assertStagingCodeOnlyRelease(env, pendingMigrations) {
+  assertStagingReleaseConfiguration(env);
+  if (String(env.HR_STAGING_MIGRATION_PHASE ?? "").trim() ||
+      !Array.isArray(pendingMigrations) || pendingMigrations.length !== 0) {
+    throw new Error("Release staging application deployment requires a complete migration ledger. Use the separately approved recovery-protected migration process.");
+  }
+}

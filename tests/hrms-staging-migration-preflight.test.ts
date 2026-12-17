@@ -3,7 +3,11 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { PrismaClient } from "@prisma/client";
 import { assertStagingOnlineMigrations, verifyStagingMigrationCompatibility } from "../scripts/hr-staging-migration-preflight.mjs";
+import { hrEnvironmentChecks } from "../scripts/hr-preflight-lib.mjs";
+import { productionBackupPolicyIssues } from "../scripts/hr-backup-policy.mjs";
 import { verifyStagingRecruitmentHistory } from "../scripts/hr-recruitment-release.mjs";
+
+const { assertStagingCodeOnlyRelease } = await import(new URL("../scripts/hr-staging-release.mjs", import.meta.url).href);
 
 const initialShape = {
   hasRetentionPolicies: false,
@@ -185,4 +189,49 @@ it("admits the additive mailbox credential handoff migration only with its exact
   expect(sql.toString("utf8")).not.toMatch(/\b(DROP TABLE|DELETE FROM|UPDATE "(?:HrEmployee|JobApplication|HrEmailOutbox)")\b/i);
   expect(() => assertStagingOnlineMigrations([{ name, checksum }])).not.toThrow();
   expect(() => assertStagingOnlineMigrations([{ name, checksum: "0".repeat(64) }])).toThrow("requires a separate compatibility approval or migration operation");
+});
+
+describe("code-only Staging recovery policy", () => {
+  const staging = {
+    APP_ENV: "staging", RENDER: "true", IS_PULL_REQUEST: "false",
+    RENDER_SERVICE_ID: "srv-d8s6ovvavr4c73fctksg", RENDER_SERVICE_TYPE: "web",
+    RENDER_GIT_REPO_SLUG: "Zentric-Analytics/Zentricanalytics.com", RENDER_GIT_BRANCH: "dev",
+    APPLICATION_BASE_URL: "https://staging.zentricanalytics.com",
+    HR_RELEASE_EXECUTION_CONFIRM: "apply-approved-release", HR_WORKERS_ENABLED: "false", EMAIL_PROVIDER: "console",
+  };
+
+  it("accepts the exact contained Staging target with a complete ledger and no recovery declarations", () => {
+    expect(() => assertStagingCodeOnlyRelease(staging, [])).not.toThrow();
+  });
+
+  it.each([
+    { APP_ENV: "production" }, { APP_ENV: "test" }, { APP_ENV: undefined },
+    { RENDER_SERVICE_ID: "unknown" }, { RENDER: undefined }, { RENDER_SERVICE_TYPE: "cron" },
+    { RENDER_GIT_REPO_SLUG: "Zentric-Analytics/another-repository" }, { RENDER_GIT_BRANCH: "main" },
+    { APPLICATION_BASE_URL: "https://other-staging.example.test" }, { IS_PULL_REQUEST: "true" },
+    { HR_RELEASE_EXECUTION_CONFIRM: undefined }, { MIGRATION_DATABASE_URL: "other" },
+    { HR_WORKERS_ENABLED: "true" }, { HR_STAGING_INTAKE_FIXTURE: "{}" }, { EMAIL_PROVIDER: "resend" },
+  ])("does not extend the policy to an altered release identity or containment %j", (override) => {
+    expect(() => assertStagingCodeOnlyRelease({ ...staging, ...override }, [])).toThrow();
+  });
+
+  it("stops for a pending migration even when its exact checksum is approved for online compatibility", () => {
+    const name = "20261217120000_employee_mailbox_credential_handoff";
+    const checksum = createHash("sha256").update(readFileSync(`prisma/migrations/${name}/migration.sql`)).digest("hex");
+    const pending = [{ name, checksum }];
+    expect(() => assertStagingOnlineMigrations(pending)).not.toThrow();
+    expect(() => assertStagingCodeOnlyRelease(staging, pending)).toThrow("requires a complete migration ledger");
+    expect(() => assertStagingCodeOnlyRelease(staging, undefined)).toThrow("requires a complete migration ledger");
+    expect(() => assertStagingCodeOnlyRelease({ ...staging, HR_STAGING_MIGRATION_PHASE: "additive" }, []))
+      .toThrow("requires a complete migration ledger");
+  });
+
+  it("preserves the production backup and restore failures even with Staging service metadata", () => {
+    const production = { ...staging, APP_ENV: "production", APPLICATION_BASE_URL: "https://zentricanalytics.com" };
+    const options = { allowArchivedRestoreForRelease: true };
+    const issues = productionBackupPolicyIssues(production, undefined, options);
+    expect(issues).toContain("Production point-in-time recovery must be enabled.");
+    expect(issues).toContain("A successful isolated restore drill within the last quarter is required.");
+    expect(hrEnvironmentChecks(production).issues).toEqual(expect.arrayContaining(issues));
+  });
 });

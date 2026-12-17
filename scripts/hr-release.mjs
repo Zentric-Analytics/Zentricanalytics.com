@@ -6,7 +6,7 @@ import { verifyReleaseMigrationLedger } from "./hr-migration-ledger.mjs";
 import { assertApprovedReleaseProvenance, readReleaseProvenance } from "./hr-release-provenance.mjs";
 import { acceptsArchivedRestoreForRelease } from "./hr-backup-policy.mjs";
 import { verifyRecruitmentReleaseSafety, verifyStagingRecruitmentHistory } from "./hr-recruitment-release.mjs";
-import { assertStagingReleaseConfiguration } from "./hr-staging-release.mjs";
+import { assertStagingCodeOnlyRelease, assertStagingReleaseConfiguration } from "./hr-staging-release.mjs";
 import { assertSharedStagingDatabase, verifyStagingLegacyCounterFence } from "./hr-staging-legacy-counter-fence.mjs";
 import { assertStagingOnlineMigrations, verifyStagingMigrationCompatibility } from "./hr-staging-migration-preflight.mjs";
 import { assertStagingMigrationFence, runStagingMigrationPhase } from "./hr-staging-migration-phase.mjs";
@@ -79,10 +79,13 @@ try {
       throw new Error("Release staging recruitment cutover requires a separately authorized migration operation.");
     }
     await verifyStagingLegacyCounterFence(ledgerClient);
-    if (!migrationPhase) assertStagingOnlineMigrations(pendingMigrations);
+    if (!migrationPhase) {
+      assertStagingOnlineMigrations(pendingMigrations);
+      assertStagingCodeOnlyRelease(process.env, pendingMigrations);
+    }
     report(migrationPhase
       ? "PASS staging compatibility, retired counter guards, and isolated migration phase admission."
-      : "PASS staging migration compatibility, retired counter guards, and online migration admission.");
+      : "PASS staging migration compatibility, retired counter guards, and complete code-only release ledger.");
   }
 } catch (error) {
   const message = error instanceof Error && /^Release [\w .]+$/.test(error.message)
@@ -125,7 +128,7 @@ if (stagingRelease && migrationPhase) {
   process.exit(process.exitCode ?? 0);
 }
 
-if (!stagingRelease || pendingMigrations.length) {
+if (!stagingRelease) {
   const executable = process.platform === "win32" ? "yarn.cmd" : "yarn";
   const migration = spawnSync(executable, ["prisma", "migrate", "deploy"], {
     stdio: "inherit", shell: false, env: { ...process.env, ...(migrationUrl ? { DATABASE_URL: migrationUrl } : {}) },
