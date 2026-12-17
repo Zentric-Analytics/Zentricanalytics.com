@@ -91,9 +91,10 @@ export async function createCompanyMailboxSetup(input: { organizationId: string;
     if (!priorOtpProof && !recoveryOtpProof) throw new Error("A current verified candidate personal email is required for mailbox setup instructions. Use Employee Account Setup to send a new one-time verification code.");
     const previousRevision = employee.mailboxSetupRevision;
     const previousKey = `hr-mailbox-welcome:${employee.id}:${previousRevision}:${requestFingerprint}`;
-    const existingRequest = previousRevision ? await tx.hrEmailOutbox.findUnique({ where: { idempotencyKey: previousKey }, select: { id: true } }) : null;
-    if (existingRequest && input.setupMode === "provider") return { employee, outboxId: existingRequest.id, organizationId: input.organizationId };
-    if (existingRequest && input.setupMode === "temporary") {
+    const existingRequest = previousRevision ? await tx.hrEmailOutbox.findUnique({ where: { idempotencyKey: previousKey }, select: { id: true, status: true } }) : null;
+    const terminalDeliveryFailure = existingRequest && (existingRequest.status === "BOUNCED" || existingRequest.status === "ABANDONED");
+    if (existingRequest && !terminalDeliveryFailure && input.setupMode === "provider") return { employee, outboxId: existingRequest.id, organizationId: input.organizationId };
+    if (existingRequest && !terminalDeliveryFailure && input.setupMode === "temporary") {
       const activeHandoff = await tx.hrMailboxCredentialHandoff.findFirst({ where: { organizationId: input.organizationId, employeeId: employee.id,
         mailboxSetupRevision: previousRevision, consumedAt: null, revokedAt: null, expiresAt: { gt: new Date() }, credentialEnvelope: { not: null } }, select: { id: true } });
       if (activeHandoff) return { employee, outboxId: existingRequest.id, organizationId: input.organizationId };
