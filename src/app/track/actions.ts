@@ -824,7 +824,7 @@ export async function submitOfferDecision(formData: FormData) {
       } catch {
         redirect(portalUrl({ stage: "4", error: "offer_decision_failed" }));
       }
-      redirect(portalUrl({ stage: "4", success: "offer_accepted" }));
+      redirect(portalUrl({ success: "offer_accepted" }));
     }
     if (governedOffer.status === "ACCEPTED") redirect(portalUrl({ stage: "4", error: "offer_not_open" }));
     let declined = false;
@@ -1222,7 +1222,7 @@ export async function submitHistoricalIdentityEvidence(formData: FormData) {
   const stage1 = app.stages.find((stage) => stage.stageOrder === 1);
   if (!app.organizationId || !stage2 || stage1?.status !== "Approved" || ![6, 7, 8].includes(app.currentStageOrder) ||
       ["Hired", "Rejected", "Withdrawn"].includes(app.status) || ["HIRED", "REJECTED", "WITHDRAWN"].includes(app.recruitmentStatus ?? "")) {
-    redirect(portalUrl({ error: "identity_recovery_unavailable" }));
+    redirect(portalUrl({ stage: "2", error: "identity_recovery_unavailable" }));
   }
   let saved: Awaited<ReturnType<typeof savePrivateUpload>> | undefined;
   try {
@@ -1250,7 +1250,7 @@ export async function submitHistoricalIdentityEvidence(formData: FormData) {
     console.info("candidateHistoricalIdentityEvidenceFailure", { errorName: cause instanceof Error ? cause.name : "UnknownError" });
     return { fieldErrors: { identityDocument: cause instanceof CandidateEvidenceBlocked ? cause.message : "The identity document could not be submitted. Refresh and contact HR if the problem continues." } };
   }
-  redirect(portalUrl({ success: "identity_evidence_submitted" }));
+  redirect(portalUrl({ stage: "2", success: "identity_evidence_submitted" }));
 }
 
 /** Adds employment eligibility evidence to the latest Stage 6 submission while
@@ -1268,14 +1268,14 @@ export async function submitHistoricalEligibilityEvidence(formData: FormData) {
   const app = access.application;
   const stage5 = app.stages.find((stage) => stage.stageOrder === 5);
   const stage6 = app.stages.find((stage) => stage.stageOrder === 6);
-  if (!app.organizationId || stage5?.status !== "Approved" || !stage6 || ![6, 7, 8].includes(app.currentStageOrder) || ["Hired", "Rejected", "Withdrawn"].includes(app.status) || ["HIRED", "REJECTED", "WITHDRAWN"].includes(app.recruitmentStatus ?? "")) redirect(portalUrl({ error: "eligibility_recovery_unavailable" }));
+  if (!app.organizationId || stage5?.status !== "Approved" || !stage6 || ![6, 7, 8].includes(app.currentStageOrder) || ["Hired", "Rejected", "Withdrawn"].includes(app.status) || ["HIRED", "REJECTED", "WITHDRAWN"].includes(app.recruitmentStatus ?? "")) redirect(portalUrl({ stage: "6", error: "eligibility_recovery_unavailable" }));
   const handover = await prisma.hrRecruitmentHandover.findFirst({ where: { applicationId: app.id, organizationId: app.organizationId }, include: { requirements: true } });
   const definition = await prisma.hrRecruitmentRequirementDefinition.findFirst({ where: { organizationId: app.organizationId, key: "RIGHT_TO_WORK", active: true } });
   const requirement = handover && definition ? handover.requirements.find((item) => item.definitionId === definition.id) : undefined;
-  if (!handover || !requirement) redirect(portalUrl({ error: "eligibility_recovery_unavailable" }));
+  if (!handover || !requirement) redirect(portalUrl({ stage: "6", error: "eligibility_recovery_unavailable" }));
   const requirementExpired = requirement.status === "VERIFIED" && Boolean(requirement.expiresAt && requirement.expiresAt <= new Date());
-  if (requirement.status === "VERIFIED" && !requirementExpired) redirect(portalUrl({ error: "eligibility_recovery_not_requested" }));
-  if (!(requirement.status === "PENDING_SUBMISSION" || requirement.status === "REJECTED" || requirementExpired)) redirect(portalUrl({ error: "eligibility_recovery_not_requested" }));
+  if (requirement.status === "VERIFIED" && !requirementExpired) redirect(portalUrl({ stage: "6", error: "eligibility_recovery_not_requested" }));
+  if (!(requirement.status === "PENDING_SUBMISSION" || requirement.status === "REJECTED" || requirementExpired)) redirect(portalUrl({ stage: "6", error: "eligibility_recovery_not_requested" }));
   let saved: Awaited<ReturnType<typeof savePrivateUpload>> | undefined;
   try {
     saved = await savePrivateUpload(file, app.applicationId);
@@ -1306,7 +1306,7 @@ export async function submitHistoricalEligibilityEvidence(formData: FormData) {
     console.info("candidateHistoricalEligibilityEvidenceFailure", { errorName: cause instanceof Error ? cause.name : "UnknownError" });
     return { fieldErrors: { eligibilityDocument: cause instanceof CandidateEvidenceBlocked ? cause.message : "The evidence could not be submitted. Refresh and contact HR if the problem continues." } };
   }
-  redirect(portalUrl({ success: "eligibility_evidence_submitted" }));
+  redirect(portalUrl({ stage: "6", success: "eligibility_evidence_submitted" }));
 }
 
 

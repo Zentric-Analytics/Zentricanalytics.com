@@ -45,7 +45,7 @@ it.each(["old", null])("rejects stale or absent displayed version %s before acce
 it("passes the displayed matching version into acceptance", async () => {
   const tx = candidateTransaction();
   mocks.prisma.$transaction.mockImplementation(async run => run(tx));
-  await expect(submitOfferDecision(form("current"))).rejects.toThrow("offer_accepted");
+  await expect(submitOfferDecision(form("current"))).rejects.toThrow(/^\/track\/portal\?success=offer_accepted$/);
   expect(mocks.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
   expect(tx.applicationAccessCode.findFirst).toHaveBeenLastCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: access.id, applicationId: application.id }) }));
   expect(mocks.accept).toHaveBeenCalledWith(tx, expect.objectContaining({ offerVersionId: "current", applicantId: "candidate" }));

@@ -1,3 +1,5 @@
+import styles from './portal-offer.module.css';
+
 const errors: Record<string, string> = {
   amendment_validation: 'Review the exact proposal and confirm your decision before submitting.',
   amendment_held: 'This amendment cannot proceed now. Your existing accepted terms remain in effect.',
@@ -45,8 +47,19 @@ export function portalErrorMessage(code: string) {
   if (/_locked$|_not_open$|_not_released$|_required$/.test(code)) return 'This step is not currently open for submission. Review your application status or contact the hiring team.';
   return 'We could not complete your submission. Review the current status before trying again. If the problem continues, contact the hiring team.';
 }
-export function PortalFeedback({ error, success }: { error?: string; success?: string }) {
+function feedbackStage(code: string) {
+  if (/^(offer_|governed_offer_|amendment_)/.test(code)) return 4;
+  if (code.startsWith('identity_')) return 2;
+  if (code.startsWith('eligibility_')) return 6;
+  return Number(/^stage([1-8])_/.exec(code)?.[1] ?? 0);
+}
+
+export function PortalFeedback({ error, success, stage }: { error?: string; success?: string; stage?: number }) {
   const message = error ? portalErrorMessage(error) : success ? successes[success] : undefined;
   if (!message) return null;
-  return <p role={error ? 'alert' : 'status'} className={`mb-4 rounded-xl border p-4 text-sm ${error ? 'border-red-200 bg-red-50 text-red-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>{message}</p>;
+  const source = feedbackStage(error || success || '');
+  const text = stage && source && source !== stage
+    ? error ? 'We could not complete your request. Check your application status or contact HR.' : 'Your response has been recorded.'
+    : message;
+  return <p role={error ? 'alert' : 'status'} className={`mb-4 ${styles.status} ${error ? styles.declined : styles.complete}`}>{text}</p>;
 }

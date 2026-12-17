@@ -14,7 +14,7 @@ export async function submitOfferAmendmentDecision(form: FormData) {
     expectedVersion: z.coerce.number().int().positive(), decision: z.enum(["ACCEPT", "DECLINE"]),
     confirmation: z.literal("on"), candidateDecisionNote: z.string().trim().max(1000).optional(),
   }).safeParse(Object.fromEntries(form));
-  if (!parsed.success) redirect("/track/portal?error=amendment_validation");
+  if (!parsed.success) redirect("/track/portal?stage=4&error=amendment_validation");
   const session = await candidateSessionToken();
   if (!session) redirect("/track?verified=0");
   let result: "ACCEPTED" | "DECLINED";
@@ -34,7 +34,7 @@ export async function submitOfferAmendmentDecision(form: FormData) {
     }, { isolationLevel: "Serializable" });
   } catch (error) {
     const key = error instanceof OfferAmendmentError ? "amendment_held" : "amendment_not_saved";
-    redirect(`/track/portal?error=${key}`);
+    redirect(`/track/portal?stage=4&error=${key}`);
   }
-  redirect(`/track/portal?success=amendment_${result.toLowerCase()}`);
+  redirect(`/track/portal?stage=4&success=amendment_${result.toLowerCase()}`);
 }

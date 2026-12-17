@@ -28,7 +28,7 @@ export async function OfferAmendmentCard({ organizationId, applicationId, offerI
   const canRespond = proposed.expiresAt > now && !withdrawal;
   const text = typeof proposed.terms === "object" && proposed.terms && !Array.isArray(proposed.terms) && typeof proposed.terms.text === "string"
     ? proposed.terms.text : null;
-  return <section className={`card mb-5 space-y-4 p-5 ${offerStyles.amendment}`} aria-labelledby="offer-amendment-title">
+  return <section className={`space-y-4 ${offerStyles.amendment}`} aria-labelledby="offer-amendment-title">
     <h2 className={`text-xl font-bold ${offerStyles.heading}`} id="offer-amendment-title">Proposed employment offer amendment v{proposed.version}</h2>
     <p className="whitespace-pre-wrap">{amendment.candidateSummary}</p>
     <dl className={`grid gap-2 text-sm sm:grid-cols-2 ${offerStyles.facts}`}>
@@ -37,7 +37,7 @@ export async function OfferAmendmentCard({ organizationId, applicationId, offerI
       <div><dt>Proposed work arrangement</dt><dd>{proposed.workMode}</dd></div>
       <div><dt>Response deadline</dt><dd>{proposed.expiresAt.toISOString()}</dd></div>
     </dl>
-    {text ? <p className={`whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm ${offerStyles.terms}`}>{text}</p> : null}
+    {text ? <p className={`whitespace-pre-wrap ${offerStyles.terms}`}>{text}</p> : null}
     <p>Your currently accepted terms remain in effect unless you accept this amendment. Acceptance restarts the signed agreement and its dependent reviews.</p>
     {canRespond ? <PortalForm stage="stage4" action={submitOfferAmendmentDecision} className={`space-y-3 ${offerStyles.decision}`}>
       <input type="hidden" name="amendmentId" value={amendment.id} /><input type="hidden" name="proposedOfferVersionId" value={proposed.id} />

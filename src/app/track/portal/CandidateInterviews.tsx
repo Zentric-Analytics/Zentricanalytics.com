@@ -8,7 +8,7 @@ export function CandidateInterviews({ interviews }: { interviews: CandidateInter
     <h3 className={`text-lg font-bold text-ink ${formStyles.heading}`}>Your interviews</h3>
     {interviews.map(interview => {
       const meetingUrl = interview.status === 'SCHEDULED' ? candidateMeetingUrl(interview.meetingUrl) : null;
-      return <article key={interview.id} className={`space-y-2 rounded-2xl border border-slate-200 p-4 text-sm text-slate-700 ${formStyles.record}`}>
+      return <article key={interview.id} className={`space-y-2 text-sm ${formStyles.record}`}>
         <h4 className="font-bold text-ink">{interview.title}</h4>
         <p><strong>Status:</strong> {interview.status === 'CANCELLED' ? 'Cancelled' : interview.status === 'COMPLETED' ? 'Completed' : 'Scheduled'}</p>
         <p><strong>Starts:</strong> {candidateInterviewTime(interview.startsAt, interview.timeZone)}</p>

@@ -1,5 +1,9 @@
 'use client';
 
+import applicationStyles from '../apply/application.module.css';
+import formStyles from './portal/portal-forms.module.css';
+import offerStyles from './portal/portal-offer.module.css';
+
 import { useFormStatus } from 'react-dom';
 import { requestAccessCode } from './actions';
 
@@ -21,27 +25,27 @@ function SubmitButton() {
 
 export function TrackForms({ applicationId, email, limited, error }: TrackFormsProps) {
   return (
-    <div className="mx-auto max-w-xl">
-      <form action={requestAccessCode} className="card space-y-6 border border-slate-200 p-5 shadow-sm sm:p-7" aria-labelledby="track-access-heading">
-        <div className="space-y-3">
-          <p className="text-base font-bold uppercase tracking-[0.18em] text-accent">Secure access</p>
-          <h2 id="track-access-heading" className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+    <div className={applicationStyles.formColumn}>
+      <form action={requestAccessCode} className={`space-y-6 ${formStyles.controls}`} aria-labelledby="track-access-heading">
+        <header className={applicationStyles.intro}>
+          <p className={applicationStyles.stageLabel}>Secure access</p>
+          <h1 id="track-access-heading">
             Open your candidate portal
-          </h2>
-          <p className="text-sm leading-6 text-slate-600">
+          </h1>
+          <p className={applicationStyles.introText}>
             Enter your Application ID and email. If the details match Zentric Analytics records, we will send a one-time code to that email.
           </p>
-        </div>
+        </header>
 
         {limited ? (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900" role="status">
+          <div className={`${offerStyles.status} ${offerStyles.attention}`} role="status">
             <p className="font-semibold">Please wait before requesting another code.</p>
             <p className="mt-1 text-sm">Try again after the wait period.</p>
           </div>
         ) : null}
 
         {error ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-red-800" role="alert">
+          <div className={`${offerStyles.status} ${offerStyles.declined}`} role="alert">
             <p className="font-semibold">We could not process the request.</p>
             <p className="mt-1 text-sm">Please try again shortly.</p>
           </div>

@@ -1,5 +1,6 @@
 import { PageShell } from '@/components/PageShell';
-import { Section } from '@/components/Section';
+import { CandidateHeader, CandidateFooter } from '../../careers/CandidateLayout';
+import styles from '../portal/portal-layout.module.css';
 import { VerifyCodeForm } from './VerifyCodeForm';
 
 type VerifySearchParams = Promise<Record<string, string | undefined>>;
@@ -8,15 +9,17 @@ export default async function TrackVerify({ searchParams }: { searchParams: Veri
   const params = await searchParams;
 
   return (
-    <PageShell>
-      <Section eyebrow="Secure tracking" title="Verify your access code.">
+    <div className={styles.shell} data-recruitment-layout="stage">
+      <PageShell header={<CandidateHeader />} footer={<CandidateFooter>Candidate application · Secure tracking</CandidateFooter>}>
+        <section className={styles.access}>
         <VerifyCodeForm
           applicationId={params.applicationId}
           email={params.email}
           requested={params.requested === '1'}
           verifiedFailed={params.verified === '0'}
         />
-      </Section>
-    </PageShell>
+        </section>
+      </PageShell>
+    </div>
   );
 }
