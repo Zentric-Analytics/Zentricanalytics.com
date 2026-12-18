@@ -2,14 +2,20 @@
 
 Run only after explicit authorization against an isolated staging service with synthetic data. Never paste secret values into chat, logs, issues, PRs, screenshots, or this document.
 
+## Code-only deployment on Zentric Staging
+
+For a code-only release, the approved target is the web service `srv-d8s6ovvavr4c73fctksg` in Staging Workspace `tea-d86786h9rddc73f2a4hg`, serving `https://staging.zentricanalytics.com` from the pinned `dev` revision of `Zentric-Analytics/Zentricanalytics.com`. The release hook must verify the private database binding and the complete, compatible migration ledger. On that path, backup/PITR and isolated-restore evidence are recorded when available and are optional for deployment approval.
+
+If ledger evidence is unavailable, differs from the source, or shows any pending migration, stop the code-only release. Any migration requires the existing separately approved recovery-protected process with current backup/PITR and verified isolated-restore evidence. All other required approvals, CI, source provenance, preflight and containment checks apply.
+
 | Step | Action | Expected result | Evidence | Failure response | Blocking |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Record authorization, operator, service, approved commit and any migration approval | Scope is unambiguous and non-production | Change record IDs and commit SHA | Stop; obtain approval | Yes |
-| 2 | Create database backup/PITR point and record legacy recruitment/HR row counts | Recoverable pre-migration state | Provider backup ID, timestamp, counts | Stop; repair backup | Yes |
+| 2 | Create database backup/PITR point and record legacy recruitment/HR row counts for migration work | Recoverable pre-migration state | Provider backup ID, timestamp, counts | Stop migration; repair backup | Yes for migrations |
 | 3 | Configure `.env.staging.example` keys in Render secret manager; never print values | Required variables exist with staging-only values | Redacted configuration checklist | Stop; correct secret scope | Yes |
 | 4 | Configure private S3-compatible bucket, encryption, blocked public access, least-privilege key | Private object boundary is usable | Provider policy/encryption evidence | Stop; deny uploads | Yes |
 | 5 | First initialization only: set `HR_BOOTSTRAP_ENABLED=true`, matching confirmation, email, bcrypt hash | One-time authorization is explicit | Secret names/config timestamps only | Stop; do not bypass guard | Yes |
-| 6 | Manually deploy the pinned `dev` revision to the existing staging service | Verified ledger and guards, approved compatible migrations only if pending, preflight pass | Sanitized release log and migration list | Roll back code; preserve DB; investigate | Yes |
+| 6 | Manually deploy the pinned `dev` revision to the existing staging service | Verified complete ledger and guards, preflight pass | Sanitized release log and migration list | Roll back code; preserve DB; investigate | Yes |
 | 7 | Remove bootstrap flag/hash/confirmation immediately after first initialization | Future releases cannot bootstrap | Secret-removal audit | Suspend initialization account if exposure suspected | Yes |
 | 8 | Open `/`, `/hr/login`, `/careers`, candidate routes, `/api/health/live` and `/api/health/ready` | Website and sign-in respond; health reports live and ready | Status/time screenshots without data | Stop traffic; fix readiness | Yes |
 | 9 | Sign in as initial ADMIN and enroll MFA before other operations | MFA succeeds; replayed code fails | Audit event IDs, not secret/QR | Suspend account and investigate | Yes |
@@ -33,7 +39,7 @@ Run only after explicit authorization against an isolated staging service with s
 | 27 | Run `yarn hr:smoke` and authorized `HR_LOAD_SMOKE_CONFIRM=non-production yarn hr:load-smoke` | All smoke checks pass; p95 within approved threshold | Sanitized command output | Diagnose; do not increase limits blindly | Yes |
 | 28 | Run end-to-end approved email-deliverability verification for each sender category using approved test recipients | One delivery attempt and one mailbox-delivered result per category; provider id + email trace + quarantine outcomes are captured | Subject, sender, from/reply, provider message ID, trace ID, inbox placement, audit entry IDs | Pause release; investigate and correct mail-flow controls | Yes |
 | 29 | Execute security test plan and independent penetration scope | No open critical/high findings | Signed report and retest IDs | Block promotion | Yes |
-| 30 | Run `yarn hr:backup-readiness`, restore to isolated target, then guarded restore drill | Current backup and successful isolated restore | Backup/restore IDs and timestamp | Block promotion | Yes |
+| 30 | Run `yarn hr:backup-readiness`, restore to an isolated target, then run the guarded restore drill | Current backup and successful isolated restore | Backup and restore IDs and timestamp | Block migration. Record unavailable evidence for an eligible code-only release. | Yes for migrations |
 | 31 | Capture final HR, payroll, security, operations sign-off | Named approval of evidence package | Approval record IDs | Do not promote | Yes |
 
 ## Rollback

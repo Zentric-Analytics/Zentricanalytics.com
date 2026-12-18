@@ -512,8 +512,9 @@ describe("admin and track UI source checks", () => {
       'href="/admin/logout"',
     );
     expect(`${list}\n${detail}`).not.toContain("adminSecret");
-    expect(list).toContain("<AdminLogoutButton />");
-    expect(detail).toContain("<AdminLogoutButton />");
+    const shell = readFileSync("src/components/HrAdminShell.tsx", "utf8");
+    expect(shell).toContain("<form action={hrLogoutAction}>");
+    expect(shell).toContain('type="submit" aria-label="Sign out"');
     expect(diagnostics).toContain("<AdminLogoutButton />");
     expect(logoutButton).toContain("<form action={hrLogoutAction}>");
     expect(logoutButton).toContain('type="submit"');
@@ -654,7 +655,7 @@ describe("admin and track UI source checks", () => {
     expect(deleted).toContain("View full profile");
     expect(deleted).toContain("href={`/hr/recruitment/${application.id}`}");
     expect(detail).toContain("← Back to applications");
-    expect(detail).toContain('canSeeRegister ? "/hr/admin/recruitment" : "/hr/recruitment"');
+    expect(detail).toContain('application.deletedAt ? "/hr/recruitment/archive" : "/hr/recruitment"');
     expect(list).toContain('href={`/hr/recruitment/${application.id}#profile`}');
     for (const file of files) {
       expect(file).not.toContain("<<<<<<<");

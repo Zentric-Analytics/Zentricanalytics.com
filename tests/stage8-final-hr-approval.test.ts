@@ -37,7 +37,7 @@ describe("Stage 8 final HR approval", () => {
     const portal = fs.readFileSync("src/app/track/portal/page.tsx", "utf8");
     expect(portal).toContain("Final HR approval unlocks after policy and access acknowledgements are approved.");
     expect(portal).toContain("Your application is in final HR review. Zentric Analytics LTD is reviewing your completed employee file.");
-    expect(portal).toContain("Final HR approval completed. Your hiring workflow is complete.");
+    expect(portal).toContain("Final HR approval is complete. Follow the setup instructions sent by HR.");
     expect(portal).not.toContain("submitStage8");
   });
 

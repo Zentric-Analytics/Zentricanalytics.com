@@ -56,7 +56,6 @@ export async function transitionApplicationAction(formData: FormData) {
       }
       return result;
   });
-  revalidatePath(`/hr/recruitment/${input.applicationId}/tools`);
   revalidatePath(`/hr/recruitment/${input.applicationId}`);
   revalidatePath("/hr/admin/recruitment");
 }
@@ -69,7 +68,6 @@ export async function reconcileStagesWithStateAction(_state: RecruitmentActionSt
       await assertRecruitmentStageAccess(tx, { applicationId: input.applicationId, organizationId: auth.user.organizationId, actorUserId: auth.user.id, stage: 3 });
       await reconcileRecruitmentStageStatus(tx, { ...input, organizationId: auth.user.organizationId, actorEmail: auth.user.email });
     }, { isolationLevel: 'Serializable' });
-    revalidatePath(`/hr/recruitment/${input.applicationId}/tools`);
     revalidatePath(`/hr/recruitment/${input.applicationId}`);
     return success('Recruitment progress synchronized from recorded stage approvals.');
   } catch (error) { return failure(error); }
@@ -111,7 +109,6 @@ export async function scheduleInterviewAction(formData: FormData) {
     actorUserId: auth.user.id,
     actorRole: auth.roles[0],
   }); }, { isolationLevel: 'Serializable' });
-  revalidatePath(`/hr/recruitment/${input.applicationId}/tools`);
   revalidatePath(`/hr/recruitment/${input.applicationId}`);
 }
 
@@ -156,7 +153,6 @@ export async function manageInterviewWithStateAction(
       actorUserId: auth.user.id,
       actorRole: auth.roles[0],
     }); });
-    revalidatePath(`/hr/recruitment/${input.applicationId}/tools`);
     revalidatePath(`/hr/recruitment/${input.applicationId}`);
     return success(`Interview ${input.action.toLowerCase()} completed.`);
   } catch (error) {
@@ -195,7 +191,6 @@ export async function feedbackWithStateAction(
       return input.mode === "SUBMIT"
       ? submitInterviewFeedback(tx, payload)
       : saveInterviewFeedback(tx, payload); });
-    revalidatePath(`/hr/recruitment/${input.applicationId}/tools`);
     revalidatePath(`/hr/recruitment/${input.applicationId}`);
     return success(input.mode === "SUBMIT" ? "Feedback submitted and locked." : "Feedback draft saved.");
   } catch (error) {
@@ -226,7 +221,6 @@ export async function createAssessmentWithStateAction(
       actorUserId: auth.user.id,
       actorRole: auth.roles[0],
     }); });
-    revalidatePath(`/hr/recruitment/${input.applicationId}/tools`);
     revalidatePath(`/hr/recruitment/${input.applicationId}`);
     return success("Assessment created and evaluator notified.");
   } catch (error) {
@@ -263,7 +257,6 @@ export async function evaluateAssessmentWithStateAction(
       actorUserId: auth.user.id,
       actorRole: auth.roles[0],
     }); });
-    revalidatePath(`/hr/recruitment/${input.applicationId}/tools`);
     revalidatePath(`/hr/recruitment/${input.applicationId}`);
     return success("Assessment updated.");
   } catch (error) {
@@ -287,7 +280,6 @@ export async function createOfferWithStateAction(
       await requireOfferStageAccess(tx, context, "offer.create");
       return createOffer(tx, { ...input, terms: { text: input.terms }, ...context });
     });
-    revalidatePath(`/hr/recruitment/${input.applicationId}/tools`);
     revalidatePath(`/hr/recruitment/${input.applicationId}`);
     return success("Immutable offer version created.");
   } catch (error) {
@@ -349,7 +341,6 @@ export async function manageOfferWithStateAction(
         });
       }
     });
-    revalidatePath(`/hr/recruitment/${input.applicationId}/tools`);
     revalidatePath(`/hr/recruitment/${input.applicationId}`);
     return success(`Offer ${input.operation.toLowerCase()} completed.`);
   } catch (error) {

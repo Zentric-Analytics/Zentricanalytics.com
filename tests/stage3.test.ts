@@ -19,7 +19,7 @@ describe("Stage 3 screening/interview/assessment source checks", () => {
     const portal = readFileSync("src/app/track/portal/page.tsx", "utf8");
     expect(portal).toContain("Stage 3 unlocks after Stage 2 approval.");
     expect(portal).toContain("Screening details will be shared");
-    expect(portal).toContain("Stage 3 workspace");
+    expect(portal).toContain("Screening instructions");
     expect(portal).toContain("Screening type:");
     expect(portal).toContain("href={stage3Metadata.meetingLink}");
     expect(portal).toContain("stage3Metadata.requiresCandidateResponse");

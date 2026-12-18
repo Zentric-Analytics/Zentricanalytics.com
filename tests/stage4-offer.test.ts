@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PortalProgress } from "../src/app/track/portal/PortalProgress";
+import { PortalHiringProcess } from "../src/app/track/portal/PortalProgress";
 
 const portal = readFileSync("src/app/track/portal/page.tsx", "utf8");
 const trackActions = readFileSync("src/app/track/actions.ts", "utf8");
@@ -58,7 +58,6 @@ describe("Stage 4 offer workflow source checks", () => {
     );
     expect(portal).toContain("isCandidateActionable(stage.status)");
     expect(portal).toContain("selectedStage?.order === 4");
-    expect(portal).toContain("Stage workspace");
     expect(portal).toContain(
       "Stage {selectedStage?.order ?? currentStage?.order}",
     );
@@ -67,13 +66,12 @@ describe("Stage 4 offer workflow source checks", () => {
   });
 
   it("keeps selectable Stage 4 cards visibly actionable", () => {
-    const html = renderToStaticMarkup(createElement(PortalProgress, {
+    const html = renderToStaticMarkup(createElement(PortalHiringProcess, {
       portalStages: [{ key: 'offer', title: 'Offer Stage', order: 4, status: 'Available', isCurrent: true }],
-      selectedStageOrder: 4, progressPercent: 38,
+      selectedStageOrder: 4,
     }));
     expect(html).toContain('aria-current="step"');
-    expect(html).toContain('Selected');
-    expect(html).toContain('ring-2 ring-brand/20');
+    expect(html).toContain('Current stage');
     expect(html).toContain('/track/portal?stage=4#selected-stage-title');
     expect(html).not.toContain('session=');
   });

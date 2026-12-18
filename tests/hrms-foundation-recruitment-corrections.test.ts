@@ -77,7 +77,7 @@ describe("Mission 1 organizational foundation and recruitment corrections", () =
 
   it("exposes the new organization directory in primary-admin navigation", () => {
     expect(read("src/components/HrAdminShell.tsx")).toContain('{ label: "Organization", href: "/hr/admin/organization", icon: Landmark }');
-    expect(read("src/app/hr/admin/layout.tsx")).toContain("primaryAdminLinks");
+    expect(read("src/components/HrAdminFrame.tsx")).toContain("primaryAdminLinks");
   });
 
   it("queues the environment-scoped reopening notice and fences stale delivery by application version", () => {

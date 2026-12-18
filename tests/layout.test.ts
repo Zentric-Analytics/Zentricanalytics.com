@@ -8,8 +8,7 @@ const publicPages = [
   'src/app/industries/page.tsx',
   'src/app/careers/page.tsx',
   'src/app/apply/page.tsx',
-  'src/app/track/page.tsx',
-  'src/app/track/portal/page.tsx',
+  'src/app/track/CandidateTrackerFrame.tsx',
 ];
 
 const primaryNavLinks = ['Home', 'Services', 'Industries', 'Careers'];

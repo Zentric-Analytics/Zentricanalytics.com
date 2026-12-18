@@ -8,7 +8,7 @@ import { stages as stageDefinitions } from "@/lib/hiring";
 import { stageReviewAvailability, isCurrentRecruitmentStage } from "@/lib/hr/recruitment/stage-review";
 import { screeningProgress } from "@/lib/hr/recruitment/screening-progress";
 import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
-import { AdminLogoutButton } from "@/components/AdminLogoutButton";
+import { loadRecruitmentTools } from "@/app/hr/admin/applications/[id]/RecruitmentTools";
 import { StatusBadge } from "@/components/StatusBadge";
 import { prisma } from "@/lib/prisma";
 import { offerHistoryDisplay } from "@/lib/hr/recruitment/offer-history-display";
@@ -270,12 +270,12 @@ function ReviewStage({ order, current, status, children }: {
   order: number; current: boolean; status?: string; children: ReactNode;
 }) {
   const title = stageDefinitions.find(stage => stage.order === order)?.title;
-  return <details id={`stage-${order}`} open={current} className={`card mt-4 scroll-mt-4 p-5 ${current ? "border-teal-400" : ""}`}>
+  return <details open={current} className={`card mt-4 p-5 ${current ? "border-teal-400" : ""}`}>
     <summary className="cursor-pointer rounded-sm font-bold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
       <span>Stage {order} · {title}</span>{" "}
       <StatusBadge status={status ?? "Locked"} />
     </summary>
-    <div className="mt-5">{children}</div>
+    <div id={`stage-${order}`} tabIndex={-1} className="mt-5 scroll-mt-24">{children}</div>
   </details>;
 }
 
@@ -693,9 +693,19 @@ export default async function AdminApplicationDetail({
       !screening?.waivers.some(waiver => waiver.status === "WAIVED")),
     screeningNeedsSubmission: stageThreeMetadata?.requiresCandidateResponse || stageThreeMetadata?.requiresUpload,
   });
-  const toolsUrl = `/hr/recruitment/${application.id}/tools`;
+  const tools = application.recruitmentStatus && application.organizationId === auth.user.organizationId
+    ? await loadRecruitmentTools(application.id)
+    : null;
+  const setupVacancy = application.status === "Hired" && stageEight?.status === "Approved" && application.vacancyId && !application.deletedAt &&
+    application.organizationId === auth.user.organizationId && auth.roles.some(role => role === "ADMIN" || role === "HR_ADMIN")
+    ? await prisma.hrVacancy.findFirst({
+      where: { organizationId: auth.user.organizationId, id: application.vacancyId },
+      select: { responsibleHrUserId: true },
+    })
+    : null;
+  const mayOpenEmployeeSetup = setupVacancy && (setupVacancy.responsibleHrUserId === auth.user.id ||
+    (auth.user.isPrimaryAdmin && auth.roles.includes("ADMIN")));
   const currentStage = application.stages.find(stage => stage.stageOrder === application.currentStageOrder);
-  const canSeeRegister = (["application.view", "handover.view", "onboarding.view", "recruitment.admin"] as const).some(permission => auth.permissions.has(permission));
   const acceptedTerms = governedOffer?.acceptedVersion;
   const exactAcceptedOfferReady = Boolean(governedOffer?.status === "ACCEPTED" && acceptedTerms &&
     governedOffer.approvals.some(approval => approval.offerVersionId === acceptedTerms.id && approval.decision === "APPROVED") &&
@@ -787,19 +797,19 @@ export default async function AdminApplicationDetail({
     string,
     unknown
   >;
-  const timelineStages = application.stages.map((stage) => {
-    const order = stage.stageOrder;
-    return { order, stage, submission: stage.submissions[0], approval: stage.approvals[0] };
+  const timelineStages = stageDefinitions.map(definition => {
+    const stage = application.stages.find(row => row.stageOrder === definition.order);
+    return { ...definition, stage, submission: stage?.submissions[0], approval: stage?.approvals[0] };
   });
 
   return (
-    <main className="admin-workspace min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="admin-workspace min-w-0">
+      <div className="mx-auto max-w-6xl">
         <header className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
           <div>
             <Link
               className="btn btn-secondary mb-4 inline-flex"
-              href={application.deletedAt ? "/hr/recruitment/archive" : canSeeRegister ? "/hr/admin/recruitment" : "/hr/recruitment"}
+              href={application.deletedAt ? "/hr/recruitment/archive" : "/hr/recruitment"}
             >
               ← Back to applications
             </Link>
@@ -825,13 +835,11 @@ export default async function AdminApplicationDetail({
           </div>
           <nav aria-label="Application workspace" className="mt-5 flex flex-wrap gap-4 border-t pt-4 text-sm font-semibold text-teal-800">
             <a className="underline" href="#current-review">Current stage</a>
-            {application.recruitmentStatus && <Link className="underline" href={toolsUrl}>Recruitment tools</Link>}
-            {application.recruitmentStatus && <Link className="underline" href={`${toolsUrl}#case-actions`}>Case actions</Link>}
+            {tools && <a className="underline" href="#case-actions">Case actions</a>}
             {handover && auth.permissions.has("handover.view") && <Link className="underline" href={`/hr/admin/handovers/${handover.id}`}>HR handover</Link>}
             {application.candidateIdentityId && <Link className="underline" href={`/hr/recruitment/${application.id}/exceptions`}>Application exceptions</Link>}
-            {application.status === "Hired" && <Link className="underline" href={`/hr/recruitment/${application.id}/access`}>Mailbox and HRMS access</Link>}
+            {mayOpenEmployeeSetup && <Link className="underline" href={`/hr/recruitment/${application.id}/access`}>Employee Setup</Link>}
           </nav>
-          <div className="mt-4"><AdminLogoutButton /></div>
         </header>
 
         {actionBanner(resolvedSearchParams).map((message) => (
@@ -876,26 +884,29 @@ export default async function AdminApplicationDetail({
           />
         </details>
 
+        {tools?.profile}
+
         <section id="current-review" className="card mt-6 scroll-mt-4 p-5">
           <h2 className="text-xl font-bold">Stage {application.currentStageOrder} · {currentStageTitle ?? "Review"}</h2>
           <p className="mt-2 text-sm text-slate-700">Recruitment status: <span className="font-semibold capitalize">{currentStatusLabel ?? currentApplicationStatus}</span></p>
           {currentStage && <a className="mt-3 inline-block font-semibold text-teal-800 underline" href={`#stage-${application.currentStageOrder}`}>Open current stage evidence and decisions</a>}
+          <p className="mt-2 text-sm text-slate-600"><strong>Next action:</strong> Review the current stage evidence and any actions available to you.</p>
+          {tools && <div className="mt-4">{tools.actions}</div>}
         </section>
 
         <section className="card mt-6 p-5">
           <h2 className="text-xl font-bold">Stage timeline / progress</h2>
           <div className="mt-4 grid gap-3 md:grid-cols-4">
-            {timelineStages.map(({ order, stage, submission, approval }) => (
+            {timelineStages.map(({ order, title, stage, submission, approval }) => (
               <div
                 className={`rounded-2xl border p-4 ${application.currentStageOrder === order ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-slate-50"}`}
                 key={order}
               >
                 <p className="text-sm font-bold text-slate-950">
-                  {order <= application.currentStageOrder ? <a className="underline" href={`#stage-${order}`}>Stage {order}</a> : `Stage ${order}`}
+                  {stage && order <= application.currentStageOrder ? <a className="underline" aria-current={order === application.currentStageOrder ? "step" : undefined} href={`#stage-${order}`}>Stage {order}</a> : `Stage ${order}`}
                 </p>
                 <p className="mt-1 text-sm text-slate-600">
-                  {stage?.title ??
-                    (order === 5 ? "Agreement / onboarding" : "Not built yet")}
+                  {stage?.title ?? title}
                 </p>
                 <p className="mt-3 text-sm font-semibold">
                   {stage?.status ?? "Locked"}
@@ -1258,7 +1269,6 @@ export default async function AdminApplicationDetail({
               </h2>
               <StatusBadge status={stageThree.status} />
             </div>
-            <Link className="mt-3 inline-block font-semibold text-teal-800 underline" href={`${toolsUrl}#screening`}>Interviews and assessments</Link>
             {application.deletedAt ? (
               <p className="mt-3 text-sm font-semibold text-red-700">
                 Restore this application before taking Stage 3 actions.
@@ -1394,6 +1404,7 @@ export default async function AdminApplicationDetail({
                 )}
               </div>
             </div>
+            {tools && <div className="mt-5">{tools.screening}</div>}
             <h3 className="mt-5 font-semibold">Stage 3 admin actions</h3>
             {application.deletedAt ? (
               <p className="mt-3 text-sm font-semibold text-red-700">
@@ -1409,9 +1420,9 @@ export default async function AdminApplicationDetail({
               />
             )}
           </ReviewStage>
-        ) : null}
+        ) : tools?.screening}
 
-        {(stageFour && stageFour.status !== "Locked") || offer || governedOffer ? (
+        {(stageFour && stageFour.status !== "Locked") || offer || governedOffer || tools ? (
           <ReviewStage order={4} current={application.currentStageOrder === 4} status={stageFour?.status}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <h2 className="font-bold">Stage 4 Offer Stage</h2>
@@ -1448,8 +1459,6 @@ export default async function AdminApplicationDetail({
               </p>
             ) : (
               <div className="mt-4 space-y-3">
-                <p>Use the scoped versioned offer workspace to create, approve and issue a new offer.</p>
-                <Link className="btn btn-secondary" href={`${toolsUrl}#offers`}>Open versioned offers</Link>
                 {canWithdrawHistoricalOffer ? (
                   <form action={adminOfferAction}>
                     <input type="hidden" name="applicationDbId" value={application.id} />
@@ -1458,6 +1467,7 @@ export default async function AdminApplicationDetail({
                 ) : null}
               </div>
             )}
+            {tools && <div className="mt-5">{tools.offers}</div>}
           </ReviewStage>
         ) : null}
 
@@ -1552,7 +1562,7 @@ export default async function AdminApplicationDetail({
                 {handoverRequirementStates.filter(item => item.definition?.key === "RIGHT_TO_WORK").map(item => <p key={item.id}><strong>Employment eligibility (RIGHT_TO_WORK):</strong> {item.status}{item.expiresAt ? ` · expires ${formatDateTime(item.expiresAt)}` : ""}{item.status === "VERIFIED" ? " · separately verified" : " · resolve through the authorized handover eligibility review; identity verification does not satisfy this requirement"}{handover && <Link className="ml-1 underline" href={`/hr/admin/handovers/${handover.id}`}>Open handover</Link>}</p>)}
                 {handover && !handoverRequirementStates.some(item => item.definition?.key === "RIGHT_TO_WORK") && <p><strong>Employment eligibility (RIGHT_TO_WORK):</strong> Not started · resolve through the authorized handover review. No jurisdiction-specific criteria are assumed. <Link className="underline" href={`/hr/admin/handovers/${handover.id}`}>Open handover</Link></p>}
                 {handoverRequirementStates.filter(item => item.blocking && item.status !== "VERIFIED" && item.definition?.key !== "RIGHT_TO_WORK" && item.definition?.key !== "IDENTITY").map(item => <p key={item.id}><strong>{item.definition?.name ?? "Mandatory handover requirement"}:</strong> {item.status}{handover && <Link className="ml-1 underline" href={`/hr/admin/handovers/${handover.id}`}>Open resolution</Link>}</p>)}
-                <p><strong>Screening and assessment resolution:</strong> {screeningOutstanding ? <>Outstanding · resolve pending interviews or assessments in <Link className="underline" href={`${toolsUrl}#screening`}>screening tools</Link>.</> : screening ? "No pending screening or assessment resolution." : "Not available for this organization."}</p>
+                <p><strong>Screening and assessment resolution:</strong> {screeningOutstanding ? <>Outstanding · resolve pending interviews or assessments in <a className="underline" href="#screening">screening evidence</a>.</> : screening ? "No pending screening or assessment resolution." : "Not available for this organization."}</p>
                 {handoverRequirementStates.some(item => item.blocking && item.status !== "VERIFIED") && handover && <p><Link className="underline" href={`/hr/admin/handovers/${handover.id}`}>Open HR handover requirements</Link></p>}
                 {!sensitiveVisible && <p>Identity-document details are hidden because this account lacks sensitive-document access.</p>}
               </div>
@@ -1673,7 +1683,8 @@ export default async function AdminApplicationDetail({
             <p>No audit logs found.</p>
           )}
         </details>
+        {tools && <div className="mt-6">{tools.history}</div>}
       </div>
-    </main>
+    </div>
   );
 }

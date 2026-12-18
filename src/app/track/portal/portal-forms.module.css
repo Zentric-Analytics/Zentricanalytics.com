@@ -6,13 +6,9 @@
   display: contents;
 }
 
-@media (width < 768px), (min-width: 768px) and ((min-height: 500px) or (orientation: portrait)) {
+@media (width < 768px), (min-width: 768px) and (min-height: 0px) {
   .desktopOnly[hidden] {
     display: block;
-  }
-
-  .legacyOnly {
-    display: none;
   }
 
   .mobileContents {
@@ -315,7 +311,7 @@
   }
 }
 
-@media (min-width: 768px) and (max-width: 1050px) and ((min-height: 500px) or (orientation: portrait)) {
+@media (min-width: 768px) and (max-width: 1050px) and (min-height: 0px) {
   form.form > button {
     width: 100%;
   }

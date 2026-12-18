@@ -1,4 +1,4 @@
-import { PageShell } from '@/components/PageShell';
+import { CandidateTrackerFrame } from './CandidateTrackerFrame';
 import { Section } from '@/components/Section';
 import { TrackForms } from './TrackForms';
 
@@ -8,7 +8,7 @@ export default async function Track({ searchParams }: { searchParams: TrackSearc
   const params = await searchParams;
 
   return (
-    <PageShell>
+    <CandidateTrackerFrame>
       <Section eyebrow="Secure tracking" title="Track your application securely." className="za-task-section">
         <TrackForms
           applicationId={params.applicationId}
@@ -17,6 +17,6 @@ export default async function Track({ searchParams }: { searchParams: TrackSearc
           error={params.error === '1'}
         />
       </Section>
-    </PageShell>
+    </CandidateTrackerFrame>
   );
 }

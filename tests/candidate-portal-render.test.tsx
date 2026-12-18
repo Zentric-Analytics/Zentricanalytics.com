@@ -31,9 +31,10 @@ beforeEach(() => {
 async function render(params: { stage?: string; error?: string; success?: string; session?: string } = {}) {
   return renderToStaticMarkup(await Portal({ searchParams: Promise.resolve(params) }));
 }
-it('renders the actionable workspace before progress and never emits session credentials', async () => {
+it('renders one progress navigation alongside the actionable workspace and never emits session credentials', async () => {
   const html = await render();
-  expect(html.indexOf('id="selected-stage-title"')).toBeLessThan(html.indexOf('id="portal-progress-title"'));
+  expect(html.match(/id="portal-progress-title"/g)).toHaveLength(1);
+  expect(html).toContain('id="selected-stage-title"');
   expect(html).toContain('role="progressbar"'); expect(html).toContain('aria-valuenow="13"');
   expect(html).toContain('name="fullLegalName"'); expect(html).toContain('Submit Stage 2');
   expect(html).not.toContain('secret-cookie-token'); expect(html).not.toContain('name="session"'); expect(html).not.toContain('?session=');
@@ -64,17 +65,17 @@ it('shows Stage 2 approval and the Stage 3 preparation notice until instructions
 });
 it('keeps rejected stages selectable and labels their action truthfully', async () => {
   const app = application(); app.stages[2].status = 'Rejected'; mocks.access.mockResolvedValue({ application: app });
-  expect(await render()).toContain('View decision');
+  expect(await render()).toMatch(/href="\/track\/portal\?stage=3#selected-stage-title"[^>]*>[\s\S]*?Rejected/);
   expect(stageCardActionLabel('Rejected', false)).toBe('View decision');
   expect(stageCardActionLabel('Locked', false)).toBe('Locked');
 });
 it('uses the existing stage access rules in the hiring process', async () => {
   const html = await render();
-  expect(html).toContain('The hiring process · 8 stages');
+  expect(html).toContain('Application progress');
   expect(html).toContain('/track/portal?stage=1#selected-stage-title');
   expect(html).toContain('/track/portal?stage=2#selected-stage-title');
   expect(html).not.toContain('/track/portal?stage=3#selected-stage-title');
-  expect(await render({ stage: '1' })).not.toContain('The hiring process · 8 stages');
+  expect((await render({ stage: '1' })).match(/id="portal-progress-title"/g)).toHaveLength(1);
 });
 it('renders the phone stage description without changing which stage can be opened', async () => {
   const html = await render({ stage: '3' });
@@ -95,7 +96,7 @@ it.each(['ISSUED', 'DECLINED', 'ACCEPTED'])('preserves the %s offer lifecycle wi
     payFrequency: 'MONTHLY', workMode: 'REMOTE', startDate: new Date('2098-12-07T17:00:00Z'), terms: { text: 'Synthetic terms' } } });
   const html = await render();
   expect(html.includes('id="selected-stage-title"')).toBe(status === 'ACCEPTED');
-  expect(html).toContain('The hiring process · 8 stages');
+  expect(html).toContain('Application progress');
   expect(html.includes('/track/portal?stage=1#selected-stage-title')).toBe(status === 'ACCEPTED');
   expect(html).not.toContain('Â'); expect(html).not.toContain('percentages are hidden once');
 });
@@ -103,7 +104,7 @@ it('marks the offer as selected in the collapsed hiring process when it governs 
   mocks.offer.mockResolvedValue({ status: 'ISSUED', activeVersion: { id: 'v1', version: 1, positionTitle: 'Engineer', currency: 'USD', salary: 10,
     payFrequency: 'MONTHLY', workMode: 'REMOTE', startDate: new Date('2098-12-07T17:00:00Z'), terms: { text: 'Synthetic terms' } } });
   const html = await render();
-  const mobileProcess = html.match(/<details[^>]*><summary>The hiring process · 8 stages<\/summary>[\s\S]*?<\/details>/)?.[0];
+  const mobileProcess = html.match(/<details[^>]*><summary[^>]*>Application progress<\/summary>[\s\S]*?<\/details>/)?.[0];
   expect(mobileProcess).toBeDefined();
   expect(mobileProcess).toMatch(/aria-current="step">(?:(?!<\/li>).)*>Offer Stage</);
   expect(mobileProcess).not.toContain('/track/portal?stage=');
