@@ -6,6 +6,7 @@ import { verifyStagingAuthenticationActivationCompatibility } from "../scripts/h
 import {
   assertStagingMigrationFence,
   assertStagingMigrationPhase,
+  isAppliedStagingMigrationPlan,
   STAGING_AUTH_ACTIVATION_MIGRATION,
   STAGING_ADDITIVE_MIGRATIONS,
   STAGING_PURGE_MIGRATION,
@@ -40,6 +41,10 @@ describe("staging phased migration safety gate", () => {
     expect(() => assertStagingMigrationPhase("auth-activation-maintenance", 96, [])).toThrow();
     expect(() => assertStagingMigrationPhase("auth-activation-apply", 96, [{ ...approved[0], checksum: "0".repeat(64) }])).toThrow();
     expect(() => assertStagingMigrationPhase("auth-activation-apply", 96, [{ name: "unexpected", checksum: "a".repeat(64) }])).toThrow();
+    expect(isAppliedStagingMigrationPlan("apply-auth-activation")).toBe(true);
+    expect(isAppliedStagingMigrationPlan("apply-additive")).toBe(true);
+    expect(isAppliedStagingMigrationPlan("apply-purge")).toBe(true);
+    expect(isAppliedStagingMigrationPlan("maintenance-only")).toBe(false);
   });
 
   it("pins the atomic migration SQL to its reviewed SHA-256", () => {
@@ -109,3 +114,4 @@ describe("staging phased migration safety gate", () => {
     })).toThrow("independently verified maintenance-enabled deployment");
   });
 });
+
