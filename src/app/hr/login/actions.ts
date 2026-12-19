@@ -8,6 +8,7 @@ import { beginHrLogin, completeHrMfaLogin, GENERIC_LOGIN_ERROR } from "@/lib/hr/
 import { sealHrCredential, unsealHrCredential } from "@/lib/hr/auth/crypto";
 import { createHrSession } from "@/lib/hr/auth/session";
 import { sha256 } from "@/lib/security";
+import { evaluateOwnEmployeeActivation } from "@/lib/hr/recruitment/activation-runner";
 
 const credentialsSchema = z.object({ email: z.string().email().max(180), password: z.string().min(1).max(256) });
 const mfaSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/) });
@@ -32,7 +33,9 @@ export async function hrLoginAction(formData: FormData) {
     (await cookies()).set(CHALLENGE_COOKIE, sealHrCredential(JSON.stringify(challenge)), { ...challengeCookieOptions, maxAge: CHALLENGE_TTL });
     redirect("/hr/login/authenticator");
   }
-  await createHrSession(result.user.id, { ipHash: sha256(ip), userAgent: requestHeaders.get("user-agent")?.slice(0, 500) }); redirect("/hr");
+  await createHrSession(result.user.id, { ipHash: sha256(ip), userAgent: requestHeaders.get("user-agent")?.slice(0, 500) });
+  await evaluateOwnEmployeeActivation(result.user.organizationId, result.user.id);
+  redirect("/hr");
 }
 
 export async function hrMfaAction(formData: FormData) {
@@ -47,7 +50,9 @@ export async function hrMfaAction(formData: FormData) {
   if (challenge.expiresAt <= Date.now() || challenge.ipHash !== sha256(ip)) { expireChallenge(jar); redirect("/hr/login?error=Your+sign-in+attempt+expired."); }
   const user = await completeHrMfaLogin(challenge.organizationId, challenge.userId, challenge.emailHash, parsed.data.code, ip);
   if (!user) redirect("/hr/login/authenticator?error=Invalid+authenticator+code.");
-  expireChallenge(jar); await createHrSession(user.id, { ipHash: sha256(ip), userAgent: requestHeaders.get("user-agent")?.slice(0, 500) }); redirect("/hr");
+  expireChallenge(jar); await createHrSession(user.id, { ipHash: sha256(ip), userAgent: requestHeaders.get("user-agent")?.slice(0, 500) });
+  await evaluateOwnEmployeeActivation(user.organizationId, user.id);
+  redirect("/hr");
 }
 
 export async function cancelHrMfaAction() { expireChallenge(await cookies()); redirect("/hr/login"); }

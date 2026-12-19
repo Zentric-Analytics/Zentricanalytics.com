@@ -163,9 +163,12 @@ export function hrEmailContent(template: string, payload: unknown, applicationBa
   if (template === "hr-password-reset") {
     const credentialEnvelope = emailPayload?.credentialEnvelope;
     if (typeof credentialEnvelope !== "string") throw new Error("Password reset code payload is invalid.");
-    const code = unsealHrCredential(credentialEnvelope);
-    if (!/^\d{6}$/.test(code)) throw new Error("Password reset code payload is invalid.");
-    return brandedHrEmail("Your Zentric HR password reset code", `${greeting}Use this verification code to reset your Zentric HR password:\n\n${code}\n\nThis code expires in 10 minutes and can only be used once. If you did not request a password reset, ignore this message.`, { label: "Return to Password Reset", href: `${baseUrl}/hr/password-reset` });
+    const token = unsealHrCredential(credentialEnvelope);
+    // Expire legacy queued OTP messages safely during the link-only rollout.
+    // Never send a code that the current recovery UI cannot redeem.
+    if (/^\d{6}$/.test(token)) return brandedHrEmail("Request a new Zentric HRMS reset link", `${greeting}This is an older password recovery request. The verification-code recovery flow has been replaced with secure single-use reset links. Please request a new link from the HRMS sign-in page.`, { label: "Request a reset link", href: `${baseUrl}/hr/password-reset` });
+    if (!/^[A-Za-z0-9_-]{40,}$/.test(token)) throw new Error("Password reset link payload is invalid.");
+    return brandedHrEmail("Reset your Zentric HRMS password", `${greeting}A password reset was requested for your Zentric Analytics HRMS account. Use the secure link below to choose a new password. The link expires in 30 minutes and can be used once. If you did not request this reset, ignore this email.`, { label: "Reset Password", href: `${baseUrl}/hr/password-reset/redeem#token=${encodeURIComponent(token)}` });
   }
 
   if (template === "hr-password-reset-complete") {

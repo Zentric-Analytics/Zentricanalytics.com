@@ -8,6 +8,7 @@ import { sealHrCredential, unsealHrCredential, verifyHrPassword } from "@/lib/hr
 import { revokeAllHrSessions } from "@/lib/hr/auth/session";
 import { generateTotpSecret, matchingTotpStep, verifyTotp } from "@/lib/hr/auth/totp";
 import { requireAuthenticatedUser } from "@/lib/hr/permissions/authorize";
+import { evaluateOwnEmployeeActivation } from "@/lib/hr/recruitment/activation-runner";
 
 export async function beginMfaEnrollmentAction() {
   const auth = await requireAuthenticatedUser({ allowMfaEnrollment: true, allowEmployeePreparation: true });
@@ -33,6 +34,7 @@ export async function enableMfaAction(formData: FormData) {
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrUser", entityId: auth.user.id, action: "hr.auth.mfa.enabled" });
     await appendHrAudit(tx, { organizationId: auth.user.organizationId, actorUserId: auth.user.id, actorRole: auth.roles[0], entityType: "HrUser", entityId: auth.user.id, action: "hr.auth.login_succeeded", reason: "Initial authenticated session completed after required MFA enrollment" });
   });
+  await evaluateOwnEmployeeActivation(auth.user.organizationId, auth.user.id);
   redirect("/hr");
 }
 
