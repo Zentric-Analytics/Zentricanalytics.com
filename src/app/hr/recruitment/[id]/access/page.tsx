@@ -43,6 +43,14 @@ function activationReason(reason?: string | null) {
   }
 }
 
+function activationAttemptSummary(status: string, reason?: string | null) {
+  if (status === "ACTIVATED") return "Activation completed successfully.";
+  if (reason === "START_DATE_NOT_REACHED") return "Readiness is recorded; activation is waiting for the accepted contractual start time.";
+  if (status === "RETRY") return "A temporary service issue occurred; automatic retry is scheduled.";
+  if (status === "REVIEW_REQUIRED") return "Authorized HR review is required before activation can proceed.";
+  return activationReason(reason);
+}
+
 function activationOutcome(result?: string) {
   if (!result) return null;
   if (["ACTIVATED", "ALREADY_ACTIVE"].includes(result)) return "Employee activation is complete.";
@@ -52,12 +60,12 @@ function activationOutcome(result?: string) {
   return activationReason(result);
 }
 
-export default async function EmployeeAccessPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ activation?: string; employment?: string; reason?: string; emailVerification?: string; expires?: string; mailboxSetup?: string }> }) {
+export default async function EmployeeAccessPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ activation?: string; employment?: string; reason?: string; emailVerification?: string; expires?: string; mailboxSetup?: string; invitation?: string }> }) {
   const auth = await requireAuthenticatedUser();
   if (auth.user.status !== "ACTIVE" || (!auth.roles.includes("HR_ADMIN") && !auth.roles.includes("ADMIN"))) throw new Error("Active HR or administrator access is required to view employee setup history.");
   const isPrimaryAdministrator = auth.user.isPrimaryAdmin && auth.roles.includes("ADMIN");
   const { id } = await params;
-  const { activation: activationResult, employment: employmentResult, reason: employmentReason, emailVerification: emailVerificationResult, expires, mailboxSetup } = await searchParams;
+  const { activation: activationResult, employment: employmentResult, reason: employmentReason, emailVerification: emailVerificationResult, expires, mailboxSetup, invitation: invitationResult } = await searchParams;
   const app = await prisma.jobApplication.findFirstOrThrow({ where: { id, organizationId: auth.user.organizationId, deletedAt: null }, include: {
     applicant: { include: { candidateIdentity: { include: { policy: true } } } }, candidateIdentity: true, stages: { where: { stageOrder: 8 }, select: { status: true } },
     hrEmployee: { include: { department: true, jobPosition: true, mailboxVerifiedBy: { select: { email: true } }, user: { select: { id: true, email: true, status: true, emailVerifiedAt: true, passwordHash: true, mfaEnabled: true, mfaSecretEncrypted: true, lastLoginAt: true } } } },
@@ -101,6 +109,9 @@ export default async function EmployeeAccessPage({ params, searchParams }: { par
   const canInvite = canManageLifecycle && auth.permissions.has("user.invite");
   const canVerifyMailbox = canManageLifecycle && auth.permissions.has("employee.update");
   const canManuallyActivate = canManageLifecycle && auth.permissions.has("employee.activate");
+  const accountEligible = Boolean(!employee?.user || (employee.user.status === "INVITED" && !employee.user.passwordHash && !employee.user.mfaEnabled));
+  const canIssueInvitation = Boolean(canInvite && employee?.companyEmail && mailboxVerified && accountEligible);
+  const hasOutstandingInvitation = invitations.some(item => !item.usedAt && !item.archivedAt && item.status === "ACTIVE");
 
   return <section className="mx-auto max-w-4xl space-y-6">
     <header><h1 className="text-3xl font-bold">Employee Account Setup</h1><p className="mt-2">{app.applicant.fullName} · {app.applicationId}</p><p>Personal delivery address: {app.applicant.email} · {personalEmailVerified ? `Ownership verified${recoveryEmailProof?.verifiedAt ? ` on ${recoveryEmailProof.verifiedAt.toLocaleString()}` : " through existing Stage 1 evidence"}` : "Ownership verification required"}</p></header>
@@ -143,6 +154,8 @@ export default async function EmployeeAccessPage({ params, searchParams }: { par
 
       <section className="space-y-3 rounded-xl border p-5">
         <h2 className="text-xl font-bold">2. HRMS account and MFA setup</h2>
+        {invitationResult === "sent" && <p role="status" className="rounded bg-green-50 p-3">The eligible invitation was queued. Check communication history for provider and recipient delivery evidence.</p>}
+        {invitationResult && invitationResult !== "sent" && <p role="alert" className="rounded bg-amber-50 p-3">{({ already_setup: "This account already has setup credentials or is no longer eligible for an invitation. The employee should sign in or use Forgot Password; no account was changed.", identity_review: "The company email is linked to a different account. Authorized identity review is required; records were not relinked.", authority: "Your account is not authorized to issue this invitation.", failed: "The invitation could not be queued. Reload the current account state and contact HR if the issue persists.", invalid: "The invitation request was invalid." } as Record<string, string>)[invitationResult] ?? "Invitation processing needs review."}</p>}
         <ul className="space-y-2">
           {requirement("HRMS invitation accepted", invitationAccepted)}
           {requirement("Company email verified", emailVerified)}
@@ -150,7 +163,9 @@ export default async function EmployeeAccessPage({ params, searchParams }: { par
           {requirement("HRMS MFA enabled", Boolean(employee.user?.mfaEnabled && employee.user.mfaSecretEncrypted))}
         </ul>
         <p>Invitation, password and MFA setup prepare an account; they do not activate employment. The scheduler reevaluates eligible records every five minutes and retries blocked readiness on a bounded backoff.</p>
-        {canInvite && employee.companyEmail && mailboxVerified && invitations.length === 0 && <form action={sendLinkedInvitationAction}><input type="hidden" name="employeeId" value={employee.id} /><button className="btn btn-primary">Issue HRMS invitation to verified company email</button></form>}
+        {canIssueInvitation && !hasOutstandingInvitation && <form action={sendLinkedInvitationAction}><input type="hidden" name="applicationId" value={id} /><input type="hidden" name="employeeId" value={employee.id} /><button className="btn btn-primary">Issue HRMS invitation to verified company email</button></form>}
+        {employee.user?.passwordHash && <p className="rounded bg-slate-50 p-3">A password is already established. The employee should sign in or use Forgot Password. MFA enrollment resumes after authentication.</p>}
+        {employee.user && employee.user.status !== "INVITED" && !employee.user.passwordHash && <p role="status" className="rounded bg-amber-50 p-3">This account is restricted or inconsistent. Authorized review is required before another invitation can be issued.</p>}
         {canManuallyActivate && ["PRE_HIRE", "READY_FOR_START"].includes(employee.employmentStatus) && <form action={activateLinkedEmployeeAction}><input type="hidden" name="applicationId" value={id} /><button className="btn btn-secondary">Activate employee manually (authorized recovery)</button></form>}
       </section>
 
@@ -166,7 +181,7 @@ export default async function EmployeeAccessPage({ params, searchParams }: { par
           {requirement("Employee activation recorded", Boolean(activationRecord?.employeeActivatedAt), activationRecord?.employeeActivatedAt?.toLocaleString())}
         </ul>
         {activationResult && <p role="status">{activationOutcome(activationResult)}</p>}
-        {activationAttempts.length > 0 && <div><h3 className="font-semibold">Latest activation attempts</h3><ul>{activationAttempts.map((attempt, index) => <li key={`${attempt.startedAt.toISOString()}-${index}`}>{attempt.startedAt.toLocaleString()} · {attempt.source} · {attempt.status} · {activationReason(attempt.reasonCode)} · {attempt.actor?.email ?? "System"}</li>)}</ul></div>}
+        {activationAttempts.length > 0 && <div><h3 className="font-semibold">Latest activation attempts</h3><ul>{activationAttempts.map((attempt, index) => <li key={`${attempt.startedAt.toISOString()}-${index}`}>{attempt.startedAt.toLocaleString()} · {attempt.source} · {attempt.status} · {activationAttemptSummary(attempt.status, attempt.reasonCode)} · {attempt.actor?.email ?? "System"}</li>)}</ul></div>}
         {employee.user?.lastLoginAt && <p>Last successful HRMS sign-in: {employee.user.lastLoginAt.toLocaleString()}</p>}
       </section>
 
@@ -176,8 +191,9 @@ export default async function EmployeeAccessPage({ params, searchParams }: { par
       </section>
       <section className="rounded-xl border p-5"><h2 className="text-xl font-bold">HRMS invitation history</h2><p>Invitation creation is not proof of delivery or account-security completion.</p>
         <ul>{invitations.map(invitation => <li key={invitation.id} className="border-b py-2">{invitation.createdAt.toLocaleString()} · {invitation.archivedAt ? "Archived" : invitation.status} · Issued by {invitation.createdBy.email} · {invitation.usedAt ? `Accepted ${invitation.usedAt.toLocaleString()}` : `Expires ${invitation.expiresAt.toLocaleString()}`}
-          {canInvite && !invitation.usedAt && !invitation.archivedAt && ["ACTIVE", "REVOKED"].includes(invitation.status) && mailboxVerified && <form action={sendLinkedInvitationAction} className="mt-2"><input type="hidden" name="employeeId" value={employee?.id} /><input type="hidden" name="replaceInvitationId" value={invitation.id} /><button className="btn btn-secondary">Replace with a new single-use invitation</button></form>}
-          {canInvite && !invitation.usedAt && !invitation.archivedAt && ["ACTIVE", "REVOKED"].includes(invitation.status) && !mailboxVerified && <p className="text-sm">Replacement is blocked until assigned HR confirms access to the verified company mailbox. Complete that step above first.</p>}
+          {canIssueInvitation && !invitation.usedAt && !invitation.archivedAt && invitation.status === "ACTIVE" && <form action={sendLinkedInvitationAction} className="mt-2"><input type="hidden" name="applicationId" value={id} /><input type="hidden" name="employeeId" value={employee.id} /><input type="hidden" name="replaceInvitationId" value={invitation.id} /><button className="btn btn-secondary">Replace outstanding invitation</button></form>}
+          {invitation.usedAt && <p className="text-sm">Invitation accepted. Sign in or use password recovery; do not issue another invitation.</p>}
+          {!mailboxVerified && !invitation.usedAt && <p className="text-sm">Replacement is blocked until assigned HR confirms access to the verified company mailbox.</p>}
         </li>)}</ul>
         {!invitations.length && <p>No HRMS invitations recorded.</p>}
       </section>

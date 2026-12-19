@@ -52,9 +52,18 @@ export async function reconcileEmploymentAction(formData: FormData) {
 
 export async function sendLinkedInvitationAction(formData: FormData) {
   const auth = await requirePermission("user.invite");
-  const input = z.object({ employeeId: z.string().cuid(), replaceInvitationId: z.string().cuid().optional() }).parse(Object.fromEntries(formData));
-  await createLinkedEmployeeInvitation({ ...input, organizationId: auth.user.organizationId, actorUserId: auth.user.id });
-  revalidatePath("/hr/recruitment");
+  const input = z.object({ applicationId: z.string().cuid(), employeeId: z.string().cuid(), replaceInvitationId: z.string().cuid().optional() }).safeParse(Object.fromEntries(formData));
+  if (!input.success) redirect("/hr/recruitment?invitation=invalid");
+  const back = `/hr/recruitment/${input.data.applicationId}/access`;
+  try {
+    await createLinkedEmployeeInvitation({ employeeId: input.data.employeeId, ...(input.data.replaceInvitationId ? { replaceInvitationId: input.data.replaceInvitationId } : {}), organizationId: auth.user.organizationId, actorUserId: auth.user.id });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    const code = /already set up or is not eligible/.test(message) ? "already_setup" : /belongs to another account|linked account does not match/.test(message) ? "identity_review" : /permission|authority/.test(message) ? "authority" : "failed";
+    redirect(`${back}?invitation=${code}`);
+  }
+  revalidatePath(back);
+  redirect(`${back}?invitation=sent`);
 }
 
 export async function requestPersonalEmailVerificationAction(formData: FormData) {

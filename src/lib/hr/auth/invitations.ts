@@ -8,12 +8,12 @@ import { generateTotpSecret } from "./totp";
 import { tokenCanBeConsumed } from "./tokens";
 import { HrInvitationChangedError } from "./invitation-errors";
 import { requireEmployeeAccountGrant } from "./employee-account-grants";
-import { requireFinalizedRecruitmentConversionAuthority } from "../recruitment/final-hiring";
+import { FinalHiringBlocked, requireFinalizedRecruitmentConversionAuthority } from "../recruitment/final-hiring";
 import { hasEmployeeLifecycleAuthority } from "../recruitment/employee-lifecycle-authority";
 
 export class HrInvitationAcceptanceError extends Error {
-  constructor(public readonly code: "INVALID_TOKEN" | "PASSWORD_POLICY") {
-    super(code === "PASSWORD_POLICY" ? "Password does not meet policy." : "Invitation is invalid or expired.");
+  constructor(public readonly code: "INVALID_TOKEN" | "EXPIRED" | "REVOKED" | "CONSUMED" | "RESTRICTED" | "PASSWORD_POLICY") {
+    super(code === "PASSWORD_POLICY" ? "Password does not meet policy." : `Invitation acceptance failed: ${code}`);
     this.name = "HrInvitationAcceptanceError";
   }
 }
@@ -87,10 +87,15 @@ export async function consumeHrInvitation(rawToken: string, password: string) {
     await tx.$queryRaw`SELECT id FROM "HrUser" WHERE id = ${identified.userId} AND "organizationId" = ${identified.organizationId} FOR UPDATE`;
     const invitation = await tx.hrAccountInvitation.findUnique({ where: { tokenHash }, include: { user: { include: { employee: true } } } });
     const now = new Date();
-    if (!invitation || invitation.archivedAt || !tokenCanBeConsumed(invitation) ||
-        invitation.user.organizationId !== invitation.organizationId || invitation.user.deletedAt ||
-        invitation.user.status !== "INVITED" || invitation.user.passwordHash ||
+    if (!invitation) throw new HrInvitationAcceptanceError("INVALID_TOKEN");
+    if (invitation.usedAt || invitation.status === "USED" || invitation.user.passwordHash) throw new HrInvitationAcceptanceError("CONSUMED");
+    if (invitation.archivedAt || invitation.status === "REVOKED") throw new HrInvitationAcceptanceError("REVOKED");
+    if (invitation.expiresAt <= now) throw new HrInvitationAcceptanceError("EXPIRED");
+    if (invitation.user.organizationId !== invitation.organizationId || invitation.user.deletedAt || invitation.user.status !== "INVITED" ||
         (invitation.recipientEmail && invitation.recipientEmail !== normalizeHrEmail(invitation.user.email))) {
+      throw new HrInvitationAcceptanceError("RESTRICTED");
+    }
+    if (!tokenCanBeConsumed(invitation)) {
       throw new HrInvitationAcceptanceError("INVALID_TOKEN");
     }
     const linked = invitation.user.employee;
@@ -99,11 +104,16 @@ export async function consumeHrInvitation(rawToken: string, password: string) {
           invitation.recipientEmail !== normalizeHrEmail(linked.companyEmail) ||
           !linked.mailboxVerifiedAt || linked.mailboxVerifiedEmail !== normalizeHrEmail(linked.companyEmail) ||
           !["DRAFT", "PRE_HIRE", "ONBOARDING", "ACTIVE"].includes(linked.employmentStatus)) {
-        throw new HrInvitationAcceptanceError("INVALID_TOKEN");
+        throw new HrInvitationAcceptanceError("RESTRICTED");
       }
-      await requireFinalizedRecruitmentConversionAuthority(tx, {
-        organizationId: invitation.organizationId, applicationId: linked.recruitmentApplicationId, employeeId: linked.id,
-      });
+      try {
+        await requireFinalizedRecruitmentConversionAuthority(tx, {
+          organizationId: invitation.organizationId, applicationId: linked.recruitmentApplicationId, employeeId: linked.id,
+        });
+      } catch (error) {
+        if (error instanceof FinalHiringBlocked) throw new HrInvitationAcceptanceError("RESTRICTED");
+        throw error;
+      }
     }
     const claimed = await tx.hrAccountInvitation.updateMany({
       where: { id: invitation.id, organizationId: invitation.organizationId, status: "ACTIVE", usedAt: null, archivedAt: null, expiresAt: { gt: now } },

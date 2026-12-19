@@ -6,11 +6,11 @@ type Request = {
   organizationId: string;
   employeeId: string;
   actorUserId?: string;
-  source: "USER" | "SCHEDULED_JOB";
+  source: "USER" | "SCHEDULED_JOB" | "AUTHENTICATION";
 };
 
 type AttemptStatus = "ACTIVATED" | "ALREADY_ACTIVE" | "BUSY" | "BLOCKED" | "RETRY" | "REVIEW_REQUIRED";
-const concurrencyCodes = new Set(["P2034", "P2002", "40001", "40P01", "55P03"]);
+const concurrencyCodes = new Set(["P2034", "P2002", "P1001", "P1002", "P1008", "P1017", "P2024", "40001", "40P01", "55P03", "08000", "08003", "08006", "57P01"]);
 const retryLimit = 5;
 
 function retryable(error: unknown) {
@@ -23,6 +23,7 @@ export async function runEmployeeActivation(input: Request): Promise<{ status: A
   const lease = randomUUID();
   const claimedAt = new Date();
   let claimed;
+  let waitingForStart = false;
   try {
     claimed = await prisma.$transaction(async (tx) => {
       if (input.source === "USER") {
@@ -71,10 +72,15 @@ export async function runEmployeeActivation(input: Request): Promise<{ status: A
       await tx.$queryRaw`SELECT id FROM "HrRecruitmentActivation"
         WHERE "organizationId" = ${input.organizationId} AND "employeeId" = ${input.employeeId} AND "leaseId" = ${lease}
         FOR UPDATE`;
-      await activateReadyEmployee(tx, { ...input, leaseId: lease });
+      const activation = await activateReadyEmployee(tx, { ...input, leaseId: lease });
+      if (activation.disposition === "BLOCKED" && !activation.employeeActivatedAt) {
+        waitingForStart = true;
+        await tx.hrRecruitmentActivationAttempt.update({ where: { id: claimed.id }, data: { status: "BLOCKED", reasonCode: "START_DATE_NOT_REACHED", finishedAt: new Date() } });
+        return;
+      }
       await tx.hrRecruitmentActivationAttempt.update({ where: { id: claimed.id }, data: { status: "ACTIVATED", finishedAt: new Date() } });
     }, { isolationLevel: "Serializable" });
-    return { status: "ACTIVATED" };
+    return waitingForStart ? { status: "BLOCKED", reasonCode: "START_DATE_NOT_REACHED" } : { status: "ACTIVATED" };
   } catch (error) {
     const blocked = error instanceof EmployeeActivationBlock;
     const transient = !blocked && retryable(error);
@@ -94,6 +100,18 @@ export async function runEmployeeActivation(input: Request): Promise<{ status: A
       });
     });
     return { status, reasonCode };
+  }
+}
+
+/** Authentication only triggers the same guarded readiness transaction used by
+ * the scheduler. Failures remain recorded/retryable and never block sign-in. */
+export async function evaluateOwnEmployeeActivation(organizationId: string, userId: string) {
+  try {
+    const employee = await prisma.hrEmployee.findFirst({ where: { organizationId, userId, recruitmentApplicationId: { not: null } }, select: { id: true } });
+    if (!employee) return { status: "BLOCKED" as const, reasonCode: "RECRUITMENT_CONVERSION_REQUIRED" };
+    return await runEmployeeActivation({ organizationId, employeeId: employee.id, actorUserId: userId, source: "AUTHENTICATION" });
+  } catch {
+    return { status: "RETRY" as const, reasonCode: "ACTIVATION_INFRASTRUCTURE_UNAVAILABLE" };
   }
 }
 
