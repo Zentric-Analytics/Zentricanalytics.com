@@ -18,6 +18,13 @@ export const STAGING_PURGE_MIGRATION = Object.freeze([
   "29000e4f2251b30f554dfbe0e4c64b48b01a2f036149b27eb287d8dbff567082",
 ]);
 
+// Separate, exact gate for the 96→97 HR authentication activation migration.
+// This is intentionally unrelated to the retired 83→89 historical phases.
+export const STAGING_AUTH_ACTIVATION_MIGRATION = Object.freeze([
+  "20261219130000_hr_authentication_activation_source",
+  "ac2b065a5f6b29d0bfd6b5eff73ebfcf404708b78029c272c90268d947e1f9a8",
+]);
+
 // SHA-256 of the reviewed, staging-specific reset candidate held in the
 // restricted Plan B directory. Changing that SQL requires a new review.
 export const STAGING_RESET_SQL_SHA256 = "94a315fc6c9860cc1d349c5883af7da7d25d7107a2914aca7e9a868da1eb87d1";
@@ -53,6 +60,15 @@ export function assertStagingMigrationPhase(phase, completedCount, pending) {
     if (completedCount === 89 && pending.length === 0) return "release-complete";
     throw new Error("Staging purge phase requires the exact reviewed 88-to-89 ledger transition.");
   }
+  if (phase === "auth-activation-maintenance") {
+    if (completedCount === 96 && matches(pending, [STAGING_AUTH_ACTIVATION_MIGRATION])) return "maintenance-only";
+    throw new Error("Staging auth activation maintenance requires the exact unchanged 96-migration baseline and approved pending migration.");
+  }
+  if (phase === "auth-activation-apply") {
+    if (completedCount === 96 && matches(pending, [STAGING_AUTH_ACTIVATION_MIGRATION])) return "apply-auth-activation";
+    if (completedCount === 97 && pending.length === 0) return "release-complete";
+    throw new Error("Staging auth activation apply requires the exact reviewed 96-to-97 ledger transition.");
+  }
   throw new Error("Staging migration phase must be additive or purge.");
 }
 
@@ -74,7 +90,7 @@ export function assertStagingMigrationFence(phase, env) {
   if (phase === "purge" && !/^[a-f0-9]{64}$/i.test(String(env.HR_STAGING_RESET_RECEIPT_SHA256 ?? ""))) {
     throw new Error("Staging purge phase requires the checksum of the completed operational reset receipt.");
   }
-  if (phase !== "maintenance" && env.HR_STAGING_MAINTENANCE_DEPLOYMENT_VERIFIED !== "true") {
+  if (!new Set(["maintenance", "auth-activation-maintenance"]).has(phase) && env.HR_STAGING_MAINTENANCE_DEPLOYMENT_VERIFIED !== "true") {
     throw new Error("Staging DDL phases require an independently verified maintenance-enabled deployment to be live before migrations run.");
   }
 }
@@ -95,7 +111,7 @@ async function temporaryAdditiveSchema(root) {
 /** Apply only five additive migrations through Prisma; the purge is omitted from this schema. */
 export async function runStagingMigrationPhase(phase, { root, completedCount, pending }) {
   const plan = assertStagingMigrationPhase(phase, completedCount, pending);
-  if (plan !== "apply-additive" && plan !== "apply-purge") return plan;
+  if (plan !== "apply-additive" && plan !== "apply-purge" && plan !== "apply-auth-activation") return plan;
 
   let temporarySchema;
   try {

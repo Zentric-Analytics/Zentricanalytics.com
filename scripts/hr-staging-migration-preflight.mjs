@@ -47,6 +47,46 @@ export function verifyStagingMigrationCompatibility(prisma) {
   }, { isolationLevel: "RepeatableRead", timeout: 30_000 });
 }
 
+/** Read-only data and catalog gate for the exact 96→97 check-constraint migration. */
+export function verifyStagingAuthenticationActivationCompatibility(prisma) {
+  return prisma.$transaction(async tx => {
+    await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+    const [shape] = await tx.$queryRaw`
+      SELECT to_regclass('public."HrEmployeeStatusHistory"') IS NOT NULL AS "hasHistoryTable",
+             EXISTS (
+               SELECT 1 FROM pg_constraint c
+               WHERE c.conrelid = to_regclass('public."HrEmployeeStatusHistory"')
+                 AND c.conname = 'HrEmployeeStatusHistory_actor_source_check'
+                 AND c.contype = 'c' AND c.convalidated
+             ) AS "hasValidatedPriorConstraint",
+             (
+               SELECT pg_get_constraintdef(c.oid)
+               FROM pg_constraint c
+               WHERE c.conrelid = to_regclass('public."HrEmployeeStatusHistory"')
+                 AND c.conname = 'HrEmployeeStatusHistory_actor_source_check'
+                 AND c.contype = 'c' AND c.convalidated
+             ) AS "priorConstraintDefinition",
+             EXISTS (
+               SELECT 1 FROM public."HrEmployeeStatusHistory" h
+               WHERE NOT COALESCE(
+                 (h."source" = 'USER' AND h."changedById" IS NOT NULL)
+                 OR (h."source" = 'SCHEDULED_JOB' AND h."changedById" IS NULL)
+                 OR (h."source" = 'AUTHENTICATION' AND h."changedById" IS NOT NULL),
+                 false
+               )
+             ) AS "hasIncompatibleRows"`;
+    const normalizedConstraint = String(shape.priorConstraintDefinition ?? "")
+      .toUpperCase()
+      .replaceAll(/::TEXT/g, "")
+      .replaceAll(/[^A-Z0-9_='<>]/g, "");
+    const expectedConstraint = "CHECKSOURCE='USER'ANDCHANGEDBYIDISNOTNULLORSOURCE='SCHEDULED_JOB'ANDCHANGEDBYIDISNULL";
+    if (!shape.hasHistoryTable || !shape.hasValidatedPriorConstraint ||
+        normalizedConstraint !== expectedConstraint || shape.hasIncompatibleRows) {
+      throw new Error("Release staging authentication activation migration is incompatible with the current employee history schema or rows.");
+    }
+  }, { isolationLevel: "RepeatableRead", timeout: 30_000 });
+}
+
 // Record each owner-approved, rolling-compatible migration by its exact SQL digest.
 // Existing migrations are already in the verified ledger and need no entry here.
 const reviewedOnlineMigrations = Object.freeze({
