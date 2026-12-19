@@ -40,6 +40,10 @@ function matches(rows, expected) {
   );
 }
 
+export function isAppliedStagingMigrationPlan(plan) {
+  return ["apply-additive", "apply-purge", "apply-auth-activation"].includes(plan);
+}
+
 /** Admit only the rehearsed 83 -> 88 -> 89 staging ledger transitions. */
 export function assertStagingMigrationPhase(phase, completedCount, pending) {
   if (!Array.isArray(pending) || pending.some(row => !row || typeof row.name !== "string" || typeof row.checksum !== "string")) {
@@ -135,3 +139,4 @@ export async function runStagingMigrationPhase(phase, { root, completedCount, pe
 }
 
 export const STAGING_MIGRATION_SOURCE_ROOT = fileURLToPath(new URL("../", import.meta.url));
+
