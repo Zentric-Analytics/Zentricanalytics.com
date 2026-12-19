@@ -9,7 +9,7 @@ import { verifyRecruitmentReleaseSafety, verifyStagingRecruitmentHistory } from 
 import { assertStagingCodeOnlyRelease, assertStagingReleaseConfiguration } from "./hr-staging-release.mjs";
 import { assertSharedStagingDatabase, verifyStagingLegacyCounterFence } from "./hr-staging-legacy-counter-fence.mjs";
 import { assertStagingOnlineMigrations, verifyStagingAuthenticationActivationCompatibility, verifyStagingMigrationCompatibility } from "./hr-staging-migration-preflight.mjs";
-import { assertStagingMigrationFence, runStagingMigrationPhase } from "./hr-staging-migration-phase.mjs";
+import { assertStagingMigrationFence, isAppliedStagingMigrationPlan, runStagingMigrationPhase } from "./hr-staging-migration-phase.mjs";
 
 const { PrismaClient } = await import("@prisma/client");
 
@@ -109,7 +109,7 @@ if (stagingRelease && migrationPhase) {
       completedCount: completedMigrations,
       pending: pendingMigrations,
     });
-    if (result === "apply-additive" || result === "apply-purge") {
+    if (isAppliedStagingMigrationPlan(result)) {
       const phasedClient = new PrismaClient();
       try {
         const completed = await verifyReleaseMigrationLedger(phasedClient, provenance.migrations, configuration.appEnv);
@@ -198,3 +198,4 @@ try {
 } finally {
   await prisma.$disconnect();
 }
+
