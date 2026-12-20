@@ -5,6 +5,7 @@ import { hrEnvironmentChecks, runHrPreflight } from "./hr-preflight-lib.mjs";
 import { verifyReleaseMigrationLedger } from "./hr-migration-ledger.mjs";
 import { assertApprovedReleaseProvenance, readReleaseProvenance } from "./hr-release-provenance.mjs";
 import { acceptsArchivedRestoreForRelease } from "./hr-backup-policy.mjs";
+import { verifyStagingFinalBackupReceipt } from "./hr-staging-final-backup-receipt.mjs";
 import { verifyRecruitmentReleaseSafety, verifyStagingRecruitmentHistory } from "./hr-recruitment-release.mjs";
 import { assertStagingCodeOnlyRelease, assertStagingReleaseConfiguration } from "./hr-staging-release.mjs";
 import { assertSharedStagingDatabase, verifyStagingLegacyCounterFence } from "./hr-staging-legacy-counter-fence.mjs";
@@ -50,6 +51,15 @@ try {
 }
 report(`HRMS release target environment: ${configuration.appEnv}. Secrets and database location are hidden.`);
 report(`PASS release source manifest ${provenance.manifestSha256}. Expected migrations: ${provenance.migrationCount}.`);
+if (stagingRelease && migrationPhase) {
+  try {
+    const receipt = await verifyStagingFinalBackupReceipt(process.env);
+    report(`PASS verified protected pre-migration archive ${receipt.backupId}; SHA-256 ${receipt.sha256}; release revision ${receipt.releaseSourceSha}.`);
+  } catch (error) {
+    console.error(`BLOCKED Staging migration admission requires a genuine protected backup receipt: ${error instanceof Error ? error.message : "verification failed"}`);
+    process.exit(1);
+  }
+}
 if (acceptsArchivedRestoreForRelease(process.env)) {
   report("PASS owner-approved production release accepted the archived restore drill dated 2026-08-02.");
 }
