@@ -1,5 +1,5 @@
 import { ListObjectsV2Command, GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { isQuarterlyRestoreDate, runStagingRestoreDrill } from "./hr-staging-restore-drill.mjs";
+import { restoreRunKind, runStagingRestoreDrill } from "./hr-staging-restore-drill.mjs";
 import { readAndVerifyStagingRetention } from "./hr-staging-backup-policy.mjs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
@@ -15,7 +15,7 @@ async function readJson(client, bucket, key) {
 
 export async function executeStagingRestoreDrill(env = process.env, { now = new Date() } = {}) {
   if (env.APP_ENV !== "staging" || env.STAGING_RESTORE_CONFIRM !== "isolated-local-postgres18") fail("Isolated Staging restore confirmation is required.");
-  if (!isQuarterlyRestoreDate(now)) fail("The isolated restore scheduler is restricted to the first UTC day of each quarter.");
+  restoreRunKind(now, env.STAGING_INITIAL_RESTORE_BACKUP_ID, env);
   if (!env.BACKUP_OBJECT_STORAGE_ENDPOINT || !env.BACKUP_OBJECT_STORAGE_BUCKET || !env.BACKUP_OBJECT_STORAGE_ACCESS_KEY_ID || !env.BACKUP_OBJECT_STORAGE_SECRET_ACCESS_KEY) fail("Protected Staging R2 access is not configured.");
   const bucket = env.BACKUP_OBJECT_STORAGE_BUCKET;
   const retention = await readAndVerifyStagingRetention({ accountId: env.BACKUP_CLOUDFLARE_ACCOUNT_ID, bucket, token: env.BACKUP_CLOUDFLARE_READ_TOKEN });

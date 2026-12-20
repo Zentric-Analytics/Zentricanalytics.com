@@ -1,3 +1,4 @@
+export function restoreRunKind(now: Date, backupId: string | undefined, env: Record<string, string | undefined>): "initial" | "quarterly";
 export function isQuarterlyRestoreDate(value: string | Date): boolean;
 export function isAnnualDisasterRecoveryDate(value: string | Date): boolean;
 export function runStagingRestoreDrill(options: {
