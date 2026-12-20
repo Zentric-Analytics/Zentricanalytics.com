@@ -6,7 +6,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { PrismaClient } from "@prisma/client";
 
 const sha = value => crypto.createHash("sha256").update(value).digest("hex");
@@ -37,18 +37,6 @@ function run(command, args, { env = { PATH: process.env.PATH, HOME: process.env.
   });
 }
 
-async function readEvidence(client, bucket, key) {
-  try {
-    const object = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }), { abortSignal: AbortSignal.timeout(60_000) });
-    const chunks = [];
-    for await (const chunk of object.Body) chunks.push(Buffer.from(chunk));
-    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  } catch (error) {
-    if (error?.$metadata?.httpStatusCode === 404 || error?.name === "NoSuchKey" || error?.name === "NotFound") return null;
-    throw error;
-  }
-}
-
 export function restoreRunKind(now, backupId, env) {
   if (env.DATABASE_URL || env.DIRECT_URL || env.MIGRATION_DATABASE_URL) throw new Error("Live database connections are forbidden in the isolated restore job.");
   if (isQuarterlyRestoreDate(now)) return "quarterly";
@@ -66,12 +54,6 @@ export async function runStagingRestoreDrill({ client, bucket, objectKey, manife
   }
   if (!env.BACKUP_KEY_REFERENCE || manifest.encryption?.keyEnvelope?.keyReference !== env.BACKUP_KEY_REFERENCE) throw new Error("Quarterly restore key reference does not match the versioned archive key envelope.");
   const startedAt = Date.now();
-  const evidenceKey = `database-archives/staging/restore-evidence/${new Date(now).toISOString().slice(0, 10)}/${manifest.backupId}.json`;
-  const previousEvidence = await readEvidence(client, bucket, evidenceKey);
-  if (previousEvidence) {
-    if (previousEvidence.outcome !== "success" || previousEvidence.backupId !== manifest.backupId || previousEvidence.archiveSha256 !== manifest.sha256) throw new Error("Existing quarterly restore evidence does not match the protected archive.");
-    return { evidenceKey, durationMs: previousEvidence.durationMs, backupId: manifest.backupId, reusedVerifiedRun: true };
-  }
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "zentric-staging-restore-"));
   const encryptedPath = path.join(root, "backup.dump.enc");
   const clearPath = path.join(root, "backup.dump");
@@ -130,6 +112,8 @@ export async function runStagingRestoreDrill({ client, bucket, objectKey, manife
       archiveSha256: manifest.sha256,
       databaseBytes: manifest.databaseBytes,
       runKind,
+      manifestSha256: sha(JSON.stringify(manifest, null, 2)),
+      ledgerSha256: sha(JSON.stringify(manifest.migrationLedger)),
       verifiedAt: new Date().toISOString(),
       encryptedObjectReadBack: "passed",
       ciphertextSha256: manifest.sha256,
@@ -141,14 +125,14 @@ export async function runStagingRestoreDrill({ client, bucket, objectKey, manife
       durationMs: Date.now() - startedAt,
       outcome: "success",
     };
-    const body = JSON.stringify(evidence, null, 2);
-    try {
-      await client.send(new PutObjectCommand({ Bucket: bucket, Key: evidenceKey, Body: body, ContentType: "application/json", ContentLength: Buffer.byteLength(body), IfNoneMatch: "*", Metadata: { backupid: manifest.backupId, outcome: "success", sha256: sha(body) } }), { abortSignal: AbortSignal.timeout(120_000) });
-    } catch (error) {
-      if (!(error?.$metadata?.httpStatusCode === 412 || error?.name === "PreconditionFailed")) throw error;
-      const concurrentEvidence = await readEvidence(client, bucket, evidenceKey);
-      if (!concurrentEvidence || concurrentEvidence.outcome !== "success" || concurrentEvidence.backupId !== manifest.backupId || concurrentEvidence.archiveSha256 !== manifest.sha256) throw new Error("Concurrent restore evidence did not match the verified protected archive.");
-    }
+    const body = JSON.stringify(evidence);
+    const response = await fetch("https://zentric-staging-evidence-writer.yellow-thunder-d9d7.workers.dev/restore", {
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(30000),
+      headers: { Authorization: "Bearer " + env.EVIDENCE_SUBMIT_SECRET, "Content-Type": "application/json" }, body,
+    });
+    if (!response.ok) throw new Error("Recovery evidence writer rejected the result.");
+    const { key: evidenceKey, sha256 } = await response.json();
+    if (sha256 !== sha(body) || evidenceKey !== "database-archives/staging/restore-evidence/" + evidence.verifiedAt.slice(0, 10) + "/" + manifest.backupId + "-" + sha256 + ".json") throw new Error("Evidence receipt mismatch.");
     return { evidenceKey, durationMs: evidence.durationMs, backupId: manifest.backupId };
   } finally {
     if (databaseStarted) await run("runuser", ["-u", pgUser, "--", path.join(pgBin, "pg_ctl"), "-D", dataDirectory, "-m", "immediate", "-w", "stop"]).catch(() => undefined);

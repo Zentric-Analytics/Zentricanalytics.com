@@ -16,7 +16,7 @@ const validEnv = {
   BACKUP_OBJECT_STORAGE_ACCESS_KEY_ID: "fixture",
   BACKUP_OBJECT_STORAGE_SECRET_ACCESS_KEY: "fixture",
   BACKUP_CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
-  BACKUP_CLOUDFLARE_READ_TOKEN: "fixture-read-only-token",
+  RETENTION_CHECK_SECRET: "fixture-read-only-token",
   BACKUP_KEY_ENCRYPTION_PUBLIC_KEY_PEM: "public-key-fixture",
   BACKUP_KEY_REFERENCE: "staging-backup-key-2026-01",
 };
@@ -94,7 +94,7 @@ describe("Staging archive policy", () => {
   it("reads and verifies the exact live lock and lifecycle rules", async () => {
     const lock = { rules: retentionRulePlan().filter(rule => rule.lockDays).map(rule => ({ enabled: true, prefix: rule.prefix, condition: { type: "Age", maxAgeSeconds: rule.lockDays! * 86400 } })) };
     const lifecycle = { rules: retentionRulePlan().filter(rule => rule.expireDays).map(rule => ({ enabled: true, conditions: { prefix: rule.prefix }, deleteObjectsTransition: { condition: { type: "Age", maxAge: rule.expireDays! * 86400 } } })) };
-    const fetchImpl = async (url: RequestInfo | URL) => ({ ok: true, json: async () => ({ success: true, result: String(url).endsWith("/lock") ? lock : String(url).endsWith("/lifecycle") ? lifecycle : { name: "zentric-staging-backups", jurisdiction: "default", storage_class: "Standard" } }) }) as Response;
+    const fetchImpl = async (url: RequestInfo | URL) => ({ ok: true, json: async () => ({ success: true, result: String(url).endsWith("/lock") ? lock : String(url).endsWith("/lifecycle") ? lifecycle : { accountId: "a".repeat(32), name: "zentric-staging-backups", jurisdiction: "default", storage_class: "Standard" } }) }) as Response;
     const result = await readAndVerifyStagingRetention({ accountId: "a".repeat(32), bucket: "zentric-staging-backups", token: "secret", fetchImpl });
     expect(result.sha256).toMatch(/^[a-f0-9]{64}$/);
     expect(result.evidence.bucket).toBe("zentric-staging-backups");
@@ -103,7 +103,7 @@ describe("Staging archive policy", () => {
   it("blocks when even one required retention rule is missing", async () => {
     const lock = { rules: retentionRulePlan().filter(rule => rule.lockDays && rule.archiveClass !== "weekly").map(rule => ({ enabled: true, prefix: rule.prefix, condition: { type: "Age", maxAgeSeconds: rule.lockDays! * 86400 } })) };
     const lifecycle = { rules: retentionRulePlan().filter(rule => rule.expireDays).map(rule => ({ enabled: true, conditions: { prefix: rule.prefix }, deleteObjectsTransition: { condition: { type: "Age", maxAge: rule.expireDays! * 86400 } } })) };
-    const fetchImpl = async (url: RequestInfo | URL) => ({ ok: true, json: async () => ({ success: true, result: String(url).endsWith("/lock") ? lock : String(url).endsWith("/lifecycle") ? lifecycle : { name: "zentric-staging-backups" } }) }) as Response;
+    const fetchImpl = async (url: RequestInfo | URL) => ({ ok: true, json: async () => ({ success: true, result: String(url).endsWith("/lock") ? lock : String(url).endsWith("/lifecycle") ? lifecycle : { accountId: "a".repeat(32), name: "zentric-staging-backups" } }) }) as Response;
     await expect(readAndVerifyStagingRetention({ accountId: "a".repeat(32), bucket: "zentric-staging-backups", token: "secret", fetchImpl })).rejects.toThrow("weekly retention");
   });
 
@@ -114,7 +114,7 @@ describe("Staging archive policy", () => {
       ...rules.filter(rule => rule.expireDays).map(rule => ({ enabled: true, conditions: { prefix: rule.prefix }, deleteObjectsTransition: { condition: { type: "Age", maxAge: rule.expireDays! * 86400 } } })),
       { enabled: true, conditions: { prefix: "database-archives/staging/pre-migration/" }, deleteObjectsTransition: { condition: { type: "Age", maxAge: 10 * 86400 } } },
     ] };
-    const fetchImpl = async (url: RequestInfo | URL) => ({ ok: true, json: async () => ({ success: true, result: String(url).endsWith("/lock") ? lock : String(url).endsWith("/lifecycle") ? lifecycle : { name: "zentric-staging-backups" } }) }) as Response;
+    const fetchImpl = async (url: RequestInfo | URL) => ({ ok: true, json: async () => ({ success: true, result: String(url).endsWith("/lock") ? lock : String(url).endsWith("/lifecycle") ? lifecycle : { accountId: "a".repeat(32), name: "zentric-staging-backups" } }) }) as Response;
     await expect(readAndVerifyStagingRetention({ accountId: "a".repeat(32), bucket: "zentric-staging-backups", token: "secret", fetchImpl })).rejects.toThrow("pre-migration");
   });
 
@@ -138,13 +138,13 @@ describe("Staging archive policy", () => {
       ? { rules: rules.filter(rule => rule.lockDays).map(rule => ({ enabled: true, prefix: rule.prefix, condition: { type: "Age", maxAgeSeconds: rule.lockDays! * 86400 } })) }
       : String(url).endsWith("/lifecycle")
         ? { rules: rules.filter(rule => rule.expireDays).map(rule => ({ enabled: true, conditions: { prefix: rule.prefix }, deleteObjectsTransition: { condition: { type: "Age", maxAge: rule.expireDays! * 86400 } } })) }
-        : { name: "zentric-staging-backups" } }) }) as Response;
+        : { accountId: "a".repeat(32), name: "zentric-staging-backups" } }) }) as Response;
     const verified = await verifyStagingFinalBackupReceipt({
       APP_ENV: "staging", HR_RELEASE_SOURCE_SHA: releaseSha, HR_STAGING_FINAL_BACKUP_SOURCE_SHA: releaseSha,
       HR_STAGING_FINAL_BACKUP_SHA256: archiveSha, HR_STAGING_FINAL_BACKUP_RECEIPT_KEY: receiptKey,
       BACKUP_OBJECT_STORAGE_BUCKET: "zentric-staging-backups", BACKUP_OBJECT_STORAGE_ENDPOINT: "https://example.r2.cloudflarestorage.com",
       BACKUP_OBJECT_STORAGE_READ_ACCESS_KEY_ID: "fixture", BACKUP_OBJECT_STORAGE_READ_SECRET_ACCESS_KEY: "fixture",
-      BACKUP_CLOUDFLARE_ACCOUNT_ID: "a".repeat(32), BACKUP_CLOUDFLARE_READ_TOKEN: "fixture",
+      BACKUP_CLOUDFLARE_ACCOUNT_ID: "a".repeat(32), RETENTION_CHECK_SECRET: "fixture",
     }, { client, fetchImpl });
     expect(verified.sha256).toBe(archiveSha);
     expect(verified.releaseSourceSha).toBe(releaseSha);

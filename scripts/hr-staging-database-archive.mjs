@@ -60,7 +60,7 @@ export async function executeStagingDatabaseArchive(env = process.env, { now = n
   let dumpProcess;
   let client;
   try {
-    const retention = await readAndVerifyStagingRetention({ accountId: target.accountId, bucket: target.bucket, token: env.BACKUP_CLOUDFLARE_READ_TOKEN });
+    const retention = await readAndVerifyStagingRetention({ accountId: target.accountId, bucket: target.bucket, token: env.RETENTION_CHECK_SECRET });
     const [identityRows, migrationRows] = await Promise.all([
       prisma.$queryRaw`SELECT current_database() AS "databaseName", current_setting('server_version') AS "postgresVersion", inet_server_addr()::text AS "serverAddress", pg_database_size(current_database()) AS "databaseBytes"`,
       prisma.$queryRaw`SELECT migration_name AS name, checksum FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name`,

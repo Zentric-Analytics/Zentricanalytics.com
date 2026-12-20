@@ -16,10 +16,12 @@ async function readJson(client, bucket, key) {
 export async function executeStagingRestoreDrill(env = process.env, { now = new Date() } = {}) {
   if (env.APP_ENV !== "staging" || env.STAGING_RESTORE_CONFIRM !== "isolated-local-postgres18") fail("Isolated Staging restore confirmation is required.");
   restoreRunKind(now, env.STAGING_INITIAL_RESTORE_BACKUP_ID, env);
-  if (!env.BACKUP_OBJECT_STORAGE_ENDPOINT || !env.BACKUP_OBJECT_STORAGE_BUCKET || !env.BACKUP_OBJECT_STORAGE_ACCESS_KEY_ID || !env.BACKUP_OBJECT_STORAGE_SECRET_ACCESS_KEY) fail("Protected Staging R2 access is not configured.");
+  if (!env.BACKUP_OBJECT_STORAGE_ENDPOINT || !env.BACKUP_OBJECT_STORAGE_BUCKET || !env.BACKUP_OBJECT_STORAGE_READ_ACCESS_KEY_ID || !env.BACKUP_OBJECT_STORAGE_READ_SECRET_ACCESS_KEY) fail("Protected Staging R2 access is not configured.");
+  if (env.BACKUP_OBJECT_STORAGE_ACCESS_KEY_ID || env.BACKUP_OBJECT_STORAGE_SECRET_ACCESS_KEY || env.BACKUP_CLOUDFLARE_READ_TOKEN || !env.EVIDENCE_SUBMIT_SECRET || env.EVIDENCE_SUBMIT_SECRET.length < 32) fail("Restore credential isolation is required.");
   const bucket = env.BACKUP_OBJECT_STORAGE_BUCKET;
-  const retention = await readAndVerifyStagingRetention({ accountId: env.BACKUP_CLOUDFLARE_ACCOUNT_ID, bucket, token: env.BACKUP_CLOUDFLARE_READ_TOKEN });
-  const client = new S3Client({ endpoint: env.BACKUP_OBJECT_STORAGE_ENDPOINT, region: env.BACKUP_OBJECT_STORAGE_REGION || "auto", forcePathStyle: true, credentials: { accessKeyId: env.BACKUP_OBJECT_STORAGE_ACCESS_KEY_ID, secretAccessKey: env.BACKUP_OBJECT_STORAGE_SECRET_ACCESS_KEY }, maxAttempts: 4 });
+  if (bucket !== "zentric-staging-db-backups" || env.BACKUP_OBJECT_STORAGE_ENDPOINT !== "https://681d300eefd55d60551307f240378dcb.r2.cloudflarestorage.com") fail("Unexpected restore storage target.");
+  const retention = await readAndVerifyStagingRetention({ accountId: env.BACKUP_CLOUDFLARE_ACCOUNT_ID, bucket, token: env.RETENTION_CHECK_SECRET });
+  const client = new S3Client({ endpoint: env.BACKUP_OBJECT_STORAGE_ENDPOINT, region: env.BACKUP_OBJECT_STORAGE_REGION || "auto", forcePathStyle: true, credentials: { accessKeyId: env.BACKUP_OBJECT_STORAGE_READ_ACCESS_KEY_ID, secretAccessKey: env.BACKUP_OBJECT_STORAGE_READ_SECRET_ACCESS_KEY }, maxAttempts: 4 });
   try {
     const entries = [];
     let continuationToken;
@@ -38,7 +40,7 @@ export async function executeStagingRestoreDrill(env = process.env, { now = new 
     const receipt = receipts[0];
     if (!receipt || !Number.isFinite(Date.parse(receipt.createdAt)) || Date.parse(receipt.createdAt) > now.getTime() || now.getTime() - Date.parse(receipt.createdAt) > 36 * 60 * 60 * 1000) fail("The newest protected Staging backup is missing, invalid, or overdue.");
     const manifest = await readJson(client, bucket, receipt.manifestKey);
-    if (manifest.backupId !== receipt.backupId || manifest.sha256 !== receipt.sha256 || manifest.bytes !== receipt.bytes || manifest.environment !== "staging") fail("Newest Staging archive manifest does not match its verified completion receipt.");
+    if (manifest.storage?.bucket !== bucket || manifest.storage?.key !== receipt.objectKey || manifest.archiveClass !== "daily" || manifest.database?.name !== "zentric_analytics_staging" || manifest.backupId !== receipt.backupId || manifest.sha256 !== receipt.sha256 || manifest.bytes !== receipt.bytes || manifest.environment !== "staging") fail("Newest Staging archive manifest does not match its verified completion receipt.");
     const result = await runStagingRestoreDrill({ client, bucket, objectKey: receipt.objectKey, manifest, env, now });
     console.info(JSON.stringify({ status: "PASS", environment: "staging", backupId: result.backupId, evidenceKey: result.evidenceKey, durationMs: result.durationMs, reusedVerifiedRun: Boolean(result.reusedVerifiedRun), r2RetentionEvidenceSha256: retention.sha256 }));
     return result;
