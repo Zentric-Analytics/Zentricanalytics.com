@@ -38,9 +38,9 @@ describe("Staging archive policy", () => {
     expect(stagingArchiveExpiresAt("2026-12-01T01:00:00Z", "daily")).toBe("2026-12-31T01:00:00.000Z");
     expect(stagingArchiveExpiresAt("2026-12-01T01:00:00Z", "weekly")).toBe("2027-03-01T01:00:00.000Z");
     expect(stagingArchiveExpiresAt("2027-01-01T01:00:00Z", "monthly")).toBe("2028-01-01T01:00:00.000Z");
-    expect(stagingArchiveExpiresAt("2026-12-01T01:00:00Z", "pre-migration")).toBeNull();
+    expect(stagingArchiveExpiresAt("2026-12-01T01:00:00Z", "pre-migration")).toBe("2027-03-01T01:00:00.000Z");
     expect(stagingArchiveLifecycleExpiresAt("2026-12-01T01:00:00Z", "daily")).toBe("2027-01-01T01:00:00.000Z");
-    expect(stagingArchiveLifecycleExpiresAt("2026-12-01T01:00:00Z", "pre-migration")).toBeNull();
+    expect(stagingArchiveLifecycleExpiresAt("2026-12-01T01:00:00Z", "pre-migration")).toBe("2027-03-02T01:00:00.000Z");
   });
 
   it("places archives under a Staging-only retention prefix", () => {
@@ -60,7 +60,7 @@ describe("Staging archive policy", () => {
 
   it("isolates lifecycle and lock rules by retention prefix", () => {
     expect(retentionRulePlan().map(({ archiveClass, lockDays, expireDays }) => [archiveClass, lockDays, expireDays])).toEqual([
-      ["daily", 30, 31], ["weekly", 90, 91], ["monthly", 366, 367], ["pre-migration", null, null],
+      ["daily", 30, 31], ["weekly", 90, 91], ["monthly", 366, 367], ["pre-migration", 90, 91],
     ]);
   });
 
@@ -96,8 +96,8 @@ describe("Staging archive policy", () => {
     const archiveSha = createHash("sha256").update(bytes).digest("hex");
     const releaseSha = "b".repeat(40);
     const receiptKey = `database-archives/staging/receipts/2026-12-20/staging-premigration-20261220-${releaseSha}-pre-migration.json`;
-    const receipt = { environment: "staging", archiveClass: "pre-migration", backupId: `staging-premigration-20261220-${releaseSha}`, outcome: "success", verification: "read-back-size-and-sha256-passed", sha256: archiveSha, bytes: bytes.length, expiresAt: null, createdAt: "2026-12-20T01:00:00.000Z", manifestKey: "database-archives/staging/pre-migration/manifest", objectKey: "database-archives/staging/pre-migration/archive" };
-    const manifest = { environment: "staging", backupId: receipt.backupId, archiveClass: "pre-migration", sha256: archiveSha, bytes: bytes.length, releaseSourceSha: releaseSha, outcome: "success", uploadVerification: "read-back-size-and-sha256-passed", createdAt: receipt.createdAt, storage: { bucket: "zentric-staging-backups", key: receipt.objectKey }, r2RetentionEvidenceSha256: "c".repeat(64), r2RetentionEvidence: { bucket: "zentric-staging-backups" } };
+    const receipt = { environment: "staging", archiveClass: "pre-migration", backupId: `staging-premigration-20261220-${releaseSha}`, outcome: "success", verification: "read-back-size-and-sha256-passed", sha256: archiveSha, bytes: bytes.length, retentionUntil: "2027-03-20T01:00:00.000Z", expiresAt: "2027-03-21T01:00:00.000Z", createdAt: "2026-12-20T01:00:00.000Z", manifestKey: "database-archives/staging/pre-migration/manifest", objectKey: "database-archives/staging/pre-migration/archive" };
+    const manifest = { environment: "staging", backupId: receipt.backupId, archiveClass: "pre-migration", sha256: archiveSha, bytes: bytes.length, retentionUntil: receipt.retentionUntil, expiresAt: receipt.expiresAt, releaseSourceSha: releaseSha, outcome: "success", uploadVerification: "read-back-size-and-sha256-passed", createdAt: receipt.createdAt, storage: { bucket: "zentric-staging-backups", key: receipt.objectKey }, r2RetentionEvidenceSha256: "c".repeat(64), r2RetentionEvidence: { bucket: "zentric-staging-backups" } };
     const client = { send: async (command: { constructor: { name: string }; input: { Key?: string } }) => {
       if (command.constructor.name === "GetObjectCommand") {
         const value = command.input.Key === receiptKey ? receipt : command.input.Key === receipt.manifestKey ? manifest : null;

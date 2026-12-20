@@ -65,6 +65,7 @@ async function retentionIssues(env, fetchImpl) {
       { prefix: "database-archives/staging/daily/", lockDays: 30, expireDays: 31 },
       { prefix: "database-archives/staging/weekly/", lockDays: 90, expireDays: 91 },
       { prefix: "database-archives/staging/monthly/", lockDays: 366, expireDays: 367 },
+      { prefix: "database-archives/staging/pre-migration/", lockDays: 90, expireDays: 91 },
     ];
     if (bucket.name !== env.BACKUP_BUCKET_NAME) throw new Error("identity mismatch");
     for (const item of required) {
@@ -73,7 +74,7 @@ async function retentionIssues(env, fetchImpl) {
       if (locks.length !== 1 || locks[0].prefix !== item.prefix || locks[0].condition?.type !== "Age" || Number(locks[0].condition.maxAgeSeconds) !== item.lockDays * 86400) throw new Error("lock mismatch");
       if (expiries.length !== 1 || expiries[0].conditions?.prefix !== item.prefix || expiries[0].deleteObjectsTransition?.condition?.type !== "Age" || Number(expiries[0].deleteObjectsTransition.condition.maxAge) !== item.expireDays * 86400) throw new Error("lifecycle mismatch");
     }
-    const protectedPrefixes = ["database-archives/staging/pre-migration/", "database-archives/staging/receipts/", RESTORE_PREFIX, "database-archives/staging/monitor-state/"];
+    const protectedPrefixes = ["database-archives/staging/receipts/", RESTORE_PREFIX, "database-archives/staging/monitor-state/"];
     for (const prefix of protectedPrefixes) {
       const coveringRules = (lifecycle.rules ?? []).filter(rule => {
         if (!rule.enabled || !rule.deleteObjectsTransition) return false;

@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const stagingArchiveRetention = Object.freeze({ dailyDays: 30, weeklyDays: 90, monthlyCalendarMonths: 12 });
+export const stagingArchiveRetention = Object.freeze({ dailyDays: 30, weeklyDays: 90, monthlyCalendarMonths: 12, preMigrationDays: 90 });
 
 function validDate(value) {
   const date = new Date(value);
@@ -23,7 +23,7 @@ export function stagingArchiveExpiresAt(value, archiveClass) {
   if (archiveClass === "daily") date.setUTCDate(date.getUTCDate() + stagingArchiveRetention.dailyDays);
   else if (archiveClass === "weekly") date.setUTCDate(date.getUTCDate() + stagingArchiveRetention.weeklyDays);
   else if (archiveClass === "monthly") date.setUTCMonth(date.getUTCMonth() + stagingArchiveRetention.monthlyCalendarMonths);
-  else if (archiveClass === "pre-migration") return null;
+  else if (archiveClass === "pre-migration") date.setUTCDate(date.getUTCDate() + stagingArchiveRetention.preMigrationDays);
   else throw new Error("Unsupported Staging backup retention class.");
   return date.toISOString();
 }
@@ -69,7 +69,7 @@ export function retentionRulePlan(prefix = "database-archives/staging") {
     { archiveClass: "weekly", prefix: `${prefix}/weekly/`, lockDays: 90, expireDays: 91 },
     // Twelve calendar months can include a leap day; retain for 366 days, then expire.
     { archiveClass: "monthly", prefix: `${prefix}/monthly/`, lockDays: 366, expireDays: 367 },
-    { archiveClass: "pre-migration", prefix: `${prefix}/pre-migration/`, lockDays: null, expireDays: null },
+    { archiveClass: "pre-migration", prefix: `${prefix}/pre-migration/`, lockDays: 90, expireDays: 91 },
   ];
 }
 
@@ -88,7 +88,7 @@ export async function readAndVerifyStagingRetention({ accountId, bucket, token, 
   const [bucketInfo, lock, lifecycle] = await Promise.all([read(""), read("lock"), read("lifecycle")]);
   if (bucketInfo.name !== bucket) throw new Error("Cloudflare R2 account/bucket identity does not match the approved Staging backup target.");
   const requirements = retentionRulePlan();
-  for (const required of requirements.filter(rule => rule.archiveClass !== "pre-migration")) {
+  for (const required of requirements) {
     const lockMatches = (lock.rules ?? []).filter(rule => rule.enabled && required.prefix.startsWith(String(rule.prefix ?? "")));
     const lifecycleMatches = (lifecycle.rules ?? []).filter(rule => rule.enabled && rule.deleteObjectsTransition && required.prefix.startsWith(String(rule.conditions?.prefix ?? "")));
     const lockIsExact = lockMatches.length === 1 && lockMatches[0].prefix === required.prefix && lockMatches[0].condition?.type === "Age" && Number(lockMatches[0].condition.maxAgeSeconds) === required.lockDays * 86400;
@@ -96,7 +96,6 @@ export async function readAndVerifyStagingRetention({ accountId, bucket, token, 
     if (!lockIsExact || !lifecycleIsExact) throw new Error(`Cloudflare R2 lock/lifecycle rules do not exactly and exclusively enforce approved ${required.archiveClass} retention.`);
   }
   const retainedPrefixes = [
-    `${requirements[0].prefix.replace(/daily\/$/, "")}pre-migration/`,
     "database-archives/staging/receipts/",
     "database-archives/staging/restore-evidence/",
     "database-archives/staging/monitor-state/",
