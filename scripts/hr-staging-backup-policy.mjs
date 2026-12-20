@@ -95,6 +95,20 @@ export async function readAndVerifyStagingRetention({ accountId, bucket, token, 
     const lifecycleIsExact = lifecycleMatches.length === 1 && lifecycleMatches[0].conditions?.prefix === required.prefix && lifecycleMatches[0].deleteObjectsTransition?.condition?.type === "Age" && Number(lifecycleMatches[0].deleteObjectsTransition.condition.maxAge) === required.expireDays * 86400;
     if (!lockIsExact || !lifecycleIsExact) throw new Error(`Cloudflare R2 lock/lifecycle rules do not exactly and exclusively enforce approved ${required.archiveClass} retention.`);
   }
+  const retainedPrefixes = [
+    `${requirements[0].prefix.replace(/daily\/$/, "")}pre-migration/`,
+    "database-archives/staging/receipts/",
+    "database-archives/staging/restore-evidence/",
+    "database-archives/staging/monitor-state/",
+  ];
+  const deletingRules = (lifecycle.rules ?? []).filter(rule => rule.enabled && rule.deleteObjectsTransition);
+  for (const protectedPrefix of retainedPrefixes) {
+    const coveringRules = deletingRules.filter(rule => {
+      const rulePrefix = String(rule.conditions?.prefix ?? "");
+      return rulePrefix && (protectedPrefix.startsWith(rulePrefix) || rulePrefix.startsWith(protectedPrefix));
+    });
+    if (coveringRules.length) throw new Error(`Cloudflare R2 lifecycle configuration could expire protected Staging ${protectedPrefix.includes("pre-migration") ? "pre-migration" : "recovery-evidence"} objects.`);
+  }
   const evidence = {
     accountId,
     bucket,

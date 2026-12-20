@@ -80,6 +80,17 @@ describe("Staging archive policy", () => {
     await expect(readAndVerifyStagingRetention({ accountId: "a".repeat(32), bucket: "zentric-staging-backups", token: "secret", fetchImpl })).rejects.toThrow("weekly retention");
   });
 
+  it("blocks any broad lifecycle expiry that reaches pre-migration archives or recovery evidence", async () => {
+    const rules = retentionRulePlan();
+    const lock = { rules: rules.filter(rule => rule.lockDays).map(rule => ({ enabled: true, prefix: rule.prefix, condition: { type: "Age", maxAgeSeconds: rule.lockDays! * 86400 } })) };
+    const lifecycle = { rules: [
+      ...rules.filter(rule => rule.expireDays).map(rule => ({ enabled: true, conditions: { prefix: rule.prefix }, deleteObjectsTransition: { condition: { type: "Age", maxAge: rule.expireDays! * 86400 } } })),
+      { enabled: true, conditions: { prefix: "database-archives/staging/pre-migration/" }, deleteObjectsTransition: { condition: { type: "Age", maxAge: 10 * 86400 } } },
+    ] };
+    const fetchImpl = async (url: RequestInfo | URL) => ({ ok: true, json: async () => ({ success: true, result: String(url).endsWith("/lock") ? lock : String(url).endsWith("/lifecycle") ? lifecycle : { name: "zentric-staging-backups" } }) }) as Response;
+    await expect(readAndVerifyStagingRetention({ accountId: "a".repeat(32), bucket: "zentric-staging-backups", token: "secret", fetchImpl })).rejects.toThrow("pre-migration");
+  });
+
   it("admits a migration only with a real matching immutable archive receipt and object bytes", async () => {
     const bytes = Buffer.from("encrypted staging archive fixture");
     const archiveSha = createHash("sha256").update(bytes).digest("hex");

@@ -73,6 +73,15 @@ async function retentionIssues(env, fetchImpl) {
       if (locks.length !== 1 || locks[0].prefix !== item.prefix || locks[0].condition?.type !== "Age" || Number(locks[0].condition.maxAgeSeconds) !== item.lockDays * 86400) throw new Error("lock mismatch");
       if (expiries.length !== 1 || expiries[0].conditions?.prefix !== item.prefix || expiries[0].deleteObjectsTransition?.condition?.type !== "Age" || Number(expiries[0].deleteObjectsTransition.condition.maxAge) !== item.expireDays * 86400) throw new Error("lifecycle mismatch");
     }
+    const protectedPrefixes = ["database-archives/staging/pre-migration/", "database-archives/staging/receipts/", RESTORE_PREFIX, "database-archives/staging/monitor-state/"];
+    for (const prefix of protectedPrefixes) {
+      const coveringRules = (lifecycle.rules ?? []).filter(rule => {
+        if (!rule.enabled || !rule.deleteObjectsTransition) return false;
+        const configuredPrefix = String(rule.conditions?.prefix ?? "");
+        return configuredPrefix && (prefix.startsWith(configuredPrefix) || configuredPrefix.startsWith(prefix));
+      });
+      if (coveringRules.length) throw new Error("protected evidence has an expiry rule");
+    }
     return [];
   } catch {
     return [{ code: "retention-configuration-invalid-or-unverifiable" }];
