@@ -1,0 +1,9 @@
+name = "zentric-staging-evidence-writer"
+main = "worker.mjs"
+compatibility_date = "2026-12-19"
+preview_urls = false
+workers_dev = true
+
+[[r2_buckets]]
+binding = "EVIDENCE"
+bucket_name = "zentric-staging-recovery-evidence"

@@ -1,5 +1,5 @@
 export function checkStagingBackupHealth(
-  env: { BACKUP_BUCKET: any; BACKUP_BUCKET_NAME?: string; BACKUP_CLOUDFLARE_ACCOUNT_ID?: string; BACKUP_CLOUDFLARE_READ_TOKEN?: string; RESEND_API_KEY?: string; BACKUP_ALERT_FROM?: string; BACKUP_ALERT_TO?: string },
+  env: { BACKUP_BUCKET: any; EVIDENCE_WRITER: { fetch: typeof fetch }; EVIDENCE_STATUS_SECRET: string; BACKUP_BUCKET_NAME?: string; BACKUP_CLOUDFLARE_ACCOUNT_ID?: string; RETENTION_CHECK_SECRET?: string; RESEND_API_KEY?: string; BACKUP_ALERT_FROM?: string; BACKUP_ALERT_TO?: string },
   options?: { now?: Date; fetchImpl?: typeof fetch; logger?: Pick<Console, "info" | "error"> },
 ): Promise<{ status: string; date?: string; issueCodes?: string[] }>;
 export const checkStagingDailyBackup: typeof checkStagingBackupHealth;

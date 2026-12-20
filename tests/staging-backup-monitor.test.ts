@@ -6,6 +6,7 @@ function memoryBucket() {
   const values = new Map<string, { body?: string; size: number; customMetadata: Record<string, string> }>();
   return {
     values,
+    results: [] as object[],
     list: async ({ prefix }: { prefix: string }) => ({ objects: [...values.keys()].filter(key => key.startsWith(prefix)).map(key => ({ key })), truncated: false }),
     get: async (key: string) => {
       const item = values.get(key);
@@ -25,16 +26,18 @@ function r2Response(url: RequestInfo | URL) {
   const result = path.endsWith("/lock")
     ? { rules: rules.filter(rule => rule.lockDays).map(rule => ({ enabled: true, prefix: rule.prefix, condition: { type: "Age", maxAgeSeconds: rule.lockDays! * 86400 } })) }
     : path.endsWith("/lifecycle")
-      ? { rules: rules.filter(rule => rule.expireDays).map(rule => ({ enabled: true, conditions: { prefix: rule.prefix }, deleteObjectsTransition: { condition: { type: "Age", maxAge: rule.expireDays! * 86400 } } })) }
-      : { name: "zentric-staging-backups" };
+      ? { rules: [{enabled: true, abortMultipartUploadsTransition: {}}, ...rules.filter(rule => rule.expireDays).map(rule => ({ enabled: true, conditions: { prefix: rule.prefix }, deleteObjectsTransition: { condition: { type: "Age", maxAge: rule.expireDays! * 86400 } } }))] }
+      : { accountId: "a".repeat(32), name: "zentric-staging-backups" };
   return new Response(JSON.stringify({ success: true, result }), { status: 200 });
 }
 
 const baseEnv = (bucket: ReturnType<typeof memoryBucket>) => ({
   BACKUP_BUCKET: bucket,
+  EVIDENCE_STATUS_SECRET: "fixture",
+  EVIDENCE_WRITER: { fetch: async () => Response.json(bucket.results) },
   BACKUP_BUCKET_NAME: "zentric-staging-backups",
   BACKUP_CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
-  BACKUP_CLOUDFLARE_READ_TOKEN: "fixture-read-only-token",
+  RETENTION_CHECK_SECRET: "fixture-read-only-token",
   RESEND_API_KEY: "test-secret",
   BACKUP_ALERT_FROM: "alerts@example.invalid",
   BACKUP_ALERT_TO: "admin@example.invalid",
@@ -43,14 +46,14 @@ const baseEnv = (bucket: ReturnType<typeof memoryBucket>) => ({
 describe("Staging backup monitor", () => {
   it("alerts once per UTC day for a missing archive and overdue recovery evidence", async () => {
     const bucket = memoryBucket();
-    const fetchImpl = vi.fn(async (url: RequestInfo | URL) => String(url).includes("api.cloudflare.com") ? r2Response(url) : new Response("{\"id\":\"mail_1\"}", { status: 200 }));
+    const fetchImpl = vi.fn(async (url: RequestInfo | URL) => String(url).includes("zentric-staging-retention-verifier") ? r2Response(url) : new Response("{\"id\":\"mail_1\"}", { status: 200 }));
     const env = baseEnv(bucket);
     const options = { now: new Date("2026-12-20T05:00:00.000Z"), fetchImpl, logger: { info: vi.fn(), error: vi.fn() } };
     const first = await checkStagingBackupHealth(env, options);
     expect(first.status).toBe("alert-sent");
     expect(first.issueCodes).toEqual(["daily-backup-missing", "quarterly-restore-overdue", "annual-exercise-overdue"]);
     expect(await checkStagingBackupHealth(env, options)).toEqual({ status: "alert-already-sent", date: "2026-12-20", issueCodes: ["daily-backup-missing", "quarterly-restore-overdue", "annual-exercise-overdue"] });
-    expect(fetchImpl.mock.calls.filter(([url]) => !String(url).includes("api.cloudflare.com"))).toHaveLength(1);
+    expect(fetchImpl.mock.calls.filter(([url]) => !String(url).includes("zentric-staging-retention-verifier"))).toHaveLength(1);
   });
 
   it("accepts only a successful daily receipt and same-day quarterly/annual restore evidence with exact R2 rules", async () => {
@@ -59,7 +62,7 @@ describe("Staging backup monitor", () => {
     bucket.values.set("database-archives/staging/receipts/2027-01-01/staging-20270101-daily.json", { body: JSON.stringify(receipt), size: 1, customMetadata: {} });
     bucket.values.set("archive", { size: 55, customMetadata: { sha256: receipt.sha256, backupid: receipt.backupId } });
     const evidence = { environment: "staging", outcome: "success", restoreVerification: "passed", verifiedAt: "2027-01-01T04:30:00.000Z", annualDisasterRecoveryExercise: "passed" };
-    bucket.values.set("database-archives/staging/restore-evidence/2027-01-01/backup.json", { body: JSON.stringify(evidence), size: 1, customMetadata: {} });
+    bucket.results.push(evidence);
     const fetchImpl = vi.fn(async (url: RequestInfo | URL) => r2Response(url));
     const result = await checkStagingBackupHealth(baseEnv(bucket), { now: new Date("2027-01-01T05:00:00.000Z"), fetchImpl, logger: { info: vi.fn(), error: vi.fn() } });
     expect(result).toEqual({ status: "healthy", date: "2027-01-01" });

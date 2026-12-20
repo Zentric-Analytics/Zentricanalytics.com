@@ -1,0 +1,5 @@
+name = "zentric-staging-retention-verifier"
+main = "worker.mjs"
+compatibility_date = "2026-12-19"
+preview_urls = false
+workers_dev = true

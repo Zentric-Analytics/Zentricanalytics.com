@@ -44,7 +44,7 @@ services:
         sync: false
       - key: BACKUP_CLOUDFLARE_ACCOUNT_ID
         value: 681d300eefd55d60551307f240378dcb
-      - key: BACKUP_CLOUDFLARE_READ_TOKEN
+      - key: RETENTION_CHECK_SECRET
         sync: false
       - key: PG_DUMP_BIN
         value: pg_dump
@@ -69,13 +69,15 @@ services:
         value: auto
       - key: BACKUP_OBJECT_STORAGE_BUCKET
         value: zentric-staging-db-backups
-      - key: BACKUP_OBJECT_STORAGE_ACCESS_KEY_ID
+      - key: BACKUP_OBJECT_STORAGE_READ_ACCESS_KEY_ID
         sync: false
-      - key: BACKUP_OBJECT_STORAGE_SECRET_ACCESS_KEY
+      - key: BACKUP_OBJECT_STORAGE_READ_SECRET_ACCESS_KEY
         sync: false
       - key: BACKUP_CLOUDFLARE_ACCOUNT_ID
         value: 681d300eefd55d60551307f240378dcb
-      - key: BACKUP_CLOUDFLARE_READ_TOKEN
+      - key: EVIDENCE_SUBMIT_SECRET
+        sync: false
+      - key: RETENTION_CHECK_SECRET
         sync: false
       - key: BACKUP_KEY_ENCRYPTION_PRIVATE_KEY_PEM
         sync: false

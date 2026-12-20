@@ -8,3 +8,11 @@ crons = ["0 5 * * *"]
 [[r2_buckets]]
 binding = "BACKUP_BUCKET"
 bucket_name = "zentric-staging-db-backups"
+
+[[services]]
+binding = "EVIDENCE_WRITER"
+service = "zentric-staging-evidence-writer"
+
+[vars]
+BACKUP_BUCKET_NAME = "zentric-staging-db-backups"
+BACKUP_CLOUDFLARE_ACCOUNT_ID = "681d300eefd55d60551307f240378dcb"

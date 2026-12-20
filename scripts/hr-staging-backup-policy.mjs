@@ -55,7 +55,7 @@ export function validateStagingArchiveTarget(env) {
   if (!env.BACKUP_OBJECT_STORAGE_ENDPOINT || !env.BACKUP_OBJECT_STORAGE_BUCKET || !env.BACKUP_OBJECT_STORAGE_ACCESS_KEY_ID || !env.BACKUP_OBJECT_STORAGE_SECRET_ACCESS_KEY) {
     throw new Error("Private object-storage configuration is required; local-only archives are not accepted.");
   }
-  if (!env.BACKUP_CLOUDFLARE_ACCOUNT_ID || !env.BACKUP_CLOUDFLARE_READ_TOKEN) throw new Error("Read-only Cloudflare R2 retention verification is required before archives can be reported as successful.");
+  if (!env.BACKUP_CLOUDFLARE_ACCOUNT_ID || env.BACKUP_CLOUDFLARE_READ_TOKEN || !env.RETENTION_CHECK_SECRET) throw new Error("Read-only Cloudflare R2 retention verification is required before archives can be reported as successful.");
   let endpoint;
   try { endpoint = new URL(env.BACKUP_OBJECT_STORAGE_ENDPOINT); } catch { throw new Error("Backup object-storage endpoint is invalid."); }
   if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) throw new Error("Backup object-storage endpoint must be a credential-free HTTPS URL.");
@@ -77,16 +77,16 @@ export async function readAndVerifyStagingRetention({ accountId, bucket, token, 
   if (!/^[a-f0-9]{32}$/i.test(String(accountId ?? "")) || !/^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/.test(String(bucket ?? "")) || !String(token ?? "")) {
     throw new Error("Read-only Cloudflare R2 retention verification configuration is incomplete.");
   }
-  const base = `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/${encodeURIComponent(bucket)}`;
+  const base = "https://zentric-staging-retention-verifier.yellow-thunder-d9d7.workers.dev";
   const read = async endpoint => {
-    const response = await fetchImpl(endpoint ? `${base}/${endpoint}` : base, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, signal: AbortSignal.timeout(30_000) });
+    const response = await fetchImpl(`${base}/${endpoint || "bucket"}`, { redirect: "error", cache: "no-store", headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, signal: AbortSignal.timeout(30_000) });
     if (!response.ok) throw new Error("Cloudflare R2 retention configuration could not be verified.");
     const payload = await response.json();
     if (!payload.success || !payload.result) throw new Error("Cloudflare R2 retention configuration could not be verified.");
     return payload.result;
   };
   const [bucketInfo, lock, lifecycle] = await Promise.all([read(""), read("lock"), read("lifecycle")]);
-  if (bucketInfo.name !== bucket) throw new Error("Cloudflare R2 account/bucket identity does not match the approved Staging backup target.");
+  if (bucketInfo.name !== bucket || bucketInfo.accountId !== accountId) throw new Error("Cloudflare R2 account/bucket identity does not match the approved Staging backup target.");
   const requirements = retentionRulePlan();
   for (const required of requirements) {
     const lockMatches = (lock.rules ?? []).filter(rule => rule.enabled && required.prefix.startsWith(String(rule.prefix ?? "")));

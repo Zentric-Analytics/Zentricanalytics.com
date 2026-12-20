@@ -36,8 +36,8 @@ function mostRecentAnnualStart(now) {
   return new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
 }
 
-async function restoreIssues(bucket, now) {
-  const evidence = (await listJson(bucket, RESTORE_PREFIX)).map(({ value }) => value).filter(value => value?.environment === "staging" && value?.outcome === "success" && value?.restoreVerification === "passed" && Number.isFinite(Date.parse(value?.verifiedAt)));
+async function restoreIssues(env, now) {
+  const evidence = (await (await env.EVIDENCE_WRITER.fetch("https://writer/status", { headers: { Authorization: "Bearer " + env.EVIDENCE_STATUS_SECRET } })).json()).filter(value => value?.environment === "staging" && value?.outcome === "success" && value?.restoreVerification === "passed" && Number.isFinite(Date.parse(value?.verifiedAt)));
   const dateFor = date => date.toISOString().slice(0, 10);
   const quarterDate = dateFor(mostRecentQuarterStart(now));
   const annualDate = dateFor(mostRecentAnnualStart(now));
@@ -50,11 +50,11 @@ async function restoreIssues(bucket, now) {
 }
 
 async function retentionIssues(env, fetchImpl) {
-  if (!env.BACKUP_CLOUDFLARE_ACCOUNT_ID || !env.BACKUP_BUCKET_NAME || !env.BACKUP_CLOUDFLARE_READ_TOKEN) return [{ code: "retention-configuration-unverifiable" }];
-  const base = `https://api.cloudflare.com/client/v4/accounts/${env.BACKUP_CLOUDFLARE_ACCOUNT_ID}/r2/buckets/${encodeURIComponent(env.BACKUP_BUCKET_NAME)}`;
+  if (!env.BACKUP_CLOUDFLARE_ACCOUNT_ID || !env.BACKUP_BUCKET_NAME || !env.RETENTION_CHECK_SECRET) return [{ code: "retention-configuration-unverifiable" }];
+  const base = "https://zentric-staging-retention-verifier.yellow-thunder-d9d7.workers.dev";
   try {
     const read = async endpoint => {
-      const response = await fetchImpl(`${base}/${endpoint}`, { headers: { Authorization: `Bearer ${env.BACKUP_CLOUDFLARE_READ_TOKEN}`, Accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
+      const response = await fetchImpl(`${base}/${endpoint || "bucket"}`, { redirect: "error", cache: "no-store", headers: { Authorization: `Bearer ${env.RETENTION_CHECK_SECRET}`, Accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
       if (!response.ok) throw new Error("not verified");
       const payload = await response.json();
       if (!payload.success || !payload.result) throw new Error("not verified");
@@ -67,10 +67,10 @@ async function retentionIssues(env, fetchImpl) {
       { prefix: "database-archives/staging/monthly/", lockDays: 366, expireDays: 367 },
       { prefix: "database-archives/staging/pre-migration/", lockDays: 90, expireDays: 91 },
     ];
-    if (bucket.name !== env.BACKUP_BUCKET_NAME) throw new Error("identity mismatch");
+    if (bucket.accountId !== env.BACKUP_CLOUDFLARE_ACCOUNT_ID || bucket.name !== env.BACKUP_BUCKET_NAME) throw new Error("identity mismatch");
     for (const item of required) {
       const locks = (lock.rules ?? []).filter(rule => rule.enabled && item.prefix.startsWith(String(rule.prefix ?? "")));
-      const expiries = (lifecycle.rules ?? []).filter(rule => rule.enabled && item.prefix.startsWith(String(rule.conditions?.prefix ?? "")));
+      const expiries = (lifecycle.rules ?? []).filter(rule => rule.enabled && rule.deleteObjectsTransition && item.prefix.startsWith(String(rule.conditions?.prefix ?? "")));
       if (locks.length !== 1 || locks[0].prefix !== item.prefix || locks[0].condition?.type !== "Age" || Number(locks[0].condition.maxAgeSeconds) !== item.lockDays * 86400) throw new Error("lock mismatch");
       if (expiries.length !== 1 || expiries[0].conditions?.prefix !== item.prefix || expiries[0].deleteObjectsTransition?.condition?.type !== "Age" || Number(expiries[0].deleteObjectsTransition.condition.maxAge) !== item.expireDays * 86400) throw new Error("lifecycle mismatch");
     }
@@ -93,7 +93,7 @@ export async function checkStagingBackupHealth(env, { now = new Date(), fetchImp
   const date = now.toISOString().slice(0, 10);
   const issues = [];
   if (!(await latestDailyReceipt(env.BACKUP_BUCKET, date, now))) issues.push({ code: "daily-backup-missing", dueDate: date });
-  issues.push(...await restoreIssues(env.BACKUP_BUCKET, now));
+  issues.push(...await restoreIssues(env, now).catch(() => [{ code: "restore-evidence-unavailable" }]));
   issues.push(...await retentionIssues(env, fetchImpl));
   if (!issues.length) {
     logger.info(JSON.stringify({ event: "staging-database-backup-health-present", date }));

@@ -28,7 +28,7 @@ export async function verifyStagingFinalBackupReceipt(env = process.env, { clien
   if (!bucket || !env.BACKUP_OBJECT_STORAGE_ENDPOINT || !env.BACKUP_OBJECT_STORAGE_READ_ACCESS_KEY_ID || !env.BACKUP_OBJECT_STORAGE_READ_SECRET_ACCESS_KEY) {
     throw new Error("Read-only protected Staging backup access is not configured for migration admission.");
   }
-  const retention = await readAndVerifyStagingRetention({ accountId: env.BACKUP_CLOUDFLARE_ACCOUNT_ID, bucket, token: env.BACKUP_CLOUDFLARE_READ_TOKEN, fetchImpl });
+  const retention = await readAndVerifyStagingRetention({ accountId: env.BACKUP_CLOUDFLARE_ACCOUNT_ID, bucket, token: env.RETENTION_CHECK_SECRET, fetchImpl });
   const client = clientOverride ?? new S3Client({ endpoint: env.BACKUP_OBJECT_STORAGE_ENDPOINT, region: env.BACKUP_OBJECT_STORAGE_REGION || "auto", forcePathStyle: true, credentials: { accessKeyId: env.BACKUP_OBJECT_STORAGE_READ_ACCESS_KEY_ID, secretAccessKey: env.BACKUP_OBJECT_STORAGE_READ_SECRET_ACCESS_KEY }, maxAttempts: 3 });
   try {
     const receipt = await readJson(client, bucket, receiptKey);
