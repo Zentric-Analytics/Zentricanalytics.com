@@ -69,6 +69,9 @@ describe("Staging archive policy", () => {
     expect(blueprint).toContain("property: connectionString");
     expect(blueprint).toContain("property: host");
     expect(blueprint).not.toMatch(/key: DATABASE_URL\s+sync: false/);
+    expect(blueprint).toContain("dockerCommand: yarn hr:staging-database-archive");
+    expect(blueprint).toContain("dockerCommand: yarn hr:staging-restore-drill");
+    expect(blueprint).not.toMatch(/startCommand:/);
   });
 
   it("isolates lifecycle and lock rules by retention prefix", () => {

@@ -10,7 +10,7 @@ services:
     autoDeployTrigger: off
     dockerfilePath: ./Dockerfile.staging-backup
     schedule: "0 1 * * *"
-    startCommand: yarn hr:staging-database-archive
+    dockerCommand: yarn hr:staging-database-archive
     envVars:
       - key: APP_ENV
         value: staging
@@ -57,7 +57,7 @@ services:
     autoDeployTrigger: off
     dockerfilePath: ./Dockerfile.staging-backup
     schedule: "0 4 1 1,4,7,10 *"
-    startCommand: yarn hr:staging-restore-drill
+    dockerCommand: yarn hr:staging-restore-drill
     envVars:
       - key: APP_ENV
         value: staging
