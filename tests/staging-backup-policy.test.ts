@@ -65,6 +65,10 @@ describe("Staging archive policy", () => {
     const blueprintBuckets = [...blueprint.matchAll(/key: BACKUP_OBJECT_STORAGE_BUCKET\s+value: ([^\r\n]+)/g)].map(match => match[1].trim());
     expect(blueprintBuckets).toEqual(["zentric-staging-db-backups", "zentric-staging-db-backups"]);
     expect(workerConfig).toContain('bucket_name = "zentric-staging-db-backups"');
+    expect(blueprint).toContain('name: "Zentric Analytics-Staging"');
+    expect(blueprint).toContain("property: connectionString");
+    expect(blueprint).toContain("property: host");
+    expect(blueprint).not.toMatch(/key: DATABASE_URL\s+sync: false/);
   });
 
   it("isolates lifecycle and lock rules by retention prefix", () => {
