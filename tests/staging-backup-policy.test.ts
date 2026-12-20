@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAnnualDisasterRecoveryDate, isQuarterlyRestoreDate } from "../scripts/hr-staging-restore-drill.mjs";
+import { isAnnualDisasterRecoveryDate, isQuarterlyRestoreDate, restoreRunKind } from "../scripts/hr-staging-restore-drill.mjs";
 import { verifyStagingFinalBackupReceipt } from "../scripts/hr-staging-final-backup-receipt.mjs";
 import { Readable } from "node:stream";
 import { createHash } from "node:crypto";
@@ -22,6 +22,17 @@ const validEnv = {
 };
 
 describe("Staging archive policy", () => {
+  it("pins initial drills to today's archive without overriding the quarterly schedule", () => {
+    const date = new Date("2026-12-20T05:00:00Z");
+    const id = "staging-20261220";
+    const env = { STAGING_INITIAL_RESTORE_BACKUP_ID: id };
+    expect(restoreRunKind(date, id, env)).toBe("initial");
+    expect(() => restoreRunKind(date, id, {})).toThrow(/explicit match/);
+    expect(() => restoreRunKind(date, "staging-20261219", env)).toThrow(/explicit match/);
+    expect(() => restoreRunKind(new Date("2026-12-21Z"), id, env)).toThrow(/explicit match/);
+    expect(restoreRunKind(new Date("2027-01-01Z"), "staging-20270101", env)).toBe("quarterly");
+    expect(() => restoreRunKind(date, id, { ...env, DATABASE_URL: "forbidden" })).toThrow(/forbidden/);
+  });
   it("schedules quarterly restores and a distinct annual DR exercise in UTC", () => {
     expect(isQuarterlyRestoreDate("2027-01-01T01:00:00Z")).toBe(true);
     expect(isQuarterlyRestoreDate("2027-02-01T01:00:00Z")).toBe(false);

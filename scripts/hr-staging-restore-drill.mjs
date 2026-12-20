@@ -49,8 +49,18 @@ async function readEvidence(client, bucket, key) {
   }
 }
 
+export function restoreRunKind(now, backupId, env) {
+  if (env.DATABASE_URL || env.DIRECT_URL || env.MIGRATION_DATABASE_URL) throw new Error("Live database connections are forbidden in the isolated restore job.");
+  if (isQuarterlyRestoreDate(now)) return "quarterly";
+  const expected = "staging-" + now.toISOString().slice(0, 10).replaceAll("-", "");
+  if (env.STAGING_INITIAL_RESTORE_BACKUP_ID !== expected || backupId !== expected) {
+    throw new Error("An off-schedule restore requires an explicit match to today's UTC Staging daily archive.");
+  }
+  return "initial";
+}
+
 export async function runStagingRestoreDrill({ client, bucket, objectKey, manifest, env = process.env, now = new Date() }) {
-  if (!isQuarterlyRestoreDate(now)) return null;
+  const runKind = restoreRunKind(now, manifest.backupId, env);
   if (env.APP_ENV !== "staging" || env.STAGING_RESTORE_CONFIRM !== "isolated-local-postgres18" || !env.BACKUP_KEY_ENCRYPTION_PRIVATE_KEY_PEM) {
     throw new Error("Quarterly isolated Staging restore prerequisites are unavailable.");
   }
@@ -119,7 +129,8 @@ export async function runStagingRestoreDrill({ client, bucket, objectKey, manife
       objectKey,
       archiveSha256: manifest.sha256,
       databaseBytes: manifest.databaseBytes,
-      verifiedAt: new Date(now).toISOString(),
+      runKind,
+      verifiedAt: new Date().toISOString(),
       encryptedObjectReadBack: "passed",
       ciphertextSha256: manifest.sha256,
       decryptionAndAuthentication: "passed",
