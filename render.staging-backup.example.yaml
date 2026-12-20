@@ -27,7 +27,7 @@ services:
       - key: BACKUP_OBJECT_STORAGE_ENDPOINT
         sync: false
       - key: BACKUP_OBJECT_STORAGE_BUCKET
-        value: zentric-hrms-staging-db-backups
+        value: zentric-staging-db-backups
       - key: BACKUP_OBJECT_STORAGE_ACCESS_KEY_ID
         sync: false
       - key: BACKUP_OBJECT_STORAGE_SECRET_ACCESS_KEY
@@ -62,7 +62,7 @@ services:
       - key: BACKUP_OBJECT_STORAGE_REGION
         value: auto
       - key: BACKUP_OBJECT_STORAGE_BUCKET
-        value: zentric-hrms-staging-db-backups
+        value: zentric-staging-db-backups
       - key: BACKUP_OBJECT_STORAGE_ACCESS_KEY_ID
         sync: false
       - key: BACKUP_OBJECT_STORAGE_SECRET_ACCESS_KEY

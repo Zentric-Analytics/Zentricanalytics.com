@@ -3,6 +3,7 @@ import { isAnnualDisasterRecoveryDate, isQuarterlyRestoreDate } from "../scripts
 import { verifyStagingFinalBackupReceipt } from "../scripts/hr-staging-final-backup-receipt.mjs";
 import { Readable } from "node:stream";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { readAndVerifyStagingRetention, retentionRulePlan, stagingArchiveClassesForDate, stagingArchiveExpiresAt, stagingArchiveLifecycleExpiresAt, stagingArchiveObjectKey, validateStagingArchiveTarget } from "../scripts/hr-staging-backup-policy.mjs";
 
 const validEnv = {
@@ -56,6 +57,14 @@ describe("Staging archive policy", () => {
     expect(() => validateStagingArchiveTarget({ ...validEnv, DATABASE_URL: validEnv.DATABASE_URL.replace("dpg-staging.internal", "prod.example") })).toThrow("approved Staging identity");
     expect(() => validateStagingArchiveTarget({ ...validEnv, DATABASE_URL: validEnv.DATABASE_URL.replace("zentric_analytics_staging", "other") })).toThrow("approved Staging identity");
     expect(() => validateStagingArchiveTarget({ ...validEnv, BACKUP_OBJECT_STORAGE_BUCKET: "" })).toThrow("local-only archives are not accepted");
+  });
+
+  it("points both Render jobs and the Cloudflare monitor at the provisioned private backup bucket", () => {
+    const blueprint = readFileSync(new URL("../render.staging-backup.example.yaml", import.meta.url), "utf8");
+    const workerConfig = readFileSync(new URL("../infra/cloudflare/staging-backup-monitor/wrangler.toml", import.meta.url), "utf8");
+    const blueprintBuckets = [...blueprint.matchAll(/key: BACKUP_OBJECT_STORAGE_BUCKET\s+value: ([^\r\n]+)/g)].map(match => match[1].trim());
+    expect(blueprintBuckets).toEqual(["zentric-staging-db-backups", "zentric-staging-db-backups"]);
+    expect(workerConfig).toContain('bucket_name = "zentric-staging-db-backups"');
   });
 
   it("isolates lifecycle and lock rules by retention prefix", () => {
