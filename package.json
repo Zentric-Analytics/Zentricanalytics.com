@@ -18,6 +18,8 @@
     "hr:finalization-inventory": "node scripts/hr-finalization-inventory.mjs",
     "hr:backup-readiness": "node scripts/hr-backup-readiness.mjs",
     "hr:database-archive": "node scripts/hr-database-archive.mjs",
+    "hr:staging-database-archive": "node scripts/hr-staging-database-archive.mjs",
+    "hr:staging-restore-drill": "node scripts/hr-staging-restore-runner.mjs",
     "hr:restore-drill": "node scripts/hr-restore-drill.mjs",
     "hr:smoke": "node scripts/hr-smoke.mjs",
     "hr:load-smoke": "node scripts/hr-load-smoke.mjs",

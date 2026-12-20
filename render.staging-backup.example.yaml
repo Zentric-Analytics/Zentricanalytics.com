@@ -1,0 +1,79 @@
+# Staging-only dedicated archive scheduler. Do not sync/provision until the owner
+# approves the incremental Render Cron charge and protected R2/key configuration.
+services:
+  - type: cron
+    name: zentric-staging-database-archive
+    runtime: docker
+    plan: starter
+    region: oregon
+    branch: dev
+    autoDeployTrigger: off
+    dockerfilePath: ./Dockerfile.staging-backup
+    schedule: "0 1 * * *"
+    startCommand: yarn hr:staging-database-archive
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: STAGING_BACKUP_MODE
+        value: scheduled
+      - key: BACKUP_EXECUTION_CONFIRM
+        value: staging-scheduled-backup
+      - key: DATABASE_URL
+        sync: false
+      - key: BACKUP_EXPECTED_DATABASE_NAME
+        value: zentric_analytics_staging
+      - key: BACKUP_EXPECTED_DATABASE_HOST
+        sync: false
+      - key: BACKUP_OBJECT_STORAGE_ENDPOINT
+        sync: false
+      - key: BACKUP_OBJECT_STORAGE_BUCKET
+        value: zentric-hrms-staging-db-backups
+      - key: BACKUP_OBJECT_STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: BACKUP_OBJECT_STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: BACKUP_KEY_ENCRYPTION_PUBLIC_KEY_PEM
+        sync: false
+      - key: BACKUP_KEY_REFERENCE
+        sync: false
+      - key: BACKUP_CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: BACKUP_CLOUDFLARE_READ_TOKEN
+        sync: false
+      - key: PG_DUMP_BIN
+        value: pg_dump
+  - type: cron
+    name: zentric-staging-quarterly-restore-drill
+    runtime: docker
+    plan: starter
+    region: oregon
+    branch: dev
+    autoDeployTrigger: off
+    dockerfilePath: ./Dockerfile.staging-backup
+    schedule: "0 4 1 1,4,7,10 *"
+    startCommand: yarn hr:staging-restore-drill
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: STAGING_RESTORE_CONFIRM
+        value: isolated-local-postgres18
+      - key: BACKUP_OBJECT_STORAGE_ENDPOINT
+        sync: false
+      - key: BACKUP_OBJECT_STORAGE_REGION
+        value: auto
+      - key: BACKUP_OBJECT_STORAGE_BUCKET
+        value: zentric-hrms-staging-db-backups
+      - key: BACKUP_OBJECT_STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: BACKUP_OBJECT_STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: BACKUP_CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: BACKUP_CLOUDFLARE_READ_TOKEN
+        sync: false
+      - key: BACKUP_KEY_ENCRYPTION_PRIVATE_KEY_PEM
+        sync: false
+      - key: BACKUP_KEY_REFERENCE
+        sync: false
+      - key: BACKUP_KEY_ENCRYPTION_PRIVATE_KEY_PASSPHRASE
+        sync: false
