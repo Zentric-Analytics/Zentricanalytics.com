@@ -45,9 +45,33 @@ export class EmployeeActivationBlock extends Error {
   }
 }
 
+/** Persist the readiness transition and scheduler disposition together. This
+ * helper must return normally so the caller commits instead of rolling back. */
+export async function persistReadyForFutureStart(tx: Client, input: {
+  organizationId: string; employeeId: string; actorUserId?: string; source: "USER" | "SCHEDULED_JOB" | "AUTHENTICATION"; now: Date; leaseId: string;
+  currentStatus: "PRE_HIRE" | "READY_FOR_START";
+}) {
+  if (input.currentStatus === "PRE_HIRE") {
+    const ready = await tx.hrEmployee.updateMany({ where: { id: input.employeeId, organizationId: input.organizationId, employmentStatus: "PRE_HIRE" }, data: { employmentStatus: "READY_FOR_START" } });
+    if (ready.count === 1) await tx.hrEmployeeStatusHistory.create({ data: {
+      organizationId: input.organizationId, employeeId: input.employeeId, previousStatus: "PRE_HIRE", newStatus: "READY_FOR_START",
+      effectiveAt: input.now, changedById: input.actorUserId ?? null, source: input.source,
+      reason: "All account and mailbox readiness requirements are complete; contractual start is in the future",
+    } });
+    else {
+      const current = await tx.hrEmployee.findFirst({ where: { id: input.employeeId, organizationId: input.organizationId }, select: { employmentStatus: true } });
+      if (current?.employmentStatus !== "READY_FOR_START") throw new EmployeeActivationBlock("EMPLOYMENT_STATE_CHANGED");
+    }
+  }
+  const scheduled = await tx.hrRecruitmentActivation.updateMany({ where: { employeeId: input.employeeId, organizationId: input.organizationId, leaseId: input.leaseId, employeeActivatedAt: null },
+    data: { disposition: "BLOCKED", nextAttemptAt: new Date(input.now.getTime() + 5 * 60_000), leaseId: null, leaseExpiresAt: null, source: input.source } });
+  if (scheduled.count !== 1) throw new EmployeeActivationBlock("ACTIVATION_CLAIM_REQUIRED");
+  return tx.hrRecruitmentActivation.findUniqueOrThrow({ where: { employeeId: input.employeeId } });
+}
+
 export async function activateReadyEmployee(
   tx: Client,
-  input: { organizationId: string; employeeId: string; actorUserId?: string; source: "USER" | "SCHEDULED_JOB"; now?: Date; leaseId?: string },
+  input: { organizationId: string; employeeId: string; actorUserId?: string; source: "USER" | "SCHEDULED_JOB" | "AUTHENTICATION"; now?: Date; leaseId?: string },
 ) {
   if (input.source === "USER") {
     if (!input.actorUserId) throw new EmployeeActivationBlock("OPERATOR_AUTHORITY_REQUIRED");
@@ -102,15 +126,8 @@ export async function activateReadyEmployee(
   if (!provisionedUser.roles.some(({ role }) => role.organizationId === employee.organizationId && role.key === "EMPLOYEE")) throw new EmployeeActivationBlock("EMPLOYEE_ROLE_REQUIRED");
   if (!["PRE_HIRE", "READY_FOR_START"].includes(employee.employmentStatus)) throw new EmployeeActivationBlock("EMPLOYMENT_STATE_NOT_ELIGIBLE");
   if (!startReached) {
-    if (employee.employmentStatus === "PRE_HIRE") {
-      const ready = await tx.hrEmployee.updateMany({ where: { id: employee.id, organizationId: input.organizationId, employmentStatus: "PRE_HIRE" }, data: { employmentStatus: "READY_FOR_START" } });
-      if (ready.count === 1) await tx.hrEmployeeStatusHistory.create({ data: {
-        organizationId: input.organizationId, employeeId: employee.id, previousStatus: "PRE_HIRE", newStatus: "READY_FOR_START",
-        effectiveAt: now, changedById: actorUserId ?? null, source: input.source,
-        reason: "All account and mailbox readiness requirements are complete; contractual start is in the future",
-      } });
-    }
-    throw new EmployeeActivationBlock("START_DATE_NOT_REACHED");
+    return persistReadyForFutureStart(tx, { organizationId: input.organizationId, employeeId: employee.id, actorUserId,
+      source: input.source, now, leaseId: input.leaseId, currentStatus: employee.employmentStatus as "PRE_HIRE" | "READY_FOR_START" });
   }
   // Compare-and-set plus the caller's transaction prevents concurrent activation
   // from creating duplicate transitions, emails or audit events.

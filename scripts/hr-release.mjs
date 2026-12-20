@@ -9,8 +9,8 @@ import { verifyStagingFinalBackupReceipt } from "./hr-staging-final-backup-recei
 import { verifyRecruitmentReleaseSafety, verifyStagingRecruitmentHistory } from "./hr-recruitment-release.mjs";
 import { assertStagingCodeOnlyRelease, assertStagingReleaseConfiguration } from "./hr-staging-release.mjs";
 import { assertSharedStagingDatabase, verifyStagingLegacyCounterFence } from "./hr-staging-legacy-counter-fence.mjs";
-import { assertStagingOnlineMigrations, verifyStagingMigrationCompatibility } from "./hr-staging-migration-preflight.mjs";
-import { assertStagingMigrationFence, runStagingMigrationPhase } from "./hr-staging-migration-phase.mjs";
+import { assertStagingOnlineMigrations, verifyStagingAuthenticationActivationCompatibility, verifyStagingMigrationCompatibility } from "./hr-staging-migration-preflight.mjs";
+import { assertStagingMigrationFence, isAppliedStagingMigrationPlan, runStagingMigrationPhase } from "./hr-staging-migration-phase.mjs";
 
 const { PrismaClient } = await import("@prisma/client");
 
@@ -81,6 +81,10 @@ try {
   report(`PASS recruitment numeric history and release prerequisites checked. Pending cutover: ${recruitment.pendingCutover}.`);
   if (stagingRelease) {
     await verifyStagingMigrationCompatibility(ledgerClient);
+    if (migrationPhase.startsWith("auth-activation-") && completedMigrations === 96) {
+      await verifyStagingAuthenticationActivationCompatibility(ledgerClient);
+      report("PASS staging authentication activation migration catalog and data compatibility.");
+    }
     const initialized = await ledgerClient.hrUserRole.count({
       where: { revokedAt: null, role: { key: "ADMIN" }, user: { status: "ACTIVE" } },
     });
@@ -115,7 +119,7 @@ if (stagingRelease && migrationPhase) {
       completedCount: completedMigrations,
       pending: pendingMigrations,
     });
-    if (result === "apply-additive" || result === "apply-purge") {
+    if (isAppliedStagingMigrationPlan(result)) {
       const phasedClient = new PrismaClient();
       try {
         const completed = await verifyReleaseMigrationLedger(phasedClient, provenance.migrations, configuration.appEnv);
@@ -204,3 +208,4 @@ try {
 } finally {
   await prisma.$disconnect();
 }
+

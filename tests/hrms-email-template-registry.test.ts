@@ -27,14 +27,15 @@ describe("HR outbound email template registry", () => {
     expect(result.body).not.toContain("You have a new HRMS notification");
   });
 
-  it("renders invitation fragment links and password-reset verification codes", () => {
+  it("renders invitation and password-reset fragment links", () => {
     vi.stubEnv("AUTH_SECRET", "email-template-registry-secret-with-at-least-thirty-two-characters");
     const invitation = hrEmailContent("hr-account-invitation", { credentialEnvelope: sealHrCredential("single-use-opaque-token"), recipientName: "Working Email Validation" }, baseUrl);
     expect(invitation.body).toContain("#token=");
-    const reset = hrEmailContent("hr-password-reset", { credentialEnvelope: sealHrCredential("123456"), recipientName: "Working Email Validation" }, baseUrl);
+    const reset = hrEmailContent("hr-password-reset", { credentialEnvelope: sealHrCredential("synthetic-high-entropy-reset-token-value-12345678901234567890"), recipientName: "Working Email Validation" }, baseUrl);
     expect(reset.body).toContain("Hello Working Email Validation,");
-    expect(reset.body).toContain("123456");
-    expect(reset.body).not.toContain("#token=");
+    expect(reset.body).toContain("30 minutes");
+    expect(reset.body).toContain("#token=");
+    expect(reset.body).not.toContain("verification code");
   });
 
   it("renders provider-issued mailbox setup links from encrypted outbox payloads", () => {

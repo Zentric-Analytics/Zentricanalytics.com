@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { verifyStagingAuthenticationActivationCompatibility } from "../scripts/hr-staging-migration-preflight.mjs";
 import {
   assertStagingMigrationFence,
   assertStagingMigrationPhase,
+  isAppliedStagingMigrationPlan,
+  STAGING_AUTH_ACTIVATION_MIGRATION,
   STAGING_ADDITIVE_MIGRATIONS,
   STAGING_PURGE_MIGRATION,
   STAGING_RESET_SQL_SHA256,
@@ -14,6 +20,42 @@ const additiveAndPurge = [
 const purgeOnly = additiveAndPurge.slice(-1);
 
 describe("staging phased migration safety gate", () => {
+  it("requires the exact validated predecessor constraint and compatible history rows", async () => {
+    const prior = `CHECK ((("source" = 'USER'::text) AND ("changedById" IS NOT NULL)) OR (("source" = 'SCHEDULED_JOB'::text) AND ("changedById" IS NULL)))`;
+    const withShape = (shape: Record<string, unknown>) => {
+      const tx = { $executeRaw: async () => 0, $queryRaw: async () => [shape] };
+      return { $transaction: (callback: (client: typeof tx) => unknown) => callback(tx) };
+    };
+    const valid = { hasHistoryTable: true, hasValidatedPriorConstraint: true, priorConstraintDefinition: prior, hasIncompatibleRows: false };
+    await expect(verifyStagingAuthenticationActivationCompatibility(withShape(valid) as never)).resolves.toBeUndefined();
+    await expect(verifyStagingAuthenticationActivationCompatibility(withShape({ ...valid, priorConstraintDefinition: "CHECK (true)" }) as never)).rejects.toThrow("incompatible");
+    await expect(verifyStagingAuthenticationActivationCompatibility(withShape({ ...valid, hasIncompatibleRows: true }) as never)).rejects.toThrow("incompatible");
+  });
+
+  it("admits only the exact 96→97 authentication activation transition", () => {
+    const approved = [{ name: STAGING_AUTH_ACTIVATION_MIGRATION[0], checksum: STAGING_AUTH_ACTIVATION_MIGRATION[1] }];
+    expect(assertStagingMigrationPhase("auth-activation-maintenance", 96, approved)).toBe("maintenance-only");
+    expect(assertStagingMigrationPhase("auth-activation-apply", 96, approved)).toBe("apply-auth-activation");
+    expect(assertStagingMigrationPhase("auth-activation-apply", 97, [])).toBe("release-complete");
+    expect(() => assertStagingMigrationPhase("auth-activation-maintenance", 95, approved)).toThrow();
+    expect(() => assertStagingMigrationPhase("auth-activation-maintenance", 96, [])).toThrow();
+    expect(() => assertStagingMigrationPhase("auth-activation-apply", 96, [{ ...approved[0], checksum: "0".repeat(64) }])).toThrow();
+    expect(() => assertStagingMigrationPhase("auth-activation-apply", 96, [{ name: "unexpected", checksum: "a".repeat(64) }])).toThrow();
+    expect(isAppliedStagingMigrationPlan("apply-auth-activation")).toBe(true);
+    expect(isAppliedStagingMigrationPlan("apply-additive")).toBe(true);
+    expect(isAppliedStagingMigrationPlan("apply-purge")).toBe(true);
+    expect(isAppliedStagingMigrationPlan("maintenance-only")).toBe(false);
+  });
+
+  it("pins the atomic migration SQL to its reviewed SHA-256", () => {
+    const migrationPath = resolve("prisma/migrations", STAGING_AUTH_ACTIVATION_MIGRATION[0], "migration.sql");
+    const digest = createHash("sha256").update(readFileSync(migrationPath)).digest("hex");
+    expect(digest).toBe(STAGING_AUTH_ACTIVATION_MIGRATION[1]);
+    const sql = readFileSync(migrationPath, "utf8").trim();
+    expect(sql.startsWith("BEGIN;")).toBe(true);
+    expect(sql.endsWith("COMMIT;")).toBe(true);
+  });
+
   it("admits only the exact 83→88 additive and 88→89 purge transitions", () => {
     expect(assertStagingMigrationPhase("maintenance", 83, additiveAndPurge)).toBe("maintenance-only");
     expect(assertStagingMigrationPhase("additive", 83, additiveAndPurge)).toBe("apply-additive");
@@ -58,5 +100,18 @@ describe("staging phased migration safety gate", () => {
     expect(() => assertStagingMigrationFence("additive", { ...env, RENDER_SERVICE_ID: "other" })).toThrow("approved staging Render service");
     expect(() => assertStagingMigrationFence("additive", { ...env, HR_STAGING_OUTBOX_CRON_SUSPENDED: "false" })).toThrow("service fence");
     expect(() => assertStagingMigrationFence("additive", { ...env, HR_STAGING_MAINTENANCE_MODE: "false" })).toThrow("service fence");
+    const authBase = { ...env, HR_STAGING_MIGRATION_PHASE: "auth-activation-maintenance" };
+    expect(() => assertStagingMigrationFence("auth-activation-maintenance", authBase)).not.toThrow();
+    expect(() => assertStagingMigrationFence("auth-activation-apply", {
+      ...authBase,
+      HR_STAGING_MIGRATION_PHASE: "auth-activation-apply",
+      HR_STAGING_MAINTENANCE_DEPLOYMENT_VERIFIED: "true",
+    })).not.toThrow();
+    expect(() => assertStagingMigrationFence("auth-activation-apply", {
+      ...authBase,
+      HR_STAGING_MIGRATION_PHASE: "auth-activation-apply",
+      HR_STAGING_MAINTENANCE_DEPLOYMENT_VERIFIED: "false",
+    })).toThrow("independently verified maintenance-enabled deployment");
   });
 });
+

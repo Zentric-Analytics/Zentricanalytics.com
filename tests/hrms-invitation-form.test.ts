@@ -7,7 +7,7 @@ describe("invitation form", () => {
     expect(invitationErrorMessage(error)).not.toContain("expired");
   });
   it("retains invalid-token guidance", () => {
-    expect(invitationErrorMessage("invalid")).toContain("expired");
+    expect(invitationErrorMessage("invalid")).toContain("latest link");
     expect(invitationErrorMessage()).toBeNull();
   });
   it.each([8, 11, 129, 256])("rejects length %i", (length) => {

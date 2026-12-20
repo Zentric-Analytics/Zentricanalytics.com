@@ -90,19 +90,19 @@ describe("HR account invitation acceptance", () => {
   it("rejects an expired invitation", async () => {
     state.invitation = invitation("expired-token", { expiresAt: new Date(Date.now() - 1) });
     await expect(consumeHrInvitation("expired-token", "StrongPassword123"))
-      .rejects.toMatchObject({ code: "INVALID_TOKEN" });
+      .rejects.toMatchObject({ code: "EXPIRED" });
   });
 
   it("rejects an already-used invitation", async () => {
     state.invitation = invitation("used-token", { status: "USED", usedAt: new Date() });
     await expect(consumeHrInvitation("used-token", "StrongPassword123"))
-      .rejects.toMatchObject({ code: "INVALID_TOKEN" });
+      .rejects.toMatchObject({ code: "CONSUMED" });
   });
 
   it("rejects an administrator-cancelled invitation", async () => {
     state.invitation = invitation("cancelled-token", { status: "REVOKED" });
     await expect(consumeHrInvitation("cancelled-token", "StrongPassword123"))
-      .rejects.toMatchObject({ code: "INVALID_TOKEN" });
+      .rejects.toMatchObject({ code: "REVOKED" });
   });
 
   it("rejects an invalid token", async () => {
@@ -123,6 +123,6 @@ describe("HR account invitation acceptance", () => {
     state.invitation = invitation("single-use-token");
     await consumeHrInvitation("single-use-token", "StrongPassword123");
     await expect(consumeHrInvitation("single-use-token", "StrongPassword123"))
-      .rejects.toMatchObject({ code: "INVALID_TOKEN" });
+      .rejects.toMatchObject({ code: "CONSUMED" });
   });
 });
