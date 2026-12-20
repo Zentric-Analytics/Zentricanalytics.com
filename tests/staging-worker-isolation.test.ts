@@ -19,6 +19,9 @@ it("restricts the retention reader to authenticated fixed configuration GETs", a
     const result = await verifier.fetch(new Request("https://test/lock", { headers }), env);
     expect(await result.json()).toEqual({ success: true, result: { rules: [] } });
     expect(upstream).toHaveBeenCalledWith(expect.stringMatching(/zentric-staging-db-backups\/lock$/), expect.objectContaining({ redirect: "error" }));
+    upstream.mockResolvedValueOnce(Response.json({ success: true, result: { rules: [{ enabled: true, deleteObjectsTransition: {} }] } }));
+    expect((await verifier.fetch(new Request("https://test/lifecycle", { headers }), env)).status).toBe(502);
+    expect(upstream).toHaveBeenLastCalledWith(expect.stringMatching(/zentric-staging-recovery-evidence\/lifecycle$/), expect.anything());
   } finally { vi.unstubAllGlobals(); }
 });
 
