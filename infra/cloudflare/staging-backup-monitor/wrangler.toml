@@ -7,4 +7,4 @@ crons = ["0 5 * * *"]
 
 [[r2_buckets]]
 binding = "BACKUP_BUCKET"
-bucket_name = "zentric-hrms-staging-db-backups"
+bucket_name = "zentric-staging-db-backups"
