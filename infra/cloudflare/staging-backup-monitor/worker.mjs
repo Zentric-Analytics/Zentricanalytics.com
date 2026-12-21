@@ -54,7 +54,7 @@ async function retentionIssues(env, fetchImpl) {
   const base = "https://zentric-staging-retention-verifier.yellow-thunder-d9d7.workers.dev";
   try {
     const read = async endpoint => {
-      const response = await fetchImpl(`${base}/${endpoint || "bucket"}`, { redirect: "error", cache: "no-store", headers: { Authorization: `Bearer ${env.RETENTION_CHECK_SECRET}`, Accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
+      const response = await fetchImpl(`${base}/${endpoint || "bucket"}`, { redirect: "manual", cache: "no-store", headers: { Authorization: `Bearer ${env.RETENTION_CHECK_SECRET}`, Accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
       if (!response.ok) throw new Error("not verified");
       const payload = await response.json();
       if (!payload.success || !payload.result) throw new Error("not verified");
@@ -105,7 +105,7 @@ export async function checkStagingBackupHealth(env, { now = new Date(), fetchImp
   if (!env.RESEND_API_KEY || !env.BACKUP_ALERT_FROM || !env.BACKUP_ALERT_TO) throw new Error("Backup alert delivery is not configured.");
   const issueSummary = issues.map(issue => `${issue.code}${issue.dueDate ? ` (due ${issue.dueDate} UTC)` : ""}`).join("; ");
   const response = await fetchImpl("https://api.resend.com/emails", {
-    method: "POST",
+    method: "POST", redirect: "manual",
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": `zentric-staging-backup-health-${date}` },
     body: JSON.stringify({ from: env.BACKUP_ALERT_FROM, to: [env.BACKUP_ALERT_TO], subject: `Zentric Staging backup health requires attention: ${date} UTC`, text: `Staging backup monitoring found: ${issueSummary}. Check the dedicated Render backup Cron, isolated restore Cron, and protected R2 retention configuration. This alert contains no database or employee information.` }),
   });

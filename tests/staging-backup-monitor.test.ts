@@ -69,6 +69,20 @@ describe("Staging backup monitor", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 
+  it("rejects redirects for retention checks and alert submission without marking delivery", async () => {
+    const bucket = memoryBucket();
+    const fetchImpl = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => Response.redirect("https://other.invalid/", 307));
+    const logger = { info: vi.fn(), error: vi.fn() };
+    await expect(checkStagingBackupHealth(baseEnv(bucket), { now: new Date("2026-12-20T05:00:00Z"), fetchImpl, logger }))
+      .rejects.toThrow("Resend did not accept");
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+    for (const [url, init] of fetchImpl.mock.calls) {
+      expect(["zentric-staging-retention-verifier.yellow-thunder-d9d7.workers.dev", "api.resend.com"]).toContain(new URL(String(url)).hostname);
+      expect(init?.redirect).toBe("manual");
+    }
+    expect(bucket.values.size).toBe(0);
+  });
+
   it("reports a changed retention policy as a health issue", async () => {
     const bucket = memoryBucket();
     const fetchImpl = vi.fn(async (url: RequestInfo | URL) => {

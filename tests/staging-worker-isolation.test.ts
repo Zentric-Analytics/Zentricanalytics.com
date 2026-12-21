@@ -18,7 +18,14 @@ it("restricts the retention reader to authenticated fixed configuration GETs", a
     expect(upstream).not.toHaveBeenCalled();
     const result = await verifier.fetch(new Request("https://test/lock", { headers }), env);
     expect(await result.json()).toEqual({ success: true, result: { rules: [] } });
-    expect(upstream).toHaveBeenCalledWith(expect.stringMatching(/zentric-staging-db-backups\/lock$/), expect.objectContaining({ redirect: "error" }));
+    expect(upstream).toHaveBeenCalledWith(expect.stringMatching(/zentric-staging-db-backups\/lock$/), expect.objectContaining({ redirect: "manual" }));
+    for (const route of ["bucket", "lock", "lifecycle"]) {
+      upstream.mockClear();
+      upstream.mockResolvedValueOnce(Response.redirect("https://other.invalid/", 307));
+      expect((await verifier.fetch(new Request("https://test/" + route, { headers }), env)).status).toBe(502);
+      expect(upstream).toHaveBeenCalledTimes(1);
+      expect(upstream).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/api\.cloudflare\.com\//), expect.objectContaining({ redirect: "manual" }));
+    }
     upstream.mockResolvedValueOnce(Response.json({ success: true, result: { rules: [{ enabled: true, deleteObjectsTransition: {} }] } }));
     expect((await verifier.fetch(new Request("https://test/lifecycle", { headers }), env)).status).toBe(502);
     expect(upstream).toHaveBeenLastCalledWith(expect.stringMatching(/zentric-staging-recovery-evidence\/lifecycle$/), expect.anything());

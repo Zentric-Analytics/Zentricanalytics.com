@@ -17,9 +17,10 @@ export default {
       || !authorized(request, env.RETENTION_CHECK_SECRET)) return new Response(null, { status: 403 });
     if (!env.R2_CONFIG_READ) return new Response(null, { status: 503 });
     try {
+      // Workers can reject redirect: "error" at construction. Manual never follows a hop, and !ok rejects 3xx.
       const options = {
         headers: { Authorization: "Bearer " + env.R2_CONFIG_READ },
-        redirect: "error", cache: "no-store", signal: AbortSignal.timeout(12000),
+        redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(12000),
       };
       if (url.pathname === "/lifecycle") {
         // The evidence bucket is dedicated to records with no scheduled expiry.
