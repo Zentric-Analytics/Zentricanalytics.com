@@ -36,6 +36,11 @@ export function stagingArchiveLifecycleExpiresAt(value, archiveClass) {
   return date.toISOString();
 }
 
+export function stagingReceiptKey(createdAt, archiveId, archiveClass) {
+  const day = validDate(createdAt).toISOString().slice(0, 10);
+  return `database-archives/staging/receipts/${day}/${archiveId}-${archiveClass}.json`;
+}
+
 export function stagingArchiveObjectKey(archiveClass, createdAt, fileName) {
   if (!["daily", "weekly", "monthly", "pre-migration"].includes(archiveClass)) throw new Error("Unsupported Staging backup retention class.");
   const date = validDate(createdAt);

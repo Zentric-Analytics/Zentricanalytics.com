@@ -9,7 +9,7 @@ import { pipeline } from "node:stream/promises";
 import { pathToFileURL } from "node:url";
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { PrismaClient } from "@prisma/client";
-import { readAndVerifyStagingRetention, stagingArchiveClassesForDate, stagingArchiveExpiresAt, stagingArchiveLifecycleExpiresAt, stagingArchiveObjectKey, validateStagingArchiveTarget } from "./hr-staging-backup-policy.mjs";
+import { readAndVerifyStagingRetention, stagingArchiveClassesForDate, stagingArchiveExpiresAt, stagingArchiveLifecycleExpiresAt, stagingArchiveObjectKey, stagingReceiptKey, validateStagingArchiveTarget } from "./hr-staging-backup-policy.mjs";
 
 const fail = (message) => { throw new Error(message); };
 const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
@@ -125,21 +125,18 @@ export async function executeStagingDatabaseArchive(env = process.env, { now = n
     const copies = [];
     const receipts = await Promise.all(scheduledClasses.map(async archiveClass => {
       const key = stagingArchiveObjectKey(archiveClass, createdAt, archiveFile);
-      const receiptKey = `database-archives/staging/receipts/${createdAt.slice(0, 10)}/${archiveId}-${archiveClass}.json`;
+      const receiptKey = stagingReceiptKey(createdAt, archiveId, archiveClass);
       return { archiveClass, key, receiptKey, receipt: await readJsonObject(client, target.bucket, receiptKey) };
     }));
     const completedCount = receipts.filter(item => item.receipt).length;
     if (completedCount > 0 && completedCount !== receipts.length) fail("This UTC backup run has only a partial set of completion receipts; preserving immutable evidence and requiring operator reconciliation.");
-    for (const archiveClass of scheduledClasses) {
+    for (const { archiveClass, key, receiptKey, receipt: priorReceipt } of receipts) {
       const expiresAt = stagingArchiveExpiresAt(createdAt, archiveClass);
       const lifecycleExpiresAt = stagingArchiveLifecycleExpiresAt(createdAt, archiveClass);
-      const key = stagingArchiveObjectKey(archiveClass, createdAt, archiveFile);
       const manifest = { ...manifestBase, archiveClass, retentionUntil: expiresAt, expiresAt: lifecycleExpiresAt, retentionPolicy: expiresAt ? "bucket-lock-and-lifecycle" : "pre-migration-release-recovery", storage: { provider: "cloudflare-r2", bucket: target.bucket, key }, uploadVerification: "pending", outcome: "pending" };
       const manifestKey = key.replace(/\.dump\.enc$/, ".manifest.json");
-      const receiptKey = `database-archives/staging/receipts/${datePart}/${archiveId}-${archiveClass}.json`;
       const put = async (objectKey, body, contentType, metadata) => client.send(new PutObjectCommand({ Bucket: target.bucket, Key: objectKey, Body: body, ContentType: contentType, Metadata: metadata, ContentLength: typeof body === "string" ? Buffer.byteLength(body) : archiveStats.size, IfNoneMatch: "*" }), { abortSignal: AbortSignal.timeout(120_000) });
       const objectMetadata = { backupid: archiveId, sha256: manifestBase.sha256, archiveclass: archiveClass, keyreference: target.keyReference };
-      const priorReceipt = await readJsonObject(client, target.bucket, receiptKey);
       if (priorReceipt) {
         if (priorReceipt.backupId !== archiveId || priorReceipt.archiveClass !== archiveClass || priorReceipt.outcome !== "success" || priorReceipt.verification !== "read-back-size-and-sha256-passed") fail(`Existing ${archiveClass} receipt is not a valid completed idempotent run.`);
         const priorManifest = await readJsonObject(client, target.bucket, manifestKey);

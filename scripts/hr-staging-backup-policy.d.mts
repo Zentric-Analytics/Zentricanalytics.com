@@ -7,3 +7,4 @@ export function validateStagingArchiveTarget(env: Record<string, string | undefi
 export function retentionRulePlan(prefix?: string): Array<{ archiveClass: "daily" | "weekly" | "monthly" | "pre-migration"; prefix: string; lockDays: number | null; expireDays: number | null }>;
 export function readAndVerifyStagingRetention(options: { accountId: string; bucket: string; token: string; fetchImpl?: typeof fetch }): Promise<{ sha256: string; evidence: Record<string, unknown> }>;
 export const stagingArchiveDayMs: number;
+export function stagingReceiptKey(createdAt: string | Date, archiveId: string, archiveClass: string): string;
