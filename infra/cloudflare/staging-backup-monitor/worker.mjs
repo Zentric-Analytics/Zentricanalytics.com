@@ -49,12 +49,12 @@ async function restoreIssues(env, now) {
   ];
 }
 
-async function retentionIssues(env, fetchImpl) {
-  if (!env.BACKUP_CLOUDFLARE_ACCOUNT_ID || !env.BACKUP_BUCKET_NAME || !env.RETENTION_CHECK_SECRET) return [{ code: "retention-configuration-unverifiable" }];
+async function retentionIssues(env) {
+  if (!env.RETENTION_VERIFIER || !env.BACKUP_CLOUDFLARE_ACCOUNT_ID || !env.BACKUP_BUCKET_NAME || !env.RETENTION_CHECK_SECRET) return [{ code: "retention-configuration-unverifiable" }];
   const base = "https://zentric-staging-retention-verifier.yellow-thunder-d9d7.workers.dev";
   try {
     const read = async endpoint => {
-      const response = await fetchImpl(`${base}/${endpoint || "bucket"}`, { redirect: "manual", cache: "no-store", headers: { Authorization: `Bearer ${env.RETENTION_CHECK_SECRET}`, Accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
+      const response = await env.RETENTION_VERIFIER.fetch(`${base}/${endpoint || "bucket"}`, { redirect: "manual", cache: "no-store", headers: { Authorization: `Bearer ${env.RETENTION_CHECK_SECRET}`, Accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
       if (!response.ok) throw new Error("not verified");
       const payload = await response.json();
       if (!payload.success || !payload.result) throw new Error("not verified");
@@ -94,7 +94,7 @@ export async function checkStagingBackupHealth(env, { now = new Date(), fetchImp
   const issues = [];
   if (!(await latestDailyReceipt(env.BACKUP_BUCKET, date, now))) issues.push({ code: "daily-backup-missing", dueDate: date });
   issues.push(...await restoreIssues(env, now).catch(() => [{ code: "restore-evidence-unavailable" }]));
-  issues.push(...await retentionIssues(env, fetchImpl));
+  issues.push(...await retentionIssues(env));
   if (!issues.length) {
     logger.info(JSON.stringify({ event: "staging-database-backup-health-present", date }));
     return { status: "healthy", date };

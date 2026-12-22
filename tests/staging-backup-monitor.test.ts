@@ -33,6 +33,7 @@ function r2Response(url: RequestInfo | URL) {
 
 const baseEnv = (bucket: ReturnType<typeof memoryBucket>) => ({
   BACKUP_BUCKET: bucket,
+  RETENTION_VERIFIER: { fetch: async (url: RequestInfo | URL) => r2Response(url) },
   EVIDENCE_STATUS_SECRET: "fixture",
   EVIDENCE_WRITER: { fetch: async () => Response.json(bucket.results) },
   BACKUP_BUCKET_NAME: "zentric-staging-backups",
@@ -46,14 +47,14 @@ const baseEnv = (bucket: ReturnType<typeof memoryBucket>) => ({
 describe("Staging backup monitor", () => {
   it("alerts once per UTC day for a missing archive and overdue recovery evidence", async () => {
     const bucket = memoryBucket();
-    const fetchImpl = vi.fn(async (url: RequestInfo | URL) => String(url).includes("zentric-staging-retention-verifier") ? r2Response(url) : new Response("{\"id\":\"mail_1\"}", { status: 200 }));
+    const fetchImpl = vi.fn(async (url: RequestInfo | URL) => new Response("{\"id\":\"mail_1\"}", { status: 200 }));
     const env = baseEnv(bucket);
     const options = { now: new Date("2026-12-20T05:00:00.000Z"), fetchImpl, logger: { info: vi.fn(), error: vi.fn() } };
     const first = await checkStagingBackupHealth(env, options);
     expect(first.status).toBe("alert-sent");
     expect(first.issueCodes).toEqual(["daily-backup-missing", "quarterly-restore-overdue", "annual-exercise-overdue"]);
     expect(await checkStagingBackupHealth(env, options)).toEqual({ status: "alert-already-sent", date: "2026-12-20", issueCodes: ["daily-backup-missing", "quarterly-restore-overdue", "annual-exercise-overdue"] });
-    expect(fetchImpl.mock.calls.filter(([url]) => !String(url).includes("zentric-staging-retention-verifier"))).toHaveLength(1);
+    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual(["https://api.resend.com/emails"]);
   });
 
   it("accepts only a successful daily receipt and same-day quarterly/annual restore evidence with exact R2 rules", async () => {
@@ -66,7 +67,7 @@ describe("Staging backup monitor", () => {
     const evidence = { environment: "staging", outcome: "success", restoreVerification: "passed", verifiedAt: "2027-01-01T04:30:00.000Z", annualDisasterRecoveryExercise: "passed" };
     bucket.results.push(evidence);
     const fetchImpl = vi.fn(async (url: RequestInfo | URL) => r2Response(url));
-    const result = await checkStagingBackupHealth(baseEnv(bucket), { now: new Date("2027-01-01T05:00:00.000Z"), fetchImpl, logger: { info: vi.fn(), error: vi.fn() } });
+    const result = await checkStagingBackupHealth({ ...baseEnv(bucket), RETENTION_VERIFIER: { fetch: fetchImpl } }, { now: new Date("2027-01-01T05:00:00.000Z"), fetchImpl, logger: { info: vi.fn(), error: vi.fn() } });
     expect(result).toEqual({ status: "healthy", date: "2027-01-01" });
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
@@ -75,7 +76,7 @@ describe("Staging backup monitor", () => {
     const bucket = memoryBucket();
     const fetchImpl = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => Response.redirect("https://other.invalid/", 307));
     const logger = { info: vi.fn(), error: vi.fn() };
-    await expect(checkStagingBackupHealth(baseEnv(bucket), { now: new Date("2026-12-20T05:00:00Z"), fetchImpl, logger }))
+    await expect(checkStagingBackupHealth({ ...baseEnv(bucket), RETENTION_VERIFIER: { fetch: fetchImpl } }, { now: new Date("2026-12-20T05:00:00Z"), fetchImpl, logger }))
       .rejects.toThrow("Resend did not accept");
     expect(fetchImpl).toHaveBeenCalledTimes(4);
     for (const [url, init] of fetchImpl.mock.calls) {
@@ -83,6 +84,16 @@ describe("Staging backup monitor", () => {
       expect(init?.redirect).toBe("manual");
     }
     expect(bucket.values.size).toBe(0);
+  });
+
+  it("fails closed without the binding and never forwards the retention secret to public fetch", async () => {
+    const bucket = memoryBucket();
+    const env = baseEnv(bucket);
+    Reflect.deleteProperty(env, "RETENTION_VERIFIER");
+    const fetchImpl = vi.fn(async (url: RequestInfo | URL) => new Response(null, { status: 200 }));
+    const result = await checkStagingBackupHealth(env, { fetchImpl, logger: { info: vi.fn(), error: vi.fn() } });
+    expect(result.issueCodes).toContain("retention-configuration-unverifiable");
+    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual(["https://api.resend.com/emails"]);
   });
 
   it("reports a changed retention policy as a health issue", async () => {
@@ -94,7 +105,7 @@ describe("Staging backup monitor", () => {
       }
       return response;
     });
-    const result = await checkStagingBackupHealth(baseEnv(bucket), { now: new Date("2027-01-01T05:00:00.000Z"), fetchImpl, logger: { info: vi.fn(), error: vi.fn() } });
+    const result = await checkStagingBackupHealth({ ...baseEnv(bucket), RETENTION_VERIFIER: { fetch: fetchImpl } }, { now: new Date("2027-01-01T05:00:00.000Z"), fetchImpl, logger: { info: vi.fn(), error: vi.fn() } });
     expect(result.issueCodes).toContain("retention-configuration-invalid-or-unverifiable");
   });
 });
