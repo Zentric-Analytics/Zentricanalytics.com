@@ -1,5 +1,7 @@
+import fsPromises from "node:fs/promises";
+import { vi } from "vitest";
 import { describe, expect, it } from "vitest";
-import { isAnnualDisasterRecoveryDate, isQuarterlyRestoreDate, restoreRunKind } from "../scripts/hr-staging-restore-drill.mjs";
+import { isAnnualDisasterRecoveryDate, isQuarterlyRestoreDate, restoreRunKind, runStagingRestoreDrill } from "../scripts/hr-staging-restore-drill.mjs";
 import { verifyStagingFinalBackupReceipt } from "../scripts/hr-staging-final-backup-receipt.mjs";
 import { Readable } from "node:stream";
 import { createHash } from "node:crypto";
@@ -149,4 +151,24 @@ describe("Staging archive policy", () => {
     expect(verified.sha256).toBe(archiveSha);
     expect(verified.releaseSourceSha).toBe(releaseSha);
   });
+});
+
+it("fails closed on cleanup failure without submitting evidence", async () => {
+  const temp = vi.spyOn(fsPromises,"mkdtemp").mockResolvedValue("fixture" as never);
+  const remove = vi.spyOn(fsPromises,"rm").mockRejectedValue(new Error("fixture"));
+  const send = vi.spyOn(globalThis,"fetch").mockRejectedValue(new Error("unexpected request"));
+  try {
+    await expect(runStagingRestoreDrill({
+      client:{send:async()=>{throw Error("fixture read failed");}}, bucket:"fixture",objectKey:"fixture",
+      manifest:{backupId:"staging-20270101",encryption:{keyEnvelope:{keyReference:"test"}}},
+      env:{APP_ENV:"staging",STAGING_RESTORE_CONFIRM:"isolated-local-postgres18",BACKUP_KEY_REFERENCE:"test",BACKUP_KEY_ENCRYPTION_PRIVATE_KEY_PEM:"fixture"},
+      now:new Date("2027-01-01T04:00:00Z"),
+    })).rejects.toThrow("Restore workspace cleanup failed");
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalled();
+  } finally {
+    temp.mockRestore();
+    remove.mockRestore();
+    send.mockRestore();
+  }
 });
