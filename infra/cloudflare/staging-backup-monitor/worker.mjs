@@ -37,13 +37,20 @@ function mostRecentAnnualStart(now) {
 }
 
 async function restoreIssues(env, now) {
-  const evidence = (await (await env.EVIDENCE_WRITER.fetch("https://writer/status", { headers: { Authorization: "Bearer " + env.EVIDENCE_STATUS_SECRET } })).json()).filter(value => value?.environment === "staging" && value?.outcome === "success" && value?.restoreVerification === "passed" && Number.isFinite(Date.parse(value?.verifiedAt)));
+  const response = await env.EVIDENCE_WRITER.fetch("https://writer/status", {
+    headers: { Authorization: "Bearer " + env.EVIDENCE_STATUS_SECRET }, redirect: "manual",
+  });
+  if (!response.ok) throw new Error("Evidence status unavailable");
+  const results = await response.json();
+  const failed = results.some(value => value?.environment === "staging" && value.outcome === "failed" && Number.isFinite(Date.parse(value.failedAt)));
+  const evidence = results.filter(value => value?.environment === "staging" && value?.outcome === "success" && value?.restoreVerification === "passed" && Number.isFinite(Date.parse(value?.verifiedAt)));
   const dateFor = date => date.toISOString().slice(0, 10);
   const quarterDate = dateFor(mostRecentQuarterStart(now));
   const annualDate = dateFor(mostRecentAnnualStart(now));
   const quarterPassed = evidence.some(item => item.verifiedAt.slice(0, 10) === quarterDate);
   const annualPassed = evidence.some(item => item.verifiedAt.slice(0, 10) === annualDate && item.annualDisasterRecoveryExercise === "passed");
   return [
+    ...(failed ? [{ code: "restore-failed" }] : []),
     ...(!quarterPassed ? [{ code: "quarterly-restore-overdue", dueDate: quarterDate }] : []),
     ...(!annualPassed ? [{ code: "annual-exercise-overdue", dueDate: annualDate }] : []),
   ];
@@ -92,30 +99,85 @@ async function retentionIssues(env) {
 export async function checkStagingBackupHealth(env, { now = new Date(), fetchImpl = fetch, logger = console } = {}) {
   const date = now.toISOString().slice(0, 10);
   const issues = [];
-  if (!(await latestDailyReceipt(env.BACKUP_BUCKET, date, now))) issues.push({ code: "daily-backup-missing", dueDate: date });
-  issues.push(...await restoreIssues(env, now).catch(() => [{ code: "restore-evidence-unavailable" }]));
-  issues.push(...await retentionIssues(env));
-  if (!issues.length) {
+  const statePrefix = "database-archives/staging/monitor-state/";
+  const stateKey = statePrefix + "health-" + date + ".json";
+  const yesterday = new Date(now.getTime() - DAY_MS).toISOString().slice(0, 10);
+  let daily, previous = [];
+  try {
+    const prior = await env.BACKUP_BUCKET.get(statePrefix + "health-" + yesterday + ".json");
+    const codes = prior ? (await prior.json()).issueCodes : [];
+    if (Array.isArray(codes)) previous = codes;
+    daily = await latestDailyReceipt(env.BACKUP_BUCKET, date, now);
+    const marker = statePrefix + "archive-failures/";
+    const since = Date.parse(yesterday + "T05:00:00Z");
+    let failed = false;
+    for (const day of [yesterday, date]) {
+      let cursor;
+      do {
+        const page = await env.BACKUP_BUCKET.list({ prefix: marker + day, cursor });
+        for (const item of page.objects) {
+          const when = Date.parse(item.key.slice(marker.length, -5));
+          if (when >= since && when <= now.getTime() && (!daily || when > Date.parse(daily.createdAt))) failed = true;
+        }
+        cursor = page.truncated ? page.cursor : undefined;
+      } while (cursor);
+    }
+    if (failed) issues.push({ code: "backup-failed", dueDate: date });
+    else if (!daily) issues.push({ code: "daily-backup-missing", dueDate: date });
+  } catch { issues.push({ code: "backup-storage-unavailable" }); }
+  const restore = await restoreIssues(env, now).catch(() => [{ code: "restore-evidence-unavailable" }]);
+  issues.push(...restore, ...await retentionIssues(env));
+
+  const outage = method => env.EVIDENCE_WRITER.fetch("https://writer/archive-outage", {
+    method, headers: { Authorization: "Bearer " + env.EVIDENCE_STATUS_SECRET }, redirect: "manual",
+  });
+  const fallback = await outage("GET").then(r => r.ok ? r.json() : null).catch(() => null);
+  if (fallback?.yesterday === true) previous = [...previous, "backup-storage-unavailable"];
+  if (fallback?.today === true) return { status: "alert-already-sent", date, issueCodes: issues.map(issue => issue.code) };
+
+  // Only report a recovery after a previous alert and affirmative evidence.
+  const has = code => issues.some(issue => issue.code === code);
+  const recovered = [];
+  if (daily && !has("backup-failed") && !has("backup-storage-unavailable") &&
+      previous.some(code => ["backup-failed", "daily-backup-missing", "backup-storage-unavailable"].includes(code))) recovered.push("daily-backup");
+  if (!has("restore-evidence-unavailable")) {
+    for (const code of ["restore-failed", "quarterly-restore-overdue", "annual-exercise-overdue"]) {
+      if (previous.includes(code) && !has(code)) recovered.push(code === "restore-failed" ? "restore" : code.replace("-overdue", ""));
+    }
+  }
+  if (!issues.length && !recovered.length) {
     logger.info(JSON.stringify({ event: "staging-database-backup-health-present", date }));
     return { status: "healthy", date };
   }
 
-  const stateKey = `database-archives/staging/monitor-state/health-${date}.json`;
-  if (await env.BACKUP_BUCKET.head(stateKey)) return { status: "alert-already-sent", date, issueCodes: issues.map(issue => issue.code) };
+  if (!has("backup-storage-unavailable") && await env.BACKUP_BUCKET.head(stateKey)) return { status: "alert-already-sent", date, issueCodes: issues.map(issue => issue.code) };
   if (!env.RESEND_API_KEY || !env.BACKUP_ALERT_FROM || !env.BACKUP_ALERT_TO) throw new Error("Backup alert delivery is not configured.");
   const issueSummary = issues.map(issue => `${issue.code}${issue.dueDate ? ` (due ${issue.dueDate} UTC)` : ""}`).join("; ");
   const response = await fetchImpl("https://api.resend.com/emails", {
     method: "POST", redirect: "manual",
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": `zentric-staging-backup-health-${date}` },
-    body: JSON.stringify({ from: env.BACKUP_ALERT_FROM, to: [env.BACKUP_ALERT_TO], subject: `Zentric Staging backup health requires attention: ${date} UTC`, text: `Staging backup monitoring found: ${issueSummary}. Check the dedicated Render backup Cron, isolated restore Cron, and protected R2 retention configuration. This alert contains no database or employee information.` }),
+    body: JSON.stringify({
+      from: env.BACKUP_ALERT_FROM, to: [env.BACKUP_ALERT_TO],
+      subject: "Zentric Staging backup " + (issues.length ? "health requires attention" : "recovery confirmed") + ": " + date + " UTC",
+      text: [
+        recovered.length ? "Recovery verified: " + recovered.join(", ") + "." : "",
+        issues.length ? "Staging backup monitoring found: " + issueSummary + ". Check the Render Cron logs and protected R2 evidence." : "",
+        "This notice contains no database or employee information.",
+      ].filter(Boolean).join(" "),
+    }),
   });
   if (!response.ok) {
     logger.error(JSON.stringify({ event: "staging-backup-alert-failed", date, status: response.status, issueCodes: issues.map(issue => issue.code) }));
     throw new Error("Resend did not accept the Staging backup health alert.");
   }
-  const alert = { date, sentAt: now.toISOString(), issueCodes: issues.map(issue => issue.code), provider: "resend" };
-  await env.BACKUP_BUCKET.put(stateKey, JSON.stringify(alert), { httpMetadata: { contentType: "application/json" }, customMetadata: { date, issueCodes: alert.issueCodes.join(",") } });
-  logger.error(JSON.stringify({ event: "staging-database-backup-health-issue", date, alertSent: true, issueCodes: alert.issueCodes }));
+  const alert = { date, recovered, sentAt: now.toISOString(), issueCodes: issues.map(issue => issue.code), provider: "resend" };
+  try {
+    await env.BACKUP_BUCKET.put(stateKey, JSON.stringify(alert), { httpMetadata: { contentType: "application/json" }, customMetadata: { date, issueCodes: alert.issueCodes.join(",") } });
+  } catch (error) {
+    if (!has("backup-storage-unavailable") || !(await outage("POST")).ok) throw error;
+  }
+  if (issues.length) logger.error(JSON.stringify({ event: "staging-database-backup-health-issue", date, alertSent: true, issueCodes: alert.issueCodes }));
+  if (recovered.length) logger.info(JSON.stringify({ event: "staging-backup-recovery", date, recovered }));
   return { status: "alert-sent", date, issueCodes: alert.issueCodes };
 }
 

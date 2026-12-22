@@ -52,5 +52,21 @@ export async function executeStagingRestoreDrill(env = process.env, { now = new 
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try { await executeStagingRestoreDrill(); } catch { process.exitCode = 1; }
+  try { await executeStagingRestoreDrill(); }
+  catch {
+    process.exitCode = 1;
+    await recordRestoreFailure(process.env).catch(() => console.error("Staging restore failure marker unavailable."));
+  }
+}
+
+// Submit no diagnostics, URLs, identifiers or database data. The Worker timestamps the failure.
+export async function recordRestoreFailure(env, send = fetch) {
+  if (env.APP_ENV !== "staging" || env.STAGING_RESTORE_CONFIRM !== "isolated-local-postgres18" ||
+      env.DATABASE_URL || env.DIRECT_URL || env.MIGRATION_DATABASE_URL ||
+      !env.EVIDENCE_SUBMIT_SECRET || env.EVIDENCE_SUBMIT_SECRET.length < 32) return;
+  const response = await send("https://zentric-staging-evidence-writer.yellow-thunder-d9d7.workers.dev/restore-failure", {
+    method: "POST", redirect: "error", signal: AbortSignal.timeout(15000),
+    headers: { Authorization: "Bearer " + env.EVIDENCE_SUBMIT_SECRET },
+  });
+  if (!response.ok) throw new Error("Failure report rejected.");
 }

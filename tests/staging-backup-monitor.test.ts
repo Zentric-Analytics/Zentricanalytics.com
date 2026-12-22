@@ -47,7 +47,7 @@ const baseEnv = (bucket: ReturnType<typeof memoryBucket>) => ({
 describe("Staging backup monitor", () => {
   it("alerts once per UTC day for a missing archive and overdue recovery evidence", async () => {
     const bucket = memoryBucket();
-    const fetchImpl = vi.fn(async (url: RequestInfo | URL) => new Response("{\"id\":\"mail_1\"}", { status: 200 }));
+    const fetchImpl = vi.fn(async (_url: RequestInfo | URL) => new Response("{\"id\":\"mail_1\"}", { status: 200 }));
     const env = baseEnv(bucket);
     const options = { now: new Date("2026-12-20T05:00:00.000Z"), fetchImpl, logger: { info: vi.fn(), error: vi.fn() } };
     const first = await checkStagingBackupHealth(env, options);
@@ -108,4 +108,61 @@ describe("Staging backup monitor", () => {
     const result = await checkStagingBackupHealth({ ...baseEnv(bucket), RETENTION_VERIFIER: { fetch: fetchImpl } }, { now: new Date("2027-01-01T05:00:00.000Z"), fetchImpl, logger: { info: vi.fn(), error: vi.fn() } });
     expect(result.issueCodes).toContain("retention-configuration-invalid-or-unverifiable");
   });
+});
+
+it("classifies reported failures, resolves each after verified success, and suppresses duplicates", async () => {
+  const bucket = memoryBucket();
+  const env = baseEnv(bucket);
+  const messages: string[] = [];
+  const fetchImpl = async (_url: RequestInfo | URL, init?: RequestInit) => {
+    messages.push(String(init?.body));
+    return Response.json({ id: "fixture" });
+  };
+  const check = (date: string) => checkStagingBackupHealth(env, { now: new Date(date + "T05:00:00Z"), fetchImpl, logger: {info:vi.fn(),error:vi.fn()} });
+  const time = "2027-01-01T01:05:00.000Z";
+  bucket.values.set("database-archives/staging/monitor-state/archive-failures/" + time + ".json", {size:1,customMetadata:{}});
+  bucket.results.push({environment:"staging",outcome:"failed",failedAt:time});
+  const first = await check("2027-01-01");
+  expect(first.issueCodes).toContain("backup-failed");
+  expect(first.issueCodes).toContain("restore-failed");
+  expect(first.issueCodes).not.toContain("daily-backup-missing");
+  expect((await check("2027-01-01")).status).toBe("alert-already-sent");
+  bucket.results.splice(0,1,{environment:"staging",outcome:"success",restoreVerification:"passed",verifiedAt:"2027-01-01T06:00:00Z",annualDisasterRecoveryExercise:"passed"});
+  const receipt = {environment:"staging",archiveClass:"daily",outcome:"success",verification:"read-back-size-and-sha256-passed",backupId:"staging-20270102",createdAt:"2027-01-02T01:00:00Z",objectKey:"archive",sha256:"a".repeat(64),bytes:55};
+  bucket.values.set(stagingReceiptKey(receipt.createdAt,receipt.backupId,"daily"),{body:JSON.stringify(receipt),size:1,customMetadata:{}});
+  bucket.values.set("archive",{size:55,customMetadata:{sha256:receipt.sha256,backupid:receipt.backupId}});
+  expect((await check("2027-01-02")).status).toBe("alert-sent");
+  expect(messages[1]).toContain("recovery confirmed");
+  expect(messages[1]).toContain("Recovery verified: daily-backup, restore");
+  expect((await check("2027-01-02")).status).toBe("alert-already-sent");
+  expect(messages).toHaveLength(2);
+});
+
+it("remembers an accepted storage outage alert when the archive bucket cannot read or write", async () => {
+  const bucket = memoryBucket();
+  let alerted = false, tomorrow = false;
+  const env = { ...baseEnv(bucket), EVIDENCE_WRITER: { fetch: async (url:RequestInfo|URL, init?:RequestInit) => {
+    if (String(url).endsWith("/status")) return Response.json([]);
+    if (init?.method === "POST") alerted = true;
+    return Response.json({ today: alerted && !tomorrow, yesterday: alerted && tomorrow });
+  } } };
+  const fail = async () => { throw Error("storage offline"); };
+  const offline = { ...env, BACKUP_BUCKET:{get:fail,put:fail,head:fail} };
+  const fetchImpl = vi.fn(async () => Response.json({id:"fixture"}));
+  const opts = { now:new Date("2027-01-02T05:00:00Z"), fetchImpl, logger:{info:vi.fn(),error:vi.fn()} };
+  expect((await checkStagingBackupHealth(offline,opts)).issueCodes).toContain("backup-storage-unavailable");
+  expect(alerted).toBe(true);
+  expect((await checkStagingBackupHealth(offline,opts)).status).toBe("alert-already-sent");
+  expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+  tomorrow = true;
+  const receipt = {environment:"staging",archiveClass:"daily",outcome:"success",verification:"read-back-size-and-sha256-passed",backupId:"staging-20270103",createdAt:"2027-01-03T01:00:00Z",objectKey:"daily",sha256:"a".repeat(64),bytes:55};
+  bucket.values.set(stagingReceiptKey(receipt.createdAt,receipt.backupId,"daily"),{body:JSON.stringify(receipt),size:1,customMetadata:{}});
+  bucket.values.set("daily",{size:55,customMetadata:{sha256:receipt.sha256,backupid:receipt.backupId}});
+  const mail = vi.fn(async (_url:RequestInfo|URL, init?:RequestInit) => {
+    expect(String(init?.body)).toContain("Recovery verified: daily-backup");
+    return Response.json({id:"fixture"});
+  });
+  await checkStagingBackupHealth(env,{...opts,now:new Date("2027-01-03T05:00:00Z"),fetchImpl:mail});
+  expect(mail).toHaveBeenCalledTimes(1);
 });

@@ -54,14 +54,14 @@ export async function runStagingRestoreDrill({ client, bucket, objectKey, manife
   }
   if (!env.BACKUP_KEY_REFERENCE || manifest.encryption?.keyEnvelope?.keyReference !== env.BACKUP_KEY_REFERENCE) throw new Error("Quarterly restore key reference does not match the versioned archive key envelope.");
   const startedAt = Date.now();
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "zentric-staging-restore-"));
-  const encryptedPath = path.join(root, "backup.dump.enc");
-  const clearPath = path.join(root, "backup.dump");
-  const dataDirectory = path.join(root, "pgdata");
   const pgBin = env.PG18_BINDIR || "/usr/lib/postgresql/18/bin";
   const pgUser = env.PG18_OS_USER || "postgres";
   const port = Number(env.STAGING_RESTORE_LOCAL_PORT || "55432");
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Isolated restore port is invalid.");
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "zentric-staging-restore-"));
+  const encryptedPath = path.join(root, "backup.dump.enc");
+  const clearPath = path.join(root, "backup.dump");
+  const dataDirectory = path.join(root, "pgdata");
   let databaseStarted = false;
   try {
     const object = await client.send(new GetObjectCommand({ Bucket: bucket, Key: objectKey }), { abortSignal: AbortSignal.timeout(180_000) });
@@ -104,38 +104,47 @@ export async function runStagingRestoreDrill({ client, bucket, objectKey, manife
       if (identityRows[0]?.name !== "zentric_restore_drill" || identityRows[0]?.version.split(".")[0] !== "18" || JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("Isolated restoration migration ledger or PostgreSQL version does not match the protected manifest.");
     } finally { await restoredDb.$disconnect(); }
     await run(process.execPath, ["scripts/hr-restore-drill.mjs"], { env: { APP_ENV: "staging", DATABASE_URL: databaseUrl, DR_RESTORE_EXPECTED_DATABASE_URL: databaseUrl, DR_RESTORE_SOURCE_DATABASE_URL: "postgresql://source@dpg-staging.internal:5432/zentric_analytics_staging", DR_RESTORE_CONFIRM: "isolated-restore", APPLICATION_BASE_URL: "https://restore.zentricanalytics.invalid", PATH: process.env.PATH, HOME: process.env.HOME } });
-    const evidence = {
-      schemaVersion: 1,
-      environment: "staging",
-      backupId: manifest.backupId,
-      objectKey,
-      archiveSha256: manifest.sha256,
-      databaseBytes: manifest.databaseBytes,
-      runKind,
-      manifestSha256: sha(JSON.stringify(manifest, null, 2)),
-      ledgerSha256: sha(JSON.stringify(manifest.migrationLedger)),
-      verifiedAt: new Date().toISOString(),
-      encryptedObjectReadBack: "passed",
-      ciphertextSha256: manifest.sha256,
-      decryptionAndAuthentication: "passed",
-      plaintextArchiveSha256: manifest.plaintextArchiveSha256,
-      isolatedPostgresVersion: "18",
-      restoreVerification: "passed",
-      annualDisasterRecoveryExercise: isAnnualDisasterRecoveryDate(now) ? "passed" : null,
-      durationMs: Date.now() - startedAt,
-      outcome: "success",
-    };
-    const body = JSON.stringify(evidence);
-    const response = await fetch("https://zentric-staging-evidence-writer.yellow-thunder-d9d7.workers.dev/restore", {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(30000),
-      headers: { Authorization: "Bearer " + env.EVIDENCE_SUBMIT_SECRET, "Content-Type": "application/json" }, body,
-    });
-    if (!response.ok) throw new Error("Recovery evidence writer rejected the result.");
-    const { key: evidenceKey, sha256 } = await response.json();
-    if (sha256 !== sha(body) || evidenceKey !== "database-archives/staging/restore-evidence/" + evidence.verifiedAt.slice(0, 10) + "/" + manifest.backupId + "-" + sha256 + ".json") throw new Error("Evidence receipt mismatch.");
-    return { evidenceKey, durationMs: evidence.durationMs, backupId: manifest.backupId };
   } finally {
-    if (databaseStarted) await run("runuser", ["-u", pgUser, "--", path.join(pgBin, "pg_ctl"), "-D", dataDirectory, "-m", "immediate", "-w", "stop"]).catch(() => undefined);
-    await fs.rm(root, { recursive: true, force: true }).catch(() => undefined);
+    // Never attest success until the isolated server and plaintext workspace are gone.
+    if (databaseStarted) {
+      await run("runuser", ["-u", pgUser, "--", path.join(pgBin, "pg_ctl"), "-D", dataDirectory, "-m", "immediate", "-w", "stop"])
+        .catch(() => { throw new Error("Isolated PostgreSQL shutdown was not confirmed."); });
+    }
+    await fs.rm(root, { recursive: true, force: true }).catch(() => { throw new Error("Restore workspace cleanup failed."); });
+    await fs.lstat(root).then(
+      () => { throw new Error("Restore workspace still exists."); },
+      error => { if (error.code !== "ENOENT") throw new Error("Restore workspace removal was not confirmed."); },
+    );
   }
+  console.info("Isolated PostgreSQL stopped and restore workspace removal verified.");
+  const evidence = {
+    schemaVersion: 1,
+    environment: "staging",
+    backupId: manifest.backupId,
+    objectKey,
+    archiveSha256: manifest.sha256,
+    databaseBytes: manifest.databaseBytes,
+    runKind,
+    manifestSha256: sha(JSON.stringify(manifest, null, 2)),
+    ledgerSha256: sha(JSON.stringify(manifest.migrationLedger)),
+    verifiedAt: new Date().toISOString(),
+    encryptedObjectReadBack: "passed",
+    ciphertextSha256: manifest.sha256,
+    decryptionAndAuthentication: "passed",
+    plaintextArchiveSha256: manifest.plaintextArchiveSha256,
+    isolatedPostgresVersion: "18",
+    restoreVerification: "passed",
+    annualDisasterRecoveryExercise: isAnnualDisasterRecoveryDate(now) ? "passed" : null,
+    durationMs: Date.now() - startedAt,
+    outcome: "success",
+  };
+  const body = JSON.stringify(evidence);
+  const response = await fetch("https://zentric-staging-evidence-writer.yellow-thunder-d9d7.workers.dev/restore", {
+    method: "POST", redirect: "error", signal: AbortSignal.timeout(30000),
+    headers: { Authorization: "Bearer " + env.EVIDENCE_SUBMIT_SECRET, "Content-Type": "application/json" }, body,
+  });
+  if (!response.ok) throw new Error("Recovery evidence writer rejected the result.");
+  const { key: evidenceKey, sha256 } = await response.json();
+  if (sha256 !== sha(body) || evidenceKey !== "database-archives/staging/restore-evidence/" + evidence.verifiedAt.slice(0, 10) + "/" + manifest.backupId + "-" + sha256 + ".json") throw new Error("Evidence receipt mismatch.");
+  return { evidenceKey, durationMs: evidence.durationMs, backupId: manifest.backupId };
 }
