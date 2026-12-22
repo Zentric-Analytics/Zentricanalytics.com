@@ -13,6 +13,10 @@ bucket_name = "zentric-staging-db-backups"
 binding = "EVIDENCE_WRITER"
 service = "zentric-staging-evidence-writer"
 
+[[services]]
+binding = "RETENTION_VERIFIER"
+service = "zentric-staging-retention-verifier"
+
 [vars]
 BACKUP_BUCKET_NAME = "zentric-staging-db-backups"
 BACKUP_CLOUDFLARE_ACCOUNT_ID = "681d300eefd55d60551307f240378dcb"
