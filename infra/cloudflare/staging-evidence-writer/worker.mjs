@@ -33,6 +33,20 @@ function valid(e) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Service binding only. Fixed, bodyless outage bit, never a restoration record.
+    if (url.origin === "https://writer" && url.pathname === "/archive-outage" && !url.search &&
+        authorized(request, env.EVIDENCE_STATUS_SECRET) && request.body === null) {
+      const key = time => "database-archives/staging/monitor-outages/" + new Date(time).toISOString().slice(0, 10) + ".json";
+      const now = Date.now();
+      if (request.method === "POST") {
+        await env.EVIDENCE.put(key(now), "true", { onlyIf: { etagDoesNotMatch: "*" } });
+        return new Response(null, { status: 204 });
+      }
+      if (request.method === "GET") {
+        return Response.json({ today: !!await env.EVIDENCE.head(key(now)), yesterday: !!await env.EVIDENCE.head(key(now - 86400000)) },
+          { headers: { "Cache-Control": "no-store" } });
+      }
+    }
     if (url.pathname === "/restore-failure" && !url.search && request.method === "POST" &&
         authorized(request, env.EVIDENCE_SUBMIT_SECRET)) {
       if (request.body !== null) return new Response(null, { status: 400 });

@@ -137,3 +137,32 @@ it("classifies reported failures, resolves each after verified success, and supp
   expect((await check("2027-01-02")).status).toBe("alert-already-sent");
   expect(messages).toHaveLength(2);
 });
+
+it("remembers an accepted storage outage alert when the archive bucket cannot read or write", async () => {
+  const bucket = memoryBucket();
+  let alerted = false, tomorrow = false;
+  const env = { ...baseEnv(bucket), EVIDENCE_WRITER: { fetch: async (url:RequestInfo|URL, init?:RequestInit) => {
+    if (String(url).endsWith("/status")) return Response.json([]);
+    if (init?.method === "POST") alerted = true;
+    return Response.json({ today: alerted && !tomorrow, yesterday: alerted && tomorrow });
+  } } };
+  const fail = async () => { throw Error("storage offline"); };
+  const offline = { ...env, BACKUP_BUCKET:{get:fail,put:fail,head:fail} };
+  const fetchImpl = vi.fn(async () => Response.json({id:"fixture"}));
+  const opts = { now:new Date("2027-01-02T05:00:00Z"), fetchImpl, logger:{info:vi.fn(),error:vi.fn()} };
+  expect((await checkStagingBackupHealth(offline,opts)).issueCodes).toContain("backup-storage-unavailable");
+  expect(alerted).toBe(true);
+  expect((await checkStagingBackupHealth(offline,opts)).status).toBe("alert-already-sent");
+  expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+  tomorrow = true;
+  const receipt = {environment:"staging",archiveClass:"daily",outcome:"success",verification:"read-back-size-and-sha256-passed",backupId:"staging-20270103",createdAt:"2027-01-03T01:00:00Z",objectKey:"daily",sha256:"a".repeat(64),bytes:55};
+  bucket.values.set(stagingReceiptKey(receipt.createdAt,receipt.backupId,"daily"),{body:JSON.stringify(receipt),size:1,customMetadata:{}});
+  bucket.values.set("daily",{size:55,customMetadata:{sha256:receipt.sha256,backupid:receipt.backupId}});
+  const mail = vi.fn(async (_url:RequestInfo|URL, init?:RequestInit) => {
+    expect(String(init?.body)).toContain("Recovery verified: daily-backup");
+    return Response.json({id:"fixture"});
+  });
+  await checkStagingBackupHealth(env,{...opts,now:new Date("2027-01-03T05:00:00Z"),fetchImpl:mail});
+  expect(mail).toHaveBeenCalledTimes(1);
+});

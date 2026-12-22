@@ -128,6 +128,13 @@ export async function checkStagingBackupHealth(env, { now = new Date(), fetchImp
   const restore = await restoreIssues(env, now).catch(() => [{ code: "restore-evidence-unavailable" }]);
   issues.push(...restore, ...await retentionIssues(env));
 
+  const outage = method => env.EVIDENCE_WRITER.fetch("https://writer/archive-outage", {
+    method, headers: { Authorization: "Bearer " + env.EVIDENCE_STATUS_SECRET }, redirect: "manual",
+  });
+  const fallback = await outage("GET").then(r => r.ok ? r.json() : null).catch(() => null);
+  if (fallback?.yesterday === true) previous = [...previous, "backup-storage-unavailable"];
+  if (fallback?.today === true) return { status: "alert-already-sent", date, issueCodes: issues.map(issue => issue.code) };
+
   // Only report a recovery after a previous alert and affirmative evidence.
   const has = code => issues.some(issue => issue.code === code);
   const recovered = [];
@@ -164,7 +171,11 @@ export async function checkStagingBackupHealth(env, { now = new Date(), fetchImp
     throw new Error("Resend did not accept the Staging backup health alert.");
   }
   const alert = { date, recovered, sentAt: now.toISOString(), issueCodes: issues.map(issue => issue.code), provider: "resend" };
-  await env.BACKUP_BUCKET.put(stateKey, JSON.stringify(alert), { httpMetadata: { contentType: "application/json" }, customMetadata: { date, issueCodes: alert.issueCodes.join(",") } });
+  try {
+    await env.BACKUP_BUCKET.put(stateKey, JSON.stringify(alert), { httpMetadata: { contentType: "application/json" }, customMetadata: { date, issueCodes: alert.issueCodes.join(",") } });
+  } catch (error) {
+    if (!has("backup-storage-unavailable") || !(await outage("POST")).ok) throw error;
+  }
   if (issues.length) logger.error(JSON.stringify({ event: "staging-database-backup-health-issue", date, alertSent: true, issueCodes: alert.issueCodes }));
   if (recovered.length) logger.info(JSON.stringify({ event: "staging-backup-recovery", date, recovered }));
   return { status: "alert-sent", date, issueCodes: alert.issueCodes };
