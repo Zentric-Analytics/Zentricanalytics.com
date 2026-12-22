@@ -58,3 +58,22 @@ it("writes only verified evidence, with conditional creation and a read-back dig
   expect(put).toHaveBeenCalledWith(expect.stringMatching(/^database-archives\/staging\/restore-evidence\//), body, expect.objectContaining({onlyIf: {etagDoesNotMatch: "*"}}));
   expect((await submit({...e, durationMs: 251})).status).toBe(500);
 });
+
+it("keeps restore failures separate from success evidence and accepts no caller content", async () => {
+  const objects = new Map<string,string>();
+  const env = { EVIDENCE_SUBMIT_SECRET:secret, EVIDENCE_STATUS_SECRET:"s".repeat(40), EVIDENCE:{
+    put:async (key:string,body:string)=>objects.set(key,body),
+    list:async (options:object)=>({objects:[...objects.keys()].filter(key=>key.startsWith((options as {prefix:string}).prefix)).map(key=>({key}))}),
+    get:async (key:string)=>({text:async()=>objects.get(key)!,json:async()=>JSON.parse(objects.get(key)!)}),
+  }};
+  const url = "https://test/restore-failure";
+  const status = async () => (await writer.fetch(new Request("https://test/status",{headers:{Authorization:"Bearer "+env.EVIDENCE_STATUS_SECRET}}),env)).json();
+  expect((await writer.fetch(new Request(url,{method:"POST"}),env)).status).toBe(403);
+  expect((await writer.fetch(new Request(url,{method:"POST",headers,body:"unexpected"}),env)).status).toBe(400);
+  expect(objects.size).toBe(0);
+  expect((await writer.fetch(new Request(url,{method:"POST",headers}),env)).status).toBe(204);
+  expect([...objects.keys()][0]).toMatch(/^database-archives\/staging\/restore-failures\//);
+  expect(await status()).toMatchObject([{outcome:"failed"}]);
+  objects.set("database-archives/staging/restore-evidence/fixture",JSON.stringify({runKind:"initial",environment:"staging",outcome:"success",restoreVerification:"passed",verifiedAt:new Date(Date.now()+1000).toISOString()}));
+  expect(await status()).toEqual([]);
+});

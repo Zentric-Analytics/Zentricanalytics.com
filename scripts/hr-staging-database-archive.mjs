@@ -190,5 +190,27 @@ export async function executeStagingDatabaseArchive(env = process.env, { now = n
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try { await executeStagingDatabaseArchive(); } catch { process.exitCode = 1; }
+  try { await executeStagingDatabaseArchive(); }
+  catch {
+    process.exitCode = 1;
+    await recordArchiveFailure(process.env).catch(() => console.error("Staging backup failure marker unavailable."));
+  }
+}
+
+// Best effort, never change the outcome of the Cron or write to the receipt prefix.
+export async function recordArchiveFailure(env, now = new Date(), clientFactory = options => new S3Client(options)) {
+  if (env.APP_ENV !== "staging" || (env.STAGING_BACKUP_MODE || "scheduled") !== "scheduled" ||
+      env.BACKUP_EXECUTION_CONFIRM !== "staging-scheduled-backup" ||
+      env.BACKUP_OBJECT_STORAGE_BUCKET !== "zentric-staging-db-backups" ||
+      env.BACKUP_OBJECT_STORAGE_ENDPOINT !== "https://681d300eefd55d60551307f240378dcb.r2.cloudflarestorage.com" ||
+      !env.BACKUP_OBJECT_STORAGE_ACCESS_KEY_ID || !env.BACKUP_OBJECT_STORAGE_SECRET_ACCESS_KEY) return;
+  const client = clientFactory({ endpoint: env.BACKUP_OBJECT_STORAGE_ENDPOINT, region: "auto", forcePathStyle: true,
+    credentials: { accessKeyId: env.BACKUP_OBJECT_STORAGE_ACCESS_KEY_ID, secretAccessKey: env.BACKUP_OBJECT_STORAGE_SECRET_ACCESS_KEY }, maxAttempts: 2 });
+  const failedAt = now.toISOString();
+  try {
+    await client.send(new PutObjectCommand({ Bucket: env.BACKUP_OBJECT_STORAGE_BUCKET,
+      Key: "database-archives/staging/monitor-state/archive-failures/" + failedAt + ".json",
+      Body: JSON.stringify({ failedAt }), ContentType: "application/json", IfNoneMatch: "*" }),
+    { abortSignal: AbortSignal.timeout(15000) });
+  } finally { client.destroy(); }
 }

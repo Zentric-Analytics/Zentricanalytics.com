@@ -1,4 +1,4 @@
-export const stagingArchiveRetention: Readonly<{ dailyDays: 30; weeklyDays: 90; monthlyCalendarMonths: 12 }>;
+export const stagingArchiveRetention: Readonly<{ dailyDays: 30; weeklyDays: 90; monthlyDays: 366 }>;
 export function stagingArchiveClassesForDate(value: string | Date): Array<"daily" | "weekly" | "monthly">;
 export function stagingArchiveExpiresAt(value: string | Date, archiveClass: string): string | null;
 export function stagingArchiveLifecycleExpiresAt(value: string | Date, archiveClass: string): string | null;

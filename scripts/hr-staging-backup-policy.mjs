@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const stagingArchiveRetention = Object.freeze({ dailyDays: 30, weeklyDays: 90, monthlyCalendarMonths: 12, preMigrationDays: 90 });
+export const stagingArchiveRetention = Object.freeze({ dailyDays: 30, weeklyDays: 90, monthlyDays: 366, preMigrationDays: 90 });
 
 function validDate(value) {
   const date = new Date(value);
@@ -22,7 +22,7 @@ export function stagingArchiveExpiresAt(value, archiveClass) {
   const date = validDate(value);
   if (archiveClass === "daily") date.setUTCDate(date.getUTCDate() + stagingArchiveRetention.dailyDays);
   else if (archiveClass === "weekly") date.setUTCDate(date.getUTCDate() + stagingArchiveRetention.weeklyDays);
-  else if (archiveClass === "monthly") date.setUTCMonth(date.getUTCMonth() + stagingArchiveRetention.monthlyCalendarMonths);
+  else if (archiveClass === "monthly") date.setUTCDate(date.getUTCDate() + stagingArchiveRetention.monthlyDays);
   else if (archiveClass === "pre-migration") date.setUTCDate(date.getUTCDate() + stagingArchiveRetention.preMigrationDays);
   else throw new Error("Unsupported Staging backup retention class.");
   return date.toISOString();

@@ -46,10 +46,10 @@ describe("Staging archive policy", () => {
     expect(stagingArchiveClassesForDate("2026-12-21T01:00:00.000Z")).toEqual(["daily"]);
   });
 
-  it("uses exact 30/90 day and 12 calendar month expiry", () => {
+  it("uses exact 30/90/366 day expiry", () => {
     expect(stagingArchiveExpiresAt("2026-12-01T01:00:00Z", "daily")).toBe("2026-12-31T01:00:00.000Z");
     expect(stagingArchiveExpiresAt("2026-12-01T01:00:00Z", "weekly")).toBe("2027-03-01T01:00:00.000Z");
-    expect(stagingArchiveExpiresAt("2027-01-01T01:00:00Z", "monthly")).toBe("2028-01-01T01:00:00.000Z");
+    expect(stagingArchiveExpiresAt("2027-01-01T01:00:00Z", "monthly")).toBe("2028-01-02T01:00:00.000Z");
     expect(stagingArchiveExpiresAt("2026-12-01T01:00:00Z", "pre-migration")).toBe("2027-03-01T01:00:00.000Z");
     expect(stagingArchiveLifecycleExpiresAt("2026-12-01T01:00:00Z", "daily")).toBe("2027-01-01T01:00:00.000Z");
     expect(stagingArchiveLifecycleExpiresAt("2026-12-01T01:00:00Z", "pre-migration")).toBe("2027-03-02T01:00:00.000Z");
